@@ -217,7 +217,7 @@ class BindingsTests(ScreenMachine):
 
     def test_franchise_league_mode_opens_the_row_and_other_modes_refuse(self):
         # Noah's recording 2026-09-23 [v1 5:06-5:30]: in a MyNFL franchise (league mode 2) every press
-        # said "Select your franchise team first." because the context compared the mode with 1
+        # said "Select your own MyNFL team first." because the context compared the mode with 1
         # (Tournament). Franchise init 0x13EE10 stores 2 through 0xC7570.
         self.menu_art_stubs = {0xf2920, 0xf3cd0, 0xf3d60, 0xf2d40, 0xf3680, 0xf3180}
         self.put(self.MANAGER, self.MANAGER + 0x800)

@@ -43,6 +43,7 @@ import json
 import math
 import unicodedata
 from pathlib import Path
+from statistics import NormalDist
 from typing import Iterable, Mapping, Sequence
 
 from . import nfl2k5_roster_records as rr
@@ -823,19 +824,40 @@ def reviewed_hb_rating_deltas(ratings: Mapping) -> dict:
 
 
 def reviewed_hb_consistency_map(values: Sequence[int]) -> list[int]:
-    """Map the given halfback consistency values linearly onto the retail top-40 mean and spread (1..99)."""
+    """Map the halfbacks' consistency onto the retail top-40 mean and spread by rank (1..99).
+
+    A linear z-rescale cannot do this: the model's halfback consistency spans about 7 points of
+    standard deviation where the retail top 40 span 20.8, so stretching by that factor pushes any
+    value more than about 1.4 deviations from the mean out of range. A rookie, whose consistency
+    comes from the model's own compressed prior rather than from a season's production, sits at
+    the bottom of that band and came out at 1 or 2 (the b81 stream-roster-logic review, F10: the
+    top-40 map collapsed rookies' consistency to 2). The rank map spends the retail spread on the
+    order instead: the k-th lowest value takes the k-th order statistic of a normal with the
+    retail mean and spread, so the output keeps the inputs' order, the reviewed mean and spread,
+    and the retail tail (no value below the retail distribution's own extreme, none over 99).
+    Equal inputs keep equal values (their order statistics are averaged).
+    """
     values = [int(v) for v in values]
-    if not values:
+    count = len(values)
+    if not count:
         return []
-    mean = sum(values) / len(values)
-    if len(values) < 2:
-        return [max(1, min(99, round(REVIEWED_HB_CONSISTENCY["mean"])))]
-    variance = sum((v - mean) ** 2 for v in values) / (len(values) - 1)
-    sd = variance ** 0.5
-    target_mean, target_sd = REVIEWED_HB_CONSISTENCY["mean"], REVIEWED_HB_CONSISTENCY["sd"]
-    if sd <= 1e-9:
-        return [max(1, min(99, round(target_mean)))] * len(values)
-    return [max(1, min(99, round(target_mean + (v - mean) * target_sd / sd))) for v in values]
+    mean, sd = REVIEWED_HB_CONSISTENCY["mean"], REVIEWED_HB_CONSISTENCY["sd"]
+    if count == 1:
+        return [max(1, min(99, round(mean)))]
+    normal = NormalDist()
+    order = sorted(range(count), key=lambda i: values[i])
+    out = [0] * count
+    i = 0
+    while i < count:
+        j = i
+        while j + 1 < count and values[order[j + 1]] == values[order[i]]:
+            j += 1
+        z = sum(normal.inv_cdf((k + 0.5) / count) for k in range(i, j + 1)) / (j - i + 1)
+        value = max(1, min(99, round(mean + z * sd)))
+        for k in range(i, j + 1):
+            out[order[k]] = value
+        i = j + 1
+    return out
 
 
 def rate_players(rows: Iterable[Mapping], stats: SeasonStats, reference: Reference, *,

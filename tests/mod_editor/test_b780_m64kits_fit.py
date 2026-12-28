@@ -81,7 +81,10 @@ class EveryVenueEveryKit(unittest.TestCase):
         with_moments = dict(opts, espn25_more_moments=True)
         self.assertEqual(mb._kit("02a1", mb._era_kits(with_moments)), mb.KITS_RC["02a1"])
         self.assertEqual(mb.predict(with_moments, 64)["matchup"]["away_kit"], "02a1")
-        self.assertEqual(mb.predict(opts, 64)["matchup"]["away_kit"], "03a4")
+        # b81: Buffalo's new stadium is the fullest one now. It plays at home there, so the visitors are the club with the
+        # other kit of that size
+        matchup = mb.predict(opts, 64)["matchup"]
+        self.assertEqual((matchup["venue"], matchup["home_kit"], matchup["away_kit"]), ("s03", "03h4", "24a5"))
 
     def test_the_model_rule_is_the_build_rule(self):
         """The Ravens era kit's donor is a historic spare style, made only inside the more moments step."""

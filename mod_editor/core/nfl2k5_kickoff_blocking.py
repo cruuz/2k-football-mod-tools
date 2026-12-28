@@ -1,7 +1,6 @@
 """Kickoff return blocking: one blocker per coverage player, and no blocker left waiting (USA Xbox).
 
-EXPERIMENTAL / UNWITNESSED. Noah's recording of 2026-09-23 [v2 5:33-5:38]: "Nobody moves until the ball is caught...
-They could block better."
+EXPERIMENTAL / UNWITNESSED. Seen 2026-09-23: nobody moved until the ball was caught, and the blocks were poor.
 
 The dynamic kickoff (nfl2k5_dynamic_kickoff) chooses a released return blocker's target in its ``block_target`` rule,
 the hook on the native target selector FUN_002FAFF0 (ECX blocker, EDX origin, seven stack operands, ST0 threshold).
@@ -27,7 +26,7 @@ trampoline in front of the selector hook: outside game mode 8 that trampoline en
 ``block_target``; in mode 8 the retail selector runs as before. The word just before the entry keeps the cave label
 the trampoline replaced, so the kickoff's recognizers still read the site as their own hook.
 
-It is a Build option (``kickoff_return_blocking``, off in every preset): gameplay feel is Noah's call, so the rule
+It is a Build option (``kickoff_return_blocking``, off in every preset): gameplay feel is the owner's call, so the rule
 goes to him as a test item and a build without the option carries none of this code.
 """
 from __future__ import annotations
@@ -35,12 +34,12 @@ from __future__ import annotations
 import struct
 
 UI_LABEL = "Return blockers claim distinct men after the catch (test)"
-HELP_TEXT = ("EXPERIMENTAL / UNWITNESSED. A feel test for Noah, off in every preset. Retail: without this option "
+HELP_TEXT = ("EXPERIMENTAL / UNWITNESSED. A feel test, off in every preset. Retail: without this option "
              "the new (2026) kickoff lets every return blocker pick his own man once the ball touches, so two can take "
              "the same coverage player and a blocker with nobody in front of him stands still for the rest of the "
              "return. Patch: after the ball first touches, each return blocker takes a coverage player no teammate is "
              "already blocking, and a free blocker takes the nearest unclaimed man instead of standing still. Nothing "
-             "changes before the catch: the setup blockers still hold until the ball touches. The 25th Anniversary "
+             "changes before the catch: the setup blockers still hold until the ball touches. The NFL Moments "
              "moments keep the retail kickoff. Needs the dynamic kickoff on a disc image.")
 
 SELECTOR_VA = 0x2FAFF0                    # FUN_002FAFF0, the native drive-block target selector

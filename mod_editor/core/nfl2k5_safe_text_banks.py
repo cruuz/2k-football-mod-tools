@@ -837,7 +837,7 @@ def _parse_situ_bank(
                 bank_id=bank_id,
                 bank_kind="SITU",
                 label=(
-                    f"25th Anniversary Moment {moment + 1} · "
+                    f"NFL Moments: moment {moment + 1} · "
                     f"{field_name.replace('_', ' ').title()}"
                 ),
                 value=value,
@@ -867,7 +867,7 @@ def _parse_situ_bank(
         kind="SITU",
         outer_index=record.outer_index,
         chunk_index=record.chunk_index,
-        label="ESPN 25th Anniversary moments",
+        label="NFL Moments",
         decoded=True,
         editable_count=sum(asset.editable for asset in assets),
         read_only_count=sum(not asset.editable for asset in assets),

@@ -1,6 +1,6 @@
 {
  "schema": "nfl2k5_nameplate_fixes_2026/v1",
- "source": "b778-uf2 (Noah 10/22: 'The last names on the Jaguars jerseys should be refined so they're more readable' and 'on jerseys, hyphens are like hollow ... It should be filled in the same fill color as the letters').",
+ "source": "b778-uf2 (requested change, 10/22: 'The last names on the Jaguars jerseys should be refined so they're more readable' and 'on jerseys, hyphens are like hollow ... It should be filled in the same fill color as the letters').",
  "method": "Structure rows replace the four 2026 Jaguars nameplate atlases with the retail letter structure read from the user's own disc, recoloured: the retail fill becomes the kit's letters, the one-texel retail outline stays an outline (black), and the counters and plate become transparent. The NAME metrics, texture descriptors, wrapper and allocation are unchanged. The hyphen pass runs on every kit after the Anniversary moment kits and fills any enclosed hole in the hyphen cell with the palette entry the letters use.",
  "structures": [
   {

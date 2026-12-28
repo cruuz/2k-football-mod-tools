@@ -92,7 +92,7 @@ def _sha(data: bytes) -> str:
 # ---------------------------------------------------------------------------
 # Independent F0985030 directory parse (fresh field reads; not the writer's code).
 # ---------------------------------------------------------------------------
-def _parse_directory(raw: bytes) -> list[_Sub]:
+def _parse_directory(raw: bytes, payload_size: int = PAYLOAD_SIZE) -> list[_Sub]:
     if len(raw) != DIR_SIZE:
         raise VerifyError(f"directory is 0x{len(raw):x}, expected 0x{DIR_SIZE:x}")
     (
@@ -229,8 +229,8 @@ def _parse_directory(raw: bytes) -> list[_Sub]:
         raise VerifyError("directory internal name is not valid UTF-16BE") from exc
     if cache_name != DIR_INTERNAL_NAME or name_end + 2 != header_size:
         raise VerifyError("directory internal CDF name or boundary changed")
-    if previous_end > PAYLOAD_SIZE:
-        raise VerifyError("auxiliary stream exceeds the fixed payload allocation")
+    if previous_end > payload_size:
+        raise VerifyError("auxiliary stream exceeds the payload allocation")
     return subs
 
 
@@ -262,23 +262,28 @@ def _decompress_vram(stored: bytes, what: str) -> bytes:
 def verify_cache_structure(
     directory_bytes: bytes,
     payload_bytes: bytes,
+    *,
+    moved: bool = False,
 ) -> dict[str, object]:
     """Read-only proof for one rebuilt raw cache directory/payload pair.
 
     These two outer entries are not VC-IFF containers.  This verifier instead
     parses their fixed ``F0985030`` directory, proves the exact 118 x 2 catalog,
     and fully decompresses every referenced DRAM/VRAM sub-block.  It accepts no
-    source paths and performs no writes.
+    source paths and performs no writes.  ``moved`` accepts a payload that
+    outgrew its retail span and was given a larger whole-block place.
     """
 
     directory = bytes(directory_bytes)
     payload = bytes(payload_bytes)
-    if len(payload) != PAYLOAD_SIZE:
+    if len(payload) != PAYLOAD_SIZE and not (
+        moved and len(payload) > PAYLOAD_SIZE and len(payload) % 2048 == 0
+    ):
         raise VerifyError(
             f"payload is 0x{len(payload):x}, expected 0x{PAYLOAD_SIZE:x}"
         )
     try:
-        subs = _parse_directory(directory)
+        subs = _parse_directory(directory, len(payload))
         pairs = {(sub.catalog_index, sub.level) for sub in subs}
         expected_pairs = {
             (catalog, level)

@@ -82,7 +82,7 @@ class ArtTests(unittest.TestCase):
                 self.assertAlmostEqual(float(a.mean()), mean, delta=0.5, msg=kind)   # the measured brightness kept
                 spread.append(float(a.std() / a.mean()))
                 self.assertAlmostEqual(spread[-1], want[k], delta=0.03 * want[k] + 0.0005, msg=(kind, k, spread))
-            # tf-v4 at Noah's strengths: up close well under tf-v3's gravel (0.225 at mip 0), and the far mips the
+            # tf-v4 at the owner's strengths: up close well under tf-v3's gravel (0.225 at mip 0), and the far mips the
             # play camera samples (2 to 5) keep about twice tf-v3.1's grain
             self.assertLess(spread[0], 0.11, kind)
             self.assertLess(spread[0], ms.GRAVEL_REL / 2, kind)
@@ -109,7 +109,7 @@ class ArtTests(unittest.TestCase):
                         self.assertLess(lag2, 0.35, (kind, k, axis))
 
     def test_the_strength_runs_from_tf_v3_1_to_candidate_a(self):
-        self.assertEqual(ms.DETAIL_STRENGTH, {"synthetic": 0.15, "grass": 0.20})          # Noah, 2026-10-16
+        self.assertEqual(ms.DETAIL_STRENGTH, {"synthetic": 0.15, "grass": 0.20})          # 2026-10-16
         self.assertEqual(ms.detail_rel("fibre", 0.0), ms.DETAIL_REL_ANCHOR["fibre"])
         self.assertEqual(ms.detail_rel("blade_bermuda", 1.0), ms.DETAIL_REL_FULL)
         for kind, family in ms.DETAIL_FAMILY.items():
@@ -295,7 +295,7 @@ class ColourTests(unittest.TestCase):
         self.assertEqual(ms.venue_target("s03", "grass_bluegrass", "day"), ms.target_rgb("grass_bluegrass", "day"))
 
     def test_every_natural_grass_venue_lands_on_the_xlii_shade(self):
-        # gr4 (Noah 2026-10-18): one shade for all outdoor natural grass, whatever a venue's own broadcast or design row
+        # gr4 (2026-10-18): one shade for all outdoor natural grass, whatever a venue's own broadcast or design row
         # says (the rows stay in the table as evidence)
         grass = [p for p, row in ms.venues().items() if row["surface"] == "grass"]
         self.assertGreaterEqual(len(grass), 12)
@@ -542,8 +542,8 @@ class RetailBundleTests(unittest.TestCase):
 
 @unittest.skipUnless(PACKS.is_dir(), "retail extraction not available")
 class LoanVenueTests(unittest.TestCase):
-    """tf-v4 (gr3): the four venues whose detail normal lends allocation to the field take the TILED art, compressed
-    into exactly the loan the v0.6.1 disc carries, so every field span keeps its proven size."""
+    """tf-v4 (gr3): the five venues whose detail normal lends allocation to the field take the TILED art, compressed
+    into exactly its reviewed loan, so every field span keeps its size."""
 
     @classmethod
     def setUpClass(cls):
@@ -563,7 +563,8 @@ class LoanVenueTests(unittest.TestCase):
         from mod_editor.core import nfl2k5_midfield_art as mf
         tx, HEADER = ms._tools()
         self.assertEqual(set(mf.TILED_NORMAL_LOANS), set(ms.LOAN_NORMAL_VENUES))
-        stored = {"s09": 155280, "s22": 149664, "s29": 174192, "s30": 146880}      # the v0.6.1 disc's spans
+        # s22 and s29: the v0.6.1 disc's spans; s02, s09 and s30 lend more since 12/22, their two real end zones differ
+        stored = {"s02": 135856, "s09": 127888, "s22": 149664, "s29": 174192, "s30": 135856}
         for prefix, raw in self.normals.items():
             kind = ms.LOOKS[ms.venue_look(prefix)]["detail"]
             tiled, variant = ms.normal_span(raw, kind, variant="tiled")
@@ -719,8 +720,15 @@ class StatusTests(unittest.TestCase):
 
     def test_the_build_publishes_the_receipt_with_the_disc(self):
         import tempfile
+        # Beta 81 (E04) publishes the disc and its Studio receipts together from the staging folder
+        # (image_use.publish_image_with_receipts over xdvdfs_compact.STUDIO_RECEIPTS), so the surfaces receipt
+        # travels with the disc through that list instead of a separate save_receipt call.
+        from mod_editor.core.xdvdfs_compact import STUDIO_RECEIPTS
         source = (ROOT / "mod_editor" / "core" / "mod_build.py").read_text(encoding="utf-8")
-        self.assertIn("surfaces.save_receipt(target, surfaces_receipt)", source)
+        self.assertIn("publish_image_with_receipts(staged, target, previous_target, previous_receipts)", source)
+        self.assertIn("receipt_states(target, STUDIO_RECEIPTS)", source)
+        suffix = str(ms.receipt_path(Path("disc.iso")))[len("disc.iso"):]
+        self.assertIn(suffix, STUDIO_RECEIPTS)
         with tempfile.TemporaryDirectory() as tmp:
             disc = Path(tmp) / "disc.iso"
             disc.write_bytes(b"")

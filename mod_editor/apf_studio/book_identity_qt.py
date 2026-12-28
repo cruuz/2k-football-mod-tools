@@ -92,8 +92,9 @@ class BookIdentityPanel(QWidget):
         row.addWidget(self.build)
         self.stage = QPushButton("Stage recipe on shared stock book")
         self.revert_presets = QPushButton("Revert staged presets")
-        self.stage.setVisible(facade is not None)
-        self.revert_presets.setVisible(facade is not None)
+        if facade is None:                  # never shown here: without a parent they would open as windows for a moment
+            self.stage.hide()
+            self.revert_presets.hide()
         row.addWidget(self.stage)
         row.addWidget(self.revert_presets)
         self.stage.clicked.connect(self._stage_presets)
@@ -126,7 +127,8 @@ class BookIdentityPanel(QWidget):
         self.replace_scheme.currentIndexChanged.connect(self._replacement_note)
         self.replace_target.currentIndexChanged.connect(self._replacement_note)
         self._replacement_note()
-        self.replace_group.setVisible(facade is not None)
+        if facade is None:
+            self.replace_group.hide()
         layout.addWidget(self.replace_group)
         self.edit = QPushButton("Edit books in Fine-tune…")
         self.edit.setToolTip("Open the chosen or newly built folder's stock and independent books. Save a book-edit recipe, then build a new folder.")

@@ -86,6 +86,7 @@ class _Fixture:
                                  return_value={"06H5.IFF": "after", "22A4.IFF": "after", "uses_slots": False}),
                       mock.patch("mod_editor.core.nfl2k5_unc_bowl_uniforms.apply_to_image", return_value={"synthetic": True}),
                       mock.patch.object(mod_build.tt, "_naming_source_preflight", return_value=None),
+                      mock.patch.object(mod_build, "_apply_small_y"),         # the made-up program has no names
                       mock.patch.object(build_feedback, "measure", return_value={"message": "measured"})):
             patch.start()
             testcase.addCleanup(patch.stop)
@@ -159,7 +160,7 @@ class BuildPlanTests(unittest.TestCase):
             stale["resources"][0]["before_sha256"] = "0" * 64
             stale_path = fixture.directory / "stale.json"
             stale_path.write_text(json.dumps(stale), encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "ESPN Anniversary plan refused"):
+            with self.assertRaisesRegex(ValueError, "NFL Moments plan refused"):
                 mod_build.build(mod_build.BuildPlan(str(fixture.image), str(target), espn25_plan=str(stale_path)))
         self.assertFalse(target.exists())
 
@@ -172,14 +173,21 @@ class BuildPlanTests(unittest.TestCase):
                                   lambda message, *_: messages.append(message))
         step = next(row for row in receipt["steps"] if row["step"] == "espn25_plan")
         # b778-uf2: the 2026 nameplate fixes run after the uniform writers (and the plan) and before c2.
-        self.assertEqual([row["step"] for row in receipt["steps"][-5:]],
-                         ["espn25_plan", "unc_bowl_uniforms", "nameplate_fixes_2026", "commentary_final",
-                          "menu_icon_orientation"],
-                         "c2 finalizes commentary after the plan's roster edits")
+        # b81 stream-art 12/5: the Seahawks helmet touch-up (kit_fixes_2026_b81s) is the last helmet writer, so it
+        # sits between the nameplate fixes and c2. Read from the plan to the end rather than as a fixed-length tail:
+        # a later step must not push the plan out of view (the old [-7:] slice did exactly that and read as "the plan
+        # step is missing" when it was only the eighth step from the end).
+        names = [row["step"] for row in receipt["steps"]]
+        self.assertEqual(names.count("espn25_plan"), 1, "the NFL Moments plan step is in the receipt once")
+        self.assertEqual(names[names.index("espn25_plan"):],
+                         ["espn25_plan", "unc_bowl_uniforms", "nameplate_fixes_2026",   # no kit on this fixture (351ef98a6)
+                          "commentary_final", "menu_icon_orientation", "stadium_welcome", "stale_speech",
+                          "moments_name"],   # b81: the mode is called NFL Moments
+                         "c2 finalizes commentary after the plan's roster edits; the Seahawks touch-up follows the plan")
         self.assertFalse(step["already_applied"])
         self.assertEqual(receipt["result"]["espn25_plan"], "applied")
         self.assertEqual(receipt["plan"]["espn25_plan"], str(path))
-        self.assertIn("Applying ESPN Anniversary edits", messages)
+        self.assertIn("Applying NFL Moments edits", messages)
         # c2 runs after the plan and finalizes the pbp_id words. Verify the whole
         # composed resource, including the user's edits, against both passes.
         outputs, _ = espn.resolve_plan(fixture.catalog, plan)
@@ -226,7 +234,7 @@ class RostersHostTests(unittest.TestCase):
     def test_subtab_is_disabled_until_a_supported_source_loads_then_enabled(self):
         panel = self.panel
         index = panel._espn25_index
-        self.assertEqual(panel.pages.tabText(index), "ESPN Anniversary")
+        self.assertEqual(panel.pages.tabText(index), "NFL Moments")
         self.assertFalse(panel.pages.isTabEnabled(index))
         self.assertTrue(panel.pages.tabBar().isVisibleTo(panel), "the Anniversary tab keeps the tab bar visible")
         # a save (no scenarios) keeps it disabled; the live roster editor is untouched
@@ -249,7 +257,7 @@ class RostersHostTests(unittest.TestCase):
         self.assertTrue(self._load(foreign))
         self.assertFalse(panel.espn25_ready())
         self.assertFalse(panel.pages.isTabEnabled(panel._espn25_index))
-        self.assertIn("ESPN Anniversary is unavailable for this disc", panel.status_label.text())
+        self.assertIn("NFL Moments is unavailable for this disc", panel.status_label.text())
         self.assertIn("unavailable", panel.pages.tabToolTip(panel._espn25_index))
 
     def test_pending_edits_make_the_host_dirty_until_a_plan_is_saved(self):
@@ -259,7 +267,7 @@ class RostersHostTests(unittest.TestCase):
         page.shared.setChecked(True)
         page.import_csv_text(ROSTER_EDIT["csv"])
         self.assertTrue(panel.espn25_dirty())
-        self.assertTrue(panel.is_dirty(), "unsaved Anniversary edits survive the shell's routine refresh guard")
+        self.assertTrue(panel.is_dirty(), "unsaved NFL Moments edits survive the shell's routine refresh guard")
         received = []
         panel.espn25_plan_changed.connect(received.append)
         path = self.fixture.directory / "saved-plan.json"
@@ -267,7 +275,7 @@ class RostersHostTests(unittest.TestCase):
         self.assertEqual(received, [str(path)])
         self.assertEqual(panel.espn25_plan_path, str(path))
         self.assertFalse(panel.espn25_dirty(), "a saved plan is not lost by a reload")
-        self.assertIn("Use saved ESPN Anniversary edits", panel.status_label.text())
+        self.assertIn("Use saved NFL Moments edits", panel.status_label.text())
         self.assertEqual(espn.read_json(path)["schema"], espn.PLAN_SCHEMA)
         # editing again after the save is dirty again
         page.import_csv_text("pool,index,speed\nprimary,1,77\n")
@@ -317,9 +325,15 @@ class RostersHostTests(unittest.TestCase):
         self.assertTrue(panel.is_dirty())
         with mock.patch("mod_editor.gui.roster_editor_panel_qt.QMessageBox") as box_class:
             box = box_class.return_value
-            box.clickedButton.return_value = box.addButton.return_value   # "Keep editing"
-            self.assertFalse(panel._confirm_replace())
-            self.assertIn("ESPN Anniversary", box.setText.call_args[0][0])
+            keep, discard = object(), object()
+            for clicked, expected in ((keep, False), (None, False), (discard, True)):
+                with self.subTest(clicked=clicked):
+                    box.addButton.side_effect = (keep, discard)
+                    box.clickedButton.return_value = clicked
+                    self.assertEqual(panel._confirm_replace(), expected)
+                    box.setDefaultButton.assert_called_with(keep)
+                    box.setEscapeButton.assert_called_with(keep)
+                    self.assertIn("NFL Moments", box.setText.call_args[0][0])
         self.assertTrue(self._load())
         self.assertEqual(panel.espn25_panel.pending, {})
         self.assertFalse(panel.is_dirty())
@@ -333,9 +347,8 @@ class PanelTests(unittest.TestCase):
 
     def test_text_note_and_conflict_helper_surface(self):
         self.assertEqual(ESPN_25TH_COMING_SOON_NOTE,
-                         "Edit Anniversary setup and shared historic rosters in Rosters > ESPN Anniversary. "
-                         "Experimental and unwitnessed. Extra moments can be validated for research; "
-                         "installation is unavailable.")
+                         "Edit NFL Moments setup and shared historic rosters in Rosters > NFL Moments. "
+                         "Not seen in the game yet.")
         self.assertEqual(SITU_BANK_PREFIX, "nfl2k5.text-bank.situ.")
 
     def test_gameplay_row_is_informational_image_only_and_opens_rosters(self):
@@ -344,7 +357,7 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(INFORMATIONAL, {"espn25_plan", "weather_plan", "cpu_scrambles"})
         self.assertIn("espn25_plan", NEEDS_IMAGE)
         text = dict((key, explanation) for key, _l, explanation in PATCHES)["espn25_plan"]
-        self.assertEqual(text, "Retail uses 25 moments and shared historic teams. Patch applies your saved Anniversary "
+        self.assertEqual(text, "Retail uses 25 moments and shared historic teams. Patch applies your saved NFL Moments "
                                "setup and roster edits. Extra moments remain unavailable. Experimental and unwitnessed.")
         with tempfile.TemporaryDirectory() as tmp:
             xbe = Path(tmp) / "default.xbe"
@@ -362,7 +375,7 @@ class PanelTests(unittest.TestCase):
                 panel.checks["draft_ai"].setChecked(True)
                 self.assertEqual(panel.plan().espn25_plan, "")
                 panel.apply_state({**mod_build.inspect(xbe), "container": "xiso", "espn25_plan": "foreign"})
-                self.assertEqual(panel.badges["espn25_plan"].text(), "Unrecognized source data")
+                self.assertEqual(panel.badges["espn25_plan"].text(), "Not recognized by this Studio")
             finally:
                 panel.deleteLater()
                 self.app.processEvents()
@@ -370,8 +383,8 @@ class PanelTests(unittest.TestCase):
     def test_build_option_plan_picker_blocker_and_presets(self):
         panel = BuildPanel()
         try:
-            self.assertEqual(panel.espn25_plan_check.text(), "Use saved ESPN Anniversary edits")
-            self.assertEqual(len("Use saved ESPN Anniversary edits"), 32)   # the WIRING caption verbatim (its "31" count is off by one)
+            self.assertEqual(panel.espn25_plan_check.text(), "Use saved NFL Moments edits")
+            self.assertEqual(len("Use saved NFL Moments edits"), 27)
             self.assertIn("espn25_plan", panel._boxes())
             self.assertIn("espn25_plan", {f.name for f in dataclasses.fields(mod_build.BuildPlan)})
             # a bare executable first (before the fixture answers every path as an image)
@@ -385,7 +398,7 @@ class PanelTests(unittest.TestCase):
             path, _plan = fixture.plan_file()
             panel.apply_state(mod_build.inspect(fixture.foreign_image()))
             self.assertFalse(panel.espn25_plan_check.isEnabled())
-            self.assertEqual(panel._badges["espn25_plan"].text(), "Unrecognized source data")
+            self.assertEqual(panel._badges["espn25_plan"].text(), "Not recognized by this Studio")
             panel.apply_state(mod_build.inspect(fixture.image))
             self.assertTrue(panel.espn25_plan_check.isEnabled())
             self.assertFalse(panel.espn25_plan_check.isChecked())
@@ -395,7 +408,7 @@ class PanelTests(unittest.TestCase):
             panel.target_field.setText(str(fixture.directory / "out.iso"))
             panel.espn25_plan_check.setChecked(True)
             self.assertTrue(panel.espn25_row.isVisibleTo(panel))
-            self.assertEqual(panel.blocker(), "Save build edits on ★ Rosters > ESPN Anniversary or choose a plan JSON file.")
+            self.assertEqual(panel.blocker(), "Save build edits on Rosters > NFL Moments or choose a plan JSON file.")
             bad = fixture.directory / "bad.json"
             bad.write_text('{"schema": "other"}', encoding="utf-8")
             panel.set_espn25_plan(str(bad))
@@ -405,8 +418,8 @@ class PanelTests(unittest.TestCase):
             self.assertTrue(panel.espn25_plan_check.isChecked())
             self.assertEqual(panel.blocker(), "")
             self.assertEqual(panel.plan().espn25_plan, str(path))
-            self.assertIn("Use saved ESPN Anniversary edits", panel.selected_labels())
-            self.assertIn(f"ESPN Anniversary plan: {path.name}", panel.confirmation_text(panel.plan()))
+            self.assertIn("Use saved NFL Moments edits", panel.selected_labels())
+            self.assertIn(f"NFL Moments plan: {path.name}", panel.confirmation_text(panel.plan()))
             state = panel.project_build_settings()
             self.assertEqual(state["espn25_plan"], str(path))
             panel.espn25_plan_check.setChecked(False)
@@ -432,7 +445,7 @@ class TextConflictTests(unittest.TestCase):
         from mod_editor.gui.text_rosters_panel import TextRosterPanel
         from test_text_rosters_panel import FakeHost, catalog_fixture, text_asset
         base = catalog_fixture()
-        bank = TextBank(SITU_BANK_PREFIX + "22.0", "SITU", "ESPN 25th Anniversary moments", 22, 0, True, "mixed", 2, "")
+        bank = TextBank(SITU_BANK_PREFIX + "22.0", "SITU", "NFL Moments", 22, 0, True, "mixed", 2, "")
         title = text_asset("nfl2k5.text.situ.moment.0.title", bank.bank_id, "Retail title", outer=22,
                            owner_kind="situ_moment", owner_index=0, field="title")
         date = text_asset("nfl2k5.text.situ.moment.0.date", bank.bank_id, "Retail date", outer=22,

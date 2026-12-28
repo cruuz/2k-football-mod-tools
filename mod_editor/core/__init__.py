@@ -1,5 +1,6 @@
 """UI-independent model and safety boundary for the mod editor."""
 
+from . import windows_platform as _windows_platform
 from .capabilities import Capability, CapabilityRegistry, CapabilityRegistryLoader
 from .apf_digital_font import create_apf_digital_font_recipe
 from .controller import ModEditorController
@@ -29,6 +30,7 @@ from .uniform_sharing import (
     inspect_apf_shoulder_sharing,
     inspect_nfl_uniform_sharing,
 )
+from . import nfl2k5_moment_kits as _nfl2k5_moment_kits    # names today's team files to nfl2k5_historic_styles, for every reader
 
 __all__ = [
     "Capability",

@@ -8,224 +8,224 @@
       "pack": "data/playbooks/softdrink_arz_modern.2k5book",
       "plays": 151,
       "formations": 33,
-      "semantic_sha256": "67d4464f1c905fd15c31f0d77cfac2fd294e8c5f8530facd14a0e9aeef0dcf0e"
+      "semantic_sha256": "e8ff1d7f9312288b44cfef01d7d3df210fa352b228348e73e0670df6c505cb11"
     },
     {
       "team": "ATL",
       "pack": "data/playbooks/softdrink_atl_modern.2k5book",
       "plays": 151,
       "formations": 33,
-      "semantic_sha256": "a36c5a28b9737a2c92150d1f0acfd91c82815d5d0ab7218abc4decfd22e06fc3"
+      "semantic_sha256": "50c140d5b9b786e91d9dba29d6466b3a3f094589de0919d72af95fa3ce980123"
     },
     {
       "team": "BAL",
       "pack": "data/playbooks/softdrink_bal_modern.2k5book",
       "plays": 151,
       "formations": 33,
-      "semantic_sha256": "3a201097e9106dc8efbb2db5073e2e6f30212adfe654962789952f3dee513310"
+      "semantic_sha256": "fe733ce3b99be5c42e1086a3efc0f3d112bc6451c533aade20db25a8b077be99"
     },
     {
       "team": "BUF",
       "pack": "data/playbooks/softdrink_buf_modern.2k5book",
       "plays": 143,
       "formations": 31,
-      "semantic_sha256": "561d49f078eb14e35c31d1e81345f1409a8e1b0611a02ee3eafa887e161dea46"
+      "semantic_sha256": "66e13be1c0d0fee3f464b285d476911bb78efcd40a539a4f1e746187ab4bda1c"
     },
     {
       "team": "CAR",
       "pack": "data/playbooks/softdrink_car_modern.2k5book",
       "plays": 151,
       "formations": 33,
-      "semantic_sha256": "3dc695e8e0f545cb2f1cccccc902355012bc4998633bb77d997c436ad062004f"
+      "semantic_sha256": "f205827c18a3456dbe3645ca4e1244f10e824356cc6ac3cae83f0d94bdd6e964"
     },
     {
       "team": "CHI",
       "pack": "data/playbooks/softdrink_chi_modern.2k5book",
       "plays": 151,
       "formations": 33,
-      "semantic_sha256": "18450b5bf6a88e88debb5d0f99c56393e4e39d3f0fd36aaf0ed8cbb1ff2ba1fb"
+      "semantic_sha256": "b415e45e9aa486338fae2d79e838fdbdeefcc2a009d61a615bd4cd4d2d5dc30b"
     },
     {
       "team": "CIN",
       "pack": "data/playbooks/softdrink_cin_modern.2k5book",
       "plays": 156,
       "formations": 33,
-      "semantic_sha256": "9ae2c2aed53727f2b75d64d103571388c4cdcfbe7f4f4e5130e439866af92cac"
+      "semantic_sha256": "c9eae2fb04337c5a4a549e08ef4b2eb106efea220b3c8b890629b27d4b0ddc5f"
     },
     {
       "team": "CLE",
       "pack": "data/playbooks/softdrink_cle_modern.2k5book",
       "plays": 153,
       "formations": 33,
-      "semantic_sha256": "4f686dc1373c1e7d4e670c94b98500a2b9671881438c4e374c241bf08045dc99"
+      "semantic_sha256": "1ea8807aab7af5badede9afa3f01fec16901313af285a4aaa598e6ecd6db0677"
     },
     {
       "team": "DAL",
       "pack": "data/playbooks/softdrink_dal_modern.2k5book",
       "plays": 139,
       "formations": 32,
-      "semantic_sha256": "25092a7346e7f0288775e10416491c9dcfe341f2f6a035c663e793d0362980aa"
+      "semantic_sha256": "000d5c8addb08306b1af5a9b6077e58aefdf32a80098ccbd73e2f0f14c2f0de5"
     },
     {
       "team": "DEN",
       "pack": "data/playbooks/softdrink_den_modern.2k5book",
       "plays": 150,
       "formations": 32,
-      "semantic_sha256": "4716baf8a1dce5aa00fdfc9f118d441794334bd0e5df274468efd3d855d7979c"
+      "semantic_sha256": "491eb22d97ac79027521dc17eb88158d607c87bdf0f4aa87a3a7252571f45887"
     },
     {
       "team": "DET",
       "pack": "data/playbooks/softdrink_det_modern.2k5book",
       "plays": 151,
       "formations": 33,
-      "semantic_sha256": "34d2874747fb75773cbb0dc35c5959d810c9c2afbd0bf7b3582b6ecb75c591a5"
+      "semantic_sha256": "67119094fe775ce9231b591b6f29c58d1bfe6532558dc388811120d36773df1e"
     },
     {
       "team": "GB",
       "pack": "data/playbooks/softdrink_gb_modern.2k5book",
       "plays": 149,
       "formations": 33,
-      "semantic_sha256": "7b5457e55190c27d6688fcf8ab688a81e37f3693933ca8c7401d1f0bcb0f5287"
+      "semantic_sha256": "5387e30e72ced94689a4b0c0cfa480c96491bedd66b1097451d7565632bdd340"
     },
     {
       "team": "HOU",
       "pack": "data/playbooks/softdrink_hou_modern.2k5book",
       "plays": 154,
       "formations": 33,
-      "semantic_sha256": "9cb220cfc9b99c3c434a2fa5d3109d6f359e7f5281c1c07fbf17f1cb783eb436"
+      "semantic_sha256": "3cc048ac5d97668efd39255c281455a02a6a6e06fd9ce152073682e87f58e26e"
     },
     {
       "team": "IND",
       "pack": "data/playbooks/softdrink_ind_modern.2k5book",
       "plays": 153,
       "formations": 33,
-      "semantic_sha256": "c424a67de222cd9aaf50d74878d927a5c99ee90e5ed8fc685c3a88e59b8a3820"
+      "semantic_sha256": "3fccbb0c9416c867bb119fb6c61415db1729339e8b7f6366aa207a7741fd4e9c"
     },
     {
       "team": "JAX",
       "pack": "data/playbooks/softdrink_jax_modern.2k5book",
       "plays": 152,
       "formations": 33,
-      "semantic_sha256": "c0fcf568d3a34e32da369db13c29978d9f04035741eb10d73b1f34b32bf93bcc"
+      "semantic_sha256": "0ce0fd390ca7772a8f44bbb1e0970e8050a4215117600ebdbb9d5dab516315d9"
     },
     {
       "team": "KC",
       "pack": "data/playbooks/softdrink_kc_modern.2k5book",
       "plays": 151,
       "formations": 32,
-      "semantic_sha256": "dcdde2d46ce8b605e5a9cdc731c267b0d736685d3d7173f515f6bd860d17f352"
+      "semantic_sha256": "7dd6645994ecb4c1c51081df816b57a55abb1a7bab31559b15d406d515c0ee98"
     },
     {
       "team": "MIA",
       "pack": "data/playbooks/softdrink_mia_modern.2k5book",
       "plays": 144,
       "formations": 33,
-      "semantic_sha256": "9f7e038ee2e26de85a9f13bff09c1dd44ef5c07f682f100c3fd61e6dec6605bd"
+      "semantic_sha256": "06ccbc3064c17603fc7046fa61489e2f70e88feb29d565ec868d510c9d0d8f8c"
     },
     {
       "team": "MIN",
       "pack": "data/playbooks/softdrink_min_modern.2k5book",
       "plays": 140,
       "formations": 31,
-      "semantic_sha256": "915555b7fef39ca9d24ad8b2a16ca21b3f01c9fdc172f0f1940af956c8f4e70f"
+      "semantic_sha256": "dba1bfc76070aca84a4afc25fa55a573201d42f1bf1c904211354c4e78744a00"
     },
     {
       "team": "NE",
       "pack": "data/playbooks/softdrink_ne_modern.2k5book",
       "plays": 134,
       "formations": 33,
-      "semantic_sha256": "b0e98ccd804fb871cc90f119031b75cacfb595b35c13ddb9401840e11e917c76"
+      "semantic_sha256": "c7271e0ec425664cea7ab1fe8dbf7982c021ef766c7cbdfb2fb1839442e8b8e6"
     },
     {
       "team": "NO",
       "pack": "data/playbooks/softdrink_no_modern.2k5book",
       "plays": 151,
       "formations": 33,
-      "semantic_sha256": "ccd0c4cb3a9c10e2b7bee3635ec3fcb5a34ed600fb2d0b8318d6da68b58f4af6"
+      "semantic_sha256": "3496734ca0280fa372fe8b2b2141e706e3cbf08da27c50a3c47f9d70b65568d2"
     },
     {
       "team": "NYG",
       "pack": "data/playbooks/softdrink_giants_modern.2k5book",
       "plays": 148,
       "formations": 33,
-      "semantic_sha256": "654e028d66b22f57db95d6035e45bdbdd96fd62840c6a7796f050985cd9b2b5a"
+      "semantic_sha256": "a52b927c4f024ea421c8d6e5a44345a93000e36bbab3fa71d32874d3443aa4a6"
     },
     {
       "team": "NYJ",
       "pack": "data/playbooks/softdrink_nyj_modern.2k5book",
       "plays": 141,
       "formations": 32,
-      "semantic_sha256": "e0f868f21d44000a6efe1f773d7726bbc02e1759ee31fb2b530bdebdbe9473e1"
+      "semantic_sha256": "9bc5d15c2b1b63bf069660672dc6acb6849d751e7f056620d2f01b495bc3929d"
     },
     {
       "team": "OAK",
       "pack": "data/playbooks/softdrink_oak_modern.2k5book",
       "plays": 135,
       "formations": 32,
-      "semantic_sha256": "1c8ff878c30da8a265e4b383446ab6f30619f2fa8cbfc3755e99b4a0f51ede88"
+      "semantic_sha256": "1d136537c5a6557e043d5968759abfa7d22ecc830250d00fca97011e9f491c20"
     },
     {
       "team": "PHI",
       "pack": "data/playbooks/softdrink_phi_modern.2k5book",
       "plays": 147,
       "formations": 33,
-      "semantic_sha256": "33ed2c57d4ed194d2c505516d81460186eb5ad4fc5003e51c11f5efae2a9ad99"
+      "semantic_sha256": "c1db3a172d014b4e0e520711497b8412439714909167b3f916b606bb222b0bb5"
     },
     {
       "team": "PIT",
       "pack": "data/playbooks/softdrink_pit_modern.2k5book",
       "plays": 145,
       "formations": 33,
-      "semantic_sha256": "aeed8a3581bb9deb8b4e3df6c7d2d4de00cebab5f09dc4e58e2a89c81c8a77e7"
+      "semantic_sha256": "286e5ec5b535cd89ee793ff10d3f82dfad6fb97c189debb57eda3006063d611b"
     },
     {
       "team": "SD",
       "pack": "data/playbooks/softdrink_sd_modern.2k5book",
       "plays": 143,
       "formations": 33,
-      "semantic_sha256": "d9d5b4952e494a819e6dc68b8815833e3a6a38c0c6db86038a2730dd2f7004d7"
+      "semantic_sha256": "682d24f8023cdf6d5ab4f9c0aed09b24c3b6fbbddfedfc438f335cf3953fea54"
     },
     {
       "team": "SEA",
       "pack": "data/playbooks/softdrink_sea_modern.2k5book",
       "plays": 150,
       "formations": 33,
-      "semantic_sha256": "64c9f92c8cff6f10bb2f9f8cd049fcc0f1a17c164a313e17b232cc776c85717b"
+      "semantic_sha256": "71bf2717f0d33b5d6460a10982890ba6c11fa22bddff454e2ca3364a351eaa8d"
     },
     {
       "team": "SF",
       "pack": "data/playbooks/softdrink_sf_modern.2k5book",
       "plays": 151,
       "formations": 33,
-      "semantic_sha256": "4cf65d6e27bd6f85420bf3b2b44949476591bc07140fc0b3cfb9af9a7f0c5740"
+      "semantic_sha256": "a591100e47791bf0aca4725743c8ecd7a70105bac886493a2bcac439efdd1c4d"
     },
     {
       "team": "STL",
       "pack": "data/playbooks/softdrink_stl_modern.2k5book",
       "plays": 152,
       "formations": 33,
-      "semantic_sha256": "d9ef6a7d916d60fbbb4b8e3b88f2c02f775c71d6aa4da1f494ecc81f08b8dc32"
+      "semantic_sha256": "495c69577f7c4c1e79b74e690e8a3d7a0f24246e3787b8c977e4a4fc9af6ff9e"
     },
     {
       "team": "TB",
       "pack": "data/playbooks/softdrink_tb_modern.2k5book",
       "plays": 146,
       "formations": 32,
-      "semantic_sha256": "bde52730c32407450898c34b46445936ae1a70e294231119ce855a74e5ac6a43"
+      "semantic_sha256": "df0b8f2e50c91bc2c47dcdb0e3cfff818b8fd758e36b92ba7fc2ba1d3ad79f3a"
     },
     {
       "team": "TEN",
       "pack": "data/playbooks/softdrink_ten_modern.2k5book",
       "plays": 143,
       "formations": 32,
-      "semantic_sha256": "78b244ad33ec21b3605062a77755ac3ddca0dcde049743aa1993f61b78ab22a1"
+      "semantic_sha256": "b4fefca8f6991a930ea22367d93b0b444ff7fc8a9841dc6d694b0903ce2e27b0"
     },
     {
       "team": "WAS",
       "pack": "data/playbooks/softdrink_was_modern.2k5book",
       "plays": 141,
       "formations": 32,
-      "semantic_sha256": "088a13db3e69a9de20aaf7e955892db033ce42c3dd75277e03bc824ad5f1ca51"
+      "semantic_sha256": "b3219058c19b9284b62787a503ed0a43100394c85fa773c3f339968071abf6a0"
     }
   ]
 }

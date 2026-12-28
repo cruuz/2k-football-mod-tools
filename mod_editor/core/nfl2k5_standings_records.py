@@ -375,6 +375,8 @@ def allocations(payload: bytes) -> dict[str, dict]:
 
 
 def _recognize(payload: bytes) -> str:
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     _require(space.status(payload) != "foreign", "foreign XBE geometry, owner seal or section digest")
     image = XbeImage(payload)
     _check_guards(image)

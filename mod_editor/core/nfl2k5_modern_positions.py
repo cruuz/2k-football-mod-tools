@@ -61,7 +61,7 @@ which is what ``nfl2k5_position_pools`` (Phase 2) does: it rewrites the pool fie
 and this module accepts either pool profile (``POOL_PROFILES``) as intact.
 
 Everything is pattern-checked (retail or already-applied bytes only), the ``.rdata`` digest is
-recomputed, and ``apply`` refuses anything but retail.  Unverified at runtime (Noah tests):
+recomputed, and ``apply`` refuses anything but retail.  Unverified at runtime (the owner tests):
 whether the four-character ``MIKE``/``WILL``/``EDGE`` labels clip in the tightest column of the
 Depth Chart and Formation Subs screens (``EDGE`` already ships on the 4-3 end slots).
 """

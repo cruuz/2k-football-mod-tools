@@ -18,12 +18,16 @@ from mod_editor.core import nfl2k5_modern_officials as mo  # noqa: E402
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--retail", type=Path, required=True)
+    ap.add_argument("--earlier", type=Path, help="pins of the released version before (default: the present pins.json)")
+    ap.add_argument("--earlier-image", type=Path, help="a disc built by that version (its row of faces and numbers)")
     a = ap.parse_args(argv)
-    document = mo.record_pins(a.retail)
+    earlier = json.loads((a.earlier or mo.PINS_PATH).read_text(encoding="utf-8"))
+    tones = json.loads((mo.DATA_DIR / "crew.json").read_text(encoding="utf-8"))["hand_tones"]
+    document = mo.record_pins(a.retail, tones, earlier, a.earlier_image)
     mo.PINS_PATH.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8", newline="\n")
     for row in document["parts"]:
-        print(f"{row['part']:>14} chunk {row['chunk_index']:3d} span {row['span_size']:7d} palette {row['palette_max']:3d} "
-              f"scratch {row['fit']['scratch_needed']}/{row['fit']['scratch_retail']} {row['applied_sha256'][:16]}")
+        print(f"{row['part']:>14} chunk {row['chunk_index']:3d} span {row['span_size']:7d} "
+              f"decoded {row['decoded_bytes'][0]} -> {row['decoded_bytes'][1]} {row['applied_sha256'][:16]}")
     return 0
 
 

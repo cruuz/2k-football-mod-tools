@@ -24,7 +24,7 @@ def load_data(path=DEFAULT_DATA):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if data.get("schema") != SCHEMA or data.get("as_of") != "2026-10-05":
         raise ValueError("Unsupported dated free-agent data.")
-    # beta 77 (f12) made years_pro count the season in progress (rookie = 1); b779 (fh1, Noah 10/28) made it the
+    # beta 77 (f12) made years_pro count the season in progress (rookie = 1); b779 (fh1; 10/28) made it the
     # number of seasons since the player entered the NFL, so Kaepernick (2011) is 16. Data stamped with the older
     # accrued-season count (game_rookie_1), or not stamped, is refused: tools/b77/b779_years_in_league.py converts it.
     from . import nfl2k5_roster_records as rr
@@ -152,7 +152,7 @@ def apply_body(body, data=None):
                 "Free-agent pointer buffer is full.")
     # The first non-NFL records are the generator's window. Appended NFL flags
     # after this complete window cannot be overwritten by native class creation.
-    rr._require([p.index for p in doc.by_pool("primary") if p.group == "draft_class"]
+    rr._require([p.index for p in doc.by_pool("primary") if p.group in ("draft_class", "draft_slot")]
                 == list(range(1944, 2324)), "Native draft window changed.")
     for row in old:
         p = by[(row.get("pool", "primary"), row["index"])]

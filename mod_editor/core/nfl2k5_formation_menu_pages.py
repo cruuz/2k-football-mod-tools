@@ -3,7 +3,7 @@
 The play-call screen shows a formation's plays three at a time. The first page is the formation's three featured links
 (selection groups 0, 1 and 2); every later page lists the next three links in order. A formation whose link count is
 not a multiple of three leaves its last page short, and the screen fills the empty buttons by repeating the last play:
-Noah's 10/18 video shows the Bears' Singleback Bunch (10 links) ending on a page of Bubble Screen, Bubble Screen,
+a video of 10/18 shows the Bears' Singleback Bunch (10 links) ending on a page of Bubble Screen, Bubble Screen,
 Bubble Screen, and another page of PA Dagger three times. The formation has no duplicate link (a duplicated link makes
 the menu walk endless, see test_nfl2k5_play_menu_walk); the repeat is only the padding of a short page.
 

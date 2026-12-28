@@ -1,0 +1,728 @@
+[
+ {
+  "index": 1712,
+  "first": "Damarion",
+  "last": "Williams",
+  "name": "Damarion Williams",
+  "born": [
+   7,
+   15
+  ],
+  "skin": 4
+ },
+ {
+  "index": 2943,
+  "first": "Avery",
+  "last": "Williams",
+  "name": "Avery Williams",
+  "born": [
+   7,
+   15
+  ],
+  "skin": 2
+ },
+ {
+  "index": 3471,
+  "first": "Devin",
+  "last": "Moore",
+  "name": "Devin Moore",
+  "born": [
+   10,
+   9
+  ],
+  "skin": 2
+ },
+ {
+  "index": 3484,
+  "first": "Kendrick",
+  "last": "Green",
+  "name": "Kendrick Green",
+  "born": [
+   12,
+   22
+  ],
+  "skin": 2
+ },
+ {
+  "index": 3490,
+  "first": "Deven",
+  "last": "Eastern",
+  "name": "Deven Eastern",
+  "born": [
+   4,
+   5
+  ],
+  "skin": 2
+ },
+ {
+  "index": 3500,
+  "first": "Jaden",
+  "last": "Bradley",
+  "name": "Jaden Bradley",
+  "born": [
+   3,
+   25
+  ],
+  "skin": 2
+ },
+ {
+  "index": 3499,
+  "first": "Esa",
+  "last": "Pole",
+  "name": "Esa Pole",
+  "born": [
+   7,
+   4
+  ],
+  "skin": 2
+ },
+ {
+  "index": 3452,
+  "first": "Roy",
+  "last": "Robertson",
+  "name": "Roy Robertson",
+  "born": [
+   7,
+   23
+  ],
+  "skin": 3
+ },
+ {
+  "index": 2655,
+  "first": "Layden",
+  "last": "Robinson",
+  "name": "Layden Robinson",
+  "born": [
+   5,
+   3
+  ],
+  "skin": 3
+ },
+ {
+  "index": 3497,
+  "first": "Corey",
+  "last": "Thornton",
+  "name": "Corey Thornton",
+  "born": [
+   1,
+   30
+  ],
+  "skin": 4
+ },
+ {
+  "index": 2893,
+  "first": "Kobe",
+  "last": "King",
+  "name": "Kobe King",
+  "born": [
+   1,
+   28
+  ],
+  "skin": 4
+ },
+ {
+  "index": 90,
+  "first": "Cooper",
+  "last": "Rush",
+  "name": "Cooper Rush",
+  "born": [
+   11,
+   21
+  ],
+  "skin": 1
+ },
+ {
+  "index": 155,
+  "first": "LaJohntay",
+  "last": "Wester",
+  "name": "LaJohntay Wester",
+  "born": [
+   3,
+   29
+  ],
+  "skin": 5
+ },
+ {
+  "index": 966,
+  "first": "Josh",
+  "last": "Tupou",
+  "name": "Josh Tupou",
+  "born": [
+   5,
+   2
+  ],
+  "skin": 2
+ },
+ {
+  "index": 1697,
+  "first": "Bailey",
+  "last": "Zappe",
+  "name": "Bailey Zappe",
+  "born": [
+   4,
+   26
+  ],
+  "skin": 1
+ },
+ {
+  "index": 1727,
+  "first": "Jerome",
+  "last": "Carvin",
+  "name": "Jerome Carvin",
+  "born": [
+   9,
+   20
+  ],
+  "skin": 3
+ },
+ {
+  "index": 1729,
+  "first": "Durell",
+  "last": "Nchami",
+  "name": "Durell Nchami",
+  "born": [
+   2,
+   11
+  ],
+  "skin": 4
+ },
+ {
+  "index": 1730,
+  "first": "Eric",
+  "last": "Scott",
+  "name": "Eric Scott",
+  "born": [
+   8,
+   7
+  ],
+  "skin": 3
+ },
+ {
+  "index": 1731,
+  "first": "Isaiah",
+  "last": "Bolden",
+  "name": "Isaiah Bolden",
+  "born": [
+   12,
+   16
+  ],
+  "skin": 3
+ },
+ {
+  "index": 1737,
+  "first": "Tarik",
+  "last": "Black",
+  "name": "Tarik Black",
+  "born": [
+   2,
+   10
+  ],
+  "skin": 3
+ },
+ {
+  "index": 1739,
+  "first": "Steven",
+  "last": "Gilmore",
+  "name": "Steven Gilmore",
+  "born": [
+   9,
+   17
+  ],
+  "skin": 3
+ },
+ {
+  "index": 1747,
+  "first": "Seth",
+  "last": "Coleman",
+  "name": "Seth Coleman",
+  "born": [
+   12,
+   7
+  ],
+  "skin": 4
+ },
+ {
+  "index": 1748,
+  "first": "Cornell",
+  "last": "Powell",
+  "name": "Cornell Powell",
+  "born": [
+   10,
+   30
+  ],
+  "skin": 5
+ },
+ {
+  "index": 1750,
+  "first": "Tre'",
+  "last": "McKitty",
+  "name": "Tre' McKitty",
+  "born": [
+   1,
+   12
+  ],
+  "skin": 3
+ },
+ {
+  "index": 1758,
+  "first": "Elliott",
+  "last": "Brown",
+  "name": "Elliott Brown",
+  "born": [
+   2,
+   2
+  ],
+  "skin": 4
+ },
+ {
+  "index": 1766,
+  "first": "Quindell",
+  "last": "Johnson",
+  "name": "Quindell Johnson",
+  "born": [
+   11,
+   5
+  ],
+  "skin": 3
+ },
+ {
+  "index": 1768,
+  "first": "Otis",
+  "last": "Reese",
+  "name": "Otis Reese",
+  "born": [
+   7,
+   2
+  ],
+  "skin": 3
+ },
+ {
+  "index": 1771,
+  "first": "Dennis",
+  "last": "Houston",
+  "name": "Dennis Houston",
+  "born": [
+   4,
+   24
+  ],
+  "skin": 2
+ },
+ {
+  "index": 1788,
+  "first": "Mark",
+  "last": "Perry",
+  "name": "Mark Perry",
+  "born": [
+   5,
+   30
+  ],
+  "skin": 3
+ },
+ {
+  "index": 1790,
+  "first": "Myles",
+  "last": "Cole",
+  "name": "Myles Cole",
+  "born": [
+   4,
+   29
+  ],
+  "skin": 3
+ },
+ {
+  "index": 1794,
+  "first": "Ricky",
+  "last": "Lee",
+  "name": "Ricky Lee",
+  "born": [
+   11,
+   16
+  ],
+  "skin": 4
+ },
+ {
+  "index": 1796,
+  "first": "Jaheim",
+  "last": "Bell",
+  "name": "Jaheim Bell",
+  "born": [
+   6,
+   14
+  ],
+  "skin": 4
+ },
+ {
+  "index": 1797,
+  "first": "Jordan",
+  "last": "Mims",
+  "name": "Jordan Mims",
+  "born": [
+   6,
+   16
+  ],
+  "skin": 4
+ },
+ {
+  "index": 1800,
+  "first": "Malik",
+  "last": "Cunningham",
+  "name": "Malik Cunningham",
+  "born": [
+   10,
+   6
+  ],
+  "skin": 5
+ },
+ {
+  "index": 1804,
+  "first": "Curtis",
+  "last": "Jacobs",
+  "name": "Curtis Jacobs",
+  "born": [
+   2,
+   18
+  ],
+  "skin": 4
+ },
+ {
+  "index": 1808,
+  "first": "Ryan",
+  "last": "Cooper",
+  "name": "Ryan Cooper",
+  "born": [
+   8,
+   31
+  ],
+  "skin": 4
+ },
+ {
+  "index": 1831,
+  "first": "Beanie",
+  "last": "Bishop",
+  "name": "Beanie Bishop",
+  "born": [
+   12,
+   17
+  ],
+  "skin": 3
+ },
+ {
+  "index": 1832,
+  "first": "Patrick",
+  "last": "McMorris",
+  "name": "Patrick McMorris",
+  "born": [
+   10,
+   18
+  ],
+  "skin": 3
+ },
+ {
+  "index": 1851,
+  "first": "Quinton",
+  "last": "Newsome",
+  "name": "Quinton Newsome",
+  "born": [
+   7,
+   11
+  ],
+  "skin": 3
+ },
+ {
+  "index": 1852,
+  "first": "Rivaldo",
+  "last": "Fairweather",
+  "name": "Rivaldo Fairweather",
+  "born": [
+   7,
+   19
+  ],
+  "skin": 4
+ },
+ {
+  "index": 1855,
+  "first": "D.J.",
+  "last": "James",
+  "name": "D.J. James",
+  "born": [
+   3,
+   5
+  ],
+  "skin": 3
+ },
+ {
+  "index": 1860,
+  "first": "Tahj",
+  "last": "Washington",
+  "name": "Tahj Washington",
+  "born": [
+   5,
+   16
+  ],
+  "skin": 3
+ },
+ {
+  "index": 1865,
+  "first": "Marquise",
+  "last": "Robinson",
+  "name": "Marquise Robinson",
+  "born": [
+   7,
+   16
+  ],
+  "skin": 4
+ },
+ {
+  "index": 1871,
+  "first": "Wande",
+  "last": "Owens",
+  "name": "Wande Owens",
+  "born": [
+   3,
+   26
+  ],
+  "skin": 2
+ },
+ {
+  "index": 1875,
+  "first": "Kobee",
+  "last": "Minor",
+  "name": "Kobee Minor",
+  "born": [
+   7,
+   8
+  ],
+  "skin": 4
+ },
+ {
+  "index": 1876,
+  "first": "Trevian",
+  "last": "Thomas",
+  "name": "Trevian Thomas",
+  "born": [
+   3,
+   4
+  ],
+  "skin": 5
+ },
+ {
+  "index": 1881,
+  "first": "Jacoby",
+  "last": "Jones",
+  "name": "Jacoby Jones",
+  "born": [
+   7,
+   18
+  ],
+  "skin": 4
+ },
+ {
+  "index": 1892,
+  "first": "Dean",
+  "last": "Clark",
+  "name": "Dean Clark",
+  "born": [
+   6,
+   1
+  ],
+  "skin": 2
+ },
+ {
+  "index": 1909,
+  "first": "Tru",
+  "last": "Edwards",
+  "name": "Tru Edwards",
+  "born": [
+   6,
+   9
+  ],
+  "skin": 4
+ },
+ {
+  "index": 1921,
+  "first": "Nick",
+  "last": "Jackson",
+  "name": "Nick Jackson",
+  "born": [
+   1,
+   5
+  ],
+  "skin": 4
+ },
+ {
+  "index": 1922,
+  "first": "Dalevon",
+  "last": "Campbell",
+  "name": "Dalevon Campbell",
+  "born": [
+   12,
+   5
+  ],
+  "skin": 3
+ },
+ {
+  "index": 2340,
+  "first": "Zay",
+  "last": "Jones",
+  "name": "Zay Jones",
+  "born": [
+   3,
+   30
+  ],
+  "skin": 3
+ },
+ {
+  "index": 2343,
+  "first": "Mecole",
+  "last": "Hardman",
+  "name": "Mecole Hardman",
+  "born": [
+   3,
+   12
+  ],
+  "skin": 4
+ },
+ {
+  "index": 2372,
+  "first": "Daniel",
+  "last": "Brunskill",
+  "name": "Daniel Brunskill",
+  "born": [
+   1,
+   27
+  ],
+  "skin": 1
+ },
+ {
+  "index": 2405,
+  "first": "Leki",
+  "last": "Fotu",
+  "name": "Leki Fotu",
+  "born": [
+   8,
+   23
+  ],
+  "skin": 3
+ },
+ {
+  "index": 2421,
+  "first": "Tre'Davious",
+  "last": "White",
+  "name": "Tre'Davious White",
+  "born": [
+   1,
+   16
+  ],
+  "skin": 5
+ },
+ {
+  "index": 2428,
+  "first": "Ugochukwu",
+  "last": "Amadi",
+  "name": "Ugochukwu Amadi",
+  "born": [
+   5,
+   16
+  ],
+  "skin": 3
+ },
+ {
+  "index": 2626,
+  "first": "Storm",
+  "last": "Duck",
+  "name": "Storm Duck",
+  "born": [
+   12,
+   15
+  ],
+  "skin": 4
+ },
+ {
+  "index": 2648,
+  "first": "Jay",
+  "last": "Toia",
+  "name": "Jay Toia",
+  "born": [
+   7,
+   16
+  ],
+  "skin": 2
+ },
+ {
+  "index": 2687,
+  "first": "Deantre",
+  "last": "Prince",
+  "name": "Deantre Prince",
+  "born": [
+   10,
+   12
+  ],
+  "skin": 3
+ },
+ {
+  "index": 2690,
+  "first": "Shaun",
+  "last": "Wade",
+  "name": "Shaun Wade",
+  "born": [
+   9,
+   16
+  ],
+  "skin": 3
+ },
+ {
+  "index": 2891,
+  "first": "Jahfari",
+  "last": "Harvey",
+  "name": "Jahfari Harvey",
+  "born": [
+   5,
+   2
+  ],
+  "skin": 4
+ },
+ {
+  "index": 3256,
+  "first": "Teddy",
+  "last": "Bridgewater",
+  "name": "Teddy Bridgewater",
+  "born": [
+   11,
+   10
+  ],
+  "skin": 4
+ },
+ {
+  "index": 3274,
+  "first": "Reddy",
+  "last": "Steward",
+  "name": "Reddy Steward",
+  "born": [
+   5,
+   4
+  ],
+  "skin": 2
+ },
+ {
+  "index": 3487,
+  "first": "Jacoby",
+  "last": "Windmon",
+  "name": "Jacoby Windmon",
+  "born": [
+   8,
+   20
+  ],
+  "skin": 3
+ },
+ {
+  "index": 1142,
+  "first": "Ty",
+  "last": "Robinson",
+  "name": "Ty Robinson",
+  "born": [
+   5,
+   3
+  ],
+  "skin": 1
+ }
+]

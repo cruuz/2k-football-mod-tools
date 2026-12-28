@@ -153,10 +153,9 @@ class HelpMenuAndWelcomeText(unittest.TestCase):
         asset = ROOT / "reports/assets/nfl2k5_team_select_card_inventory.json"
         if not asset.exists():
             # CI and light checkouts have no private assets: read the packaged source instead of building the window
-            source = (ROOT / "mod_editor/gui/studio_qt.py").read_text(encoding="utf-8")
-            self.assertIn("a .iso or .xiso file (both work, they are the same kind", source)
-            self.assertIn("Stuck? The FAQ (Help ▸ Questions and answers) covers the common first-run questions", source)
-            self.assertIn("discord.setWordWrap(True)", source)
+            source = (ROOT / "mod_editor/gui/home_qt.py").read_text(encoding="utf-8")
+            self.assertIn("NFL 2K5 game file (.iso or .xiso)", source)
+            self.assertIn('<a href="faq">questions and answers</a>', source)
             return
         from PyQt5.QtWidgets import QLabel
         from mod_editor.gui.studio_qt import BrowseOnlyFacade, StudioMainWindow
@@ -165,13 +164,14 @@ class HelpMenuAndWelcomeText(unittest.TestCase):
         window.resize(1280, 720)
         window.show()
         self.app.processEvents()
-        tip = window.welcome_open_button.toolTip()
+        tip = window.home_page.start_note.text()         # beta 81: said on the page itself, not in a tooltip
         self.assertIn(".iso", tip)
         self.assertIn(".xiso", tip)
         self.assertNotIn("\u2014", tip)
         label = next(w for w in window.findChildren(QLabel) if w.accessibleName() == "Community help link")
-        self.assertIn("Questions and answers", label.text())
-        self.assertIn("Ask on the Discord", label.text())
+        self.assertIn("questions and answers", label.text())
+        self.assertIn("report a bug", label.text())
+        self.assertIn("github.com/cruuz/2k-football-mod-tools/issues", label.text())
         self.assertTrue(label.wordWrap())            # the longer sentence wraps instead of widening the page
         self.assertNotIn("\u2014", label.text())
 

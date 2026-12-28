@@ -26,7 +26,7 @@ HELP_TEXT = ("EXPERIMENTAL / UNWITNESSED. Off in every preset. In the fourth qua
              "leads by your selected margin with no more than your selected time left. "
              "Default: at least 17 points and at most 60 seconds. This is a convenience "
              "cutoff, not mathematical elimination. Live plays, the trailing team's "
-             "possession, overtime, Situation games and Anniversary moments are excluded. "
+             "possession, overtime, Situation games and NFL Moments are excluded. "
              "Accelerated clock keeps its own rules.")
 UPGRADES_PREVIOUS = True
 HOOKS = (("huddle", 0xB6E80, bytes.fromhex("a1b402e600"), b"\xe9"),

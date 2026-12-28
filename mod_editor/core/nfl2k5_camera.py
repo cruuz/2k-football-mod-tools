@@ -3,16 +3,22 @@
 Far is row 1 of 4F03F8. Standard retains retail Far's settled eye positions
 with the raised Far pitch. Both rows retain native type, lag and callbacks,
 with bounded live growth and modest optional pass zoom. The settings saved-load calls
-and common game-camera initialization select the new Standard (Noah's choice, 2026-09-07);
+and common game-camera initialization select the new Standard (2026-09-07);
 the fresh-profile default already is Standard, so that retail site stays untouched.
-Options remains a session choice. The automatic spectator branch uses that same choice.
+Options remains a session choice.
+
+v9 (b82, games between two computer teams use the camera angle the game originally had for its
+broadcast): with nobody playing and Standard in Options, the automatic spectator branch selects row 7 as in 2004, and row 7
+shows the game's own 2004 television records. Our Broadcast records are read from that row only while Broadcast is the
+Options choice. Any other choice counts in a game without a person too, and a choice made in the running game acts at once.
+Games with a person, First Person and MyCareer keep the session choice.
 
 Broadcast adapts the retail sideline descriptor to a following gameplay camera.
 It is NOT a claim to reproduce the coach-mode television director: retail TV
 records include inherited eyes and close-up framing. The seventh menu choice
 uses engine row 7, skipping First Person (6), without setting Coach Mode.
 
-v7 (beta-79, Noah 10/29: "broadcasts don't normally show [kicks] sideways"): field goals, extra points and
+v7 (beta-79; 10/29): field goals, extra points and
 punts leave the sideline mount and use a behind-the-kicker television view, in the air as well as at the snap.
 The setup callback of the owned descriptors swaps the camera's own target, lens and offset words for one of four
 constant sets, and stores a matching eye box, when the camera state is a kick state. Kickoffs, returns and every
@@ -43,17 +49,21 @@ import struct
 import zlib
 from typing import Mapping
 
+from . import nfl2k5_slider_default as slider_default
+from . import nfl2k5_pause_look as pause_look
 from . import nfl2k5_xbe_space as space
 from .nfl2k5_draft_ai import _Asm
 from .nfl2k5_bump_strength import _sections, _section_for_offset, section_digest
 
 OWNER = "nfl2k5_camera"
 UPGRADES_PREVIOUS = True   # b780 n6: status() may read "previous" (the beta-79 install); apply() upgrades it
-VERSION = 8
+VERSION = 9
 # b780 n6: v7 is what beta-79 / SOFTDRINK 2K28 v0.8 shipped; it differs from v8 only in the punt snap eye (29 m behind the
 # punter instead of 12 m, PREVIOUS_PUNT_EYE_BEHIND). status() reads an exact v7 install as "previous" and apply() rewrites
 # the owned code in place (same allocation, same descriptors and hooks).
 PREVIOUS_VERSION = 7
+# b82: v8 is what beta-80 shipped; v9 adds the 2004 television row for games without a person.
+PREVIOUS_VERSIONS = (8, 7)
 CODE_SIZE = 864
 READ_ONLY_SIZE = 320
 LEGACY54_CODE_SIZE = 208
@@ -73,7 +83,7 @@ MENU_ROWS = (0, 1, 2, 3, 4, 5, BROADCAST_ROW)
 # Every gameplay/preview state gets an independent eye, including kicks and
 # pass states. Presentation/replay states and all seven other rows stay native.
 BROADCAST_STATES = (1, *range(7, 20))
-# v7.2 (Noah 10/29: "go tighter like a broadcast", after a 15 percent step he called too subtle): real NFL television framing.
+# v7.2 (10/29, after a 15 percent step that was too subtle): real NFL television framing.
 # Snap view (camera states 7, 8, 11, 12, the slot-3 lens) is twice the v6 word, 96 instead of 48: about 25 yards of field across
 # a 16:9 frame, the box and the slot receivers in frame, the outside wideouts at or past the edge. The live states (16 to 19,
 # slot 1) go from 78.2 to 125 and the ball in the air (state 15, slot 2) from 57.8 to 100: tighter, but the follow must keep the
@@ -88,8 +98,7 @@ EYE_MAX_X = 5000.0
 EYE_MAX_Z = 5000.0
 CORNER_START_Z = 2800.0
 BROADCAST_TEMPLATE_VA = 0xA881E0
-# v5.2 (Noah 2026-09-08 on disc bq: "still too far away, make it look like tv from a broadcast from the nfl last year"
-# and "it isn't centered, offense at the left, defense in the middle, empty on the right"): the retail TV director's
+# v5.2 (2026-09-08): the retail TV director's
 # own wide line-of-scrimmage shot, made to follow the ball. Lens word 80 = the director's wide lens (its live shots
 # use 120), about 1.85x closer on screen than v5.1 and 3.3x closer than v5; the look-at sits 2.5 m ahead of the ball
 # (v5.1 led it by 12 m, which pushed the offense to one edge) and 4 m toward the near sideline so the near wideout
@@ -194,6 +203,12 @@ BROADCAST_RETAIL_ENTRIES = {
     18: bytes.fromhex("000000009081a800"),
     19: bytes.fromhex("01000000e081a800"),
 }
+
+# Row 7 of 2004, states 1 to 19: states 2 to 6 are not ours, their pointers are the same ones.
+PRESENTATION_RECORDS_VA = 0x00A87F10
+ORIGINAL_TV_RECORDS = tuple(
+    struct.unpack_from("<I", BROADCAST_RETAIL_ENTRIES[state], 4)[0] if state in BROADCAST_RETAIL_ENTRIES else shared
+    for state, shared in zip(range(1, 20), (0, 0xA882D0, 0xA882D0, 0xA883C0, 0xA88410, 0xA88410) + (0,) * 13))
 
 Values = tuple[tuple[float, float, float], float, tuple[float, float, float]]
 
@@ -365,6 +380,12 @@ HOOKS = {
     "settings_reload_select": (0x16E864, bytes.fromhex("e8b745f7ff")),
     "game_entry_select": (0xA55EB, bytes.fromhex("e9a0feffff")),
     "spectator_session_choice": (0xA54C3, bytes.fromhex("7e06")),
+    # v9 (b82). A54C3 keeps its two 90s: MyCareer reads them as the mark that this owner chooses the row.
+    "spectator_first_person_exit": (0xA54BF, bytes.fromhex("741e")),
+    "spectator_original_tv": (0xA54CB, bytes.fromhex("3bd87410891df065b600c705f465b60001000000")),
+    "spectator_row_change": (0xA54DF, bytes.fromhex("5f5e5bc3" + "90" * 10)),
+    "row_lookup": (0xA5732, bytes.fromhex("8b14c5fc034f00")),
+    "row_lookup_again": (0xA5A8E, bytes.fromhex("8b14cdfc034f00")),
     "standard_pass_zoom": (0xA4A2D, bytes.fromhex(
         "c7812404000000007a44c7812804000000401cc5c781080400000000fa43")),
     "far_pass_zoom": (0xA4C0C, bytes.fromhex(
@@ -376,6 +397,7 @@ HOOKS = {
     "camera_menu_next": (0x2C6B00, bytes.fromhex("8b0df0ffe500")),
     "camera_menu_previous": (0x2C6B40, bytes.fromhex("8b0df0ffe500")),
 }
+V9_HOOKS = ("spectator_first_person_exit", "spectator_original_tv", "spectator_row_change", "row_lookup", "row_lookup_again")
 # Narrow immutable prerequisites. Whole table pins include kick/preview states,
 # and reject redirected recipients. MyCareer's separate A5490 hook is outside
 # these contexts and remains owned by that module.
@@ -389,8 +411,9 @@ CONTEXT_PINS = (
     (0x16E7B6, bytes.fromhex("e84546f7ff03d88d0c33e8bb6cf3ff")),
     (0x16E862, bytes.fromhex("8bce")),
     (0x16E869, bytes.fromhex("e89245f7ff8d0c30e80a6cf3ffe8e56bf3ff")),
-    (0xA54B7, bytes.fromhex("a1f065b60083f806741e85ff")),
-    (0xA54C5, bytes.fromhex("8b1df0ffe5003bd87410891df065b600c705f465b600010000005f5e5bc3")),
+    (0xA54B7, bytes.fromhex("a1f065b60083f806")),
+    (0xA54C1, bytes.fromhex("85ff")),
+    (0xA54C5, bytes.fromhex("8b1df0ffe500")),
     (0xA55E1, bytes.fromhex("c705e065b60001000000")),
     (0x4EDA58, struct.pack('<f', 500.0)),  # read-only pooled literal, never changed
 )
@@ -423,7 +446,43 @@ CONTEXT_HASHES = (
 )
 
 
+def _original_tv_lookup(code: bytes, va: int) -> bytes:
+    """v9: EAX = row * 29 + state in, EDX = the camera record out (EAX is free at both callers).
+
+    Row 7 gives the 2004 television record of states 1 to 19 while the Options choice is not Broadcast. The 43 code bytes
+    and the 19-byte list lie in the alignment gaps of the older wrappers, so the owned block keeps its size."""
+    out = bytearray(code)
+    where = dict(load=145, test=48, choose=23, original=560, records=92)
+    first = BROADCAST_ROW * STATES_PER_ROW + 1
+    records = bytes((va_ - PRESENTATION_RECORDS_VA) // DESCRIPTOR_SIZE for va_ in ORIGINAL_TV_RECORDS)
+
+    def put(name: str, body: bytes, room: int) -> None:
+        at = where[name]
+        _require(len(body) <= room and out[at:at + len(body)] == b"\xcc" * len(body), f"camera gap {name} is not free")
+        out[at:at + len(body)] = body
+
+    def near(source: int, target: int) -> bytes:
+        _require(-128 <= target - source <= 127, "camera gap jump is too long")
+        return struct.pack("<b", target - source)
+
+    test, choose = where["test"], where["choose"]
+    put("load", bytes.fromhex("8b14c5") + struct.pack("<I", PRESET_TABLE_VA + 4) + b"\x2d" + struct.pack("<I", first)
+        + b"\xeb" + near(where["load"] + 14, test), 15)
+    put("test", b"\x83\xf8" + bytes((len(records),)) + b"\x73" + near(test + 5, choose + 6)
+        + b"\x83\x3d" + struct.pack("<I", OPTION_GLOBAL_VA) + bytes((BROADCAST_ROW,)) + b"\xeb" + near(test + 14, choose), 16)
+    put("choose", b"\x0f\x85" + struct.pack("<i", where["original"] - choose - 6) + b"\xc3", 9)
+    put("original", b"\x8a\x80" + struct.pack("<I", va + where["records"]) + b"\x6b\xd0" + bytes((DESCRIPTOR_SIZE,))
+        + b"\x81\xc2" + struct.pack("<I", PRESENTATION_RECORDS_VA) + b"\xc3", 16)
+    put("records", records, 20)
+    return bytes(out)
+
+
 def code_for(va: int, revision: int = VERSION) -> bytes:
+    code = _code_for(va, revision)
+    return _original_tv_lookup(code, va) if revision == VERSION else code
+
+
+def _code_for(va: int, revision: int = VERSION) -> bytes:
     a = _Asm(va)
     # Tail of the common game initializer. Use the native setter so leaving
     # First Person also restores its temporary audio/pivot settings.
@@ -627,8 +686,19 @@ def _sites(payload: bytes, preset: str, revision: int = VERSION) -> list[tuple[s
             for field, value in zip((0x424, 0x428, 0x408), values))
     for name in ("settings_load_select", "franchise_load_select", "settings_reload_select"):
         replacements[name] = b"\xe8" + struct.pack("<i", va + 32 - HOOKS[name][0] - 5)
+    lookup = va + 145
+    replacements.update({
+        "spectator_first_person_exit": bytes.fromhex("7428"),
+        # test edi,edi and mov ebx,[choice] stand before this: jnz +6 / test ebx,ebx / jnz +2 / mov bl,7
+        # cmp ebx,eax / je out / mov [row],ebx / two nops, then mov [row changed],1 / out: pops and ret
+        "spectator_original_tv": bytes.fromhex("750685db7502b307 3bd87412 891df065b600 9090"),
+        "spectator_row_change": bytes.fromhex("c705f465b60001000000 5f5e5bc3"),
+        "row_lookup": b"\xe8" + struct.pack("<i", lookup - 0xA5737) + b"\x90\x90",
+        "row_lookup_again": bytes.fromhex("8bc1e8") + struct.pack("<i", lookup - 0xA5A95),
+    })
     sites = [(label, _offset(payload, addr), before, replacements[label])
-             for label, (addr, before) in HOOKS.items() if revision != 54 or label != "final_eye_clamp"]
+             for label, (addr, before) in HOOKS.items()
+             if (revision != 54 or label != "final_eye_clamp") and (revision == VERSION or label not in V9_HOOKS)]
     for descriptors, originals, values in (
             (STANDARD_DESCRIPTORS, RETAIL_DESCRIPTORS, STANDARD_VALUES),
             (STANDARD_SPECIAL_DESCRIPTORS, STANDARD_SPECIAL_BYTES, STANDARD_SPECIAL_VALUES)):
@@ -661,8 +731,12 @@ def _status(payload: bytes, preset: str, revision: int) -> str:
         sites = _sites(payload, preset, revision)  # allocator validates section digests
         for va, pin in CONTEXT_PINS:
             _require(_read(payload, va, len(pin)) == pin, f"foreign context at {va:#x}")
+        for label in V9_HOOKS if revision != VERSION else ():
+            _require(_read(payload, HOOKS[label][0], len(HOOKS[label][1])) == HOOKS[label][1], f"foreign context at {label}")
         for va, size, digest in CONTEXT_HASHES:
-            raw = bytearray(_read(payload, va, size))
+            # b81: the default-slider owner's exact bytes inside the 0xE3B98 pin count as retail
+            # (and so do the pause menu look's own option pointers inside the 0x5036C0 pin)
+            raw = bytearray(pause_look.retail_view(payload, va, slider_default.retail_view(va, _read(payload, va, size))))
             start = _offset(payload, va)
             for _label, off, old, new in sites:
                 if start <= off and off + len(old) <= start + size:
@@ -683,11 +757,15 @@ def _status(payload: bytes, preset: str, revision: int) -> str:
     return "foreign"
 
 
+def previous_version(payload: bytes, preset: str = DEFAULT_PRESET) -> int | None:
+    return next((v for v in PREVIOUS_VERSIONS if _status(payload, preset, v) == "applied"), None)
+
+
 def status(payload: bytes, preset: str = DEFAULT_PRESET) -> str:
-    """Exact retail/v8/v7/v5.4 recognition: "previous" is the exact v7 install (beta-79, upgraded in place by apply);
+    """Exact retail/v9/v8/v7/v5.4 recognition: "previous" is an exact v8 or v7 install (beta-80, beta-79; apply upgrades it);
     older historical installs require a rebuild."""
     result = _status(payload, preset, VERSION)
-    if result == "foreign" and _status(payload, preset, PREVIOUS_VERSION) == "applied":
+    if result == "foreign" and previous_version(payload, preset) is not None:
         return "previous"
     if result == "foreign" and _status(payload, preset, 54) == "applied":
         return "v5.4"
@@ -783,11 +861,18 @@ def apply(payload: bytes, preset: str = DEFAULT_PRESET) -> tuple[bytes, Mapping[
     if state == "applied":
         return payload, dict(common, status="already_applied", changed_bytes=0, edits=[])
     if state == "previous":
-        # b780 n6: v7 -> v8 in place: only the owned code's punt kick set changes; descriptors and hooks stay
-        a = allocation(payload)
-        patched, _ = space.install_code(payload, OWNER, code_for(a["va"]), previous=code_for(a["va"], PREVIOUS_VERSION))
+        # In place: the owned code (v7's punt kick set, the v9 gaps) and the four v9 hooks; the records stay
+        a, old = allocation(payload), previous_version(payload, preset)
+        patched, _ = space.install_code(payload, OWNER, code_for(a["va"]), previous=code_for(a["va"], old))
+        buf, sections = bytearray(patched), _sections(patched)
+        for label, off, _before, after in _sites(patched, preset):
+            if label in V9_HOOKS:
+                buf[off:off + len(after)] = after
+                section = _section_for_offset(sections, off)
+                buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
+        patched = bytes(buf)
         _require(status(patched, preset) == "applied", "camera upgrade verification failed")
-        return patched, dict(common, status="applied", upgraded_from=f"v{PREVIOUS_VERSION}", edits=[],
+        return patched, dict(common, status="applied", upgraded_from=f"v{old}", edits=[],
                              changed_bytes=sum(x != y for x, y in zip(payload, patched)),
                              before_sha256=hashlib.sha256(payload).hexdigest(),
                              after_sha256=hashlib.sha256(patched).hexdigest())

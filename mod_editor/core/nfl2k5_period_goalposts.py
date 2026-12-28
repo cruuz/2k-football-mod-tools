@@ -1,8 +1,8 @@
 """Period goalposts: Anniversary moments played before the 2014 season keep the 30 ft uprights (b77 v1b).
 
 ``nfl2k5_modern_goalposts`` (v1) raised the two shared goalpost scenes to the modern 35 ft above the crossbar. The NFL made
-that rule in March 2014, effective for the 2014 season; Noah (10/8) wants the 38 Anniversary moments of earlier seasons to
-keep the old 30 ft. The venue has ONE goalpost model for every game and there is no room for a second pair of scenes (the
+that rule in March 2014, effective for the 2014 season; the 38 Anniversary moments of earlier seasons
+keep the old 30 ft (10/8). The venue has ONE goalpost model for every game and there is no room for a second pair of scenes (the
 gamedata.iff entry has 1,888 spare bytes, a second pair needs 4,800 and the retail executable has no cave the cave oracle
 calls free), so the height is chosen when a stadium loads:
 
@@ -39,7 +39,7 @@ from . import nfl2k5_xbe_space as space
 from .nfl2k5_draft_ai import _Asm
 
 OWNER = "nfl2k5_period_goalposts"
-BUILD_CAPTION = UI_LABEL = "Period goalposts (30 ft uprights for Anniversary moments before 2014)"
+BUILD_CAPTION = UI_LABEL = "Period goalposts (30 ft uprights for NFL Moments before 2014)"
 CODE_SIZE, RO_SIZE = 176, 32
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16), (OWNER, "read_only", RO_SIZE, 4))
 ROOT = Path(__file__).resolve().parents[2]
@@ -88,7 +88,7 @@ def build_rows() -> list[dict[str, Any]]:
 
     era = {r["row"]: r for r in json.loads((ROOT / "data/nfl2k5_era_rules.json").read_text())["mappings"]}
     fields = {r["row"]: r for r in json.loads((ROOT / "data/nfl2k5_espn25_fields.json").read_text())["moments"]}
-    require(sorted(era) == sorted(fields) == list(range(1, ROWS + 1)), "the Anniversary catalogs do not list 51 rows")
+    require(sorted(era) == sorted(fields) == list(range(1, ROWS + 1)), "the NFL Moments catalogs do not list 51 rows")
     rows = []
     for k in range(1, ROWS + 1):
         require(era[k]["season"] == fields[k]["season"], f"row {k}: the two catalogs disagree on the season")
@@ -106,7 +106,7 @@ def document() -> dict[str, Any]:
             period_ft_above_crossbar=PERIOD_FT, modern_ft_above_crossbar=MODERN_FT, crossbar_ft_above_field=10,
             modern_from_season=RULE_SEASON,
             basis=("The NFL owners voted in March 2014 to extend the uprights from 30 to 35 feet above the crossbar, "
-                   "effective for the 2014 season. Noah (2026-10-08) chose to keep 30 ft for every earlier moment; "
+                   "effective for the 2014 season. Every earlier moment keeps 30 ft (2026-10-08); "
                    "how tall the uprights were in the decades before is not researched and is not modelled."),
             sources=["https://www.footballzebras.com/2014/03/goalposts-will-grow-5-feet-taller/",
                      "https://www.neworleanssaints.com/news/john-deshazier-nfl-votes-to-extend-length-of-uprights-12812659",

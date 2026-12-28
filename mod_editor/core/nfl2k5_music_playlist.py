@@ -16,6 +16,7 @@ import copy
 import struct
 
 from . import nfl2k5_music_playlist_code as assembly
+from . import nfl2k5_music_playlist_code_b80 as previous_assembly
 from . import nfl2k5_xbe_space as space
 from .nfl2k5_bump_strength import _sections, _section_for_offset, section_digest
 from .nfl2k5_cave_oracle import XbeImage
@@ -38,8 +39,8 @@ POSITION_POLICY = ("Keep the song and shuffle position between menus, Crib and d
                    "Pause and replay screens keep in-game music playing. Stadium clip previews pause and resume it. "
                    "Loading, halftime, wrap-up and jukebox previews stop the "
                    "background song; it restarts on return. One selected song repeats; zero stops.")
-HELP_TEXT = ("Experimental, not yet tested in game. Defaults to 7 menu recordings and 59 jukebox "
-             "recordings, including 12 spoken outtakes. Choose up to 100 songs from a larger library. "
+HELP_TEXT = ("Experimental, not yet tested in game. Defaults to 7 menu recordings and 47 jukebox songs; the 12 spoken outtakes "
+             "can be added. Choose up to 100 songs from a larger library. "
              "Replaces background disc and HDD playlists. Loading, halftime and wrap-up keep their timed music. "
              + POSITION_POLICY)
 CONTEXT_PROOF_SCOPE = "24 named native routes, bounded with rendering and streaming stubs; gameplay unwitnessed"
@@ -75,6 +76,7 @@ SYMBOLS = {
     "retail_advance": 0x27F040, "stop_hdd": 0x3283A0,
     "retail_pause_tail": 0x27F6B5, "retail_resume_tail": 0x27F6F5,
     "retail_preview_tail": 0x27FF96, "string_equal": 0x30CF0,
+    "retail_claim": 0xCF0F0, "retail_release": 0xCF120,
     "game_music_switch": 0x1C4210, "loading_start": 0xF5410,
 }
 # Hashes of complete inspected routines, normalized at verified own hooks and
@@ -124,6 +126,7 @@ def _require(condition, message):
 class Selection:
     records: tuple = CORE
     enabled: tuple | None = None
+    UPGRADES_PREVIOUS = True      # apply() replaces the silent program of beta 80 and v0.9 in place
 
     def __post_init__(self):
         records = tuple(tuple(r) for r in self.records)
@@ -262,11 +265,19 @@ def copy_options(value):
     return copy.deepcopy(value)
 
 
+def default_selection(payload=None):
+    """What the option plays without a choice of songs: every menu and jukebox song, no spoken outtakes. A disc that
+    has a list already keeps it."""
+    if payload is not None and installed(payload):
+        return _inspect(payload)[1]
+    return Selection(tuple(r for r in CORE if r[0] != "cribmusic" or not 20 <= r[1] <= 31))
+
+
 def default_options(catalog=None):
     rows = catalog_for_counts(BANK_COUNTS) if catalog is None else validate_catalog(catalog)
     checked = [i for i, r in enumerate(rows) if (r["bank"], r["index"]) in CORE + BEDS]
-    records = [(r["bank"], r["index"]) for i, r in enumerate(rows) if i in checked and not r["bed"]]
-    return copy_options(dict(schema=2, music_shuffle=False, include_outtakes=True, include_beds=False,
+    records = [(r["bank"], r["index"]) for i, r in enumerate(rows) if i in checked and not r["bed"] and not r["spoken"]]
+    return copy_options(dict(schema=2, music_shuffle=False, include_outtakes=False, include_beds=False,
                              catalog=rows, checked=checked, records=[list(r) for r in records],
                              enabled=list(range(len(records)))))
 
@@ -349,17 +360,19 @@ def sites(payload):
     return rows["code"], rows["data"], rows["read_only"]
 
 
-def code_for(code_va, data_va, ro_va):
-    blob = bytearray(assembly.CODE)
+def code_for(code_va, data_va, ro_va, *, previous=False):
+    """The program at these addresses; ``previous``: the silent one of beta 80 and earlier."""
+    revision = previous_assembly if previous else assembly
+    blob = bytearray(revision.CODE)
     symbols = dict(SYMBOLS, code=code_va, state_data=data_va, playlist_ro=ro_va)
-    for offset, kind, symbol, value in assembly.RELOCATIONS:
+    for offset, kind, symbol, value in revision.RELOCATIONS:
         addend = struct.unpack_from("<I", blob, offset)[0]
         target = symbols[symbol] + value + addend
         if kind == 2:
             target -= code_va + offset
         struct.pack_into("<I", blob, offset, target & 0xFFFFFFFF)
     _require(len(blob) <= CODE_SIZE, "Playlist exceeds its code budget")
-    return bytes(blob).ljust(CODE_SIZE, b"\xcc"), {k: code_va + v for k, v in assembly.LABELS.items()}
+    return bytes(blob).ljust(CODE_SIZE, b"\xcc"), {k: code_va + v for k, v in revision.LABELS.items()}
 
 
 def edits(labels):
@@ -373,12 +386,14 @@ def edits(labels):
 
 
 def _inspect(payload):
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     _require(space.status(payload) != "foreign", "Foreign XBE allocator layout or digest")
     from . import nfl2k5_music_policy as policy
     _require(policy.status(payload) != "foreign", "Foreign music policy or collection metadata")
     image = XbeImage(payload)
     allocations = [a for a in space.layout(payload)["allocations"] if a["owner"] == OWNER]
-    installed, selected = False, None
+    installed, selected, revision = False, None, "applied"
     labels = {k: 0 for k in HOOKS}
     if allocations:
         code, data, ro = sites(payload)
@@ -388,6 +403,9 @@ def _inspect(payload):
         if code_bytes != b"\xcc" * code["size"] or ro_bytes != bytes(ro["size"]):
             selected = _decode_ro(ro_bytes, ro["va"])
             expected, labels = code_for(code["va"], data["va"], ro["va"])
+            if code_bytes != expected:      # the silent program of beta 80 and v0.9: recognized, and apply() replaces it
+                expected, labels = code_for(code["va"], data["va"], ro["va"], previous=True)
+                revision = "previous"
             _require(code_bytes == expected, "Foreign or mixed playlist code")
             installed = True
     for name, va, retail, replacement in edits(labels):
@@ -421,7 +439,7 @@ def _inspect(payload):
             if va <= hook and hook + len(retail) <= va + size:
                 content[hook - va:hook - va + len(retail)] = retail
         _require(hashlib.sha256(content).hexdigest() == digest, f"Foreign playlist dependency {va:#x}")
-    return ("applied", selected) if installed else ("retail", None)
+    return (revision, selected) if installed else ("retail", None)
 
 
 def status(payload):
@@ -429,6 +447,17 @@ def status(payload):
         return _inspect(payload)[0]
     except (ValueError, TypeError, KeyError, IndexError, struct.error):
         return "foreign"
+
+
+def installed(payload):
+    """A complete playlist of this release or of an earlier one ("previous")."""
+    return status(payload) in ("applied", "previous")
+
+
+def installed_edits(payload):
+    """The hooks as the installed program, this release's or an earlier one's, has them."""
+    code, data, ro = sites(payload)
+    return edits(code_for(code["va"], data["va"], ro["va"], previous=status(payload) == "previous")[1])
 
 
 def read_settings(payload):
@@ -453,24 +482,30 @@ def reservations(payload):
 
 def apply(payload, *, selection=None):
     state, previous = _inspect(payload)
-    selected = previous if selection is None and previous is not None else (Selection() if selection is None else selection)
+    selected = previous if selection is None and previous is not None else (default_selection() if selection is None else selection)
     _require(isinstance(selected, Selection), "Expected a playlist Selection")
     if state == "applied":
         _require(selected == previous, "Different playlist selection; rebuild from supported base")
         return payload, dict(status="already_applied", already_applied=True, changed_bytes=0,
                              runtime_witnessed=False, position_policy=POSITION_POLICY,
                              all_modes_proved=True, context_proof_scope=CONTEXT_PROOF_SCOPE)
+    older = None
+    if state == "previous":
+        _require(selected == previous, "Different playlist selection; rebuild from supported base")
+        code, data, ro = sites(payload)
+        older = code_for(code["va"], data["va"], ro["va"], previous=True)
     allocated, allocation = (space.apply(payload, REQUESTS, scaleout=True)
                              if space.status(payload) == "retail" else (payload, {}))
     code, data, ro = sites(allocated)
     content, labels = code_for(code["va"], data["va"], ro["va"])
-    installed, _ = space.install_code(allocated, OWNER, content)
+    installed, _ = space.install_code(allocated, OWNER, content, previous=older[0] if older else None)
     installed, _ = space.install_read_only(installed, OWNER, ro_for(selected, ro["va"]))
     image = XbeImage(installed)
     result = bytearray(installed)
     changes = []
+    replaced = {name: after for name, _, _, after in edits(older[1])} if older else {}
     for name, va, before, after in edits(labels):
-        at = image.offset(va, len(before))
+        at, before = image.offset(va, len(before)), replaced.get(name, before)
         result[at:at + len(after)] = after
         changes.append(dict(label=name, va=hex(va), file_offset=hex(at), size=len(after),
                             before=before.hex(), after=after.hex()))
@@ -481,7 +516,7 @@ def apply(payload, *, selection=None):
             result[section.header_offset + 36:section.header_offset + 56] = section_digest(bytes(result), section)
     result = bytes(result)
     _require(status(result) == "applied", "Playlist post-apply verification failed")
-    return result, dict(status="applied", already_applied=False, edits=changes, allocation=allocation,
+    return result, dict(status="applied", already_applied=False, **({"upgraded_from": "previous"} if older else {}), edits=changes, allocation=allocation,
                         reservations=reservations(result), records=len(selected.records), enabled=len(selected.enabled),
                         code_bytes=len(assembly.CODE), budgets=dict(code=CODE_SIZE, data=DATA_SIZE, read_only=RO_SIZE),
                         changed_bytes=sum(a != b for a, b in zip(payload, result)) + len(result) - len(payload),

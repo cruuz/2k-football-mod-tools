@@ -14,7 +14,7 @@ to enumerate every receiver decision in the game's general coverage AI.
 
 ## What the Ravens play does
 
-![Ravens Zone Double Steal](BAL-p014-f25.png)
+(picture: Ravens Zone Double Steal)
 
 BAL **3-4**, **Zone Double Steal**, play 14, formation 25:
 
@@ -86,11 +86,11 @@ The **Info** tab explains the census, parameters, anomalies and modern limitatio
 
 | Authored call | Native combination | Modern limitation | Picture |
 | --- | --- | --- | --- |
-| SD C3 Rip Match EXP | Right corner/underneath inside-break exchange; three deep destinations and fixed rotation. | No automatic strength or #2 vertical key; full Rip rules unproved. | [Art](sd-match-00.png) |
-| SD C3 Liz Match EXP | Left corner/underneath inside-break exchange; opposite fixed rotation. | No automatic strength or #2 vertical key; full Liz rules unproved. | [Art](sd-match-01.png) |
-| SD Quarters Match EXP | Two outside vertical handoffs to safeties; outer quarter destinations. | Safeties do not independently read #2. Full quarters-match unproved. | [Art](sd-match-02.png) |
-| SD Two Read EXP | Inside-breaking outside targets transfer to safeties; corners take the flats. | No Palms #2-out key. This is an exchange experiment, not complete Palms. | [Art](sd-match-03.png) |
-| SD One Robber EXP | Five man assignments, one deep safety, shallow middle zone and four rushers. | Robber pickup uses the existing zone AI. No new recognition policy. | [Art](sd-match-04.png) |
+| SD C3 Rip Match EXP | Right corner/underneath inside-break exchange; three deep destinations and fixed rotation. | No automatic strength or #2 vertical key; full Rip rules unproved. | Art |
+| SD C3 Liz Match EXP | Left corner/underneath inside-break exchange; opposite fixed rotation. | No automatic strength or #2 vertical key; full Liz rules unproved. | Art |
+| SD Quarters Match EXP | Two outside vertical handoffs to safeties; outer quarter destinations. | Safeties do not independently read #2. Full quarters-match unproved. | Art |
+| SD Two Read EXP | Inside-breaking outside targets transfer to safeties; corners take the flats. | No Palms #2-out key. This is an exchange experiment, not complete Palms. | Art |
+| SD One Robber EXP | Five man assignments, one deep safety, shallow middle zone and four rushers. | Robber pickup uses the existing zone AI. No new recognition policy. | Art |
 
 The pack adds **122 nodes / 976 bytes** and uses the existing fixed resource and
 name pool. No executable code, runtime memory, settings flag or new allocation
@@ -118,5 +118,5 @@ explanatory annotations. Both assignment phases are drawn together; this does
 not predict an actor trajectory or a gameplay frame. Different linked formations
 get separate pictures because personnel and starting positions can differ.
 
-Noah's required witness matrix and exact validation results are in
+The owner's required witness matrix and exact validation results are in
 [`ASTRA_MATCH_COVERAGE_REPORT.md`](../../../ASTRA_MATCH_COVERAGE_REPORT.md).

@@ -41,7 +41,7 @@ class ColourControlsQtTests(unittest.TestCase):
         for key, row in w.rows.items():
             self.assertTrue(row['prediction'].text())
             self.assertTrue(row['target'].text())
-            self.assertIn('PREDICTED', row['prediction'].toolTip())
+            self.assertIn('is an estimate', row['prediction'].toolTip())
             self.assertTrue(row['slider'].accessibleName())
         value = w.settings()['values']['turf.value_lift']
         w.rows['turf.value_lift']['use'].setChecked(False)
@@ -155,7 +155,7 @@ class ColourControlsQtTests(unittest.TestCase):
         self.assertFalse(panel._modern_color_changed())
         panel.colour_lighting.rows['rig_night_indoor.fill']['spin'].setValue(.72)
         self.assertTrue(panel._modern_color_changed())
-        self.assertTrue(any('colour' in text for text in panel.selected_labels()))
+        self.assertTrue(any('color' in text for text in panel.selected_labels()))
 
     def test_daylight_broadcast_reset_updates_values_swatches_and_keeps_master_on(self):
         panel = self.panel()

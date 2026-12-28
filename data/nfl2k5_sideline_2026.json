@@ -1,13 +1,13 @@
 {
  "schema": "nfl2k5_sideline_2026/v1",
- "note": "2026 alternates whose sideline-player atlas (kit chunk 51 ``splayer``) kept retail art that does not match the field kit. The audit of the shipped v0.7 disc (2026-10-27) compared each 2026 alternate kit's pants fabric with its sideline pants island: 21 kits still carried the retail slot's pants colour. The reported Vikings 2026 Alternate 2 away kit (15A6) additionally carries another design's white/red sleeve and a white helmet side in the retail slot its atlas was built on, and the home kit (15H6) carries its gold sleeve, so those parts take the 2026 primary home atlas (15H0) as the donor. The pass is a pinned list: a kit not listed here is never touched. vk2 (b779): the full audit decoded the sideline atlas of every 2026 kit package (186: primaries and alternates, home and away) beside its field textures and looked at every one. A row with ``field`` uses the measured path: the colours the audit read on the v0.7 field textures, which the row requires before it acts (so a retail build, an era kit or a repaint is left alone), parts including the torso, per-part donors (``donors``), explicit ``recolour`` rules and ``fill`` boxes for a logo the field kit does not have. b780-b12 (D14, staged for Noah's review): fold sources for the orange Bengals and charcoal Colts torsos (``compose.<part>.folds``: a plain white retail island of the same team lights the compose, lighting only), the Bengals home and Buccaneers pewter collar trims removed (``inpaint`` boxes, ``flat`` recolour rules), the Dolphins primaries' old sleeve logo, the Giants 2026 Alternate 1 helmet script and the dark grey Cardinals 2026 Alternate 1 rebuilt from their field textures; found on the way and fixed the same way: the blotchy Colts 2026 Alternate 3 torso and the Cardinals road sleeve's retail flag.",
+ "note": "2026 alternates whose sideline-player atlas (kit chunk 51 ``splayer``) kept retail art that does not match the field kit. The audit of the shipped v0.7 disc (2026-10-27) compared each 2026 alternate kit's pants fabric with its sideline pants island: 21 kits still carried the retail slot's pants colour. The reported Vikings 2026 Alternate 2 away kit (15A6) additionally carries another design's white/red sleeve and a white helmet side in the retail slot its atlas was built on, and the home kit (15H6) carries its gold sleeve, so those parts take the 2026 primary home atlas (15H0) as the donor. The pass is a pinned list: a kit not listed here is never touched. vk2 (b779): the full audit decoded the sideline atlas of every 2026 kit package (186: primaries and alternates, home and away) beside its field textures and looked at every one. A row with ``field`` uses the measured path: the colours the audit read on the v0.7 field textures, which the row requires before it acts (so a retail build, an era kit or a repaint is left alone), parts including the torso, per-part donors (``donors``), explicit ``recolour`` rules and ``fill`` boxes for a logo the field kit does not have. b780-b12 (D14, staged for the owner's review): fold sources for the orange Bengals and charcoal Colts torsos (``compose.<part>.folds``: a plain white retail island of the same team lights the compose, lighting only), the Bengals home and Buccaneers pewter collar trims removed (``inpaint`` boxes, ``flat`` recolour rules), the Dolphins primaries' old sleeve logo, the Giants 2026 Alternate 1 helmet script and the dark grey Cardinals 2026 Alternate 1 rebuilt from their field textures; found on the way and fixed the same way: the blotchy Colts 2026 Alternate 3 torso and the Cardinals road sleeve's retail flag.",
  "kits": [
   {
    "selector": "00A0",
    "parts": [
     "sleeve"
    ],
-   "reason": "b780-b12 extra (found during the D14 pass, same kind of flaw, staged for Noah's review): the retail Arizona flag and red, white and blue stripes on the sleeve; the field 2026 road sleeve is white with the grey CARDINALS band, so the sleeve is laid from the field sleeve",
+   "reason": "b780-b12 extra (found during the D14 pass, same kind of flaw, staged for the owner's review): the retail Arizona flag and red, white and blue stripes on the sleeve; the field 2026 road sleeve is white with the grey CARDINALS band, so the sleeve is laid from the field sleeve",
    "compose": {
     "sleeve": {}
    },
@@ -26,7 +26,7 @@
     "sleeve",
     "helmet"
    ],
-   "reason": "b780-b12 (D14, staged for Noah's review): dark grey torso, sleeve and helmet side (about twice the field black) and the retail Arizona flag and stripes on the sleeve; the field 2026 Alternate 1 is black with a CARDINALS sleeve band, so the torso and sleeve are laid from the field textures (torso folds from the plain white 1959-1960 Cardinals island 00A4) and the helmet side is the field black shell around its own cardinal head",
+   "reason": "b780-b12 (D14, staged for the owner's review): dark grey torso, sleeve and helmet side (about twice the field black) and the retail Arizona flag and stripes on the sleeve; the field 2026 Alternate 1 is black with a CARDINALS sleeve band, so the torso and sleeve are laid from the field textures (torso folds from the plain white 1959-1960 Cardinals island 00A4) and the helmet side is the field black shell around its own cardinal head",
    "compose": {
     "torso": {
      "keep": [
@@ -84,7 +84,7 @@
     "sleeve",
     "helmet"
    ],
-   "reason": "b780-b12 (D14, staged for Noah's review): dark grey torso, sleeve and helmet side (about twice the field black) and the retail Arizona flag and stripes on the sleeve; the field 2026 Alternate 1 is black with a CARDINALS sleeve band, so the torso and sleeve are laid from the field textures (torso folds from the plain white 1959-1960 Cardinals island 00A4) and the helmet side is the field black shell around its own cardinal head",
+   "reason": "b780-b12 (D14, staged for the owner's review): dark grey torso, sleeve and helmet side (about twice the field black) and the retail Arizona flag and stripes on the sleeve; the field 2026 Alternate 1 is black with a CARDINALS sleeve band, so the torso and sleeve are laid from the field textures (torso folds from the plain white 1959-1960 Cardinals island 00A4) and the helmet side is the field black shell around its own cardinal head",
    "compose": {
     "torso": {
      "keep": [
@@ -223,20 +223,14 @@
   {
    "selector": "04H0",
    "parts": [
-    "pants",
-    "helmet"
+    "pants"
    ],
-   "reason": "vk2: silver pants and helmet side; the field 2026 home pants and helmet are black; quality pass: pants rebuilt from the field textures",
+   "reason": "vk2: silver pants; the field 2026 home pants are black; quality pass: pants rebuilt from the field textures. b81-art (11/18: the Panthers wear the silver helmet by default): the helmet side stays the atlas's own silver helmet, as the close-up helmet now is",
    "compose": {
     "pants": {}
    },
    "field": {
     "pants": [
-     17,
-     17,
-     24
-    ],
-    "helmet": [
      17,
      17,
      24
@@ -407,7 +401,7 @@
     "torso",
     "sleeve"
    ],
-   "reason": "vk2: retail black sleeve with orange stripes; the field 2026 Alternate 2 sleeve is orange with black stripes; vk2: retail black sleeve with orange stripes and black side panels on the torso; the field 2026 Alternate 2 is orange, the sleeve with black stripes; quality pass: sleeve, torso rebuilt from the field textures; b780-b12 (D14, staged for Noah's review): faint fold ghosts of the retail side panels on the orange torso; its folds now come from the plain white 1968-1978 Bengals island (06A3, the game's retail jersey template), lighting only",
+   "reason": "vk2: retail black sleeve with orange stripes; the field 2026 Alternate 2 sleeve is orange with black stripes; vk2: retail black sleeve with orange stripes and black side panels on the torso; the field 2026 Alternate 2 is orange, the sleeve with black stripes; quality pass: sleeve, torso rebuilt from the field textures; b780-b12 (D14, staged for the owner's review): faint fold ghosts of the retail side panels on the orange torso; its folds now come from the plain white 1968-1978 Bengals island (06A3, the game's retail jersey template), lighting only",
    "compose": {
     "sleeve": {},
     "torso": {
@@ -448,7 +442,7 @@
     "torso",
     "sleeve"
    ],
-   "reason": "vk2: white pants and an orange sleeve with black stripes; the field 2026 home pants are black and the sleeve black with orange stripes; vk2: white pants, orange side panels and an orange sleeve with black stripes; the field 2026 home kit is black, the sleeve with orange stripes; quality pass: pants, sleeve, torso rebuilt from the field textures; b780-b12 (D14, staged for Noah's review): a thin orange collar trim kept around the front and back neck holes (the retail orange collar's inner edge) and the strip edge beside it; the field 2026 home jersey has none, so those texels are filled from the black jersey around them",
+   "reason": "vk2: white pants and an orange sleeve with black stripes; the field 2026 home pants are black and the sleeve black with orange stripes; vk2: white pants, orange side panels and an orange sleeve with black stripes; the field 2026 home kit is black, the sleeve with orange stripes; quality pass: pants, sleeve, torso rebuilt from the field textures; b780-b12 (D14, staged for the owner's review): a thin orange collar trim kept around the front and back neck holes (the retail orange collar's inner edge) and the strip edge beside it; the field 2026 home jersey has none, so those texels are filled from the black jersey around them",
    "compose": {
     "sleeve": {},
     "torso": {
@@ -578,7 +572,7 @@
     "torso",
     "sleeve"
    ],
-   "reason": "vk2: retail black sleeve with orange stripes; the field 2026 Alternate 2 sleeve is orange with black stripes; vk2: retail black sleeve with orange stripes and black side panels on the torso; the field 2026 Alternate 2 is orange, the sleeve with black stripes; quality pass: sleeve, torso rebuilt from the field textures; b780-b12 (D14, staged for Noah's review): faint fold ghosts of the retail side panels on the orange torso; its folds now come from the plain white 1968-1978 Bengals island (06A3, the game's retail jersey template), lighting only",
+   "reason": "vk2: retail black sleeve with orange stripes; the field 2026 Alternate 2 sleeve is orange with black stripes; vk2: retail black sleeve with orange stripes and black side panels on the torso; the field 2026 Alternate 2 is orange, the sleeve with black stripes; quality pass: sleeve, torso rebuilt from the field textures; b780-b12 (D14, staged for the owner's review): faint fold ghosts of the retail side panels on the orange torso; its folds now come from the plain white 1968-1978 Bengals island (06A3, the game's retail jersey template), lighting only",
    "compose": {
     "sleeve": {},
     "torso": {
@@ -906,7 +900,7 @@
     "torso",
     "sleeve"
    ],
-   "reason": "vk2: light grey pants; the field 2026 Alternate 2 pants are charcoal; vk2: light grey pants and retail blue left in blotches on the charcoal torso and sleeve; the field 2026 Alternate 2 is charcoal (pants, jersey body, sleeve); quality pass: sleeve, torso rebuilt from the field textures; quality pass: pants, sleeve, torso rebuilt from the field textures; b780-b12 (D14, staged for Noah's review): the charcoal torso had no folds left (the retail shading was in the blue blotches); its folds now come from the plain white 1954-1955 Colts island (11A7), lighting only",
+   "reason": "vk2: light grey pants; the field 2026 Alternate 2 pants are charcoal; vk2: light grey pants and retail blue left in blotches on the charcoal torso and sleeve; the field 2026 Alternate 2 is charcoal (pants, jersey body, sleeve); quality pass: sleeve, torso rebuilt from the field textures; quality pass: pants, sleeve, torso rebuilt from the field textures; b780-b12 (D14, staged for the owner's review): the charcoal torso had no folds left (the retail shading was in the blue blotches); its folds now come from the plain white 1954-1955 Colts island (11A7), lighting only",
    "compose": {
     "sleeve": {},
     "torso": {
@@ -951,7 +945,7 @@
    "parts": [
     "torso"
    ],
-   "reason": "b780-b12 extra (found during the D14 pass, same kind of flaw, staged for Noah's review): dark navy blotches (the retail shading left behind) on the royal blue torso; the field 2026 Alternate 3 jersey is plain royal blue with white shoulder stripes, so the torso is laid from the field jersey, its folds from the plain white 1954-1955 Colts island (11A7), lighting only",
+   "reason": "b780-b12 extra (found during the D14 pass, same kind of flaw, staged for the owner's review): dark navy blotches (the retail shading left behind) on the royal blue torso; the field 2026 Alternate 3 jersey is plain royal blue with white shoulder stripes, so the torso is laid from the field jersey, its folds from the plain white 1954-1955 Colts island (11A7), lighting only",
    "compose": {
     "torso": {
      "keep": [
@@ -986,7 +980,7 @@
     "torso",
     "sleeve"
    ],
-   "reason": "vk2: light grey pants; the field 2026 Alternate 2 pants are charcoal; vk2: light grey pants and retail blue left in blotches on the charcoal torso and sleeve; the field 2026 Alternate 2 is charcoal (pants, jersey body, sleeve); quality pass: sleeve, torso rebuilt from the field textures; quality pass: pants, sleeve, torso rebuilt from the field textures; b780-b12 (D14, staged for Noah's review): the charcoal torso had no folds left (the retail shading was in the blue blotches); its folds now come from the plain white 1954-1955 Colts island (11A7), lighting only",
+   "reason": "vk2: light grey pants; the field 2026 Alternate 2 pants are charcoal; vk2: light grey pants and retail blue left in blotches on the charcoal torso and sleeve; the field 2026 Alternate 2 is charcoal (pants, jersey body, sleeve); quality pass: sleeve, torso rebuilt from the field textures; quality pass: pants, sleeve, torso rebuilt from the field textures; b780-b12 (D14, staged for the owner's review): the charcoal torso had no folds left (the retail shading was in the blue blotches); its folds now come from the plain white 1954-1955 Colts island (11A7), lighting only",
    "compose": {
     "sleeve": {},
     "torso": {
@@ -1031,7 +1025,7 @@
    "parts": [
     "torso"
    ],
-   "reason": "b780-b12 extra (found during the D14 pass, same kind of flaw, staged for Noah's review): dark navy blotches (the retail shading left behind) on the royal blue torso; the field 2026 Alternate 3 jersey is plain royal blue with white shoulder stripes, so the torso is laid from the field jersey, its folds from the plain white 1954-1955 Colts island (11A7), lighting only",
+   "reason": "b780-b12 extra (found during the D14 pass, same kind of flaw, staged for the owner's review): dark navy blotches (the retail shading left behind) on the royal blue torso; the field 2026 Alternate 3 jersey is plain royal blue with white shoulder stripes, so the torso is laid from the field jersey, its folds from the plain white 1954-1955 Colts island (11A7), lighting only",
    "compose": {
     "torso": {
      "keep": [
@@ -1064,7 +1058,7 @@
    "parts": [
     "sleeve"
    ],
-   "reason": "b780-b12 (D14, staged for Noah's review): the old dolphin logo (with the helmet, in the sunburst) on the sleeve; the field 2026 road sleeve carries today's dolphin, so the sleeve is laid from the field sleeve",
+   "reason": "b780-b12 (D14, staged for the owner's review): the old dolphin logo (with the helmet, in the sunburst) on the sleeve; the field 2026 road sleeve carries today's dolphin, so the sleeve is laid from the field sleeve",
    "compose": {
     "sleeve": {}
    },
@@ -1081,7 +1075,7 @@
    "parts": [
     "sleeve"
    ],
-   "reason": "b780-b12 (D14, staged for Noah's review): the old dolphin logo (with the helmet, in the sunburst) on the sleeve; the field 2026 home sleeve carries today's dolphin, so the sleeve is laid from the field sleeve",
+   "reason": "b780-b12 (D14, staged for the owner's review): the old dolphin logo (with the helmet, in the sunburst) on the sleeve; the field 2026 home sleeve carries today's dolphin, so the sleeve is laid from the field sleeve",
    "compose": {
     "sleeve": {}
    },
@@ -1350,7 +1344,7 @@
     "helmet"
    ],
    "donor": "18H7",
-   "reason": "the sideline pants fabric is [134, 0, 47], the field pants [255, 255, 255]; vk2: Cardinals bird on a white helmet side from the Arizona Cardinals retail atlas this slot was built on; the field helmet is navy (18H7 wears it right); quality pass: pants rebuilt from the field textures; b780-b12 (D14, staged for Noah's review): the helmet side copied from 18H7 showed the ny mark; the field 2026 Alternate 1 helmet carries the GIANTS script, so the side is repainted as the field shell with that script",
+   "reason": "the sideline pants fabric is [134, 0, 47], the field pants [255, 255, 255]; vk2: Cardinals bird on a white helmet side from the Arizona Cardinals retail atlas this slot was built on; the field helmet is navy (18H7 wears it right); quality pass: pants rebuilt from the field textures; b780-b12 (D14, staged for the owner's review): the helmet side copied from 18H7 showed the ny mark; the field 2026 Alternate 1 helmet carries the GIANTS script, so the side is repainted as the field shell with that script",
    "compose": {
     "pants": {}
    },
@@ -1389,7 +1383,7 @@
    "parts": [
     "helmet"
    ],
-   "reason": "b780-b12 (D14, staged for Noah's review): ny on the helmet side; the field 2026 Alternate 1 helmet carries the GIANTS script, so the side is repainted as the field shell with that script",
+   "reason": "b780-b12 (D14, staged for the owner's review): ny on the helmet side; the field 2026 Alternate 1 helmet carries the GIANTS script, so the side is repainted as the field shell with that script",
    "shell": {
     "helmet": {
      "decal": {
@@ -1945,7 +1939,7 @@
    "donors": {
     "helmet": "27H0"
    },
-   "reason": "the sideline pants fabric is [139, 0, 49], the field pants [75, 70, 65]; vk2: Arizona flag sleeve and white torso from the Arizona Cardinals retail atlas this slot was built on, light helmet side; the field kit is the pewter 2026 Alternate 2 (torso/sleeve from 27H6 recoloured to pewter, helmet side from the pewter 27H0); quality pass: pants, sleeve rebuilt from the field textures; b780-b12 (D14, staged for Noah's review): the red V collar the torso took from 27H6 (front and back); the field 2026 Alternate 2 jersey has no collar trim, so the collar takes the flat pewter (the first rule is the torso recolour vk2 did, now explicit)",
+   "reason": "the sideline pants fabric is [139, 0, 49], the field pants [75, 70, 65]; vk2: Arizona flag sleeve and white torso from the Arizona Cardinals retail atlas this slot was built on, light helmet side; the field kit is the pewter 2026 Alternate 2 (torso/sleeve from 27H6 recoloured to pewter, helmet side from the pewter 27H0); quality pass: pants, sleeve rebuilt from the field textures; b780-b12 (D14, staged for the owner's review): the red V collar the torso took from 27H6 (front and back); the field 2026 Alternate 2 jersey has no collar trim, so the collar takes the flat pewter (the first rule is the torso recolour vk2 did, now explicit)",
    "compose": {
     "sleeve": {},
     "pants": {}
@@ -2062,7 +2056,7 @@
    "donors": {
     "helmet": "27H0"
    },
-   "reason": "vk2: torso, sleeve and helmet side are near black; the field 2026 Alternate 2 is pewter (helmet side from 27H0); b780-b12 (D14, staged for Noah's review): the retail slot's red V collar (front and back) on the pewter torso; the field 2026 Alternate 2 jersey has no collar trim, so the collar takes the flat pewter (the first rule is the torso recolour vk2 did, now explicit)",
+   "reason": "vk2: torso, sleeve and helmet side are near black; the field 2026 Alternate 2 is pewter (helmet side from 27H0); b780-b12 (D14, staged for the owner's review): the retail slot's red V collar (front and back) on the pewter torso; the field 2026 Alternate 2 jersey has no collar trim, so the collar takes the flat pewter (the first rule is the torso recolour vk2 did, now explicit)",
    "field": {
     "torso": [
      75,

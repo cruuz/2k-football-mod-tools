@@ -117,16 +117,20 @@ class GuardTests(unittest.TestCase):
             with self.assertRaises(ValueError):guard.apply(bytes(data))
 
     def test_dispatcher_option_off_on_and_copy_writer(self):
+        # eba400864 (12/03): _apply_all ends with the always-on b81 text fit; nothing else may differ.
+        from mod_editor.core import nfl2k5_b81_text_fit as b81_text_fit
+        fit=lambda payload:b81_text_fit.apply(payload)[0]
         unchanged,_=tt._apply_all(self.retail,None,catch_slider=False,resource_load_guard=False)
-        self.assertEqual(unchanged,self.retail)
+        self.assertEqual(unchanged,fit(self.retail))
         patched,receipt=tt._apply_all(self.retail,None,catch_slider=False,resource_load_guard=True)
-        self.assertEqual(patched,self.patched)
+        self.assertEqual(patched,fit(self.patched))
+        self.assertGreater(receipt['b81_text_fit_patch']['changed_bytes'],0)
         self.assertIn('resource_load_guard_patch',receipt)
         with tempfile.TemporaryDirectory() as tmp:
             source,target=Path(tmp)/'in.xbe',Path(tmp)/'out.xbe'
             source.write_bytes(self.retail)
             receipt=tt.write_xbe_copy(source,target,resource_load_guard=True)
-            self.assertEqual(target.read_bytes(),self.patched)
+            self.assertEqual(target.read_bytes(),fit(self.patched))
             self.assertEqual(source.read_bytes(),self.retail)
             self.assertEqual(tt.read_xbe(target)['resource_load_guard'],'applied')
             self.assertEqual(mod_build.inspect(target)['resource_load_guard'],'applied')

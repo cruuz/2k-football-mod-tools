@@ -80,6 +80,15 @@ this exact team-season, or null). m1 writes a new file for every team key and ne
 5. **Depth order.** 1-based inside each position. Sided positions (T G DE DT OLB ILB CB WR): left starter, right
    starter, left second, right second (m1 maps this onto the retail chains). Players listed at the same rank with no
    side (three WRs, two safeties) are ordered by season production.
+   Eight orders are set by hand in the CSV files after the generator ran, so that the player a moment asks for is on
+   the field from the first page of plays. A new run of the generator loses them: 2011 Giants WR Nicks, Manningham,
+   Cruz (slot); 2007 Giants WR Burress, Tyree, Toomer (slot), Smith; 2023 Chiefs WR Rice, Hardman, Valdes-Scantling
+   (slot), James, Watson, Toney; 2012 Ravens WR Boldin, Jones, Torrey Smith (slot); 2014 Patriots CB Revis, Butler,
+   Browner, Ryan, Arrington; 2016 Patriots HB White, Blount; 2017 Eagles TE Ertz, Burton, Celek. 1999 Titans WR
+   Sanders, Thigpen, Dyson and TE Harris, Brown, Wycheck: the kick return team is filled from the backups, and that
+   moment is a kick return.
+   Two teams name their returner (`NAMED_RETURNERS`): DeSean Jackson returns punts for the 2010 Eagles, Dion Lewis
+   kicks and Julian Edelman punts for the 2016 Patriots.
 6. **Numbers.** The number the game's own play-by-play prints for the player ("85-D.Tyree"), else the weekly
    roster's, else another week of the same season. Numbers are unique inside a team. Four players have no usable
    number in any source (missing, a 0, which old files use for a missing value, or one a teammate wears): Samuel Womack (49ers 2023),

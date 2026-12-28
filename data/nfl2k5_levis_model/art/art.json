@@ -27,49 +27,49 @@
     64,
     64
    ],
-   "sha256": "5eea8cb744867719adec94c6bcd9a5981251cd1afaa5317b102c1ac10ea21a7a"
+   "sha256": "1f5699e163a50a1eda87e2c61839d90fbb3a5a222a1ef7545c27883cc767dffe"
   },
   "lv_wall": {
    "size": [
-    256,
+    512,
     32
    ],
-   "sha256": "4376c92bd1b9d82af7a33386d7457f6ddafc8c5829f424520db00d6e3a2d517b"
+   "sha256": "e9bf5aab6c17c5f8f1a96eec4f90fbe7cced19513525929fe9ef801f9e5019ad"
   },
   "LIGHT_lv_ribbon": {
    "size": [
-    256,
-    64
+    512,
+    16
    ],
-   "sha256": "879963470123cf3f750fccfe608cab25f13fbea298d9230837a8e373572dbe4e"
+   "sha256": "f4de037cf916408248e37fdb9a6cfa339fe05ecd54f60c39c92c196bd44cea3c"
   },
   "LIGHT_lv_glass": {
    "size": [
     128,
-    64
+    32
    ],
-   "sha256": "bbcdea0203e8e0e11af0ff7aeaf035267bfc8f5a49cc7914ae5ce88e138fd083"
+   "sha256": "3e66ef0daf3346175cf71b036a24563defd8c7d8872fa050bdefbdfdb90a087d"
   },
   "LIGHT_lv_concourse": {
    "size": [
     128,
     64
    ],
-   "sha256": "9f4cb645d6a1e599a55f53e1cf9d85a40352ea42e2ccd90246e99d4bda7c38bb"
+   "sha256": "023ee1d93874c9d538971d4fd085e11634ead858c65b6d5009dacb2d33d64712"
   },
   "lv_portal": {
    "size": [
-    32,
-    32
+    64,
+    64
    ],
-   "sha256": "dc5c07990a2d41f4a05db8cfca4269f2fe92e702e126aefa8f662c8f423fea0e"
+   "sha256": "b5b828c915a125c41cb73dc62329471527ca88b5db0de2d9b25a0ce6fd41fb12"
   },
   "lv_dark": {
    "size": [
-    32,
-    32
+    128,
+    64
    ],
-   "sha256": "cda0ac2d0ae2974c0009f50989a79234292fd275fdf155787052445e2194db3f"
+   "sha256": "76c2d19dbbeffd6352e9a0a4d2b4088bd3ef7fbbb6bc407719e77a01be73d859"
   },
   "lv_black": {
    "size": [
@@ -83,21 +83,21 @@
     128,
     64
    ],
-   "sha256": "18c85ec14722a3c0d428d4d3babe448a0cd93843fc9a802406fd9f3ef424d2ec"
+   "sha256": "25db9d7b2bfa55e285a6c6dfa91fcccf2e667558537580d551ae907b3a862cfd"
   },
   "LIGHT_lv_press": {
    "size": [
     128,
-    32
+    64
    ],
-   "sha256": "12ed07ad863e97035ede462d32c8a4f0027022f65dfefd94d1fb1a316232e20d"
+   "sha256": "1175d9c362b43fa970eccbba519062b76a3491d48c9e6ca6945c4122171bc861"
   },
   "lv_balcony": {
    "size": [
     64,
-    16
+    32
    ],
-   "sha256": "22bbb97dae7bf986f20ea91415cb4f31e4762bd73ccb4fc7aa63c4d559b73d56"
+   "sha256": "6508e48028e5f9f3e364b5405b80bca8a111f09d3472998954beca1ecffa75fc"
   },
   "lv_white": {
    "size": [
@@ -132,14 +132,14 @@
     64,
     32
    ],
-   "sha256": "401cfc0cd91839467b29662480e283626f4c6cc156bf99ae4f8496fb19643bb6"
+   "sha256": "32a5cc0a8a47f829b92fc6594a277354f7ea1f158dd1ba66707d0c0516a7d9b8"
   },
   "lv_frame": {
    "size": [
     64,
     64
    ],
-   "sha256": "1291328cffcf87031677c294a53125008281dfec24212ec399d28a80f34a6e19"
+   "sha256": "fcc64cedaa895fca7670d91c8cea18582d80528fc5fa5b2b79b9951a80dde68b"
   },
   "lv_steel": {
    "size": [
@@ -150,52 +150,150 @@
   },
   "LIGHT_lv_lights": {
    "size": [
-    64,
+    128,
     32
    ],
-   "sha256": "1791e2f165b45f202d62ab978fecda891167f4732656c9b7323efdb0497bd1cf"
+   "sha256": "87c21365284080823068ad970dcb10627f0da569288aafa29da29d5afb7bd164"
   },
   "LIGHT_lv_board_panel": {
    "size": [
-    128,
+    64,
     128
    ],
-   "sha256": "7b521bc39d1bfac00a1e3999120343607201a7d5881b5addd63cd03299bcafe3"
+   "sha256": "d318dac558eee912854524c88bb7dc7ccaabbe34aad9490f0d848b9d70a4ed9b"
   },
-  "lv_letters": {
+  "LIGHT_lv_sign": {
    "size": [
     256,
     64
    ],
-   "sha256": "1a81729e56a2222607a2fbcaafc4f66b7722ef8da319854ed6f386f80f143dd1"
+   "sha256": "8c3bd16a9d9ff952209a1191065c210c246b1b317c1ab29f712d1ad92191c7a6"
+  },
+  "lv_sign_back": {
+   "size": [
+    64,
+    16
+   ],
+   "sha256": "0900695a60f888afb9e0b9a6252f0e2a23d6cab0440e533ba4ce3ff0dd824adc"
+  },
+  "lv_band1": {
+   "size": [
+    1024,
+    32
+   ],
+   "sha256": "692bb5c0141c4bc8bc32ca3172d1a817c43b1551b21520ffaa124400dcbacfe4"
+  },
+  "lv_band2": {
+   "size": [
+    1024,
+    16
+   ],
+   "sha256": "dac392f03f45b22628c46f32e997033327bcf9477553b536a1c5cb5af4412519"
+  },
+  "lv_tunnel_sign": {
+   "size": [
+    256,
+    128
+   ],
+   "sha256": "619041740ad13a5b0ce108df14b53859f31ceb870d4f1d956e5d949a35e1a6ae"
+  },
+  "LIGHT_lv_end_signs": {
+   "size": [
+    256,
+    64
+   ],
+   "sha256": "f385fec934adef1ea82f8036a672430c9bc44733d8c785838e96761cb04a9a91"
+  },
+  "lv_partners": {
+   "size": [
+    512,
+    32
+   ],
+   "sha256": "600afde26a9344ecaa0262b093594454d1fd94aabe31e6211c8fb8b76256c230"
+  },
+  "LIGHT_lv_club": {
+   "size": [
+    128,
+    64
+   ],
+   "sha256": "58135afb64b719570e9402f53d96bdb2aec57e5a54f5c9cb32df53ff2f898966"
+  },
+  "LIGHT_lv_round": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "19bb373a621733909de5ee3f7e69e9fbb88f3b85e58162b88200cf7be17734e1"
+  },
+  "lv_round_back": {
+   "size": [
+    16,
+    16
+   ],
+   "sha256": "4ad33027f78bd7a3fe6982e6e6ce5d95ec07e1d74f70d0417a4822bace00869d"
+  },
+  "lv_red": {
+   "size": [
+    16,
+    16
+   ],
+   "sha256": "9b3718947d23744fc828b830b9b7e990ab220b3036326f38de6f79be4c0744e6"
+  },
+  "lv_gold": {
+   "size": [
+    16,
+    16
+   ],
+   "sha256": "2410e2cc1fb2066b1bcd1d853d4cb6ed7788479666fb094cfbc47db2035dd8d3"
+  },
+  "lv_soffit": {
+   "size": [
+    32,
+    32
+   ],
+   "sha256": "efbc4cfc878d5b0bf03665e428f8adbbff32fff29537e1b2b01d8bfbb51501ed"
   },
   "lv_facade": {
    "size": [
     128,
     128
    ],
-   "sha256": "65a3360481c3f37b6129cca37b41a8a12cf2d99e00091cc604631c80c3081fbc"
+   "sha256": "b3bc5727ff477f2fcce7f60317723dfa07e3c854511d7e7d00360e93594def12"
+  },
+  "lv_endglass": {
+   "size": [
+    32,
+    16
+   ],
+   "sha256": "0a89bae14235be39d5cb4e70ff843949568b6bce34777777be2a5fec94525fcf"
   },
   "LIGHT_lv_curtain": {
    "size": [
     128,
     128
    ],
-   "sha256": "3a71595928bbc122c1d0225458ba31a3f913b0254f1c7af1a6eb496641949e6c"
+   "sha256": "d8dfaee92203b4e206b0d2ab34a129910434cb14c944110e5268373a091d2d9a"
   },
   "lv_banner": {
    "size": [
-    64,
-    128
+    128,
+    64
    ],
-   "sha256": "dbea5b996f4f61ade6fca3e92bc7b7db67c57025f0cb59738c41ff4e6af40a4f"
+   "sha256": "9eee42cd194caea7cdbc12deeaf83c6a87e8eec7432b6b75a7068f167db1be3d"
+  },
+  "LIGHT_lv_floors": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "01c2bfadd5b7f2ebafcdc9d131e4ff1ee6cfbae6bb2fe352cb5f2bf081840e40"
   },
   "LIGHT_lv_base": {
    "size": [
     128,
     64
    ],
-   "sha256": "fbd6c08582d55ed1ac94d27ce6665fb2c2fd01807b8c04096e06de92269fb650"
+   "sha256": "56a6ba56a1e8b0caf4e86227ced7a5888b6db1652abf0a2a97adb1e7c8e10748"
   },
   "lv_plaza": {
    "size": [
@@ -239,13 +337,6 @@
    ],
    "sha256": "18bcd0aa373d079d1b2630b3773deb85c2e308ec57af4347cf45a66a7c189dfb"
   },
-  "lv_hills": {
-   "size": [
-    128,
-    64
-   ],
-   "sha256": "381cbb1990af475b70579770560ecefc57225042a044b20820c98ad9ecfbe2ab"
-  },
   "field/lv_grass": {
    "size": [
     128,
@@ -259,6 +350,20 @@
     128
    ],
    "sha256": "6fb33e62f6a602e24b33054125523c063956211d06cb787eb1d899d34fe47e08"
+  },
+  "lv_bridge": {
+   "size": [
+    128,
+    32
+   ],
+   "sha256": "354ecd656b394eb7db7256b37ee727a5d8eb9edf7f9e57fe7cd8bb8395c26896"
+  },
+  "lv_skyline": {
+   "size": [
+    128,
+    64
+   ],
+   "sha256": "852d74d46fa0d93efbfbab5bc0f9ad6f9aae02c771021fcbc1e6e302b64f3cac"
   }
  }
 }

@@ -7,11 +7,13 @@ No game assets, title key, or template are bundled.
 """
 from __future__ import annotations
 
+import collections
 from dataclasses import dataclass, replace
 import copy
 import hashlib
 import math
 from pathlib import Path
+import re
 import struct
 
 from . import nfl2k5_playbook_inspector as ip
@@ -127,6 +129,17 @@ RUN_LANES = ("left_outside", "left_inside", "middle", "right_inside", "right_out
 HOLE_LANES = (2, 4, 3, 3, 2, 2, 1, 1, 0)
 
 
+def outside_aim(view, carrier, hole) -> int:
+    """+1 or -1 (the side of the hole) for a run that takes the ball close to the quarterback and then goes around the end:
+    a path to a point about five yards or more to the side.  0 for every other run.  The game's own table counts such a play as
+    an inside run by its hole; for the club's share of outside runs it is an outside run (b81-playbooks)."""
+    path = next((n for n in view.chains[carrier] if n.op == 0x15), None)
+    if hole not in (3, 4, 5, 6) or path is None or int(path.operands[0]) != 0:
+        return 0
+    side, dx = 1 if hole <= 4 else -1, float(path.operands[1])
+    return side if dx * side >= 4.9 * 91.44 else 0
+
+
 def _slot_target(view, slot):
     """"KIND:side" of a formation slot (WR:L, TE:R, HB:C ...), or None for a slot outside the skill spots."""
     if slot is None or not 0 <= slot < len(view.codes):
@@ -179,7 +192,8 @@ def choices_from_book(resource: bytes) -> tuple[Choice, ...]:
             if len(handoffs) == 1:
                 hole = handoffs[0][3]
                 if 0 <= hole < len(codec.HANDOFF_HOLE_CM):
-                    lane = RUN_LANES[HOLE_LANES[hole]]
+                    aim = outside_aim(view, handoffs[0][1], hole)
+                    lane = RUN_LANES[2 + 2 * aim if aim else HOLE_LANES[hole]]
                     location = lane.split("_")[0]
             result[formation.index, play.index] = Choice(formation.index, play.index, passed, gun,
                                                        formation.name.strip(), play.name.strip(), pa, screen,
@@ -562,6 +576,85 @@ def restrict_sneak_pools(pools, choices) -> list:
     return changes
 
 
+#: b81-playbooks: runs that lose yards in the game stay in the book for a person to call, but the CPU calls them rarely.
+#: (words of the play name, how many of a club's 160 list entries they may fill together)
+#: 38 full games with the finished books: Zone Toss 38 runs with 0.0 yards, End Around 16 with -2.4; RB Stretch gains 2.3 with its new blocking
+RARE_RUNS = ((("rb toss", "crack toss"), 2), (("zone toss",), 0), (("end around",), 0), (("rb stretch",), 2), (("rb sweep",), 5))
+
+
+def _rare_run_group(choice: Choice):
+    name = " ".join(w for w in (choice.play_name or "").casefold().split() if w not in ("wk", "weak", "strong"))
+    return next((i for i, (names, _) in enumerate(RARE_RUNS) if not choice.passed and name.endswith(names)), None)
+
+
+def _run_kind(choice) -> str:
+    """The name without its side: Counter GT and Counter GT Wk are one kind of run."""
+    return re.sub(r" (Wk|Weak|Strong)$", "", choice.play_name)
+
+
+def _run_names(rings) -> tuple:
+    runs = [c for ring in rings for c in ring if not c.passed]
+    return {_run_kind(c) for c in runs}, {c.play_name for c in runs}
+
+
+def _keep_variety(rings, state, normal, before, weights, touched, changes, pools) -> None:
+    """The lists hold as many kinds of runs and as many different runs as before the limits: while one is missing, a run
+    that they hold more than once gives one place to a run of its category that none holds."""
+    for level, name in enumerate((_run_kind, lambda c: c.play_name)):
+        while len(_run_names(rings)[level]) < len(before[level]):
+            kinds, plays = _run_names(rings)
+            count = collections.Counter(c.play_name for ring in rings for c in ring if not c.passed)
+            moves = [(-count[current.play_name], state.delta(r, current, c), r, s, i)
+                     for r, ring in enumerate(rings) for s, current in enumerate(ring)
+                     if not current.passed and count[current.play_name] > 1 and not _is_sneak_choice(current)
+                     for i, c in enumerate(normal) if c.category == current.category and name(c) not in (kinds, plays)[level]
+                     and state.delta(r, current, c) < weights.hard / 2]
+            if not moves:
+                break
+            *_, r, s, i = min(moves)
+            changes.append(dict(pool=pools[r]["index"], was=rings[r][s].play_name, now=normal[i].play_name,
+                                formation=normal[i].formation_name))
+            state.replace(r, s, normal[i])
+            touched.add(r)
+
+
+def limit_rare_runs(pools, choices, weights=diversity.DEFAULT_WEIGHTS) -> list:
+    """Replace the entries above ``RARE_RUNS`` with another run of the same category (so every ring keeps its pass, run
+    and shotgun counts), one that no list holds yet if there
+    is one, then of the same lane and side, and the least used of those. The entries that
+    stay are spread over the pools. Returns the replacements for the receipt."""
+    rings = [[Choice(**c) for c in pool["choices"]] for pool in pools]
+    state = diversity.RingSet(rings, diversity.offense_spec(weights), diversity.situational_penalty(weights))
+    changes, touched, before = [], set(), _run_names(rings)
+    normal = [c for c in choices if not c.passed and _rare_run_group(c) is None and not _is_sneak_choice(c)]
+    for group, (_, limit) in enumerate(RARE_RUNS):
+        held = [(r, s) for r, ring in enumerate(rings) for s, c in enumerate(ring) if _rare_run_group(c) == group]
+        keep = {held[i * len(held) // limit] for i in range(limit)} if len(held) > limit else set(held)
+        for r, s in held:
+            if (r, s) in keep:
+                continue
+            current = rings[r][s]
+            used = {(c.formation, c.play) for i, c in enumerate(rings[r]) if i != s}
+            options = [c for c in normal if c.category == current.category and (c.formation, c.play) not in used]
+            if not options:
+                continue
+            cost = {c: state.delta(r, current, c) for c in options}
+            kinds, plays = _run_names(rings)
+            best = min(options, key=lambda c: (cost[c] >= weights.hard / 2, _run_kind(c) in kinds, c.play_name in plays,
+                                               _feature_distance(c, current), cost[c],
+                                               c.flipped, c.formation, c.play))
+            state.replace(r, s, best)       # (writes the ring too)
+            touched.add(r)
+            changes.append(dict(pool=pools[r]["index"], was=current.play_name, now=best.play_name,
+                                formation=best.formation_name))
+    _keep_variety(rings, state, normal, before, weights, touched, changes, pools)
+    for r in touched:
+        ring = diversity.order_ring(rings[r], _family, lambda c: c.screen)
+        pools[r]["choices"] = [vars(c) for c in ring]
+        pools[r]["secondary_quantized"] = choice_metrics(ring)
+    return changes
+
+
 def build_offense(template: VipSave, resource: bytes, tendency: dict, name: str, book_index: int, *,
                   varied: bool = True):
     """Return an experimental candidate and a byte-scope receipt, never write input."""
@@ -612,7 +705,8 @@ def build_offense(template: VipSave, resource: bytes, tendency: dict, name: str,
     # b778 ai7: a ring in a non-short-yardage pool must not hold a one-yard QB run (the native pool draw cannot tell
     # 3rd-and-1 from 1st-and-1). Same category, so the ring's joint and counts are unchanged.
     sneak_filter = restrict_sneak_pools(pool_receipts, choices)
-    if secondary_fit or variety or sneak_filter:
+    rare_filter = limit_rare_runs(pool_receipts, choices) if varied else []
+    if secondary_fit or variety or sneak_filter or rare_filter:
         for pool in pool_receipts:
             start = CONTEXT + OFFENSE + pool["index"] * POOL_SIZE
             for index, choice in enumerate(pool["choices"], 1):
@@ -631,6 +725,7 @@ def build_offense(template: VipSave, resource: bytes, tendency: dict, name: str,
                    allowed_spans=[dict(offset=a, size=n) for a, n in spans], changed_bytes=len(changed),
                    pools=pool_receipts, attachment="manual Quick Game VIP Coaches; unpaired exact book only",
                    secondary_fit=secondary_fit, variety=variety, sneak_pool_filter=sneak_filter,
+                   rare_run_filter=rare_filter,
                    portrait="vip_logo_a1", native_replay_verified=False,
                    audible_policy="Disabled: unmeasured template numerator cleared because Coach's Pick shares its denominator",
                    preserved_template_features=["defense", "no_huddle_and_timing", "fourth_down", "two_point", "onside", "Crib", "preferences", "statistics"],

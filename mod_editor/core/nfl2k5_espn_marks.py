@@ -46,8 +46,8 @@ HELP_TEXT = (
     "Redraws four ESPN presentation marks from the 2026 Monday Night Football broadcast: the ESPN logo "
     "on the replay overlay and the voice-of and weather graphics (the red wordmark of the 2026 replay "
     "transition), the NFL league chip (the current shield), and the two white ESPN wordmark textures. "
-    "Each is refit inside its own retail space; nothing else changes. Works with the sprite scorebug. Off in "
-    "every preset; needs a disc image. Appearance in game is unwitnessed."
+    "Each is refit inside its own retail space; nothing else changes. Works with the sprite scorebug. On in "
+    "Experimental, off in Basic and Advanced; needs a disc image. Seen in the running game."
 )
 ROOT = Path(__file__).resolve().parents[2]
 ART_DIR = ROOT / "data" / "nfl2k5_espn_marks"  # legacy location, never loaded

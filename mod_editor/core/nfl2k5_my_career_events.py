@@ -32,9 +32,9 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import json
 import os
 from pathlib import Path
-import tempfile
 
 from . import nfl2k5_my_career_progression as progression
+from . import platform_compat
 from . import nfl2k5_roster_records as roster
 
 SENIOR_PASS_BANDS = ((200, 1), (300, 2), (400, 3))
@@ -300,7 +300,7 @@ def save_project(path, record, ledger):
             if path.exists():
                 _, prior = load_project(path)
                 require_extension(prior, ledger)
-            handle, temporary = tempfile.mkstemp(prefix='.mycareer-events-', dir=path.parent)
+            handle, temporary = platform_compat.temporary_file(prefix='.mycareer-events-', dir=path.parent)
             with os.fdopen(handle, 'wb') as stream:
                 stream.write(payload)
                 stream.flush()

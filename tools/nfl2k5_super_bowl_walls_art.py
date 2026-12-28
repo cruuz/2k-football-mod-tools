@@ -61,11 +61,11 @@ TEAMS = {
     "NO": ("SAINTS", (16, 16, 16), (211, 188, 141), "no"), "BAL": ("RAVENS", (36, 23, 115), (158, 124, 12), "bal"),
     "SEA": ("SEAHAWKS", (0, 34, 68), (105, 190, 40), "sea"), "ATL": ("FALCONS", (167, 25, 48), (16, 16, 16), "atl"),
     "PHI": ("EAGLES", (0, 76, 84), (165, 172, 175), "phi"), "KC": ("CHIEFS", (227, 24, 55), (255, 184, 28), "kc"),
-    "LAR": ("RAMS", (0, 53, 148), (255, 209, 0), "lar"),
+    "LAR": ("RAMS", (0, 53, 148), (255, 209, 0), "lar"), "CAR": ("PANTHERS", (16, 24, 32), (0, 133, 202), "car"),
 }
 #: (row, team) whose logo that season is not the one the mod carries: the authored team name shows instead
 PERIOD_LOGO_GAPS = {(14, "CIN"): "the 1988 Bengals logo", (15, "NYG"): "the 1990 Giants logo",
-                    (22, "STL"): "the 1999 Rams logo", (23, "STL"): "the 2001 Rams logo"}
+                    (22, "STL"): "the 1999 Rams logo", (23, "STL"): "the 2001 Rams logo", (34, "CAR"): "the 2003 Panthers logo"}
 #: season colours that differ from the table above
 SEASON_COLOURS = {(15, "NYG"): ((1, 35, 82), (167, 25, 48)), (22, "STL"): ((0, 51, 160), (255, 205, 0))}
 
@@ -98,7 +98,7 @@ GAMES = {
              fans={"NE": ("GO PATS!", "PATRIOTS NATION"), "NYG": ("GO BIG BLUE!", "G-MEN")},
              players=(("#12", "BRADY"), ("#81", "MOSS"), ("#10", "ELI"), ("#92", "STRAHAN"))),
     28: dict(n="XLIII", city="TAMPA", net="NBC", year=2009, style="host", away="PIT", home="ARI", motif="waves",
-             pal=((10, 42, 78), (0, 120, 140), (240, 112, 34)),
+             pal=((10, 42, 78), (0, 120, 140), (240, 112, 34)), logo_edge=WHITE,
              fans={"ARI": ("GO CARDS!", "BIRD GANG"), "PIT": ("STEELER NATION", "HERE WE GO!")},
              players=(("#13", "WARNER"), ("#11", "FITZGERALD"), ("#7", "BIG BEN"), ("#43", "TROY"))),
     29: dict(n="XLVI", city="INDIANAPOLIS", net="NBC", year=2012, style="host", away="NYG", home="NE", motif="checker",
@@ -109,6 +109,10 @@ GAMES = {
              pal=((12, 30, 62), (190, 30, 46), (196, 202, 208)),
              fans={"ATL": ("RISE UP!", "GO FALCONS"), "NE": ("GO PATS!", "PATRIOTS NATION")},
              players=(("#2", "MATT RYAN"), ("#11", "JULIO"), ("#12", "BRADY"), ("#11", "EDELMAN"))),
+    34: dict(n="XXXVIII", city="HOUSTON", net="CBS", year=2004, style="classic", away="CAR", home="NE", motif="stars",
+             pal=((20, 50, 134), (238, 122, 24), (252, 192, 44)),      # the blue tarps and orange walls of the game photos
+             fans={"NE": ("GO PATS!", "PATRIOTS"), "CAR": ("GO PANTHERS!", "KEEP POUNDING")},
+             players=(("#12", "BRADY"), ("#4", "VINATIERI"), ("#17", "DELHOMME"), ("#89", "STEVE SMITH"))),
     35: dict(n="XLIV", city="SOUTH FLORIDA", net="CBS", year=2010, style="host", away="NO", home="IND", motif="waves",
              pal=((10, 42, 82), (0, 148, 160), (245, 122, 32)),
              fans={"IND": ("GO COLTS!", "BLUE CREW"), "NO": ("WHO DAT!", "GEAUX SAINTS")},
@@ -134,7 +138,8 @@ GAMES = {
              fans={"CIN": ("WHO DEY!", "RULE THE JUNGLE"), "LAR": ("RAMS HOUSE", "WHOSE HOUSE?")},
              players=(("#9", "BURROW"), ("#1", "CHASE"), ("#10", "KUPP"), ("#99", "DONALD"))),
     50: dict(n="LVIII", city="LAS VEGAS", net="CBS", year=2024, style="standard", away="SF", home="KC", motif="neon",
-             pal=((16, 16, 20), (200, 26, 36), (212, 172, 72)),
+             pal=((75, 53, 153), (200, 26, 36), (212, 172, 72)),      # the violet cloth of the game photos
+             logo_edge=(255, 255, 255), sheen=False,
              fans={"KC": ("CHIEFS KINGDOM", "GO CHIEFS!"), "SF": ("GO NINERS!", "FAITHFUL")},
              players=(("#15", "MAHOMES"), ("#87", "KELCE"), ("#13", "PURDY"), ("#23", "CMC"))),
 }
@@ -148,34 +153,106 @@ for _row, _g in GAMES.items():
 BANNERS = {"banner_corp": ("corp", "source"), "banner_home_team": ("fans_home", "source"),
            "banner_away_team": ("fans_away", "source"), "banner_home_player": ("players", "source")}
 VENUES = {
-    ("built", "s15"): {"usb_wall": ("wall", "opaque"), "LIGHT_usb_ribbon": ("ribbon", "opaque"),
-                       "LIGHT_usb_board_wing": ("wing", "opaque"), "LIGHT_usb_signs": ("signs4", "opaque"),
-                       "LIGHT_usb_prow_display": ("prow", "opaque")},
-    ("built", "s11"): {"los_wall": ("wall", "opaque"), "LIGHT_los_ribbon": ("ribbon", "opaque"),
-                       "LIGHT_los_board_wing": ("wing", "opaque"), "los_banners": ("vbanners", "opaque")},
-    ("built", "s00"): {"sf_wall": ("wall", "opaque"), "LIGHT_sf_ribbon": ("ribbon", "opaque"),
-                       "LIGHT_sf_board_wing": ("wing", "opaque"), "sf_logo": ("uop_name", "art")},
-    ("built", "s14"): {"hr_wall": ("wall", "opaque"), "LIGHT_hr_ribbon": ("ribbon", "opaque"),
-                       "LIGHT_hr_board_panel": ("panel", "opaque")},
-    ("built", "s23"): {"LIGHT_sf_ribbon": ("ribbon", "opaque"), "LIGHT_sf_screen": ("screen", "opaque")},
-    ("built", "s20"): {"ag_wall": ("wall", "opaque"), "LIGHT_ag_ribbon": ("ribbon", "opaque"),
-                       "LIGHT_ag_board_panel": ("panel", "opaque"), "LIGHT_ag_mesh": ("mesh", "opaque")},
+    # The 2026-12-22 building: sign sheets with permanent pieces between the event's (the tunnel covers' stadium name, the
+    # clocks' black boxes, the Ring of Honor title, the score boxes), so only the listed boxes are painted.
+    ("built", "s15"): {"usb_wall": ("opaque", [((0, 0, 256, 32), "strip"), ((0, 32, 128, 64), "strip"), ((212, 32, 256, 64), "plain")]),
+                       "LIGHT_usb_ads": ("opaque", [((0, 0, 512, 32), "strip_net"), ((0, 32, 512, 64), "match")]),
+                       "LIGHT_usb_signs": ("opaque", [((0, 0, 512, 32), "strip"), ((0, 32, 512, 64), "match")]),
+                       "LIGHT_usb_mural": ("opaque", [((0, 0, 256, 32), "strip"), ((0, 32, 256, 64), "strip")]),
+                       "LIGHT_usb_board_wing": ("opaque", [((0, 0, 128, 49), "score_names")]),
+                       "LIGHT_usb_prow_display": ("opaque", [((0, 0, 64, 64), "display")])},
+    # The three buildings of 2026-12-22 (Lucas Oil, State Farm, Hard Rock): the names of honour, the clocks' windows, the
+    # sponsors and the stadium's own name keep their bytes; the club's walls, ribbons, slogans and boards are the event's.
+    ("built", "s11"): {"los_wall": ("opaque", [((0, 0, 512, 32), "strip_net"), ((512, 0, 1024, 32), "match")]),
+                       "los_wall_end": ("opaque", [((0, 0, 512, 32), "match"), ((512, 0, 1024, 32), "strip")]),
+                       "LIGHT_los_ribbon": ("opaque", [((0, 0, 512, 32), "strip"), ((512, 0, 1024, 32), "strip_net")]),
+                       "los_club_wall": ("opaque", [((150, 0, 362, 32), "event_high")]),
+                       "LIGHT_los_score": ("opaque", [((8, 0, 50, 32), "event_dark"), ((268, 0, 455, 32), "event_line")]),
+                       "LIGHT_los_aux": ("event_dark", "opaque"), "los_banners": ("vbanners", "opaque")},
+    ("built", "s00"): {"sf_wall": ("strip_net", "opaque"), "sf_wall_front": ("strip", "opaque"),
+                       "LIGHT_sf_ribbon": ("match", "opaque"), "sf_redzone": ("opaque", [((28, 0, 484, 61), "strip")]),
+                       "sf_beer": ("opaque", [((0, 0, 147, 32), "event_line"), ((378, 0, 512, 32), "event_line")]),
+                       "sf_ramp": ("ramp", "opaque"), "LIGHT_sf_north_right": ("event_dark", "opaque"),
+                       "sf_north_wall": ("opaque", [((0, 0, 20, 45), "plain"), ((36, 0, 57, 45), "plain"),
+                                                    ((73, 0, 95, 45), "plain"), ((10, 46, 250, 72), "event_line")]),
+                       "sf_logo": ("uop_name", "art"), "LIGHT_sf_board_sign": ("uop_line", "opaque")},
+    ("built", "s14"): {"hr_wall": ("strip_net", "opaque"), "LIGHT_hr_ribbon": ("strip", "opaque"),
+                       "LIGHT_hr_board_panel": ("opaque", [((0, 0, 64, 21), "plain"), ((0, 61, 64, 110), "event_dark")]),
+                       "hr_cover": ("event_dark", "opaque")},
+    # the 2026-12-22 building: the ribbon is two 16-line strips
+    ("built", "s23"): {"LIGHT_sf_ribbon": ("opaque", [((0, 0, 512, 16), "strip_net"), ((0, 16, 512, 32), "match")]),
+                       # the club's colour under the suites' glass and the club's words on the end boards give way to the event
+                       "LIGHT_sf_wall": ("opaque", [((0, 16, 256, 32), "strip")]), "LIGHT_sf_end": ("opaque", [((0, 0, 256, 64), "strip")]),
+                       "LIGHT_sf_screen": ("screen", "opaque"),
+                       # the cloth for winning this very game hangs only since 2022; the one of 1999 stays
+                       "sf_hung": ("opaque", [((134, 48, 249, 244), "event_dark")])},
+    # the 2026-12-22 building: the wall sheet is 512 wide, the ribbon two 16-line strips, the score panel keeps its digits' window
+    ("built", "s20"): {"ag_wall": ("opaque", [((0, 0, 512, 32), "strip_net")]),
+                       "LIGHT_ag_ribbon": ("opaque", [((0, 0, 512, 16), "strip"), ((0, 16, 512, 32), "match")]),
+                       "LIGHT_ag_board_panel": ("opaque", [((32, 64, 96, 128), "display")]), "LIGHT_ag_mesh": ("mesh", "opaque"),
+                       "LIGHT_ag_tunnel": ("opaque", [((0, 0, 128, 31), "event_line")]),
+                       "ag_lanai_signs": ("opaque", [((0, 64, 64, 128), "event_dark")])},
     # Retail venues: the host team's own walls, flags and cloths. ``(alpha, [(box, painter), ...])`` paints only those
     # native-pixel boxes; the rest of the texture (stadium structure, sponsor tiles, the permanent name) keeps its bytes.
     ("retail", "s14"): {"wall05": ("bands2", "opaque"), "wall08": ("bands2", "opaque"),
-                        "wall04": ("bands2", "opaque"), "wall07": ("bands2", "opaque")},
-    ("retail", "s27"): {"fieldwall": ("opaque", [((0, 62, 128, 128), "band")]),
-                        "bigwallbanner2": ("opaque", [((40, 0, 128, 128), "hang")])},
-    ("retail", "s24"): {"chargerlogo": ("art", [((0, 0, 256, 64), "word_event"), ((0, 149, 109, 256), "tile_logo")]),
-                        "chargerswall02": ("pad", "opaque"), "chargerswall03": ("pad", "opaque")},
-    ("retail", "s01"): {"falconswall01": ("bands3", "opaque"), "falconswall02": ("mark", "art"),
+                        "wall04": ("bands2", "opaque"), "wall07": ("bands2", "opaque"),
+                        # the Dolphins' own cells of the boards and the tunnel cloth
+                        "sign03": ("opaque", [((0, 0, 128, 20), "event_strip"), ((0, 65, 73, 83), "event_line"),
+                                              ((74, 37, 128, 128), "hang")]),
+                        "LIGHT_sign01": ("opaque", [((8, 68, 119, 78), "lamp_line")]),
+                        "LIGHT_sign02": ("opaque", [((1, 22, 62, 41), "clubs_cell")]),
+                        # the game maker's name on the ring between the decks
+                        "midwall01": ("opaque", [((7, 0, 64, 16), "name_line")]),
+                        "scoreboard01": ("opaque", [((3, 53, 21, 72), "away_cell"), ((107, 53, 125, 72), "home_cell")]),
+                        "LIGHT_scoreboard02": ("opaque", [((27, 62, 100, 83), "event_line"), ((31, 118, 65, 125), "plain")])},
+    ("retail", "s27"): {"fieldwall": ("opaque", [((0, 62, 128, 128), "band"), ((0, 0, 128, 62), "band")]),
+                        # the Buccaneers' banners and flags, and the lettering of a stadium name neither game had
+                        "bigwallbanner": ("opaque", [((0, 0, 86, 92), "cloth_plain"), ((0, 92, 44, 116), "cloth_plain")]),
+                        "container_top__2": ("cloth_plain", "opaque"), "lambert18": ("tile_logo", "source"),
+                        "lambert5": ("opaque", [((0, 9, 64, 64), "tile_logo")]),
+                        "flag": ("source", [((0, 0, 64, 28), "cloth_plain")]), "lambert72": ("cloth_plain", "source"),
+                        "lambert12": ("source", [((14, 7, 50, 20), "linen_plain")]),
+                        "lambert63": ("opaque", [((0, 0, 128, 45), "stucco_plain")]),
+                        "bigwallbanner2": ("opaque", [((40, 0, 128, 128), "hang")]),
+                        # the home club's name on the sidelines and the made-up sponsors behind the goals: gone, the
+                        # event cloth below them shows
+                        "coveshops": ("art", [((0, 60, 256, 110), "clear")]),
+                        "lambert73": ("clear", "art"), "lambert74": ("clear", "art"),
+                        "stadium_lambert23": ("art", [((0, 0, 45, 64), "clear")])},
+    ("retail", "s24"): {"chargerlogo": ("art", [((0, 0, 256, 64), "word_event"), ((0, 78, 256, 92), "name_twice"),
+                                                ((0, 149, 109, 256), "tile_logo")]),
+                        "chargerswall02": ("pad", "opaque"), "chargerswall03": ("pad", "opaque"),
+                        # the Chargers' own cells of the boards
+                        "charger_flag03": ("opaque", [((32, 34, 65, 42), "plain"), ((64, 66, 127, 84), "event_line")]),
+                        "score_sign": ("opaque", [((104, 95, 254, 123), "event_strip")]),
+                        "bigscore": ("opaque", [((179, 161, 247, 186), "event_cell"), ((181, 189, 248, 248), "led_column")])},
+    ("retail", "s01"): {"falconswall01": ("cloth_stars3", "opaque"), "falconswall02": ("mark", "art"),
+                        # the club's name over the wall: gone, the photos of the day show event cloth without it
+                        # (the list may name any clear picture of that size)
+                        "falconswall04": ("clear", "art"),
+                        "wall07": ("opaque", [((0, 81, 61, 102), "led_event")]),
                         "falconswall05": ("prow", "opaque"), "logo": ("flag", "opaque")},
-    ("retail", "s17"): {"swall1": ("pad", "opaque"), "swall2": ("pad", "opaque"),
+    # the two wall sheets run round the field as four narrow strips each; swall3's loose marks on them are clear (some hang
+    # mirrored), and the club's letters (its address, a telephone number, made-up sponsors: one sheet for swall4 to swall7) are gone
+    ("retail", "s17"): {"swall1": ("cloth4", "opaque"), "swall2": ("cloth4", "opaque"), "swall4": ("clear", "art"),
                         "new_orleans3_lambert39": ("opaque", [((0, 18, 128, 40), "marquee")]),
                         "new_orleans3_lambert17": ("prow", "opaque"),
-                        "swall3": ("art", [((0, 0, 128, 64), "hang_wide"), ((0, 64, 128, 78), "word_event"),
-                                           ((0, 78, 64, 128), "shield_mark"), ((64, 78, 128, 128), "mark")])},
-    ("retail", "s37"): {"texanswall01": ("bands2", "opaque"), "tunnelcover01": ("opaque", [((0, 0, 82, 128), "hang")]),
+                        # the makers' names on a row of boards and the ticket address on the platforms
+                        "lambert49": ("clear", "art"),              # the Saints' two title flags under the roof
+                        "lambert50": ("art", [((0, 0, 64, 18), "board_event"), ((0, 21, 64, 41), "board_numeral"),
+                                              ((0, 45, 64, 64), "board_city")]),
+                        "new_orleans3_lambert18": ("art", [((0, 96, 128, 112), "name_black"),
+                                                           ((0, 112, 128, 128), "city_black")]),
+                        "swall3": ("art", [((0, 0, 128, 64), "hang_three"), ((0, 64, 104, 78), "word_event"),
+                                           ((104, 64, 128, 78), "clear"), ((0, 78, 128, 128), "clear")])},
+    ("retail", "s37"): {"texanswall01": ("bands2", "opaque"), "tunnelcover01": ("opaque", [((1, 0, 97, 128), "hang")]),
+                        # the Texans' own cells of the boards; the sponsors' cells keep their bytes
+                        "texscore01": ("opaque", [((0, 0, 91, 116), "poster_away"), ((91, 0, 183, 116), "poster_home"),
+                                                  ((183, 0, 256, 43), "event_cell")]),
+                        "texscore02": ("opaque", [((3, 115, 163, 144), "event_strip"),
+                                                  ((168, 117, 256, 143), "board_dark"),
+                                                  ((168, 73, 254, 96), "clubs_cell"), ((193, 175, 256, 201), "event_words"),
+                                                  ((3, 234, 254, 254), "city_line")]),
                         "stadium_name": ("nrg_name", "art")},
 }
 
@@ -596,6 +673,8 @@ class Canvas:
 
     def event(self, box, **opts):
         g = self.g
+        if g.get("logo_edge"):          # a dark logo on the event's dark cloth
+            opts.setdefault("keyline", g["logo_edge"])
         return self.slot("event", g["n"], box, make=lambda w, h: emblem_for(g, w, h), authored="authored_event_plate",
                          **opts)
 
@@ -661,7 +740,8 @@ def band_bg(W, H, g, k=0, cloth_folds=None):
         else:
             d.line([(0, H * 0.84), (W, H * 0.84)], fill=tuple(c) + (alpha * 2,), width=max(1, H // 30))
         bg.alpha_composite(layer)
-    bg.alpha_composite(sheen(W, H, 0.10, 0.25 + 0.17 * (k % 3), 0.22))
+    if g.get("sheen", True):          # it leaves an edge where the picture repeats; on a light cloth it shows
+        bg.alpha_composite(sheen(W, H, 0.10, 0.25 + 0.17 * (k % 3), 0.22))
     if cloth_folds:
         bg = apply_shade(bg, cloth_shade(W, H, k + 3, cloth_folds))
     return bg
@@ -844,6 +924,87 @@ def p_prow(c):
     tag = fit(word(g.get("tag", f"{g['city']} {g['year']}"), 10 * u, WHITE if lum(mid) < 150 else dark, COND, 0.08),
               116 * u, 16 * u)
     paste_c(c.im, tag, W / 2, H - 12 * u)
+
+
+def p_plain(c):
+    """The event field alone, for the plain pads between lettered ones."""
+    c.im.alpha_composite(band_bg(c.W, c.H, c.g))
+
+
+def p_strip_net(c):
+    """:func:`p_strip` with the network's mark beside the shield."""
+    p_strip(c, 38)
+    u = max(1, c.H // 32)
+    c.brand(c.g["net"].lower(), [c.W - 62 * u, 6 * u, c.W - 30 * u, c.H - 6 * u],
+            keyline=(255, 255, 255))      # dark letters (FOX, NBC) on the dark strip
+
+
+def p_strip(c, keep=0):
+    """A sign band of any length: the event plate, SUPER BOWL and the numerals, the city and the shield."""
+    g = c.g
+    dark, mid, acc = g["pal"]
+    W, H = c.W, c.H
+    u = max(1, H // 32)                 # drawn for 32 lines; the 16-line strips take half of everything
+    k = c.ctx["variant"]
+    c.im.alpha_composite(band_bg(W, H, g, k))
+    trims(c, u, u, acc if k % 2 else mid, darker(dark, 0.5))
+    lk = lockup(g, 15 * u)
+    if W < 5 * H:
+        paste_c(c.im, fit(lk, W * 0.86, H * 0.70), W / 2, H / 2)
+        return
+    c.event([4 * u, 3 * u, 42 * u, H - 3 * u])
+    c.shield([W - 26 * u, 3 * u, W - 4 * u, H - 3 * u], keyline=(255, 255, 255))
+    room = W - (74 + keep) * u
+    lk = fit(lk, room * 0.54, 22 * u)
+    # GLENDALE's red and Indianapolis's blue are too dark for the night-blue strip
+    tone = lighter(mid, 0.45) if g["row"] in (27, 29, 42) else lighter(mid, 0.1) if lum(mid) < 170 else mid
+    if g["row"] == 50:
+        tone = (236, 234, 238)          # Las Vegas 2024: every letter on the violet wall is white in the game photos
+    city = fit(word(g["city"], 13 * u, tone, COND, 0.08), room * 0.36, 18 * u)
+    gap = (room - lk.width - city.width) / 3
+    paste_c(c.im, lk, 46 * u + gap + lk.width / 2, H / 2)
+    paste_c(c.im, city, 46 * u + 2 * gap + lk.width + city.width / 2, H / 2)
+
+
+def p_match(c):
+    """A sign band of any length with the two clubs on their colours."""
+    g = c.g
+    W, H = c.W, c.H
+    u = max(1, H // 32)
+    seg = W // 2
+    for k, code in enumerate((g["away"], g["home"])):
+        c1, c2 = team_colours(g, code)
+        x0 = k * seg
+        c.im.alpha_composite(vgrad(seg, H, [(0, lighter(c1, 0.1)), (1, darker(c1, 0.35))]), (x0, 0))
+        ImageDraw.Draw(c.im).rectangle([x0, H - 2 * u, x0 + seg, H], fill=tuple(c2) + (255,))
+        lx = x0 + (8 * u if k == 0 else seg - 36 * u)
+        c.team(code, [lx, 2 * u, lx + 28 * u, H - 2 * u], keyline=(255, 255, 255), shadow=True)
+        name = fit(word(TEAMS[code][0], 15 * u, contrast_on(c1, WHITE, c2), COND, 0.06), seg - 60 * u, 22 * u)
+        paste_c(c.im, name, x0 + (40 * u if k == 0 else 4 * u) + (seg - 44 * u) / 2, H / 2)
+
+
+def p_score_names(c):
+    """Over the board's two score boxes: the visitor's logo and the home club's."""
+    g = c.g
+    W, H = c.W, c.H
+    u = SCALE
+    c.im.alpha_composite(vgrad(W, H, [(0, (16, 18, 24)), (1, (12, 12, 17))]))
+    paste_c(c.im, fit(lockup(g, 11 * u), W * 0.90, 13 * u), W / 2, 9 * u)
+    for k, code in enumerate((g["away"], g["home"])):
+        c.team(code, [(18 + 64 * k) * u, 19 * u, (46 + 64 * k) * u, 47 * u], keyline=(255, 255, 255))
+
+
+def p_display(c):
+    """A small square display: the event plate over the host tag."""
+    g = c.g
+    dark, mid, acc = g["pal"]
+    W, H = c.W, c.H
+    u = SCALE
+    c.im.alpha_composite(band_bg(W, H, g, 1))
+    c.event([3 * u, 3 * u, 61 * u, 49 * u])
+    c.im.alpha_composite(vgrad(W, 12 * u, [(0, lighter(mid, 0.1)), (1, darker(mid, 0.3))]), (0, H - 12 * u))
+    tag = fit(word(g.get("tag", g["city"]), 9 * u, WHITE if lum(mid) < 150 else dark, COND, 0.06), 58 * u, 9 * u)
+    paste_c(c.im, tag, W / 2, H - 6 * u)
 
 
 def p_vbanners(c):
@@ -1081,6 +1242,141 @@ def p_mark(c):
     c.event([0, 0, c.W, c.H], margin=0.02)
 
 
+def p_cloth4(c):
+    """Four strips of event cloth, one above the other, each with the shield and the event plate. The stadium shows a
+    strip whole or one half of it, so both stay inside their half; tiny patches use the lowest strip's left corner."""
+    q, u = c.H // 4, SCALE
+    for k in range(4):
+        y = k * q
+        c.im.alpha_composite(band_bg(c.W, q, c.g, c.ctx["variant"] * 4 + k, cloth_folds=4), (0, y))
+        x = (32 if k == 3 else 12) * u
+        c.shield([x, y + 4 * u, x + 19 * u, y + 27 * u], keyline=(255, 255, 255), shade=True)
+        c.event([70 * u, y + 2 * u, 122 * u, y + 28 * u], shade=True)
+
+
+def p_hang_three(c):
+    """Three cloths side by side, each hung alone: plain (one stadium corner shows it mirrored), the event plate, the
+    city and the year."""
+    g = c.g
+    W, H, u = c.W, c.H, SCALE
+    c.im.alpha_composite(band_bg(W, H, g, c.ctx["variant"], cloth_folds=3))
+    ImageDraw.Draw(c.im).rectangle([0, H - int(H * 0.08), W, H], fill=tuple(g["pal"][1]) + (255,))
+    t = W / 3
+    c.event([t + 2 * u, 3 * u, 2 * t - 2 * u, H * 0.88], shade=True)
+    paste_c(c.im, fit(word(g["city"], 9 * u, WHITE, COND, 0.04), t * 0.84, H * 0.3), t * 2.5, H * 0.36)
+    paste_c(c.im, fit(word(str(g["year"]), 11 * u, WHITE, COND, 0.06), t * 0.7, H * 0.3), t * 2.5, H * 0.60)
+
+
+def p_clear(c):
+    """Nothing: the surface's transparent ground."""
+
+
+def p_cloth_stars3(c):
+    """Super Bowl XXXIV's own wall cloth, three bands: blue with large pale stars, a red wave along the top and a gold
+    edge above it (league game photos 14, 19, 21 and 5). Some pieces hang mirrored, so there are no words on it."""
+    q, W = c.H // 3, c.W
+    # (column, size) of each star: between the columns where the stadium's wall pieces begin and end
+    stars = (((13, 10), (62, 15), (104, 11), (151, 12), (187, 8), (240, 15)),
+             ((26, 11), (72, 15), (118, 11), (168, 15), (222, 12)), ((26, 11), (72, 15), (118, 11), (168, 15), (240, 13)))
+    for k in range(3):
+        y0, h = k * q, (q if k < 2 else c.H - 2 * q)
+        im = vgrad(W, h, [(0, (52, 92, 156)), (0.55, (40, 76, 140)), (1, (24, 48, 96))])
+        d = ImageDraw.Draw(im)
+        for x, r in stars[k]:
+            d.polygon(star_pts(x * SCALE, h * (0.62 if r > 12 else 0.68), r * SCALE, 0.45), fill=(168, 186, 210, 255))
+        wave = [(x, h * (0.27 + 0.055 * math.sin(x / W * math.tau * 2 + k * 1.3))) for x in range(0, W + 8, 8)]
+        d.polygon([(0, 0)] + wave + [(W, 0)], fill=(176, 34, 48, 255))
+        d.line(wave, fill=(120, 20, 40, 255), width=max(1, h // 60))
+        d.rectangle([0, 0, W, int(h * 0.07)], fill=(214, 160, 60, 255))
+        c.im.alpha_composite(apply_shade(im, cloth_shade(W, h, k + 5, 5)), (0, y0))
+
+
+def _lines(c, lines, colour, ground, led=False, wide=0.92):
+    """Lines of plain words on a board cell, one above the other; ``led`` gives them the lamps' raster."""
+    W, H = c.W, c.H
+    c.im.alpha_composite(ground if isinstance(ground, Image.Image) else Image.new("RGBA", (W, H), ground))
+    q = H / len(lines)
+    for k, text in enumerate(lines):
+        paste_c(c.im, fit(solid(text_mask(text, 300, COND, 0.05), colour), W * wide, q * 0.72), W / 2, q * (k + 0.5))
+    if led:
+        a = np.asarray(c.im).copy()
+        a[::SCALE, :, :3] = (a[::SCALE, :, :3] * 0.6).astype(np.uint8)
+        a[:, ::SCALE, :3] = (a[:, ::SCALE, :3] * 0.6).astype(np.uint8)
+        c.im = Image.fromarray(a, "RGBA")
+
+
+def p_led_event(c):
+    """The home club's cell of a light board: SUPER BOWL over the numerals in the board's own pale yellow."""
+    _lines(c, ("SUPER BOWL", c.g["n"]), (255, 232, 150), (8, 8, 14, 255), led=True)
+
+
+def p_led_column(c):
+    """The narrow message column of a score board, in its own brown lamps."""
+    _lines(c, ("SUPER", "BOWL", c.g["n"], *c.g["city"].split(), str(c.g["year"])), (196, 122, 84), (10, 0, 0, 255))
+
+
+def p_name_line(c):
+    """The event's name alone, white on the board's slate blue."""
+    _lines(c, (f"SUPER BOWL {c.g['n']}",), (236, 238, 242), (84, 112, 138, 255))
+
+
+def p_name_black(c):
+    """The event's name alone, white on black."""
+    _lines(c, (f"SUPER BOWL {c.g['n']}",), (240, 240, 240), (4, 4, 4, 255), wide=0.84)
+
+
+def p_city_black(c):
+    """The host city alone, white on black; the stadium shows the cell's first hundred columns."""
+    c.im.alpha_composite(Image.new("RGBA", (c.W, c.H), (4, 4, 4, 255)))
+    t = fit(solid(text_mask(c.g["city"], 300, COND, 0.05), (240, 240, 240)), c.W * 0.60, c.H * 0.72)
+    paste_c(c.im, t, c.W * 53 / 128, c.H / 2)
+
+
+def p_name_twice(c):
+    """A long narrow ribbon: the event's name twice between its gold edges."""
+    W, H = c.W, c.H
+    c.im.alpha_composite(Image.new("RGBA", (W, H), (12, 26, 62, 255)))
+    d = ImageDraw.Draw(c.im)
+    d.rectangle([0, 0, W, SCALE - 1], fill=(206, 164, 48, 255))
+    d.rectangle([0, H - SCALE, W, H], fill=(206, 164, 48, 255))
+    t = fit(solid(text_mask(f"SUPER BOWL {c.g['n']}", 300, COND, 0.05), (240, 242, 246)), W * 0.36, H * 0.62)
+    for x in (0.25, 0.75):
+        paste_c(c.im, t, W * x, H / 2)
+
+
+def p_board_event(c):
+    _lines(c, ("SUPER BOWL",), WHITE, vgrad(c.W, c.H, [(0, (0, 62, 128)), (1, (0, 40, 92))]))
+
+
+def p_board_numeral(c):
+    _lines(c, (c.g["n"],), WHITE, vgrad(c.W, c.H, [(0, (0, 62, 128)), (1, (0, 40, 92))]))
+
+
+def p_cloth_plain(c):
+    """Event cloth without words or marks, for flags and banners the stadium also shows mirrored."""
+    dark, mid, _acc = c.g["pal"]
+    c.im.alpha_composite(cloth(c.W, c.H, mix(dark, mid, 0.18), seed=3, folds=max(2, c.W // (24 * SCALE))))
+
+
+def p_stucco_plain(c):
+    """The plain wall a stadium's lettering stood on."""
+    c.im.alpha_composite(Image.new("RGBA", (c.W, c.H), (199, 187, 176, 255)))
+
+
+def p_linen_plain(c):
+    """The ship's torn sailcloth without its lettering."""
+    c.im.alpha_composite(vgrad(c.W, c.H, [(0, (190, 164, 162)), (1, (184, 160, 160))]))
+
+
+def p_board_dark(c):
+    """An empty cell of a dark board."""
+    c.im.alpha_composite(Image.new("RGBA", (c.W, c.H), (8, 8, 8, 255)))
+
+
+def p_board_city(c):
+    _lines(c, (c.g["city"],), WHITE, vgrad(c.W, c.H, [(0, (0, 62, 128)), (1, (0, 40, 92))]))
+
+
 def p_shield_mark(c):
     """The shield alone on the surface's transparent ground."""
     c.shield([0, 0, c.W, c.H], margin=0.04)
@@ -1284,13 +1580,154 @@ def p_players(c):
     paint_tiles(c, lambda k, box: d[k % len(d)])
 
 
+def _poster(c, code):
+    """A tall board panel of one club: its logo on its colours, its name, the event logo below."""
+    g = c.g
+    W, H = c.W, c.H
+    u = SCALE
+    c1, c2 = team_colours(g, code)
+    c.im.alpha_composite(vgrad(W, H, [(0, lighter(c1, 0.12)), (0.6, c1), (1, darker(c1, 0.45))]))
+    c.im.alpha_composite(sheen(W, H, 0.08, 0.35, 0.3))
+    ImageDraw.Draw(c.im).rectangle([0, 0, W, 2 * u], fill=tuple(c2) + (255,))
+    c.team(code, [6 * u, 7 * u, W - 6 * u, 58 * u], keyline=(255, 255, 255), shadow=True)
+    paste_c(c.im, fit(word(TEAMS[code][0], 13 * u, contrast_on(c1, WHITE, c2), COND, 0.04), W - 10 * u, 15 * u), W / 2,
+            68 * u)
+    c.event([W / 2 - 26 * u, 78 * u, W / 2 + 26 * u, 114 * u])
+
+
+def p_poster_away(c):
+    _poster(c, c.g["away"])
+
+
+def p_poster_home(c):
+    _poster(c, c.g["home"])
+
+
+def p_event_cell(c):
+    """A small board cell: the event logo alone."""
+    c.im.alpha_composite(vgrad(c.W, c.H, [(0, (250, 250, 252)), (1, (222, 225, 232))]))
+    c.event([2 * SCALE, 2 * SCALE, c.W - 2 * SCALE, c.H - 2 * SCALE])
+
+
+def p_event_strip(c):
+    """A long board cell: the event logo, SUPER BOWL and the numerals, the shield."""
+    W, H = c.W, c.H
+    u = SCALE
+    c.im.alpha_composite(band_bg(W, H, c.g, 1))
+    c.event([2 * u, u, 42 * u, H - u])
+    c.shield([W - 24 * u, 2 * u, W - 3 * u, H - 2 * u], keyline=(255, 255, 255))
+    paste_c(c.im, fit(lockup(c.g, 15 * u), W - 74 * u, H - 7 * u), (44 * u + W - 26 * u) / 2, H / 2)
+
+
+def p_clubs_cell(c):
+    """A small white cell with the two clubs' logos (the helmets' cell)."""
+    W, H = c.W, c.H
+    u = SCALE
+    c.im.alpha_composite(vgrad(W, H, [(0, (252, 252, 253)), (1, (232, 234, 240))]))
+    c.team(c.g["away"], [4 * u, u, W // 2 - 4 * u, H - u])
+    c.team(c.g["home"], [W // 2 + 4 * u, u, W - 4 * u, H - u])
+
+
+def p_event_words(c):
+    """Lamp type on black: SUPER BOWL over the numerals."""
+    W, H = c.W, c.H
+    u = SCALE
+    c.im.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, 255)))
+    paste_c(c.im, fit(word("SUPER BOWL", 10 * u, WHITE, COND, 0.05), W - 4 * u, 11 * u), W / 2, 7 * u)
+    paste_c(c.im, fit(numerals(c.g, 11 * u), W - 6 * u, 13 * u), W / 2, 19 * u)
+
+
+def p_city_line(c):
+    """A thin board line: the city, the event and its year."""
+    W, H = c.W, c.H
+    u = SCALE
+    dark = c.g["pal"][0]
+    c.im.alpha_composite(vgrad(W, H, [(0, darker(dark, 0.1)), (1, darker(dark, 0.5))]))
+    text = f"{c.g['city']}   SUPER BOWL {c.g['n']}   {c.g['year']}"
+    paste_c(c.im, fit(word(text, 12 * u, WHITE, COND, 0.10), W - 12 * u, H - 5 * u), W / 2, H / 2)
+
+
+def p_event_line(c):
+    """A short board cell: SUPER BOWL and the numerals in one line, the event logo before them where it is legible."""
+    W, H = c.W, c.H
+    u = SCALE
+    dark = c.g["pal"][0]
+    c.im.alpha_composite(vgrad(W, H, [(0, lighter(dark, 0.08)), (1, darker(dark, 0.4))]))
+    x0 = u
+    if H >= 16 * u:
+        x0 = int(min(H * 1.35, W * 0.42))
+        c.event([u, u, x0, H - u])
+        x0 += u
+    paste_c(c.im, fit(lockup(c.g, 12 * u), W - x0 - 2 * u, H - 3 * u), (x0 + W - u) / 2, H / 2)
+
+
+def p_ramp(c):
+    """State Farm's slopes beside the south board: the sheet's right half shows; spectators hide the foot of a tall logo, so the numerals stand there."""
+    W, H = c.W, c.H
+    c.im.alpha_composite(band_bg(W, H, c.g))
+    paste_c(c.im, fit(solid(text_mask(c.g["n"], 200, COND, 0.05), WHITE), W * 0.36, H * 0.46), W * 0.69, H * 0.55)
+
+
+def p_event_high(c):
+    """:func:`p_event_line` in the upper part of the cell: the spectators in front of the strip hide its lower half."""
+    W, H = c.W, c.H
+    u = SCALE
+    dark = c.g["pal"][0]
+    c.im.alpha_composite(vgrad(W, H, [(0, lighter(dark, 0.08)), (1, darker(dark, 0.4))]))
+    top, low = 2 * u, int(H * 0.56)
+    c.event([2 * u, top, 26 * u, low])
+    paste_c(c.im, fit(lockup(c.g, 13 * u), W - 32 * u, low - top - u), 29 * u + (W - 31 * u) / 2, (top + low) / 2)
+
+
+def p_event_dark(c):
+    """A board or cloth of any shape: the event logo alone on the event's colours."""
+    c.im.alpha_composite(band_bg(c.W, c.H, c.g, c.ctx["variant"]))
+    m = SCALE * 2
+    c.event([m, m, c.W - m, c.H - m])
+
+
+def p_uop_line(c):
+    """The board's crown sign as it was in 2006-2017: UNIVERSITY OF PHOENIX STADIUM in one white line on black."""
+    W, H = c.W, c.H
+    c.im.alpha_composite(Image.new("RGBA", (W, H), (10, 11, 14, 255)))
+    paste_c(c.im, fit(solid(text_mask("UNIVERSITY OF PHOENIX STADIUM", 300, COND, 0.03), WHITE), W * 0.94, H * 0.62),
+            W / 2, H / 2)
+
+
+def p_lamp_line(c):
+    """The lamp board's line."""
+    W, H = c.W, c.H
+    c.im.alpha_composite(Image.new("RGBA", (W, H), (28, 4, 6, 255)))
+    paste_c(c.im, fit(word(f"SUPER BOWL {c.g['n']}", 9 * SCALE, (110, 240, 60), COND, 0.10, depth=False), W * 0.92,
+                      H * 0.86), W / 2, H / 2)
+
+
+def _club_cell(c, code):
+    c.im.alpha_composite(vgrad(c.W, c.H, [(0, (250, 250, 252)), (1, (226, 228, 235))]))
+    c.team(code, [SCALE, SCALE, c.W - SCALE, c.H - SCALE])
+
+
+def p_away_cell(c):
+    _club_cell(c, c.g["away"])
+
+
+def p_home_cell(c):
+    _club_cell(c, c.g["home"])
+
+
 PAINTERS = {k[2:]: v for k, v in globals().items() if k.startswith("p_")}
 
 
 def targets(row, source_kind, source_prefix):
     """{material: (painter, alpha)} for one Super Bowl row."""
-    out = dict(BANNERS)
+    # the new U.S. Bank Stadium hangs no cloths on its field wall (2026 broadcast)
+    # nor do the new Allegiant Stadium and SoFi Stadium
+    out = {} if (source_kind, source_prefix) in (("built", "s15"), ("built", "s20"), ("built", "s23")) else dict(BANNERS)
+    if (source_kind, source_prefix) in (("built", "s00"), ("built", "s14")):
+        out.pop("banner_corp")       # the rebuilt State Farm and Hard Rock Stadiums hang no sponsor cloths
     out.update(VENUES.get((source_kind, source_prefix), {}))
+    if row == 34:
+        out.pop("stadium_name")      # the house was Reliant Stadium in 2004: the retail sign is right
     return out
 
 
@@ -1412,11 +1849,14 @@ def main(argv=None):
                          shield="mod_shield_2008" if g["season"] >= walls.MODERN_SHIELD_FROM_SEASON else
                          "disc_period_shield", textures=entries))
         print(m["row"], g["n"], len(entries), sum(len(e.get("slots", ())) for e in entries), flush=True)
-    doc = dict(schema=walls.SCHEMA, held_rows=[34],
+    doc = dict(schema=walls.SCHEMA, held_rows=[],
                note=("Authored event surfaces (sb2): base art plus authored slot marks; the build puts the season's "
                      "NFL shield in every shield slot and fills the other slots from the marks layer or the user's "
-                     "optional folder. Permanent venue signs keep their bytes. Row 34 is held unchanged."),
+                     "optional folder. Permanent venue signs keep their bytes."),
                rows=rows)
+    own = walls.ART / "manifest.json"
+    if own.is_file() and "moments" in json.loads(own.read_text()):      # tools/nfl2k5_moment_signs_art.py's own list
+        doc["moments"] = json.loads(own.read_text())["moments"]
     (out / "manifest.json").write_text(json.dumps(doc, indent=1) + "\n", newline="\n")
     print("SUPER_BOWL_WALLS_ART_OK", sum(len(r["textures"]) for r in rows),
           sum(len(t.get("slots", ())) for r in rows for t in r["textures"]))

@@ -28,6 +28,7 @@ if _here not in _sys.path:
 
 import apf_inner
 import apf_outer
+import apf_room
 import apf_texture_patch as archive_patch
 import apf_uniform_mip_patch as bc3_backend
 import apf_xenos_mip_layout as xenos_mips
@@ -281,7 +282,8 @@ def _rebuild_entry(
     struct.pack_into(">I", header, 0x08, new_file_length)
     active = bytes(header) + bytes(body) + footer
     capacity = slot_capacity(entry, record, original_stored)
-    if len(active) > entry.size:
+    placed = apf_room.place(active, entry)
+    if placed is None:
         raise archive_patch.allocation_overflow(
             target=target,
             overflow_bytes=len(active) - entry.size,
@@ -289,7 +291,7 @@ def _rebuild_entry(
             budget_bytes=capacity["compressed_budget_bytes"],
             retail_bytes=capacity["retail_compressed_bytes"],
         )
-    rebuilt = active + bytes(entry.size - len(active))
+    rebuilt, entry = placed
 
     memory = archive_patch.BytesReader(rebuilt)
     check_record = apf_inner.parse_iff(memory, entry)
@@ -430,7 +432,8 @@ def build_patch(
         "png_rgba_sha256": sha256(wanted_base),
     }
     layout_report = [item.manifest() for item in locations]
-    if wanted_base == original_rgba[0]:
+    # The export shows the unused alpha as opaque; the stored value is zero.
+    if apf_inner.restore_unused_mask_alpha_for_encode(wanted_base, original_rgba[0]) == original_rgba[0]:
         return archive_patch.PatchResult(
             original_entry,
             {
@@ -546,7 +549,7 @@ def build_patch(
             "binary_patch_manifest": {
                 "physical_volume": "0A",
                 "physical_offset": entry.segments[0].pack_offset,
-                "replacement_length": entry.size,
+                "replacement_length": len(rebuilt),
                 "original_sha256": sha256(original_entry),
                 "replacement_sha256": sha256(rebuilt),
                 **archive_patch._changed_extents(original_entry, rebuilt),  # type: ignore[attr-defined]

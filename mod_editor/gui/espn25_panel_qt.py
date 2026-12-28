@@ -26,9 +26,9 @@ class Espn25Panel(QtWidgets.QWidget):
         self.loading = False
         layout = QtWidgets.QVBoxLayout(self)
         note = QtWidgets.QLabel(
-            "ESPN Anniversary: EXPERIMENTAL / UNWITNESSED\n"
+            "NFL Moments\n"
             "Edit the historic players used by each moment. Changes also affect this historic team "
-            "outside Anniversary mode. Additional moments can be checked for research; installing them is unavailable.")
+            "outside NFL Moments mode. Not seen in the game yet.")
         note.setWordWrap(True)
         layout.addWidget(note)
         row = QtWidgets.QHBoxLayout()
@@ -38,7 +38,7 @@ class Espn25Panel(QtWidgets.QWidget):
         row.addWidget(self.moments, 1)
         row.addWidget(self.sides)
         layout.addLayout(row)
-        self.binding_label = QtWidgets.QLabel("Load the project image to view Anniversary rosters.")
+        self.binding_label = QtWidgets.QLabel("Load the project image to view NFL Moments rosters.")
         self.binding_label.setWordWrap(True)
         layout.addWidget(self.binding_label)
         self.shared = QtWidgets.QCheckBox("I understand that every use of this historic roster will change")
@@ -191,7 +191,7 @@ class Espn25Panel(QtWidgets.QWidget):
             self.message.setText(str(exc))
 
     def _import_dialog(self):
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Import Anniversary roster", "", "CSV (*.csv)")
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Import NFL Moments roster", "", "CSV (*.csv)")
         if path:
             def load():
                 with Path(path).open("rb") as stream:
@@ -203,7 +203,7 @@ class Espn25Panel(QtWidgets.QWidget):
     def _export_dialog(self):
         if self.current is None:
             return
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Export Anniversary roster", "", "CSV (*.csv)")
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Export NFL Moments roster", "", "CSV (*.csv)")
         if path:
             self._guard(lambda: Path(path).write_text(self.csv_text(), encoding="utf-8", newline="\n"))
 
@@ -213,6 +213,6 @@ class Espn25Panel(QtWidgets.QWidget):
             self._guard(lambda: self.scenario_json.setPlainText(json.dumps(espn.read_json(path), indent=2)))
 
     def _save_dialog(self):
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Save Anniversary build edits", "", "JSON (*.json)")
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Save NFL Moments build edits", "", "JSON (*.json)")
         if path:
             self._guard(lambda: self.save_plan(path))

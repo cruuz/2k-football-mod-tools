@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Callable, Mapping, Protocol, runtime_checkable
 
 from PyQt5.QtCore import Qt, pyqtSignal
-from PyQt5.QtGui import QBrush, QColor, QPalette
 from PyQt5.QtWidgets import (
     QAbstractItemView,
     QFileDialog,
@@ -33,11 +32,6 @@ from mod_editor.core.errors import ValidationError
 ProgressSink = Callable[[str, int, int], None]
 
 
-_TABLE_BASE = "#101827"
-_TABLE_ALTERNATE = "#17243a"
-_TABLE_TEXT = "#e7edf7"
-_TABLE_SELECTION = "#2d6ea3"
-_TABLE_SELECTION_TEXT = "#ffffff"
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,7 +178,6 @@ class MenusPanel(QWidget):
         self.model: MainMenuInspectionModel | None = None
         self.setObjectName("menusInspectorPanel")
         self._build_ui(raw_fallback, capability_page)
-        self._apply_style()
         self.reload()
 
     @staticmethod
@@ -195,14 +188,6 @@ class MenusPanel(QWidget):
         table.setAlternatingRowColors(True)
         table.setWordWrap(False)
         table.setShowGrid(True)
-        palette = table.palette()
-        palette.setColor(QPalette.Base, QColor(_TABLE_BASE))
-        palette.setColor(QPalette.AlternateBase, QColor(_TABLE_ALTERNATE))
-        palette.setColor(QPalette.Text, QColor(_TABLE_TEXT))
-        palette.setColor(QPalette.Highlight, QColor(_TABLE_SELECTION))
-        palette.setColor(QPalette.HighlightedText, QColor(_TABLE_SELECTION_TEXT))
-        table.setPalette(palette)
-        table.viewport().setPalette(palette)
         table.verticalHeader().setVisible(False)
         table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         table.horizontalHeader().setSectionResizeMode(stretch_column, QHeaderView.Stretch)
@@ -220,7 +205,7 @@ class MenusPanel(QWidget):
         subtitle = QLabel(
             "Reference for the main menu. Layout editing is not available here; All Raw Resources "
             "can inspect and export game files. For current editing tools, use Game Fixes, "
-            "Saves & Sliders or ★ Rosters."
+            "Saves & Sliders or Rosters."
         )
         subtitle.setObjectName("menuInspectionMuted")
         subtitle.setWordWrap(True)
@@ -348,16 +333,10 @@ class MenusPanel(QWidget):
 
     @staticmethod
     def _set_row(table: QTableWidget, row: int, values: tuple[object, ...]) -> None:
-        background = QBrush(
-            QColor(_TABLE_ALTERNATE if row % 2 else _TABLE_BASE)
-        )
-        foreground = QBrush(QColor(_TABLE_TEXT))
         for column, value in enumerate(values):
             text = str(value)
             item = QTableWidgetItem(text)
             item.setToolTip(text)
-            item.setBackground(background)
-            item.setForeground(foreground)
             table.setItem(row, column, item)
 
     def _populate(self) -> None:
@@ -450,57 +429,6 @@ class MenusPanel(QWidget):
         self._set_status(f"Exported {output.name}")
         self.export_completed.emit(str(output))
 
-    def _apply_style(self) -> None:
-        self.setStyleSheet(
-            """
-            QLabel#menuInspectionTitle { font-size: 24px; font-weight: 800; }
-            QLabel#menuInspectionMuted { color: #9eabc0; }
-            QLabel#menuInspectionBoundary {
-                color: #ffca80; background: #2b2118; border: 1px solid #76522b;
-                border-radius: 7px; padding: 9px 11px; font-weight: 650;
-            }
-            QLabel#menuInspectionNote {
-                color: #b9dfff; background: #14243a; border: 1px solid #31557b;
-                border-radius: 6px; padding: 8px 10px;
-            }
-            QTableWidget {
-                color: #e7edf7;
-                background-color: #101827;
-                alternate-background-color: #17243a;
-                selection-color: #ffffff;
-                selection-background-color: #2d6ea3;
-                gridline-color: #33445f;
-                border: 1px solid #33445f;
-                border-radius: 6px;
-            }
-            QTableWidget:focus { border-color: #4f82ba; }
-            QTableWidget::item {
-                color: #e7edf7;
-                padding: 4px 7px;
-                border: 0;
-            }
-            QTableWidget::item:selected {
-                color: #ffffff;
-                background-color: #2d6ea3;
-            }
-            QHeaderView::section {
-                color: #dfe8f6;
-                background-color: #1d2a40;
-                border: 0;
-                border-right: 1px solid #33445f;
-                border-bottom: 1px solid #405272;
-                padding: 6px 8px;
-                font-weight: 700;
-            }
-            QTableCornerButton::section {
-                background-color: #1d2a40;
-                border: 0;
-                border-right: 1px solid #33445f;
-                border-bottom: 1px solid #405272;
-            }
-            QTextBrowser { border: 1px solid #293752; border-radius: 6px; padding: 6px; }
-            """
-        )
 
 
 __all__ = [

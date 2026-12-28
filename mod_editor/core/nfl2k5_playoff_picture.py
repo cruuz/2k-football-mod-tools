@@ -13,7 +13,7 @@ speech is edited.
 
 See ASTRA_PLAYOFF_PICTURE_REPORT.md for addresses, evidence and display checks.
 
-2026-10-08 (beta 77, job S7): Noah saw SportsCenter still showing the old format on the v0.5 disc.  Native
+2026-10-08 (beta 77, job S7): SportsCenter still showed the old format on the v0.5 disc.  Native
 emulation of the real executable on a final-week seven-seed league (tools/b77/s7_sportscenter_probe.py) found
 that the first-team-out sticker still sat on the 7th row, i.e. on the seventh SEED; the three descriptor
 sites in ``sites()`` move it to the 8th row's Clinched cell.  Three more SportsCenter leftovers compare the
@@ -224,6 +224,12 @@ def sites() -> tuple[Site, ...]:
         _text("recap_only_bye", 0xE87D9C, "Home Field Adv.", "#1 Seed / Bye"),
         _text("afc_seeds", 0xEB9054, "AFC Wild Card", "AFC: 7 Seeds"),
         _text("nfc_seeds", 0xEB90FC, "NFC Wild Card", "NFC: 7 Seeds"),
+        # b81 I24: "Better Luck Next Year" clips to "Better Luck Next Y" in the status row. The only UTF-16
+        # occurrence is this fixed cell, so use a label that fits the same allocation on every screen.
+        _text("bubble_status_label", 0xE87E18, "Better Luck Next Year", "Missed Playoffs"),
+        # b82: a line under the menus (the only pointer to it is in the table at 0xAED194) had one "the" too many.
+        _text("teaser_one_the", 0xEB7F10, "Click here for the the complete |LINK|Playoff Picture|LINK| %s",
+              "Click here for the complete |LINK|Playoff Picture|LINK| %s"),
     )
 
 
@@ -288,13 +294,23 @@ def _state(xbe: bytes, site: Site, sections) -> str:
     return "foreign"
 
 
+# Texts that came later than the rest: an install before them has all the other sites applied and these retail. b81 I24
+# (59ccc3602) added the bubble status label (the released v0.9 has neither), b82 the line with one "the" (the beta 81
+# previews have the label). Such an install reads "previous" and apply() writes what is missing.
+PREVIOUS_RETAIL_SITES = (("bubble_status_label", "teaser_one_the"), ("teaser_one_the",))
+
+
 def status(xbe: bytes) -> str:
-    """Retail/applied/foreign; a partial presentation patch fails closed."""
+    """Retail/applied/previous/foreign; any other partial presentation patch fails closed."""
     try:
         sections = _sections(xbe)
-        states = {_state(xbe, site, sections) for site in active_sites(xbe)}
+        rows = {site.label: _state(xbe, site, sections) for site in active_sites(xbe)}
+        states = set(rows.values())
         result = states.pop() if len(states) == 1 else "foreign"
-        if result == "applied" and season.group_status(xbe, "playoffs_14") != "applied":
+        if result == "foreign" and any(all(state == ("retail" if label in missing else "applied") for label, state in rows.items())
+                                       for missing in PREVIOUS_RETAIL_SITES):
+            result = "previous"
+        if result in ("applied", "previous") and season.group_status(xbe, "playoffs_14") != "applied":
             return "foreign"
         return result
     except (ValueError, IndexError, struct.error):  # PlayoffPictureError is a ValueError
@@ -313,6 +329,8 @@ def apply(xbe: bytes) -> tuple[bytes, dict[str, object]]:
         "sections_repinned": [], "runtime_verified": False, "audio_modified": False}
     if state == "applied":
         return bytes(xbe), receipt
+    if state == "previous":
+        receipt["upgraded_from"] = "previous (before the later texts)"
     sections = _sections(xbe)
     out = bytearray(xbe)
     touched = set()

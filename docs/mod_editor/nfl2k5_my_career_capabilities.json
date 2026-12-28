@@ -30,7 +30,7 @@
       "Native journal I/O, on-field control per position, camera and gameplay require the witness list. Missing or mismatched checkpoints disable MyPlayer control."
     ],
     "portme": [
-      "Complete Noah's witness list in FABLE_MYCAREER_REPORT.md before claiming played runtime acceptance."
+      "Complete the owner's witness list in FABLE_MYCAREER_REPORT.md before claiming played runtime acceptance."
     ],
     "public_distribution": {
       "game_data": "never-bundle-retail-data",
@@ -95,7 +95,7 @@
       "Streaming buffers at most 1 MiB for archive/disc copying; large builds require scratch capacity plus 100 GiB remaining free."
     ],
     "portme": [
-      "Complete Noah's precise witness list in ASTRA_MY_CAREER_REPORT.md before claiming played runtime acceptance."
+      "Complete the owner's precise witness list in ASTRA_MY_CAREER_REPORT.md before claiming played runtime acceptance."
     ],
     "public_distribution": {
       "game_data": "never-bundle-retail-data",

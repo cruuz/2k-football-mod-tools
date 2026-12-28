@@ -27,7 +27,7 @@ and makes it useful all season:
   descriptor 0x551A40) with the same handler, getter and label site as Player Progress, and tells them apart by
   [0xCC2388] (1 there, 0 here). Beta-78 to the v0.9 RC never read it, so once the season baseline existed the
   practice results showed the season baseline and season change. Both hooks now hand that screen to retail.
-* **Weekly views, screen-scoped** (b780-b9, Noah's v0.8 known issue "weekly Player Progress views are not
+* **Weekly views, screen-scoped** (b780-b9, the owner's v0.8 known issue "weekly Player Progress views are not
   reachable"): b779-pp5 found that the old toggle sat on the shared ignored-event slot (0xF4268), a per-frame event
   (event 9), so the label cycled at frame rate with no button involved, and removed it.  The views come back through
   an event wrapper that replaces only this screen's own descriptor pointer (0x551808, the list-screen handler
@@ -275,7 +275,7 @@ def _assemble(code_va: int, data_va: int, map_va: int, text_va: int,
     a.b("83fa09"); a.j8("75", "ev_chain")         # cmp edx,9 ; jne chain (not the per-frame event)
     a.b("9c50")                                   # pushfd ; push eax
     a.b("5351")                                   # push ebx ; push ecx
-    # the held-button word of every pad (the game polls eight, 0x244 bytes apart): whichever controller Noah uses
+    # the held-button word of every pad (the game polls eight, 0x244 bytes apart): whichever controller the owner uses
     a.b("31c0")                                   # xor eax,eax
     a.b("bb" + _imm(VIEW_PAD_VA))                 # mov ebx,first pad's held word
     a.b("b9" + _imm(PAD_COUNT))                   # mov ecx,pads
@@ -968,6 +968,10 @@ _SAVE_PROLOGUE_COMPANIONS = (
     (0x0016E540, "nfl2k5_my_career_mode"),
 )
 
+# The shipped v0.6.1 image predates Player Progress. Its Auto Save load hook chains
+# with older Practice and MyCareer revisions. A current install still needs current save prerequisites.
+_V061_XBE_SHA256 = "9465382bfd617b6d1aeadc5653fefef256678c12a65a5f828705495291e40610"
+
 
 def _save_prerequisites_ok(image: XbeImage) -> bool:
     for va, expected in FOOTER_ENTRY_BYTES:
@@ -1023,8 +1027,9 @@ def _co_owner_restore(image: XbeImage, va: int, size: int, content: bytearray) -
 
 
 def _guards_ok(image: XbeImage, checked_sites) -> bool:
+    from . import nfl2k5_menu_look as menu_look            # b82: its places in the list page's handler
     for _name, va, size, digest in GUARDS:
-        content = bytearray(image.read(va, size))
+        content = bytearray(menu_look.canonical_context(bytes(image.data), va, image.read(va, size)))
         for _label, at, before, _after in checked_sites:
             if va <= at and at + len(before) <= va + size:
                 content[at - va:at - va + len(before)] = before
@@ -1173,7 +1178,7 @@ def _displaced_targets(image: XbeImage) -> tuple[int, int, int]:
             _call_target(image, SITE_LOAD_END[0], SITE_LOAD_END[1]))
 
 
-def _recognize(payload: bytes) -> str:
+def _recognize(payload: bytes, *, inspect_historical_release: bool = False) -> str:
     _require(space.status(payload) != "foreign", "foreign XBE geometry")
     found = allocation(payload)
     image = XbeImage(payload)
@@ -1181,7 +1186,9 @@ def _recognize(payload: bytes) -> str:
         sites = _sites(0x0014DA000)
         _require(_site_states(image, sites) == {"retail"}, "mixed Player Progress sites without an allocation")
         _require(_guards_ok(image, sites), "foreign Player Progress prerequisite")
-        _require(_save_prerequisites_ok(image), "foreign franchise save routine")
+        _require(_save_prerequisites_ok(image)
+                 or (inspect_historical_release and hashlib.sha256(payload).hexdigest() == _V061_XBE_SHA256),
+                 "foreign franchise save routine")
         return "retail"
     code_va, data_va = found[0]["va"], found[1]["va"]
     trailer = _trailer_at(image, code_va)
@@ -1245,7 +1252,7 @@ def _recognize(payload: bytes) -> str:
 
 def status(payload: bytes) -> str:
     try:
-        return _recognize(payload)
+        return _recognize(payload, inspect_historical_release=True)
     except _ERRORS:
         return "foreign"
 

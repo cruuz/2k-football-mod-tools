@@ -31,7 +31,7 @@ class Geometry(unittest.TestCase):
     def test_field_wall_clears_the_sideline_props(self):
         """The wall stays outside the retail s25 sideline props (they reach x -40.6 and 44.4, z -64.5 and 68.7)."""
         loop = self.model.loop
-        side = [lp for lp in loop if abs(lp.z) < 40]
+        side = [lp for lp in loop if abs(lp.z) < 35.9]             # past that the wall draws in to the corners, as the props do
         self.assertGreaterEqual(min(lp.x for lp in side if lp.x > 0), 45.4)
         self.assertLessEqual(max(lp.x for lp in side if lp.x < 0), -41.5)
         end = [lp for lp in loop if abs(lp.x) < 12]
@@ -42,11 +42,10 @@ class Geometry(unittest.TestCase):
         """Every rim walk ends inside the OpenStreetMap facade outline."""
         from mod_editor.core import nfl2k5_sofi_model as sm
         ring = [tuple(p) for p in lv.footprint()["facade"]]
-        for lp, sec in zip(self.model.loop, self.model.secs):
-            if "rim" not in sec:
-                continue
-            x, _y, z = self.model.at(lp, sec["rim"][3], 0.0)
-            self.assertTrue(sm._point_in_poly(x, z, ring), (round(x, 1), round(z, 1)))
+        for tier in ("club", "club_w", "loge", "upper"):
+            for lp, rows in zip(*getattr(self.model, tier)):
+                x, _y, z = self.model.at(lp, rows[-1][0], 0.0)
+                self.assertTrue(sm._point_in_poly(x, z, ring), (tier, round(x, 1), round(z, 1)))
 
     def test_the_tower_stands_behind_the_west_200_level(self):
         """The suite tower's face stands over the west 200 level (its first floor over the 200 level's rows), its back on
@@ -55,12 +54,11 @@ class Geometry(unittest.TestCase):
         self.assertLess(m.tower_x, -(lv.PARAMS["loop"]["xw"] + 18.0))
         self.assertAlmostEqual(m.tower_back, -109.7, places=1)
         self.assertTrue(40.0 < m.tower_top < 55.0, m.tower_top)
-        for lp, sec in zip(m.loop, m.secs):
-            if m.tower_zone(lp):
-                self.assertNotIn("upper", sec)
-                self.assertIn("tower_back", sec)
-                # the 200 level runs under the first floor, clear of its underside
-                self.assertLess(sec["t2"][-1][1], m.tower_y - 1.5)
+        for lp, rows in zip(*m.club_w):                      # the 200 level runs under the first floor, clear of its underside
+            self.assertLess(rows[-1][1], m.tower_y - 1.5)
+            self.assertLess(m.at(lp, rows[-1][0], 0.0)[0], m.tower_x + 0.5)
+        for tier in (m.loge, m.upper):
+            self.assertGreater(min(lp.x for lp in tier[0] if abs(lp.z) < lv.PARAMS["tower"]["z"]), 40.0)
 
     def test_crowd_uv_convention(self):
         for m in self.model.meshes.values():
@@ -326,7 +324,10 @@ class Pins(unittest.TestCase):
             self.assertEqual((pin["offset"], pin["length"]), (start, end - start))
             self.assertEqual(lv.sha(model[start:end]), pin["model_sha256"], name)
             self.assertEqual(lv.sha(retail[name][start:end]), pin["retail_sha256"])
-            self.assertLess(info["system"] + info["video"], info["retail_system"] + info["retail_video"])
+            # b81: rebuilt from photographs, up to 184,704 decoded bytes over the 2004 scene. Measured in a running game (12/22, 128 MB, Buffalo
+            # with 399,488 bytes over): 15.6 MB of main memory free. At 64 MB test_nfl2k5_memory_budget checks the whole sum with this row.
+            self.assertLessEqual(info["system"] + info["video"],
+                                 info["retail_system"] + info["retail_video"] + 184 * 1024)
 
     def test_every_bundle_is_pinned_and_under_retail(self):
         pins = lv.model_pins()
@@ -346,7 +347,9 @@ class ReleaseCatalog(unittest.TestCase):
         allow = set((ROOT / "packaging" / "release-allowlist.txt").read_text(encoding="utf-8").split())
         pngs = sorted((lv.DATA_DIR / "art").rglob("*.png"))
         manifest = json.loads((lv.DATA_DIR / "art" / "art.json").read_text(encoding="utf-8"))["art"]
-        self.assertEqual(len(pngs), len(manifest))
+        from mod_editor.core import nfl2k5_official_marks as official
+        external = [p for p in official.CATALOG if p.startswith("data/nfl2k5_levis_model/art/")]
+        self.assertEqual(len(pngs) + len(external), len(manifest))
         for png in pngs:
             rel = png.relative_to(ROOT).as_posix()
             row = catalog[rel]

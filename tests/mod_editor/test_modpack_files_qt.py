@@ -97,7 +97,7 @@ class FilePackQtTests(unittest.TestCase):
         out = self.fixture.root / "touched.iso"
         real_apply = modpack.apply
 
-        def touching(pack, source, target, *, overwrite=False, progress=None):
+        def touching(pack, source, target, *, overwrite=False, replacing=None, progress=None):
             fired = []
 
             def hook(stage, done, total):

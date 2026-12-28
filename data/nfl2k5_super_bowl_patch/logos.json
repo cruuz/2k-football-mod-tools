@@ -1,0 +1,153 @@
+{
+ "schema": "nfl2k5_super_bowl_patch/logos/v1",
+ "sizes": [
+  128,
+  64,
+  32,
+  16
+ ],
+ "picture_sha256": "24093a7d68284d3530c63e08d3fec340b077049313c397880ea45dcc40cd6fba",
+ "logos": {
+  "XXV": {
+   "kind": "real",
+   "source": "https://upload.wikimedia.org/wikipedia/commons/a/ac/Super_Bowl_XXV.svg",
+   "source_sha256": "c48a958b59551337c71574bc53dd186689bb08a10c14a81ead26e8bc6a08d148"
+  },
+  "XXXII": {
+   "kind": "real",
+   "source": "https://upload.wikimedia.org/wikipedia/en/d/dc/Super_Bowl_XXXII_Logo.svg",
+   "drawn": "as worn, from the photos",
+   "source_sha256": "fd9da2d2343bf461a653615baf9c3c1d62081636e65054f7efa0d0719304ca19"
+  },
+  "XXXIV": {
+   "kind": "real",
+   "source": "https://upload.wikimedia.org/wikipedia/en/e/e1/Super_Bowl_XXXIV_Logo.svg",
+   "drawn": "as worn, from the photos",
+   "source_sha256": "6f4ff1e8ee392a1ae23647a077143f1d67f0cb63baf3d678de4ba873e4074404"
+  },
+  "XXXVI": {
+   "kind": "real",
+   "source": "https://upload.wikimedia.org/wikipedia/en/3/30/Super_Bowl_XXXVI_Logo.svg",
+   "drawn": "as worn, from the photos",
+   "source_sha256": "0050c82646f856aa8204399572d8dd91b26afefc0c08221b02844b10bd116982"
+  },
+  "XXXVIII": {
+   "kind": "real",
+   "source": "https://upload.wikimedia.org/wikipedia/en/a/a8/Super_Bowl_XXXVIII_Logo.svg",
+   "drawn": "as worn, from the photos",
+   "source_sha256": "56ff40c692b3d0b82b09f151bb353cbdd37eaeebadcb88b75a1d51d292f40a19"
+  },
+  "XLII": {
+   "kind": "real",
+   "source": "https://upload.wikimedia.org/wikipedia/en/f/ff/Super_Bowl_XLII_Logo.svg",
+   "source_sha256": "e7b050aff7967cf4d846d6089276fd5e0fb09e76e679ccfd51f957bd57a388cc"
+  },
+  "XLIII": {
+   "kind": "real",
+   "source": "https://upload.wikimedia.org/wikipedia/en/1/16/Super_Bowl_XLIII_logo.svg",
+   "drawn": "as worn, from the photos",
+   "source_sha256": "284d6ac7f373f9ddc9b0487eff4e0b18dbc5c7f5cc2745a0a6a20a81f72d9826"
+  },
+  "XLIV": {
+   "kind": "real",
+   "source": "https://upload.wikimedia.org/wikipedia/en/6/63/Super_Bowl_XLIV_logo.svg",
+   "drawn": "as worn, from the photos",
+   "source_sha256": "23cfdc47fbe898a708fa119da192f0ffe04666e8052f16f3a70d5a0d96ef9405"
+  },
+  "XLVI": {
+   "kind": "real",
+   "source": "https://upload.wikimedia.org/wikipedia/en/b/be/Super_Bowl_XLVI_Logo.svg",
+   "source_sha256": "d4582e3e073161e31fd09fd3eef908b8d2406b3224b0433a3bcccf2ff1c428e5"
+  },
+  "XLVII": {
+   "kind": "real",
+   "source": "https://upload.wikimedia.org/wikipedia/en/1/19/Super_Bowl_XLVII_logo.svg",
+   "source_sha256": "2c7c1180f6079f5885d067623d736037fef987923bef8a2f7b19a517536805c9"
+  },
+  "XLIX": {
+   "kind": "real",
+   "source": "https://upload.wikimedia.org/wikipedia/en/1/1c/Super_Bowl_XLIX_Logo.png",
+   "source_sha256": "af82c3cf31f7d8143bde83e7ccb4e393ecb1eddb99a47b9c13f3f272dfdd0ac2"
+  },
+  "LI": {
+   "kind": "real",
+   "source": "https://upload.wikimedia.org/wikipedia/en/d/d1/Super_Bowl_LI_logo.svg",
+   "source_sha256": "8249771397d9c7a641199070d13b67ff9f2275b3ce70a37d1e81a17e60facde9"
+  },
+  "LII": {
+   "kind": "real",
+   "source": "https://upload.wikimedia.org/wikipedia/en/4/40/Super_Bowl_LII_logo.svg",
+   "source_sha256": "f6a5d9396ca5c84d69a8ac2d2b6fb26851caaa90dc909f96632bdc78b23bac6f"
+  },
+  "LIV": {
+   "kind": "real",
+   "source": "https://upload.wikimedia.org/wikipedia/en/5/53/Super_Bowl_LIV.svg",
+   "source_sha256": "da1e2bc9e0e0b96428246a712352596df228b655248f57630e39dd97edda87fe"
+  },
+  "LVI": {
+   "kind": "real",
+   "source": "https://upload.wikimedia.org/wikipedia/en/4/41/Super_Bowl_LVI_Logo.svg",
+   "source_sha256": "d3cdffe2a5063a9a2753685b4e44ba2da8e81653353fa40acd95adac98d004b2"
+  },
+  "LVIII": {
+   "kind": "real",
+   "source": "https://upload.wikimedia.org/wikipedia/en/d/d7/Super_Bowl_LVIII_logo.svg",
+   "source_sha256": "2ec8532513a6a43962da9d360abc4d1a2ccfd9ef677f440a31093d9b3b69217a"
+  },
+  "LXI": {
+   "kind": "real",
+   "source": "https://upload.wikimedia.org/wikipedia/en/e/ed/Super_Bowl_LXI_Logo.svg",
+   "source_sha256": "6cfb8ea9bfc8ee3386ac6afe10ff2afd73d3aac9f3a4757c257a6a60adaf346a"
+  },
+  "LXII": {
+   "kind": "own design",
+   "source": "own design; trophy, bar and lettering from the official LXI file",
+   "source_sha256": "d2f3f79e0a4a8472bdb65839fe01845e30b32603f06822f7de3e46c6f6e2d08e"
+  },
+  "LXIII": {
+   "kind": "own design",
+   "source": "own design; trophy, bar and lettering from the official LXI file",
+   "source_sha256": "e7bea67aa9ae5bbcf5c68cf08bae0501b3348800753469431705b18ade096d64"
+  },
+  "LXIV": {
+   "kind": "own design",
+   "source": "own design; trophy, bar and lettering from the official LXI file",
+   "source_sha256": "340bb00f6ce609ef2a1cf73b425441aa7cf06c11ec418e6562c805c17e0b5830"
+  },
+  "LXV": {
+   "kind": "own design",
+   "source": "own design; trophy, bar and lettering from the official LXI file",
+   "source_sha256": "7ce389df00a27a0bfaef27a6b347526fd727c0bf12f362a69ca717dfcdd709e6"
+  },
+  "LXVI": {
+   "kind": "own design",
+   "source": "own design; trophy, bar and lettering from the official LXI file",
+   "source_sha256": "bf9ec2ff2e394e198a50c57bf0bc4fd62ae8633911e5af5bcc56e2d9fe41cf78"
+  },
+  "LXVII": {
+   "kind": "own design",
+   "source": "own design; trophy, bar and lettering from the official LXI file",
+   "source_sha256": "e30a42754d31ef5b10bbe5700e57bd3604196165c2e865f679e9f6e96034c4ba"
+  },
+  "LXVIII": {
+   "kind": "own design",
+   "source": "own design; trophy, bar and lettering from the official LXI file",
+   "source_sha256": "2aa05c62cf05f8708148c91ed470614e80432c84639eb42074d9a643f07bc3c7"
+  },
+  "LXIX": {
+   "kind": "own design",
+   "source": "own design; trophy, bar and lettering from the official LXI file",
+   "source_sha256": "796a2754a8954db5f27598c2f79462c1111aca92b749401d2b77d8c68362a5ef"
+  },
+  "LXX": {
+   "kind": "own design",
+   "source": "own design; trophy, bar and lettering from the official LXI file",
+   "source_sha256": "e7612b108f7035614cddc276e6ee9eef396aa8d8c12e777d6b2b31b96a62bf5a"
+  },
+  "LXXI": {
+   "kind": "real",
+   "source": "the league's Super Bowl mark without numerals, for LXXI and later",
+   "source_sha256": "1bf4fcf3d05bbdf4927ae74ccba26580d3ef27de4596c5e5e4eda70ee7e8e403"
+  }
+ }
+}

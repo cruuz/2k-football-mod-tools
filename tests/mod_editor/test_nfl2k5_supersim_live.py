@@ -392,8 +392,27 @@ class RuntimeTests(unittest.TestCase):
                 self.assertEqual(m.call('mode_ff_ready', ecx=m.manager), 0)
                 self.assertEqual(m.get(m.state + 2696), 2)
                 self.assertEqual(m.get(m.state + 2708), 0)
+                m.put(0xE602B8, 12)                       # b81: the kick is chosen, he is not on the field
+                self.assertEqual(m.call('mode_ff_ready', ecx=m.manager), 1)
+                m.put(0xE602B8, 11)
                 m.put(0xE602B4, 2)
                 self.assertEqual(m.call('mode_ff_ready', ecx=m.manager), 1)
+
+    def test_the_try_is_supersimmed_unless_a_quarterback_calls_it(self):
+        """b81 (a running back's career): after his club's touchdown the try waited for his play call and ran at 1x."""
+        from tests.nfl2k5_supersim_scheduler import Machine as SchedulerMachine
+        for position, policy, waits in ((7, 0, False), (3, 0, False), (11, 0, False), (0, 0, True), (0, 1, True),
+                                        (0, 2, False)):
+            for away in (False, True):
+                with self.subTest(position=position, policy=policy, away=away), SchedulerMachine(self.payload) as m:
+                    m.setup(position, away)
+                    m.put(m.state + 2736, policy)
+                    m.put(0xE60280, m.side)
+                    m.put(0xE60284, 0xE5FC20 if away else 0xE5FC60)
+                    m.put(0xE602B4, 3); m.put(0xE602B8, 11)
+                    m.absent()
+                    self.assertEqual(m.call('mode_ff_ready', ecx=m.manager), 0 if waits else 1)
+                    self.assertEqual(m.call('mode_human', ecx=m.side), 1 if waits else 0)
 
     def test_installed_snap_guards_and_pending_native_event_reject_handoff(self):
         from tests.nfl2k5_supersim_scheduler import Machine as SchedulerMachine
@@ -468,6 +487,83 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(callbacks, [(m.VOICES+i*m.STRIDE, 3) for i in range(64)])
         self.assertEqual(m.source(), m.VOICES)
 
+    #: caller's first push, its sound register, where it goes with a voice, where it goes with none
+    FIELD_CALLERS = ((0x123D24, 'esi', 0x123D3B, 0x123F8C), (0x1243E3, 'edi', 0x1243FA, 0x12493C))
+
+    def field_sound(self, payload, caller, *, fast, full=False):
+        """Run one retail field caller around its real call; no function is replaced but the device."""
+        from tests.nfl2k5_supersim_audio import Machine as AudioMachine
+        start, register, started, skipped = caller
+        m = AudioMachine(payload)
+        state = mode.legacy.allocations(self.payload)[1]['va']
+        if full:
+            m.fill()
+        source, channel = m.ARENA + 0x2000, m.ARENA + 0x2100
+        m.put(source + 4, 1); m.put(source + 8, channel)
+        m.put(channel, 0x400); m.put(channel + 0x1C, m.ARENA)
+        if payload is not self.retail:
+            m.put(state + 2716, int(fast))
+        before = m.used()
+        goal = skipped if fast or full else started
+        m.call(start, stop=goal, **{register: source})
+        others = tuple(m.reg(r) for r in ('EBX', 'EBP', 'ESP', 'EDI' if register == 'esi' else 'ESI'))
+        self.assertEqual(others, (0x11111111, 0x44444444, m.STACK, 0x33333333 if register == 'esi' else 0x22222222))
+        return m, m.reg(register.upper()), m.used() - before, state
+
+    def test_b81_field_sounds_are_not_started_during_supersim(self):
+        for caller in self.FIELD_CALLERS:
+            with self.subTest(caller=hex(caller[0])):
+                m, handle, taken, state = self.field_sound(self.payload, caller, fast=True)
+                self.assertEqual((handle, taken), (0, 0))
+                self.assertFalse(m.device_calls)
+                # What the caller sees is what the retail game gives it when all 64 voices are taken.
+                _, native, more, _ = self.field_sound(self.retail, caller, fast=False, full=True)
+                self.assertEqual((native, more), (0, 0))
+                # The very next request after SuperSim has a voice again, with nothing to undo.
+                m.put(state + 2716, 0)
+                m.call(caller[0], stop=caller[2], **{caller[1]: m.ARENA + 0x2000})
+                self.assertEqual((m.reg(caller[1].upper()), m.used()), (m.VOICES, 1))
+
+    def test_b81_field_sounds_are_the_retail_ones_at_normal_speed(self):
+        from tests.nfl2k5_supersim_audio import Machine as AudioMachine
+        size = AudioMachine.COUNT * AudioMachine.STRIDE
+        for caller in self.FIELD_CALLERS:
+            with self.subTest(caller=hex(caller[0])):
+                rows = []
+                for payload in (self.retail, self.payload):
+                    m, handle, taken, _ = self.field_sound(payload, caller, fast=False)
+                    self.assertEqual((handle, taken), (m.VOICES, 1))
+                    rows.append((dict(m.device_calls), bytes(m.uc.mem_read(m.VOICES, size))))
+                self.assertEqual(*rows)
+                self.field_sound(self.payload, caller, fast=False, full=True)
+
+    def test_b81_the_field_sound_gate_lies_in_unused_padding(self):
+        import re
+        import struct
+        from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+        rows = [row for row in mode.installed_sites(self.payload) if row[0].startswith('field_sound')]
+        self.assertEqual([row[1] for row in rows], [0x303C8C, 0x123D2C, 0x1243EB])
+        for _, va, before, after in rows[1:]:
+            self.assertEqual(va + 5 + struct.unpack('<i', before[1:])[0], 0x3E7C0)
+            self.assertEqual(va + 5 + struct.unpack('<i', after[1:])[0], 0x303C91)
+        retail = XbeImage(self.retail)
+        # Fifteen alignment bytes behind a return; the next function starts right after them.
+        self.assertEqual(retail.read(0x303C8C, 21), bytes.fromhex('33c0c20800') + b'\x90' * 15 + b'\x51')
+        self.assertEqual(XbeImage(self.payload).read(0x303C8C, 5), bytes.fromhex('33c0c20800'))
+        # No retail branch or pointer goes into them.
+        text, inside = retail.read(0x11000, 0x409000), range(0x303C91, 0x303CA0)
+        for found in re.finditer(rb'(?s)(?=([\xe8\xe9]|\x0f[\x80-\x8f])(.{4}))', text):
+            end = 0x11000 + found.start() + len(found.group(1)) + 4
+            self.assertNotIn(end + struct.unpack('<i', found.group(2))[0], inside, hex(end))
+        near = 0x303C91 - 0x11000
+        for at in range(near - 130, near + 145):
+            if text[at] in (0xEB, 0xE3, *range(0x70, 0x80)):
+                self.assertNotIn(0x11000 + at + 2 + struct.unpack_from('<b', text, at + 1)[0], inside, hex(0x11000 + at))
+        for va in inside:
+            self.assertNotIn(struct.pack('<I', va), self.retail)
+        for previous in (True, 'beta-79'):
+            self.assertFalse([row for row in mode.sites(0x10000, 0x20000, previous=previous) if row[0].startswith('field')])
+
     def test_installed_ticker_native_formatter_glyphs_and_bounded_lines(self):
         from tests.mod_editor.test_nfl2k5_my_career_m3_menus import MenuTests, Machine as MenuMachine
         MenuTests.setUpClass()
@@ -503,7 +599,8 @@ class RuntimeTests(unittest.TestCase):
                     self.assertEqual([d for d in m.draws if d['text'].strip()],[])
                     m.draws.clear();m.call('mode_hud_frame',budget=3000000)
                     visible=[d for d in m.draws if d['text'].strip()]
-                    self.assertEqual(visible[0]['text'],'21 - 17   Q2 2:01   8x   B: Cancel')
+                    # a5398030c (I15, merged 346522a08 12/06): away (0xE5FC68, 17) then home (0xE5FC28, 21), like the scorebug.
+                    self.assertEqual(visible[0]['text'],'17 - 21   Q2 2:01   8x   B: Cancel')
                     self.assertGreaterEqual(len(visible),2)
                     for draw in visible:
                         self.assertTrue(draw['vertices'])
@@ -516,7 +613,7 @@ class RuntimeTests(unittest.TestCase):
             m.put(0xE53804,0);m.draws.clear();m.call('mode_hud_frame',budget=3000000)
             self.assertIn('Waiting for the next play',[d['text'] for d in m.draws])
             m.put(m.state+2716,0);m.draws.clear();m.call('mode_hud_frame')
-            self.assertEqual([d for d in m.draws if d['text'].startswith(('21 - 17','Waiting'))],[])
+            self.assertEqual([d for d in m.draws if d['text'].startswith(('17 - 21','Waiting'))],[])
 
     def test_installed_skip_uses_native_postplay_cleanup_and_cpu_ownership(self):
         from tests.nfl2k5_my_career_cpu_fixture import Machine as CareerMachine, retail_playbook
@@ -586,14 +683,16 @@ class RuntimeTests(unittest.TestCase):
     def test_skip_guard_off_present_pause_invalid_identity_and_cancel(self):
         from tests.mod_editor.test_nfl2k5_my_career_control import ControlTests
         from tests.nfl2k5_my_career_mode_fixture import Machine as CareerMachine
-        for case in ("absent", "present", "off", "pause", "ended", "invalid", "cancel", "challenge"):
+        # Off: the bench watches, and A is the only way out of a scene without an end of its own (no controller steers a man there).
+        for case in ("absent", "present", "off", "off_a", "off_a_present", "pause", "ended", "invalid", "cancel", "challenge"):
             with self.subTest(case=case), CareerMachine(self.payload) as m:
                 body, _ = ControlTests().load(m, 0)
                 m.put(0xA83A18, 3)
                 m.put(0xB616C0, 24)
-                if case != "present":
+                if not case.endswith("present"):
                     m.put(body + 0x48, 1)
-                if case == "off": m.put(m.state + 2696, 1)
+                if case.startswith("off"): m.put(m.state + 2696, 1)
+                if "_a" in case: m.put(0xB37A78, 0x100)
                 if case == "pause": m.put(0xA83A14, 1)
                 if case == "ended": m.put(0xA83A18, 2)
                 if case == "invalid": m.put(m.state, 0)
@@ -604,11 +703,11 @@ class RuntimeTests(unittest.TestCase):
                 # separate cleanup/readiness and career post-play tests.
                 m.replace_stub(0xA2120, lambda: (calls.append(1), m.ret()))
                 m.call("mode_skip_tick")
-                self.assertEqual(calls, [1] if case == "absent" else [])
+                self.assertEqual(calls, [1] if case in ("absent", "off_a") else [])
                 if case == "cancel": self.assertEqual(m.get(m.state + 2696), 0)
                 m.put(0xB616C0, 20)
                 self.assertEqual(m.call("mode_skip_buttons", ecx=0),
-                                 0x100 if case in ("absent", "challenge") else 0x200 if case == "cancel" else 0)
+                                 0x100 if case in ("absent", "challenge", "off_a", "off_a_present") else 0x200 if case == "cancel" else 0)
                 self.assertEqual(m.call("mode_skip_buttons", ecx=1), 0)
 
     def test_retail_and_installed_writer_replay(self):

@@ -83,13 +83,13 @@ class WidescreenPatchTests(unittest.TestCase):
         self.assertEqual((c["x0"], c["x1"], c["frame"], c["unit"], c["centre"], c["one"]), (40.0, 680.0, 720.0, 2.0, 360.0, 1.0))
         data = wide.cave_bytes()
         self.assertEqual(len(data), wide.DATA_SIZE)
-        self.assertEqual(struct.unpack("<9f", data)[:3], (struct.unpack("<f", struct.pack("<f", 32 / 27))[0],
+        self.assertEqual(struct.unpack("<12f", data)[:3], (struct.unpack("<f", struct.pack("<f", 32 / 27))[0],
                                                          struct.unpack("<f", struct.pack("<f", 27 / 32))[0], 56.25))
         geo = wide.geometry("16:9", lens=35.0)
         self.assertAlmostEqual(geo["hud_pixel_scale"], 27.0 / 32.0)
         self.assertEqual(geo["hud_window"], (90.0, 630.0))
         self.assertAlmostEqual(geo["hfov_retail_deg"], 54.43, places=1)
-        self.assertAlmostEqual(geo["hfov_wide_deg"], 62.7, places=1)
+        self.assertAlmostEqual(geo["hfov_wide_deg"], 69.9, places=1)
         self.assertAlmostEqual(geo["vfov_deg"], 39.6, places=1)
         self.assertAlmostEqual(wide.pillarbox_x(40.0), 90.0)
         self.assertAlmostEqual(wide.pillarbox_x(680.0), 630.0)
@@ -225,7 +225,7 @@ class RetailSmokeTests(unittest.TestCase):
         self.assertEqual(wide.status(patched), "applied")
         self.assertEqual(receipt["sections_repinned"], [0])
         self.assertEqual(len(patched), len(self.payload))
-        self.assertLess(receipt["changed_bytes"], 900)
+        self.assertLess(receipt["changed_bytes"], 920)
         self.assertGreater(receipt["changed_bytes"], 700)
         # the v1 sites (rect cave hook, layout aspect words, cot operands, lens constants) stay retail
         self.assertEqual(patched[0x1BAEF: 0x1BAF4], bytes.fromhex("e91cfaffff"))
@@ -302,14 +302,16 @@ class RetailSmokeTests(unittest.TestCase):
             f32 = lambda v: struct.unpack("<f", struct.pack("<f", v))[0]  # noqa: E731
             F, inv, K = f32(c["stretch"]), f32(c["inv_stretch"]), f32(c["shift"])
             proj = list(struct.unpack_from("<16f", retail_copy, 0))
-            proj[0] *= inv
+            world = f32(wide.world_stretch())
+            boxed_3d = stamp == wide.STAMP_DIAGRAM or source_va == wide.DIAGRAM_CAMERA_VA      # menus, play diagrams: v3's shape
+            proj[0] *= f32(1.0 / world) if persp and not boxed_3d else inv
             if kind == "pillarbox":
                 proj[8 if persp else 12] = proj[8] * inv - K if persp else proj[12] * inv + K
                 clip = struct.unpack_from("<I", retail_copy, 0x200)[0]
                 a2, b2 = wide.pillarbox_clip(clip & 0xFFFF, (clip >> 16) + 1)
                 struct.pack_into("<I", out, 0x200, ((b2 - 1) << 16) | (a2 & 0xFFFF))
             else:
-                t = F / g(0x270)
+                t = world / g(0x270)
                 cs = 1.0 / math.sqrt(1.0 + t * t)
                 struct.pack_into("<2f", out, 0x274, cs, t * cs)
             struct.pack_into("<16f", out, 0, *proj)
@@ -371,10 +373,10 @@ class RetailSmokeTests(unittest.TestCase):
                 close(again, got)
                 if name == "gameplay":     # the numbers the report quotes
                     m00, m11 = struct.unpack_from("<f", got, 0)[0], struct.unpack_from("<f", got, 0x14)[0]
-                    self.assertAlmostEqual(m00, 525.0, places=2)
+                    self.assertAlmostEqual(m00, 525.0 * 48 / 55, places=2)
                     self.assertAlmostEqual(m11, -622.2222, places=2)
                     cs, sn = struct.unpack_from("<2f", got, 0x274)
-                    self.assertAlmostEqual(math.degrees(math.atan2(sn, cs)) * 2, 62.7, places=1)
+                    self.assertAlmostEqual(math.degrees(math.atan2(sn, cs)) * 2, 69.9, places=1)
                 if name == "hud":
                     self.assertEqual(struct.unpack_from("<I", got, 0x200)[0], (629 << 16) | 90)
                     self.assertAlmostEqual(struct.unpack_from("<f", got, 0)[0], 27 / 32, places=6)

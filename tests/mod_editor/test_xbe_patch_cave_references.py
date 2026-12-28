@@ -376,12 +376,25 @@ class CaveReferenceTests(unittest.TestCase):
         if _Image(self.patched).read(_lo, len(_retire_code)) == _retire_code:
             ranges = {(a, b) for a, b in ranges if not (a < _hi and b > _lo)}
             ranges.add((_lo, _hi))
-        # Scorebar v3 replaces complete pinned live spans. Split adjacent
-        # callbacks at their independently referenced entries, and include
-        # retained byte islands so their displaced branches remain internal.
+        # Each returner routine has its own retail entry. The row getter calls
+        # the position-list lookup and the named KR/PR getter independently.
+        # Pin their callers and both versions of all three adjacent functions.
+        from mod_editor.core import nfl2k5_returner_fix as returner
+        spans = []
+        for entry, before, after in (
+                (returner.ROW_LABEL_VA, returner.RETAIL_ROW_LABEL, returner.row_label_bytes()),
+                (returner.FN_NTH_RETURNER, returner.RETAIL_NTH, returner.lookup_bytes()),
+                (returner.GETTER_VA, returner.RETAIL_GETTER, returner.getter_bytes())):
+            spans.append((entry, entry + len(before), before, after))
+        for caller, entry in ((0x242B7A, returner.FN_NTH_RETURNER), (0x242B9B, returner.GETTER_VA)):
+            call = b"\xe8" + struct.pack("<i", entry - caller - 5)
+            for payload in (self.retail, self.patched):
+                self.assertEqual(payload[caller - BASE:caller - BASE + len(call)], call)
+            self.assertIn(caller, self.targets[entry])
+        # Scorebar v3 also replaces adjacent callbacks at independent entries
+        # and keeps byte islands between their displaced branches.
         from mod_editor.core import nfl2k5_scorebar_v3 as v3
         from mod_editor.core.nfl2k5_cave_oracle import XbeImage
-        spans = []
         for va, old, new, _ in v3.xbe_specs():
             if va >= 0x4e0000:
                 continue
@@ -434,6 +447,30 @@ class CaveReferenceTests(unittest.TestCase):
                          ("7fe9", "jg", "0x2a2677"))
         return True
 
+    #: word of a number table in the original -> the address inside the inbox's week routine it happens to look like
+    INBOX_WEEK_NUMBERS = {0x9FB4F4: 0x36004C, 0x5AEDE4: 0x360055, 0x6DF71C: 0x360069, 0x82A270: 0x36006D,
+                          0x693E7C: 0x3600E9, 0x6DB780: 0x3600F0, 0x70B304: 0x360129, 0x6CEEBC: 0x36015B}
+
+    def _inbox_week_number(self, source, target):
+        """Eight data words that are no addresses: each would point into the middle of an instruction of the original's routine
+        (0x35FF90), which nothing can call or jump to. The inbox's week is written in that routine (nfl2k5_b81_text_fit).
+
+        Only these eight words, each only for its own address, and only while the original routine proves it."""
+        if isinstance(source, tuple):
+            from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+            source = XbeImage(self.retail).va_for_offset(source[2])
+        if self.INBOX_WEEK_NUMBERS.get(source) != target:
+            return False
+        start, end = 0x35FF90, 0x3601be
+        raw = self.retail[start - BASE:end - BASE]
+        import hashlib
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "fb47c9b3d2c98b89dfd2c26eef4f21eb1e009c06cfd3453300e40b8dd0809180")
+        instructions = list(Cs(CS_ARCH_X86, CS_MODE_32).disasm(raw, start))
+        self.assertEqual(instructions[-1].address + instructions[-1].size, end)
+        self.assertNotIn(target, {i.address for i in instructions})
+        return True
+
     def test_stadium_patch_changes_only_existing_instruction_operands(self) -> None:
         from mod_editor.core import nfl2k5_roster_storage as storage
         from mod_editor.core.nfl2k5_cave_oracle import XbeImage
@@ -459,7 +496,7 @@ class CaveReferenceTests(unittest.TestCase):
                 outside = [r for r in refs
                            if not (isinstance(r, int) and a <= r < b)                       # a jump inside the range
                            and not (isinstance(r, tuple) and r[1] == ".text" and a <= r[2] + BASE < b)
-                           and not self._calendar_noninstruction(r, t)]
+                           and not self._calendar_noninstruction(r, t) and not self._inbox_week_number(r, t)]
                 if outside:
                     hits.append((hex(t), outside[:3]))
             if hits:
@@ -500,7 +537,8 @@ class CaveReferenceTests(unittest.TestCase):
         self.assertEqual(set(targets), set(self.targets))
         for start, end in self._caves():
             self.assertEqual([r for r in legacy_external_references(targets, start, end)
-                              if not self._calendar_noninstruction(r.source, r.start)], [], hex(start))
+                              if not self._calendar_noninstruction(r.source, r.start)
+                              and not self._inbox_week_number(r.source, r.start)], [], hex(start))
 
     def test_current_owners_are_reserved_for_new_allocations(self) -> None:
         from mod_editor.core.nfl2k5_cave_oracle import DEFAULT_MANIFEST, ReservationManifest, XbeImage
@@ -625,7 +663,13 @@ class CaveReferenceTests(unittest.TestCase):
             # legacy-page gate above is still empty.
             # b780 pres2 (Q51, 9b9d86f38): the sprite scorebug spills to the pool, which grows from 3 to 4 pages; the 12 raw
             # candidates on the new page 0x150E000 are the whole change (test_nfl2k5_xbe_space pins the same 1,140).
-            self.assertEqual(len(proof["encoded_references"]), 1140)  # 1,128 + 12
+            # b81 awards (queue item 38): honors.apply installs the season vote on its fixed page 0x1531000, so the v4
+            # pool mapping runs 0x150B000..0x1532000 (was ..0x150F000). The 356 new raw candidates are 5 on the awards
+            # page and 351 on the 34 mapped pages between; no allocation moved and the legacy gate above is still empty.
+            # The bounded REQUESTS union in test_nfl2k5_xbe_space carries no honors page and stays at 1,140.
+            self.assertIn((space.AWARDS_OWNER, space.AWARDS_VA), {(a["owner"], a["va"]) for a in proof["allocations"]})
+            self.assertEqual(sum(target >= 0x150F000 for _va, _kind, target in proof["encoded_references"]), 356)
+            self.assertEqual(len(proof["encoded_references"]), 1496)  # 1,128 + 12 + 356
         self.assertEqual(relocated.status(self.patched), "applied")
         from mod_editor.core import nfl2k5_scorebug_runtime as runtime
         self.assertEqual(runtime.status(self.patched), "applied")
@@ -769,13 +813,17 @@ class CaveReferenceTests(unittest.TestCase):
 
 
     def test_guardian_has_complete_live_hooks_and_only_owned_grown_code(self):
-        from mod_editor.core import nfl2k5_guardian_overlay as guardian, nfl2k5_xbe_space as space
+        from mod_editor.core import nfl2k5_guardian_cap_nxt as caps, nfl2k5_guardian_overlay as guardian, nfl2k5_xbe_space as space
         from mod_editor.core.nfl2k5_cave_oracle import DEFAULT_MANIFEST, ReservationManifest, XbeImage
         manifest = self.manifest
         md = Cs(CS_ARCH_X86, CS_MODE_32)
         for name, (va, before) in guardian.HOOKS.items():
             self.assertEqual(sum(i.size for i in md.disasm(before, va)), len(before), name)
-            self.assertEqual(manifest.overlaps(va, va+len(before), exclude_owner=guardian.OWNER), [], name)
+            others = {s.detail.split(":", 1)[0] for s in manifest.overlaps(va, va+len(before), exclude_owner=guardian.OWNER)}
+            # b81: the new Guardian Caps are the other choice and use the same entry; a program holds one of the two
+            self.assertEqual(others, {"nfl2k5_guardian_cap_nxt"} if name == "bind" else set(), name)
+        with self.assertRaises(caps.GuardianCapError):
+            caps.apply(self.patched)
         for row in guardian.reservations(self.patched):
             if int(row["start"], 0) >= space.CODE_VA:
                 self.assertEqual(row["parent_owner"], space.OWNER)

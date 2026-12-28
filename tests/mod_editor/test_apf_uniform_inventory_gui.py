@@ -18,6 +18,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt5.QtWidgets import QApplication  # noqa: E402
 
+from mod_editor.apf_studio import uniform_independence  # noqa: E402
 from mod_editor.apf_studio.catalog import ApfCatalog  # noqa: E402
 from mod_editor.apf_studio.gui import UniformStudioPage  # noqa: E402
 from mod_editor.apf_studio.models import (  # noqa: E402
@@ -215,13 +216,11 @@ class ApfUniformInventoryGuiTests(unittest.TestCase):
         try:
             # Five: two record workspaces plus the three specialized whole-game
             # tools, which do not partition the 408 records at all.
-            self.assertEqual(page.tabs.count(), 6)
-            self.assertEqual(page.tabs.tabText(0), "Editable Materials (96)")
-            self.assertEqual(page.tabs.tabText(1), "Additional Assets (312)")
-            self.assertEqual(page.tabs.tabText(2), "Team Independence")
-            self.assertEqual(page.tabs.tabText(3), "Custom Team Appearance")
-            self.assertEqual(page.tabs.tabText(4), "Model Round Trip")
-            self.assertEqual(page.tabs.tabText(5), "Equipment Colors")
+            # Team Independence only where its plan is there (beta 82).
+            self.assertEqual([page.tabs.tabText(index) for index in range(page.tabs.count())], [
+                "Editable Materials (96)", "Additional Assets (312)",
+                *(["Team Independence"] if uniform_independence.plan_available() else []),
+                "Custom Team Appearance", "Model Round Trip", "Equipment Colors"])
             self.assertEqual(page.tabs.objectName(), "workspaceTabs")
             self.assertEqual(page.list.count(), 96)
             self.assertEqual(len(page.inventory_browser._matches), 312)
@@ -396,13 +395,11 @@ class ApfUniformInventoryGuiTests(unittest.TestCase):
     def test_unloaded_page_keeps_both_workspaces_safe_and_empty(self) -> None:
         _facade, page = self._page(ready=False)
         try:
-            self.assertEqual(page.tabs.count(), 6)
-            self.assertEqual(page.tabs.tabText(0), "Editable Materials (96)")
-            self.assertEqual(page.tabs.tabText(1), "Additional Assets")
-            self.assertEqual(page.tabs.tabText(2), "Team Independence")
-            self.assertEqual(page.tabs.tabText(3), "Custom Team Appearance")
-            self.assertEqual(page.tabs.tabText(4), "Model Round Trip")
-            self.assertEqual(page.tabs.tabText(5), "Equipment Colors")
+            # Team Independence only where its plan is there (beta 82).
+            self.assertEqual([page.tabs.tabText(index) for index in range(page.tabs.count())], [
+                "Editable Materials (96)", "Additional Assets",
+                *(["Team Independence"] if uniform_independence.plan_available() else []),
+                "Custom Team Appearance", "Model Round Trip", "Equipment Colors"])
             # Team Independence describes the shipped game without Load; Apply
             # stays clickable and teaches the Load wall (never silent-gray).
             self.assertTrue(page.independence_panel.apply_button.isEnabled())

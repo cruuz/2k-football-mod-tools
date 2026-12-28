@@ -9,10 +9,10 @@
   "notes": "DESIGN: Gus Bradley (Seattle / Saleh four-down); 2025 baseline SF. Clean technique fronts (pb/v2/defense/design.py), retail 2K5 coverage scripts with native pre-snap alignment, situational formation ratings and CPU score bands fitted to the sourced 2025 coverage and blitz rates. Exact offense source required. Gameplay unwitnessed."
  },
  "base": {
-  "book_fingerprint": "1ef9791c12d9a23839cf9a61e15c3f7f03e687dd7369f0223bc29a7dfe1ef2dc",
+  "book_fingerprint": "0b9a7cb49b201cfe3b08ea844af3be1cf5277bb916611d5ac440bd127fec2f45",
   "donor_formation_count": 50,
   "donor_play_count": 268,
-  "donor_node_count": 2300
+  "donor_node_count": 2285
  },
  "budget": {
   "formations": 50,
@@ -1971,9 +1971,9 @@
   },
   {
    "id": "d192",
-   "custom_name": "Bear Slant",
+   "custom_name": "Bear Twist",
    "play_type": "defense",
-   "concept": "Front: Bear Slant",
+   "concept": "Front: Bear Twist",
    "donor": {
     "index": 0,
     "name": "Base",
@@ -1986,10 +1986,10 @@
    "link_formation": null,
    "link_group": null,
    "assignments": [
-    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 11, 0]]],
-    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 1, 0]]],
-    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 7, 0]]],
+    [[27, [0, 0, 0, 0, 0, 0]], [11, [1, 10, 0.2]]],
     [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 3, 0]]],
+    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 11, 0]]],
+    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 5, 0]]],
     null,
     null,
     null,

@@ -74,7 +74,7 @@ YR, GAMES, REC, SACK = 0x00535020, 0x005350D0, 0x00533CE0, 0x00534050
 TEAM_DESCRIPTOR = 0x00047370      # nfl2k5_team_column.DESCRIPTOR_VA (kept if present in a list)
 DESCRIPTOR_SIZE = 0xB0
 CARD_GETTER = 0x00320430
-# League Leaders / stats sheets (Noah 10/28: "new stats yes"): the blocked-kick columns give their slots to the new
+# League Leaders / stats sheets (10/28): the blocked-kick columns give their slots to the new
 # stats in place. (slot VA, retail descriptor, new column). Lists: 0x547C2C, 0x548224, 0x548E6C (defense; FBK only) and
 # 0x548854 (defense with TEAM; FBK, XBK, PBK). Every other pointer of every list is unchanged.
 FBK, XBK, PBK = 0x00545AD8, 0x00545B88, 0x00545C38
@@ -242,7 +242,7 @@ def source_lists(payload):
             and r["kind"] == "read_only"] if space.status(payload) != "retail" else []
     if rows:
         from . import nfl2k5_defensive_try as dt, nfl2k5_team_column as tc
-        _require(dt.status(payload) == "applied", "defensive try stats are allocated but not applied")
+        _require(dt.installed(payload), "defensive try stats are allocated but not applied")
         table, lists = dt.stat_tables(payload, rows[0]["va"])
         _require(image.read(rows[0]["va"], len(table)) == table, "foreign defensive try card tables")
         variant = lists[1 if tc.status(payload) == "applied" else 0]
@@ -334,6 +334,11 @@ def _guard_digest(image, va, size):
         a = CARD_POSITION_TABLE + pos
         if va <= a < va + size:
             content[a - va] = 6
+    from . import nfl2k5_history_pool as history_pool
+    for _label, sva, before, _after in history_pool.applied_sites(image):
+        lo, hi = max(va, sva), min(va + size, sva + len(before))
+        if lo < hi:
+            content[lo - va:hi - va] = before[lo - sva:hi - sva]
     return hashlib.sha256(bytes(content)).hexdigest()
 
 

@@ -27,7 +27,7 @@ RETAIL = Path(os.environ.get("NFL2K5_RETAIL_XISO", str(ROOT / "ESPN NFL 2K5 (USA
 HAVE_RETAIL = RETAIL.is_file()
 TEAMS = {"ARI", "ATL", "BAL", "BUF", "CAR", "CHI", "CIN", "CLE", "DAL", "DEN", "DET", "GB", "HOU", "IND", "JAX", "KC",
          "LAC", "LAR", "LV", "MIA", "MIN", "NE", "NO", "NYG", "NYJ", "PHI", "PIT", "SEA", "SF", "TB", "TEN", "WAS"}
-SIZES = {"tshirt": (256, 128), "sweatshirt": (256, 128), "jersey": (256, 128), "varsity": (256, 128),
+SIZES = {"chair": (128, 128), "tshirt": (256, 128), "sweatshirt": (256, 128), "jersey": (256, 128), "varsity": (256, 128),
          "puffyjacket": (256, 128), "hardhat": (128, 64), "boxlogo": (64, 64), "crowdsign": (128, 128),
          "foamfinger": (128, 64), "fanplate": (128, 128)}
 LETTERS = {f"noshirtns{i:02d}" for i in range(1, 9)}
@@ -174,8 +174,8 @@ class BuildWiring(unittest.TestCase):
 
     def test_the_build_step_and_panel_name_the_option(self):
         source = (ROOT / "mod_editor/core/mod_build.py").read_text(encoding="utf-8")
-        for needle in ("fans.apply_to_image(target, progress=progress)", '"step": "modern_fans"',
-                       "fans.image_status(source)"):
+        for needle in ("fans.apply_to_image(target, progress=progress,", '"step": "modern_fans"',
+                       "fans.image_status(source, keep_washington="):
             self.assertIn(needle, source)
         self.assertLess(source.index('"step": "modern_coaches"'), source.index('"step": "modern_fans"'))
         panel = (ROOT / "mod_editor/gui/build_panel_qt.py").read_text(encoding="utf-8")
@@ -195,6 +195,7 @@ class RetailCompile(unittest.TestCase):
         chosen = [p for p in parts if p["team"] == "WAS"]
         deepest = sorted(parts, key=lambda p: p["palette_max"])[:3]
         chosen += [p for p in deepest if p not in chosen]
+        chosen += [p for p in parts if p["name"] == "chair"]
         with mf._outer_image()(RETAIL) as archive:
             entries = {e.name_id: e for e in archive.entries}
             cache: dict = {}
@@ -213,6 +214,24 @@ class RetailCompile(unittest.TestCase):
                 dec_r, _ = tx.decode_chunk(span, chunk_r)
                 self.assertEqual(dec_a[:chunk_a.system_bytes], dec_r[:chunk_r.system_bytes])  # header and name kept
                 self.assertEqual(tx.parse_texture(dec_a, chunk_a).name, p["name"])
+
+    def test_a_seat_takes_the_colour_and_keeps_the_discs_shading(self):
+        """The shipped file is one flat colour; what is lighter or darker on the disc's seat stays so, by the same share."""
+        import numpy as np
+        retail = np.zeros((2, 3, 4), np.uint8)
+        retail[..., :3] = np.array([[[40, 50, 20]], [[80, 100, 40]]])
+        retail[..., 3], retail[0, 0, 3] = 255, 7
+        retail[0, 0, :3] = 0
+        art = np.full((2, 3, 4), 255, np.uint8)
+        art[..., :3] = (150, 110, 20)
+        out = mf.compose("chair", art, lambda: retail)
+        self.assertEqual(out[1, 0].tolist(), [150, 110, 20, 255])
+        self.assertEqual(out[0, 1].tolist(), [75, 55, 10, 255])
+        self.assertEqual(out[0, 0].tolist(), [0, 0, 0, 7])
+        for p in mf.pins()["parts"]:
+            if p["name"] == "chair":
+                flat = mf._rgba(mf.art_path(p), 128, 128)
+                self.assertEqual(len(np.unique(flat.reshape(-1, 4), axis=0)), 1, p["team"])      # no pixel of the game
 
     def test_scene_pins_cover_every_copy_and_reproduce(self):
         scenes = mf.pins()["scenes"]
@@ -239,7 +258,12 @@ class RetailCompile(unittest.TestCase):
     def test_the_other_textures_and_codes_are_not_owned(self):
         owned = {(p["outer_id"], p["chunk_index"]) for p in mf.pins()["parts"]}
         names = {p["name"] for p in mf.pins()["parts"]}
-        self.assertFalse(names & {"head02", "head04", "head05", "head08", "48", "cementcolor", "chair"})
+        self.assertFalse(names & {"head02", "head04", "head05", "head08", "48", "cementcolor"})
+        seats = {}
+        for p in mf.pins()["parts"]:
+            if p["name"] == "chair":
+                seats.setdefault(p["team"], set()).add(p["set"])
+        self.assertEqual(seats, {t: {"A", "B", "ns"} for t in ("ATL", "LAC", "LAR", "MIA", "NYG", "NYJ", "PHI", "PIT", "SEA")})
         self.assertEqual(len({p["outer_index"] for p in mf.pins()["parts"]}), 32 * 4)
         self.assertEqual(len(owned), len(mf.pins()["parts"]))
 

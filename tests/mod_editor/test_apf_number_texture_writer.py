@@ -237,7 +237,7 @@ class NumberBudgetTests(unittest.TestCase):
         )
         self.assertIn("Free in this package: 917 bytes", line)
         self.assertIn("Band: tight", line)
-        self.assertIn("overflow check", line)
+        self.assertIn("moved to a larger place during the build", line)
 
         roomy = number_targets.budget_status_line(
             {"free_bytes": 2_044, "retail_bytes": 5, "budget_bytes": 2_049}
@@ -703,7 +703,7 @@ class NumberBudgetInspectorTests(unittest.TestCase):
         )
         self.assertIn("Free in this package: 917 bytes", line)
         self.assertIn("Band: tight", line)
-        self.assertIn("overflow check", line)
+        self.assertIn("moved to a larger place during the build", line)
 
 
 if __name__ == "__main__":  # pragma: no cover

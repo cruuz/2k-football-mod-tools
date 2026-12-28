@@ -203,9 +203,9 @@ an XBE is itself tested to refuse. The existing depth-lock/practice-squad
 integration failure must be repaired by its owner before a combined release.
 `WIRING.md` records this separately from the screen feature.
 
-## Noah's paired-snap witness protocol
+## the owner's paired-snap witness protocol
 
-**HYPOTHESIS until Noah plays it.** Keep five separately identified baseline/A/
+**HYPOTHESIS until it has been played.** Keep five separately identified baseline/A/
 B/C/D output copies and their recipes/receipts. Build each candidate from the
 same unmodified baseline with all other options identical. Do not apply D over
 an A/B/C copy; the pins deliberately refuse that. For the first timing test,
@@ -232,7 +232,7 @@ use ATL 178 from I Twins, then repeat the other two linked formations.
    OL contact after release (which lineman/defender and when); throw location;
    catch location relative to the line and hash; sack/throwaway/incompletion/
    completion; net yards; immediate contact; any control/animation anomaly.
-   Video frame counts are useful if Noah captures them, but do not replace the
+   Video frame counts are useful if the owner captures them, but do not replace the
    snap log with an impression. A sack has no QB-release time; mark it absent.
 5. Compare each pair and summarize medians/ranges of timing, completions, sacks,
    useful escort engagements and net yards. Inspect A/B/C individually before
@@ -253,14 +253,14 @@ Success requires escorts visibly engaging useful defenders and a catch before
 the rush wins, without new sacks, stalled blockers, broken snaps, ordinary-pass
 regressions or lost control. A valid diagram or higher mean yardage alone does
 not establish that. Do not label the feature “fixed” based on these offline
-checks. Only Noah's recorded play can establish the bounded witnessed result.
+checks. Only the owner's recorded play can establish the bounded witnessed result.
 
 ## Remaining limits and integration decisions
 
 The protected BuildPlan, Build/Gameplay Patches controls, release allowlist,
 runtime closure and capability registry are **handoffs**, not silently wired
 here. `WIRING.md` gives exact field/preset/dispatcher/status-dictionary changes.
-Tier 2 waits for the allocator and Noah's evidence. No current code claims a
+Tier 2 waits for the allocator and the owner's evidence. No current code claims a
 root cause for retail screen failures, a guaranteed pass time, a forced target,
 a full movement/contact simulation or a defensive-recognition correction.
 

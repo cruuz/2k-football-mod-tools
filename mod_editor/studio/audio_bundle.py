@@ -21,7 +21,6 @@ import os
 from pathlib import Path
 import re
 import stat
-import tempfile
 import zipfile
 
 from mod_editor.core.errors import ValidationError
@@ -582,7 +581,7 @@ def export_audio_bundle(
 
     report = progress or (lambda _completed, _total: None)
     report(0, len(prepared))
-    with tempfile.TemporaryDirectory(
+    with platform_compat.temporary_directory(
         prefix=f".{target.name}.exporting-", dir=parent
     ) as temporary_name:
         temporary_root = Path(temporary_name)

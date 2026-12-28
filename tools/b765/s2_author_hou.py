@@ -3,7 +3,7 @@
 The designer's clean primary H supplies the letterform. Its red border and blue
 bevel become white, its face stays black, and the separate star is omitted as in
 the team's September 11 field-painting photo 3. Placement is reference-estimated;
-the north/south cardinal assignment needs Noah's camera review.
+the north/south cardinal assignment needs the owner's camera review.
 """
 from __future__ import annotations
 

@@ -60,10 +60,10 @@ def main() -> int:
     (DATA / "code.json").write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
     art = {"schema": "nfl2k5_alien_prospect_art/v1",
            "note": "Fictional gray alien made for this mod: the draft headshot was generated with ChatGPT image generation "
-                   "through the Codex CLI (Noah's subscription, built-in image_gen, no reference photo); the face, skull "
+                   "through the Codex CLI (the owner's subscription, built-in image_gen, no reference photo); the face, skull "
                    "and neck textures are that headshot projected onto the retail head mesh's UV layout and de-lit, "
                    "with a flat gray skull and neck; the helmet-on face (f) is darkened outside the face opening by a heavily "
-                   "blurred mask measured from retail f/h pairs (tools: .b77-scratch/b778/ee1/art). No retail picture "
+                   "blurred mask measured from retail f/h pairs (tools: the art generator). No retail picture "
                    "is included.",
            "sha256": {k: hashlib.sha256((DATA / n).read_bytes()).hexdigest()
                       for k, n in (("portrait", "portrait.png"), ("f", "face_f.png"), ("h", "face_h.png"), ("n", "face_n.png"))}}

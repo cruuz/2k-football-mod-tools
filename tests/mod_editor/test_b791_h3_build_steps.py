@@ -98,7 +98,7 @@ class StepContextTests(unittest.TestCase):
                 build_steps.begin("moment_kits")
                 raise Sentinel("14H9", also=1)
         exc = caught.exception
-        self.assertEqual(str(exc), "During the Anniversary moment kit pass: 14H9")
+        self.assertEqual(str(exc), "During the NFL Moments kit pass: 14H9")
         self.assertEqual((exc.selector, exc.also), ("14H9", 1))      # the original's attributes are kept
         from mod_editor.core.errors import ValidationError
         with self.assertRaises(ValidationError):
@@ -251,7 +251,7 @@ class OptionalStepListTests(unittest.TestCase):
         self.assertIsInstance(mod_build.OPTIONAL_STEPS, frozenset)
         self.assertEqual(sorted(set(names) - mod_build.OPTIONAL_STEPS), [], "wrapped but missing from OPTIONAL_STEPS")
         self.assertEqual(sorted(mod_build.OPTIONAL_STEPS - set(names)), [], "listed but never wrapped")
-        self.assertEqual(len(mod_build.OPTIONAL_STEPS), 56)
+        self.assertEqual(len(mod_build.OPTIONAL_STEPS), 99)   # b82: 98 + small_y (MyNFL in the original menus). b82: 97 + save_room (a build without franchise history). b81: 96 + trade_story_guard (64 MB). b82: 95 + borrowed_photos. b81: 94 + bench_hair (dark hair at the bench). b81: 95 - espn_wipes_boards_2026 (a chosen ESPN pop-up package stops the build). b81: 94 + shield_everywhere (the league shield in the remaining places). b81: 93 + helmet_mirror (neutral day picture on the helmets). b81: 92 + run_lane. b81: 90 + practice_club_lock and two_minute_drill. b81: 88 + coach_pick and receiver_motion. b81: 87 + practice_places. b81: 86 + prospect_hair. b81: 84 + super_bowl_sites and champion_props. b81: 83 + start_screen_2028. b81: 82 + play_calling. b81: 81 + player_heads. b81: 80 + stadium_sounds. b81: 79 + trade_value. b81: 78 + real_surfaces. b81: 76 + stadium_light + crowd_colours. b81: 74 + roster_refusals + title_shield_2026. b81: 73 + injured_reserve_screen. b81: 72 + full_size_stadiums (Highmark Stadium). b82: 71 + majestic13 (the Majestic 13 venue). merge round 3: 69 + compensatory_picks (W1) + player_faces_b81 (stream-faces). b81 stream-art: 68 + kit_fixes_2026_b81s (Seahawks logo touch-up). b81 integration (#37 merge): 66 + SportsCenter news and the SportsCenter playoff picture lines; (#33 merge): 64 + the seamen lane's 2. b81-seamen: relief_2026_classic, classic_crowd; b81-art: kit_fixes_2026_b81; b81-uniforms: its four steps (R54); b81 sb-booth: super_bowl_booth, stadium_welcome, stale_speech
         for name in mod_build.OPTIONAL_STEPS:
             self.assertIn(name, build_steps.STEP_LABELS, name)
 
@@ -634,6 +634,51 @@ class BuildIntegrationTests(unittest.TestCase):
         from mod_editor.core.build_feedback import completion
         self.assertIn(note, completion(receipt)[1])
 
+    def test_a_full_drive_stops_the_build_and_names_the_places(self):
+        # a step that may be left out was left out, then the next one, and the disc came without all of them
+        full = OSError(28, "No space left on device")
+        wrapped = ValueError("the pack could not be written")
+        wrapped.__cause__ = full
+        for kind, error in (("plain", full), ("inside another error", wrapped), ("with a file name", None)):
+            with self.subTest(kind):
+                output = self.folder / "full.iso"
+
+                def step(target, *args, error=error, **kwargs):
+                    raise error or OSError(28, "No space left on device", str(target))
+
+                with mock.patch("mod_editor.core.nfl2k5_kit_fixes_2026.apply_to_image", side_effect=step):
+                    with self.assertRaises(ValueError) as caught:
+                        mod_build.build(mod_build.BuildPlan(str(self.source), str(output)))
+                text = str(caught.exception)
+                self.assertIn("A drive became full while the disc was being made, so the build stopped", text)
+                self.assertIn(f"the output folder {self.folder} has ", text)
+                self.assertIn("the Studio's private cache ", text)
+                self.assertNotIn("fault inside", text)
+                self.assertIn("Nothing was written to your chosen output.", text)
+                self.assertEqual(sorted(p.name for p in self.folder.iterdir()), ["retail.iso"])
+
+    def test_a_folder_that_cannot_be_written_and_a_taken_name_are_said_plainly(self):
+        locked = self.folder / "locked"
+        locked.mkdir()
+        real = tempfile.TemporaryDirectory
+
+        def refuse(*args, dir=None, **kwargs):
+            if dir is not None and Path(dir) == locked:
+                raise PermissionError(13, "Permission denied", str(locked / ".studio-build-abcdefgh"))
+            return real(*args, dir=dir, **kwargs)
+
+        with mock.patch.object(mod_build.tempfile, "TemporaryDirectory", refuse):
+            with self.assertRaises(ValueError) as caught:
+                mod_build.build(mod_build.BuildPlan(str(self.source), str(locked / "out.iso")))
+        self.assertIn(f"The Studio cannot write in the output folder: {locked} (Permission denied). Choose a folder you can write to",
+                      str(caught.exception))
+        self.assertNotIn(".studio-build-", str(caught.exception))
+        taken = self.folder / "taken.iso"
+        taken.write_bytes(b"mine")
+        with self.assertRaisesRegex(FileExistsError, "The output file already exists: "):
+            mod_build.build(mod_build.BuildPlan(str(self.source), str(taken)))
+        self.assertEqual(taken.read_bytes(), b"mine")
+
     def test_a_core_step_failure_still_stops_and_names_its_step(self):
         output = self.folder / "core.iso"
         with mock.patch.object(mod_build, "inspect", side_effect=RuntimeError("the inspector read a short header")):
@@ -705,6 +750,7 @@ class ReportTests(unittest.TestCase):
         for needle in ("Result: FAILED during Modern playing surfaces (s13ad.iff)", "Computer: ", "Python ",
                        f"Source disc: {self.source}", "sha256 not measured", "Project: 2 edits (stadium_texture 1, "
                        "uniform_texture 1); recipe sha256 ", "Options: Modern colour and lighting; Modern playing surfaces",
+                       "Always included: A build always includes small text fixes, even with nothing chosen: injury",
                        "turf.value_lift=3.1", "During Modern playing surfaces (s13ad.iff): cannot keep the retail",
                        "Full error (traceback):", "Building your project: edit 399 of 400", "<- stopped here"):
             self.assertIn(needle, log)
@@ -881,6 +927,21 @@ class ReportTests(unittest.TestCase):
         record = build_report.record_end(session.tracker, receipt={"target": str(missing)},
                                          log_directory=self.folder / "logs")
         self.assertEqual(Path(record.build_log).parent, self.folder / "logs" / "builds")
+
+
+class AlwaysIncludedTests(unittest.TestCase):
+    def test_the_report_names_every_text_fix_a_build_always_gets(self):
+        """A new always-on site has to be named in build_report.ALWAYS_INCLUDED (and the release notes) as well."""
+        from mod_editor.core import build_report, nfl2k5_b81_text_fit as fit
+        named = {"injury": "injury reasons", "pickens": "stat lines", "ticker": "stat lines", "scouting": "scouting lines",
+                 "owner": "welcome mail", "injuries": "Injury Report title", "penalty": "penalty banner's distance",
+                 "header": "team names in the box score", "foul": "one foul name", "basic": "Basic Training",
+                 "saves": "full saves windows", "helmet": "First Person Football's words"}
+        sites = (*fit.XBE_SITES, *fit.XBE_LATER_SITES, *fit.PACK0_SITES, *fit.XBE_POINTER_SITES,
+                 *fit.XBE_CODE_SITES, *fit.XBE_HELMET_SITES, *fit.XBE_WIDE_SITES, *fit.SCENE_WIDTH_SITES)
+        self.assertEqual({site[0].split("_")[0] for site in sites}, set(named))
+        for words in named.values():
+            self.assertIn(words, build_report.ALWAYS_INCLUDED)
 
 
 if __name__ == "__main__":

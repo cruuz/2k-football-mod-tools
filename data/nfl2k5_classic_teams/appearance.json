@@ -8646,11 +8646,16 @@
    },
    {
     "name": "Rohan Davey",
-    "tone": 1,
+    "retail": {
+     "photo": 3551,
+     "skin": 21,
+     "face": 3,
+     "dreads": 0
+    },
+    "tone": 5,
     "dreads": 0,
-    "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
-    "retail": null,
-    "match": "inferred from the video player card"
+    "source": "retail_2004 (his own 2004 record, same name and position)",
+    "match": "name and position; the video gives no birth date"
    },
    {
     "name": "Torrance Styles",
@@ -8662,11 +8667,16 @@
    },
    {
     "name": "Aveion Cason",
-    "tone": 4,
+    "retail": {
+     "photo": 3852,
+     "skin": 3,
+     "face": 3,
+     "dreads": 0
+    },
+    "tone": 3,
     "dreads": 0,
-    "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
-    "retail": null,
-    "match": "inferred from the video player card"
+    "source": "retail_2004 (his own 2004 record, same name and position)",
+    "match": "name and position; the video gives no birth date"
    },
    {
     "name": "G. Jones",
@@ -8702,11 +8712,16 @@
    },
    {
     "name": "Az-Zahir Hakim",
-    "tone": 4,
+    "retail": {
+     "photo": 1447,
+     "skin": 3,
+     "face": 6,
+     "dreads": 0
+    },
+    "tone": 3,
     "dreads": 0,
-    "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
-    "retail": null,
-    "match": "inferred from the video player card"
+    "source": "retail_2004 (his own 2004 record, same name and position)",
+    "match": "name and position; the video gives no birth date"
    },
    {
     "name": "Ron Dixon",
@@ -8726,11 +8741,16 @@
    },
    {
     "name": "Antonio Brown",
+    "retail": {
+     "photo": 6102,
+     "skin": 12,
+     "face": 4,
+     "dreads": 0
+    },
     "tone": 4,
     "dreads": 0,
-    "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
-    "retail": null,
-    "match": "inferred from the video player card"
+    "source": "retail_2004 (his own 2004 record, same name and position)",
+    "match": "name and position; the video gives no birth date"
    },
    {
     "name": "Roman Valentine",
@@ -8750,11 +8770,16 @@
    },
    {
     "name": "Boo Williams",
+    "retail": {
+     "photo": 3772,
+     "skin": 4,
+     "face": 9,
+     "dreads": 0
+    },
     "tone": 4,
     "dreads": 0,
-    "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
-    "retail": null,
-    "match": "inferred from the video player card"
+    "source": "retail_2004 (his own 2004 record, same name and position)",
+    "match": "name and position; the video gives no birth date"
    },
    {
     "name": "K. Monroe",
@@ -8798,19 +8823,29 @@
    },
    {
     "name": "Matt Stinchcomb",
-    "tone": 1,
+    "retail": {
+     "photo": 1966,
+     "skin": 16,
+     "face": 12,
+     "dreads": 0
+    },
+    "tone": 0,
     "dreads": 0,
-    "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
-    "retail": null,
-    "match": "inferred from the video player card"
+    "source": "retail_2004 (his own 2004 record, same name and position)",
+    "match": "name and position; the video gives no birth date"
    },
    {
     "name": "Ron Stone",
-    "tone": 1,
-    "dreads": 0,
-    "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
-    "retail": null,
-    "match": "inferred from the video player card"
+    "retail": {
+     "photo": 1115,
+     "skin": 2,
+     "face": 5,
+     "dreads": 1
+    },
+    "tone": 2,
+    "dreads": 1,
+    "source": "retail_2004 (his own 2004 record, same name and position)",
+    "match": "name and position; the video gives no birth date"
    },
    {
     "name": "Alvin Moore",
@@ -8886,19 +8921,29 @@
    },
    {
     "name": "Jason Fisk",
-    "tone": 1,
+    "retail": {
+     "photo": 934,
+     "skin": 8,
+     "face": 9,
+     "dreads": 0
+    },
+    "tone": 0,
     "dreads": 0,
-    "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
-    "retail": null,
-    "match": "inferred from the video player card"
+    "source": "retail_2004 (his own 2004 record, same name and position)",
+    "match": "name and position; the video gives no birth date"
    },
    {
     "name": "Edward Jasper",
-    "tone": 4,
+    "retail": {
+     "photo": 1290,
+     "skin": 19,
+     "face": 10,
+     "dreads": 0
+    },
+    "tone": 3,
     "dreads": 0,
-    "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
-    "retail": null,
-    "match": "inferred from the video player card"
+    "source": "retail_2004 (his own 2004 record, same name and position)",
+    "match": "name and position; the video gives no birth date"
    },
    {
     "name": "Maurice King",
@@ -8918,11 +8963,16 @@
    },
    {
     "name": "Rocky Calmus",
-    "tone": 1,
+    "retail": {
+     "photo": 3533,
+     "skin": 0,
+     "face": 5,
+     "dreads": 0
+    },
+    "tone": 0,
     "dreads": 0,
-    "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
-    "retail": null,
-    "match": "inferred from the video player card"
+    "source": "retail_2004 (his own 2004 record, same name and position)",
+    "match": "name and position; the video gives no birth date"
    },
    {
     "name": "James Anderson",
@@ -8930,7 +8980,8 @@
     "dreads": 0,
     "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
     "retail": null,
-    "match": "inferred from the video player card"
+    "match": "inferred from the video player card; photo: his official headshot (nfl2k5_real_portraits)",
+    "photo_id": 31503
    },
    {
     "name": "Kurt Price",
@@ -8950,11 +9001,16 @@
    },
    {
     "name": "Ronald McKinnon",
-    "tone": 4,
+    "retail": {
+     "photo": 29,
+     "skin": 19,
+     "face": 0,
+     "dreads": 0
+    },
+    "tone": 3,
     "dreads": 0,
-    "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
-    "retail": null,
-    "match": "inferred from the video player card"
+    "source": "retail_2004 (his own 2004 record, same name and position)",
+    "match": "name and position; the video gives no birth date"
    },
    {
     "name": "Eli Nixon",
@@ -8974,19 +9030,29 @@
    },
    {
     "name": "Jason Bell",
-    "tone": 4,
+    "retail": {
+     "photo": 3760,
+     "skin": 10,
+     "face": 3,
+     "dreads": 0
+    },
+    "tone": 2,
     "dreads": 0,
-    "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
-    "retail": null,
-    "match": "inferred from the video player card"
+    "source": "retail_2004 (his own 2004 record, same name and position)",
+    "match": "name and position; the video gives no birth date"
    },
    {
     "name": "Kevin House",
-    "tone": 4,
+    "retail": {
+     "photo": 4988,
+     "skin": 1,
+     "face": 11,
+     "dreads": 0
+    },
+    "tone": 1,
     "dreads": 0,
-    "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
-    "retail": null,
-    "match": "inferred from the video player card"
+    "source": "retail_2004 (his own 2004 record, same name and position)",
+    "match": "name and position; the video gives no birth date"
    },
    {
     "name": "Garnell Wilds",
@@ -9010,15 +9076,17 @@
     "dreads": 0,
     "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
     "retail": null,
-    "match": "inferred from the video player card"
+    "match": "inferred from the video player card; photo: his official headshot (nfl2k5_real_portraits)",
+    "photo_id": 31502
    },
    {
     "name": "Eric Smith",
-    "tone": 4,
+    "tone": 1,
     "dreads": 0,
-    "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
+    "source": "headshot_review (his official headshot; the tone inferred from the video was wrong, b81 #64)",
     "retail": null,
-    "match": "inferred from the video player card"
+    "match": "inferred from the video player card; photo: his official headshot (nfl2k5_real_portraits)",
+    "photo_id": 31504
    },
    {
     "name": "Greg Blue",
@@ -9030,11 +9098,16 @@
    },
    {
     "name": "Joseph Jefferson",
-    "tone": 4,
+    "retail": {
+     "photo": 3613,
+     "skin": 5,
+     "face": 5,
+     "dreads": 0
+    },
+    "tone": 5,
     "dreads": 0,
-    "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
-    "retail": null,
-    "match": "inferred from the video player card"
+    "source": "retail_2004 (his own 2004 record, same name and position)",
+    "match": "name and position; the video gives no birth date"
    },
    {
     "name": "Charles Cottrell",
@@ -9050,7 +9123,8 @@
     "dreads": 0,
     "source": "headshot_review (Finale 0:59:51-1:02:00 View Rosters headshots; skin tone inferred)",
     "retail": null,
-    "match": "inferred from the video player card"
+    "match": "inferred from the video player card; photo: his official headshot (nfl2k5_real_portraits)",
+    "photo_id": 31501
    },
    {
     "name": "Rodney Williams",

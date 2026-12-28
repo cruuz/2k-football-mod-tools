@@ -8,11 +8,14 @@
    Rules (Noah, 2026-11-03: "Do the full modern IR now"):
    * a player on injured reserve stays with his club, off the 53, so the club can fill the spot; up to 20 per club;
    * he must miss at least 4 of his club's games (played cells of the schedule grid, so a bye is not a game);
-   * each club brings back at most 8 players a season; past that a player stays on injured reserve for the season;
+   * each club brings back at most 8 players in the regular season, and 2 more in the postseason (the 2026 rule for playoff
+     clubs, 12/22); past that a player stays on injured reserve;
    * CPU clubs (and the user's when "CPU manages my depth chart" is on, as retail) put a player with 4 or more weeks
      out on injured reserve and bring back a healthy one who served the minimum; at 53 the game's own cut-down
-     (0x2BF9A0, surplus position first, lowest value) makes the room; after 6 returns only a player at least as
-     valuable as the club's average comes back;
+     (0x2BF9A0, surplus position first, lowest value) makes the room. The best come first, starters before backups, and up
+     to 2 returns wait for clearly better players who are due later this season (12/22: stars must
+     not stay out because backups used the returns); with 2 or fewer left only a starter or a player at least as
+     good as the club's average comes back;
    * IR salaries stay in the cap: the retail payroll 0xC3F00 adds 0x246F20, which reads this store;
    * the season rollover brings every IR player back to his club (as retail) and resets the returns;
    * league slots 32 and 33 (the Pro Bowl teams) never touch the store (Q66).
@@ -65,6 +68,9 @@ typedef unsigned char u8;
 #define LEGACY_TABLE 0x00E421E0u
 #define GRID 0x00E57C40u
 #define GRID_CELLS 374u
+#define WEEK 0x00E576B4u
+#define LAST_WEEK 0x00E576B0u                                     /* the stage's end: 18 in the season */
+#define CAREER ((u32 (FC *)(u8 *))0x0013E3A0)                     /* the injury is career-ending */
 #define PLAYED 3u
 
 #define CLUBS 32u
@@ -75,10 +81,14 @@ typedef unsigned char u8;
 #define RETURNS 8u
 #define LONG_WEEKS 4u
 #define SPARE_RETURNS 2u
+#define POST_RETURNS 2u
+#define BETTER 0.05f                     /* "clearly better": 5 rating points */
+#define STARTER 0.10f                    /* a starter goes before a backup up to 10 points better */
 #define ACTIVE 53u
 #define SLOTS 65u
 #define TEAM_COUNT 0x11Cu
 #define INJURED 0x80000000u
+#define DIAGNOSED 0x40000000u
 
 #define F_SEASON 1u                                               /* stays on injured reserve for the season */
 #define CARRY (-100)                                              /* rollover leftover: eligible at once */
@@ -92,7 +102,7 @@ struct store {
     struct club c[CLUBS];
 };
 
-struct config { u32 magic, version; struct store *store; u32 flags; };
+struct config { u32 magic, version; struct store *store; u32 flags, career; };
 extern const struct config ir_config;
 #define S (ir_config.store)
 
@@ -114,11 +124,36 @@ static u32 APPEND(u8 *club, u8 *p) {
 enum { HOW_GAME = 0, HOW_CPU = 1, HOW_USER = 2, HOW_START = 3, HOW_LOAD = 4 };
 
 static u8 *root(void) { return (u8 *)G(LEAGUE_ROOT); }
+static __attribute__((noinline)) void zero(void *at, u32 n) { __asm__ volatile("rep stosb" : "+D"(at), "+c"(n) : "a"(0) : "memory"); }
+
+/* MyCareer's own man while a career is open, else 0. Its state block (tools/nfl2k5_my_career.S): "MCQB" at +0, his record at
+   +2560. He is never put on injured reserve: MyCareer looks for him on the 53s and the practice squads, so away from both he
+   had no club, could play no game and sign nowhere, and his career was over (12/26). */
+static u8 *my_player(void) {
+    const u8 *career = (const u8 *)ir_config.career;
+    return career && *(const u32 *)career == 0x4251434Du ? *(u8 *const *)(career + 2560) : 0;
+}
+
 static u32 injured(const u8 *p) { return *(const u32 *)(p + 0x20) & INJURED; }
 static u32 weeks_out(const u8 *p) { return (*(const u32 *)(p + 0x20) >> 22) & 0xFF; }
 static u32 count_of(const u8 *club) { return club[TEAM_COUNT]; }
 
+/* b81 stream-franchise I06: the Injuries screen (0xE66F0) reads +0x20 bit 30 (diagnosed) and +0x28 bits 0..9 (the
+   2K5 injury type). nflverse's opening-day IR rows carry a body part, not a full 2K5 diagnosis, so a man placed on IR
+   with no diagnosis gets bit 30 and the generic always-Out hamstring type here, at placement, instead of "Being looked
+   at by the training staff", a blank duration and "Healthy". A real diagnosis is kept. A save is never rewritten at
+   load (review D3: a signed franchise round trip keeps every player byte); an older save's undiagnosed IR man is read
+   with that same type by the Front Office owner's Injuries screen readers instead (nfl2k5_front_office_delegation). */
+static void diagnose(u8 *p) {
+    u32 w = *(u32 *)(p + 0x20);
+    if (!(w & DIAGNOSED)) *(u32 *)(p + 0x20) = w | DIAGNOSED;
+    u16 *t = (u16 *)(p + 0x28);
+    if (!(*t & 0x3FF)) *t = (u16)((*t & 0xFC00) | 18u | (20u << 5));
+}
+
 static i32 played(u32 c) {
+    /* Stage 7 uses a separate preseason grid, replaced on opening day. */
+    if (STAGE_GET() < 8) return 0;
     const u8 *cell = (const u8 *)GRID;
     i32 n = 0;
     for (u32 i = 0; i < GRID_CELLS; i++, cell += 8)
@@ -129,12 +164,6 @@ static i32 played(u32 c) {
 static i32 games(const struct entry *e, i32 now) {
     i32 g = now - e->base;
     return g < 0 ? 0 : g;
-}
-
-static u32 ext_total(void) {
-    u32 t = 0;
-    for (u32 c = 0; c < CLUBS; c++) if (S->c[c].n > LEGACY) t += S->c[c].n - LEGACY;
-    return t;
 }
 
 static void mirror(u32 c) {
@@ -176,13 +205,15 @@ FC u8 *ir_get(u8 *club, u32 i) {
     return c < CLUBS && i < S->c[c].n ? S->c[c].e[i].p : 0;
 }
 
-void ir_clear(void) {
-    u8 *a = (u8 *)&S->c[0];
-    for (u32 i = 0; i < sizeof(S->c); i++) a[i] = 0;
-    u32 *t = (u32 *)LEGACY_TABLE;
-    for (u32 i = 0; i < CLUBS * LEGACY; i++) t[i] = 0;
+static __attribute__((noinline)) void fresh(void) {
+    zero(S->c, sizeof(S->c));
     S->magic = 0x52493236u;  /* "62IR" */
     S->version = 1;
+}
+
+void ir_clear(void) {
+    fresh();
+    zero((void *)LEGACY_TABLE, CLUBS * LEGACY * 4);
 }
 
 FC u32 ir_payroll(u8 *club) {
@@ -198,14 +229,66 @@ FC u32 ir_payroll(u8 *club) {
     return total;
 }
 
+/* Cap Manager forecasts and its three highest-paid rows share the retail loop at
+   0x347CA0. Feed its existing salary calculation the same active + IR membership as RECOUNT. */
+FC u32 ir_display_count(u8 *club) {
+    return count_of(club) + (MODE_GET() == 2 ? ir_count(club) : 0);
+}
+
+FC u8 *ir_display_player(u8 *club, u32 slot) {
+    u32 n = count_of(club);
+    return slot < n ? ((u8 **)club)[slot] : ir_get(club, slot - n);
+}
+
+/* b82: beyond five a club the whole league shares EXT_CAP slots, all the save has room for. With 2026 rosters the franchise
+   start used every one of them, so a person's club could place nobody. Each club a person runs now keeps the slots it needs
+   to fill its own 20; the computer clubs stop at that line. At the franchise start nobody may be known as a person yet: one
+   club's share is kept then. */
+static u32 person(u32 c) { u8 *club = CLUB_AT(c); return club && HUMAN(club); }
+
+static i32 shared_left(u32 c) {
+    i32 left = EXT_CAP, kept = 0;
+    for (u32 d = 0; d < CLUBS; d++) {
+        i32 n = S->c[d].n > LEGACY ? S->c[d].n : LEGACY;
+        left -= n - (i32)LEGACY;
+        if (person(d)) kept += (i32)CAP - n;
+    }
+    return person(c) ? left : left - (kept ? kept : (i32)(CAP - LEGACY));
+}
+
+static u32 activate(u32 c, u32 i, u8 *club, u32 how);
+static u32 roster_full(u8 *club);
+
+/* The league is full and a person asks: the computer player with the fewest weeks left goes back to his club's roster, if
+   that club has a spot. No return is spent. act = 0 only tells whether there is one. */
+static u32 make_room(u32 act) {
+    u32 best = 256, bc = 0, bi = 0;
+    for (u32 c = 0; c < CLUBS; c++) {
+        if (S->c[c].n <= LEGACY || person(c) || roster_full(CLUB_AT(c))) continue;
+        for (u32 i = 0; i < S->c[c].n; i++) {
+            u32 w = injured(S->c[c].e[i].p) ? weeks_out(S->c[c].e[i].p) : 0;
+            if (w < best) { best = w; bc = c; bi = i; }
+        }
+    }
+    if (best > 255 || !act) return best < 256;
+    if (activate(bc, bi, CLUB_AT(bc), HOW_CPU)) return 0;
+    S->c[bc].returns--;
+    return 1;
+}
+
+/* p = 0 asks whether the club could place one more man; nothing changes then. */
 static u32 place(u8 *p, u8 *club, u32 how) {
     u32 c = CLUB_INDEX(club);
-    if (c >= CLUBS || !p) return 0;                                   /* Q66: no Pro Bowl club, no write past */
+    if (c >= CLUBS) return 0;                                         /* Q66: no Pro Bowl club, no write past */
     struct club *k = &S->c[c];
-    u8 *r = root();
-    u32 index = (u32)(p - *(u8 **)(r + 4)) / 0x54;
-    if (k->n >= CAP || (k->n >= LEGACY && (ext_total() >= EXT_CAP || index > 0xFFF))) { S->refused++; return 0; }
-    if (!on_list(club, p) || locate(p, 0) >= 0) return 0;
+    if (p) {
+        if (p == my_player()) return 0;
+        diagnose(p);
+        if (!on_list(club, p) || locate(p, 0) >= 0) return 0;
+    }
+    if (k->n >= CAP || (k->n >= LEGACY && shared_left(c) <= 0
+                        && (how == HOW_CPU || how == HOW_START || !person(c) || !make_room(p != 0)))) { S->refused++; return 0; }
+    if (!p) return 1;
     k->e[k->n].p = p;
     k->e[k->n].base = (i16)played(c);
     k->e[k->n].flags = 0;
@@ -213,7 +296,9 @@ static u32 place(u8 *p, u8 *club, u32 how) {
     k->n++;
     mirror(c);
     REMOVE(club, p, 0, 0);
-    LOG_TXN(0xC, p, club, 0, 0, 1);
+    /* b81 I12: 162 opening-day IR places burned 27% of the fixed 600-row transaction ring before Week 1.
+       Keep the roster edit; skip the log entry when this is the Day-1 IR snapshot. */
+    if (how != HOW_START) LOG_TXN(0xC, p, club, 0, 0, 1);
     RECOUNT(club);
     if (how == HOW_CPU) S->placed_cpu++;
     else if (how == HOW_START) S->placed_start++;
@@ -223,11 +308,37 @@ static u32 place(u8 *p, u8 *club, u32 how) {
 
 FC u32 ir_place(u8 *p, u8 *club) { return place(p, club, HOW_GAME); }
 
-FC u32 ir_find(u8 *p, u8 **club_out) {
-    i32 c = locate(p, 0);
-    if (c < 0) return 0;
-    if (club_out) *club_out = CLUB_AT((u32)c);
-    return 1;
+/* Everybody who is out for LONG_WEEKS or more, the longest first and one man a club in turn, so that the shared slots go to
+   the men who are out for the season. A person's club takes part at the franchise start, and in the season only while the
+   computer manages his depth chart. */
+static void place_longest(u32 how) {
+    for (u32 w = 256, next; w >= LONG_WEEKS; w = next) {
+        next = 0;
+        for (u32 c = 0; c < CLUBS; c++) {
+            u8 **club = (u8 **)CLUB_AT(c);
+            if (!club || (how == HOW_CPU && !G(CPU_DEPTH) && person(c))) continue;
+            for (u32 i = 0; i < count_of((u8 *)club) && i < SLOTS; i++) {
+                u32 out = club[i] && injured(club[i]) ? weeks_out(club[i]) : 0;
+                if (out == w && place(club[i], (u8 *)club, how)) { next = w; break; }      /* once more with this length */
+                if (out < w && out > next) next = out;
+            }
+        }
+    }
+}
+
+/* b81 modern numbers: a player on injured reserve keeps the rights to his
+   number. With the modern numbers owner nobody on his club can be given it while he is out; a club-mate who wears it
+   anyway (a save or roster made before, or a 2004 build) is renumbered when he comes back, after the append, through
+   the game's jersey routine 0x2BD260 (keep = 1: the returner, now on the active list, holds the number, so the routine
+   gives the club-mate a free one). The returner's own number is never changed. Retail gave an IR man's number away
+   (its routine reads only the active list) and his return made a duplicate. */
+#define JERSEY ((void (FC *)(u8 *, u8 *, u32))0x002BD260)
+static __attribute__((noinline)) void restore_number(u8 *club, u8 *p) {
+    u8 *const *list = (u8 *const *)club;
+    for (u32 i = 0; i < count_of(club) && i < SLOTS; i++) {
+        u8 *q = list[i];
+        if (q && q != p && !((*(const u32 *)(q + 0x20) ^ *(const u32 *)(p + 0x20)) & 0x3F8)) JERSEY(q, club, 1);
+    }
 }
 
 static u32 append_room(u8 *club) {
@@ -239,23 +350,29 @@ void ir_rollover(void) {
         u8 *club = CLUB_AT(c);
         struct club *k = &S->c[c];
         struct entry was[CAP];
-        u32 n = k->n, kept = 0;
+        u8 *back[CAP];
+        u32 n = k->n, kept = 0, b = 0;
         for (u32 i = 0; i < n; i++) was[i] = k->e[i];
-        k->n = 0;                      /* off the store (and the mirror) first: the append's own "owned" checks */
+        zero(k, sizeof *k);            /* off the store (and the mirror) first: the append's own "owned" checks; no return used */
         mirror(c);
         for (u32 i = 0; i < n; i++) {
             struct entry e = was[i];
-            if (club && append_room(club) && APPEND(club, e.p)) { S->rollover_back++; continue; }
+            if (club && append_room(club) && APPEND(club, e.p)) {
+                back[b++] = e.p;
+                S->rollover_back++;
+                continue;
+            }
             e.base = CARRY;                                           /* no room: stays, eligible at once */
             e.flags = 0;
             k->e[kept++] = e;
             S->rollover_kept++;
         }
-        for (u32 i = kept; i < CAP; i++) k->e[i].p = 0;
         k->n = (u8)kept;
-        k->returns = 0;
         mirror(c);
         if (club) RECOUNT(club);
+        /* b81: each returner wears his own number again. Only now, with the store rebuilt: a club-mate the jersey routine
+           renumbers must see the men who stay on IR (review S2), and every returner is on the active list. */
+        for (u32 i = 0; i < b; i++) restore_number(club, back[i]);
     }
 }
 
@@ -263,20 +380,26 @@ void ir_rollover(void) {
 
 enum { OK = 0, NOT_ON_IR, TOO_SOON, STILL_HURT, SEASON_OUT, NO_RETURNS, ROSTER_FULL, NOT_ADDED };
 
+static u32 returns_left(u32 c) {
+    u32 most = STAGE_GET() == 9 ? RETURNS + POST_RETURNS : RETURNS, used = S->c[c].returns;
+    return used < most ? most - used : 0;
+}
+
 static u32 why_not(u32 c, u32 i, i32 now) {
     const struct entry *e = &S->c[c].e[i];
     if (e->flags & F_SEASON) return SEASON_OUT;
     if (games(e, now) < MIN_GAMES) return TOO_SOON;
     if (injured(e->p)) return STILL_HURT;
-    if (S->c[c].returns >= RETURNS) return NO_RETURNS;
+    if (!returns_left(c)) return NO_RETURNS;
     return OK;
 }
+
+static u32 roster_full(u8 *club) { return count_of(club) >= (STAGE_GET() >= 8 ? ACTIVE : SLOTS) || !append_room(club); }
 
 static u32 activate(u32 c, u32 i, u8 *club, u32 how) {
     struct club *k = &S->c[c];
     u8 *p = k->e[i].p;
-    u32 limit = STAGE_GET() >= 8 ? ACTIVE : SLOTS;
-    if (count_of(club) >= limit || !append_room(club)) return ROSTER_FULL;
+    if (roster_full(club)) return ROSTER_FULL;
     struct entry keep = k->e[i];
     drop(c, i);
     if (!APPEND(club, p)) {                                           /* refused: he stays where he was */
@@ -286,38 +409,81 @@ static u32 activate(u32 c, u32 i, u8 *club, u32 how) {
         mirror(c);
         return NOT_ADDED;
     }
+    restore_number(club, p);                                          /* b81: he wears his own number again */
     k->returns++;
     RECOUNT(club);
     if (how == HOW_CPU) S->back_cpu++; else S->back_user++;
     return OK;
 }
 
+/* 1: he is on injured reserve. MyCareer's own man never stays there (a career saved while he was, or the 2004 pass): the first
+   question brings him back to his club, no return is spent, and the answer is 2. MyCareer asks when it misses him. */
+FC u32 ir_find(u8 *p, u8 **club_out) {
+    u32 i;
+    i32 c = locate(p, &i);
+    if (c < 0) return 0;
+    u8 *club = CLUB_AT((u32)c);
+    if (club_out) *club_out = club;
+    if (p != my_player()) return 1;
+    if (roster_full(club)) CUT_DOWN(club, count_of(club) - 1);
+    if (activate((u32)c, i, club, HOW_CPU)) return 1;
+    S->c[c].returns--;
+    return 2;
+}
+
 static float average_value(u8 *club) {
     u8 **list = (u8 **)club;
     u32 n = count_of(club);
     float sum = 0;
-    for (u32 i = 0; i < n; i++) sum += VALUE(list[i], 1);
+    for (u32 i = 0; i < n; i++) sum += VALUE(list[i], 0);
     return n ? sum / (float)n : 0;
+}
+
+/* the men who start at each position, in the game's position order */
+static const u8 starters[17] = {1, 1, 1, 3, 3, 1, 1, 1, 1, 1, 2, 2, 1, 2, 2, 2, 2};
+
+static u32 starts(u8 *club, u8 *p) {
+    u8 **list = (u8 **)club;
+    u32 better = 0, pos = p[0x35];
+    float v = VALUE(p, 0);
+    for (u32 i = 0; i < count_of(club); i++)
+        if (list[i][0x35] == pos && !injured(list[i]) && VALUE(list[i], 0) > v) better++;
+    return pos < 17 && better < starters[pos];
+}
+
+static float worth(u8 *club, u8 *p) { return VALUE(p, 0) + (starts(club, p) ? STARTER : 0); }
+
+/* May the CPU spend a return on him now? Not while the ones left are needed for clearly better players of the club who are
+   due before the regular season ends (in the postseason nobody is waited for). */
+static u32 spend(u32 c, u8 *club, u8 *p) {
+    const struct club *k = &S->c[c];
+    u32 left = returns_left(c), later = 0;
+    float v = worth(club, p);
+    if (left > SPARE_RETURNS) return 1;
+    if (STAGE_GET() == 8)
+        for (u32 i = 0; i < k->n; i++) {
+            u8 *q = k->e[i].p;
+            if (injured(q) && !CAREER(q) && G(WEEK) + weeks_out(q) < G(LAST_WEEK) && worth(club, q) > v + BETTER) later++;
+        }
+    return left > later && (starts(club, p) || v >= average_value(club));
 }
 
 /* human: the user's club when "CPU manages my depth chart" is on. Its injured players go on IR as retail's pass did,
    but nobody of his is released to make room: a return then waits for an open roster spot. */
 static void cpu_week(u32 c, u8 *club, u32 human) {
-    u8 *snap[SLOTS];
-    u32 n = count_of(club);
-    if (n > SLOTS) n = SLOTS;
-    for (u32 i = 0; i < n; i++) snap[i] = ((u8 **)club)[i];
-    for (u32 i = 0; i < n; i++)
-        if (snap[i] && injured(snap[i]) && weeks_out(snap[i]) >= LONG_WEEKS) place(snap[i], club, HOW_CPU);
     i32 now = played(c);
     struct club *k = &S->c[c];
-    for (u32 i = 0; i < k->n;) {
-        u32 why = why_not(c, i, now);
-        if (why == NO_RETURNS) { k->e[i].flags |= F_SEASON; S->season_ending++; i++; continue; }
-        if (why != OK) { i++; continue; }
-        if (k->returns >= RETURNS - SPARE_RETURNS && VALUE(k->e[i].p, 1) < average_value(club)) { i++; continue; }
+    for (;;) {
+        u32 best = CAP;
+        float top = 0;
+        for (u32 i = 0; i < k->n; i++) {
+            if (why_not(c, i, now) != OK) continue;
+            float v = worth(club, k->e[i].p);
+            if (best == CAP || v > top) { best = i; top = v; }
+        }
+        if (best == CAP || !spend(c, club, k->e[best].p)) return;
         if (count_of(club) >= ACTIVE && !human) CUT_DOWN(club, ACTIVE - 1);
-        if (activate(c, i, club, HOW_CPU) != OK) i++;
+        if (activate(c, best, club, HOW_CPU) != OK) return;
     }
 }
 
@@ -325,31 +491,20 @@ void ir_weekly(void) {
     u32 stage = STAGE_GET();
     if (stage != 8 && stage != 9) return;
     S->weeks++;
+    place_longest(HOW_CPU);
     u32 n = CLUB_COUNT();
     if (n > CLUBS) n = CLUBS;                                          /* Q66: the Pro Bowl clubs are not walked */
     for (u32 c = 0; c < n; c++) {
         u8 *club = CLUB_AT(c);
-        if (!club) continue;
-        u32 human = HUMAN(club);
-        if (human && !G(CPU_DEPTH)) continue;
-        cpu_week(c, club, human);
+        u32 human = person(c);
+        if (club && (!human || G(CPU_DEPTH))) cpu_week(c, club, human);
     }
+    place_longest(HOW_CPU);                                            /* the slots the returns have opened */
 }
 
 /* The franchise start (after the club loop of 0x13EE10): a roster's real IR players (injured, 4 or more weeks out)
    start on injured reserve, every club. */
-void ir_start(void) {
-    for (u32 c = 0; c < CLUBS; c++) {
-        u8 *club = CLUB_AT(c);
-        if (!club) continue;
-        u8 *snap[SLOTS];
-        u32 n = count_of(club);
-        if (n > SLOTS) n = SLOTS;
-        for (u32 i = 0; i < n; i++) snap[i] = ((u8 **)club)[i];
-        for (u32 i = 0; i < n; i++)
-            if (snap[i] && injured(snap[i]) && weeks_out(snap[i]) >= LONG_WEEKS) place(snap[i], club, HOW_START);
-    }
-}
+void ir_start(void) { place_longest(HOW_START); }
 
 FC void ir_start_hook(u32 ecx) {
     START_NEXT(ecx);
@@ -358,20 +513,33 @@ FC void ir_start_hook(u32 ecx) {
 
 /* ---- the user's IR action (both retail screens' button 1, the retail 0x247070) ----------------------------------- */
 
-static const u16 T_PLACE[] = u"Placing a player on injured reserve takes him off your 53-man roster. He must miss at least "
-                             u"4 games, and your club can bring back up to 8 players from injured reserve each season. "
-                             u"Do you want to continue?";
-static const u16 T_PLACE2[] = u"Place this player on the Injured Reserve list?";
-static const u16 T_FULL[] = u"Your injured reserve list is full.";
-static const u16 T_HEALTHY[] = u"Only an injured player can go on injured reserve.";
-static const u16 T_BACK[] = u"Bring this player back from injured reserve? This uses one of your club's 8 returns for "
-                            u"the season.";
-static const u16 T_SOON[] = u"This player must miss at least 4 games on injured reserve before he can return.";
-static const u16 T_HURT[] = u"This player is still injured. He can return once he is healthy.";
-static const u16 T_SEASON[] = u"Your club has used all 8 returns from injured reserve this season. This player stays "
-                              u"on injured reserve until the season ends.";
-static const u16 T_ROOM[] = u"Your roster is full. Release a player before bringing this player back from injured "
-                            u"reserve.";
+#define PACKED __attribute__((aligned(1)))
+static const char T_PLACE[] PACKED = "Injured reserve takes him off your 53-man roster. He must miss at least 4 games. Your team can "
+                             "bring back up to 8 players a season. Continue?";
+static const char T_PLACE2[] PACKED = "Place this player on the Injured Reserve list?";
+static const char T_FULL[] PACKED = "Your injured reserve list is full.";
+static const char T_LEAGUE[] PACKED = "The league has no free injured reserve slot this week.";
+static const char T_HEALTHY[] PACKED = "Only an injured player can go on injured reserve.";
+static const char T_BACK[] PACKED = "Bring this player back from injured reserve? This uses one of your team's returns "
+                            "for the season.";
+static const char T_SOON[] PACKED = "This player must miss at least 4 games on injured reserve before he can return.";
+static const char T_HURT[] PACKED = "This player is still injured. He can return once he is healthy.";
+static const char T_SEASON[] PACKED = "Your team has no returns from injured reserve left. This player stays on injured "
+                              "reserve.";
+static const char T_ROOM[] PACKED = "Your roster is full. Release a player before bringing this player back from injured "
+                            "reserve.";
+
+/* The texts are kept as single bytes and widened here: the dialogs copy what they show. */
+static __attribute__((noinline)) u32 dialog(u8 *ctx, const char *text, u32 ask) {
+    u16 wide[256];
+    u32 i = 0;
+    do wide[i] = (u8)text[i]; while (text[i++]);
+    if (ask) return ASK(ctx, wide);
+    TELL(ctx, wide);
+    return 0;
+}
+#define tell(ctx, text) dialog(ctx, text, 0)
+#define ask(ctx, text) dialog(ctx, text, 1)
 
 FC void ir_user_action(u8 *ctx) {
     if (MODE_GET() != 2) return;
@@ -386,23 +554,22 @@ FC void ir_user_action(u8 *ctx) {
         u8 *club = CLUB_AT((u32)c);
         if (club != user) return;
         u32 why = why_not((u32)c, slot, played((u32)c));
-        if (why == NO_RETURNS) { TELL(ctx, T_SEASON); return; }
-        if (why == SEASON_OUT) { TELL(ctx, T_SEASON); return; }
-        if (why == TOO_SOON) { TELL(ctx, T_SOON); return; }
-        if (why == STILL_HURT) { TELL(ctx, T_HURT); return; }
-        if (count_of(club) >= (stage >= 8 ? ACTIVE : SLOTS)) { TELL(ctx, T_ROOM); return; }
-        if (!ASK(ctx, T_BACK)) return;
-        why = activate((u32)c, slot, club, HOW_USER);
-        if (why != OK) { TELL(ctx, T_ROOM); return; }
-        REFRESH(SCREEN(ctx));
+        const char *text = why == TOO_SOON ? T_SOON : why == STILL_HURT ? T_HURT : why != OK ? T_SEASON : T_ROOM;
+        if (why == OK && !roster_full(club)) {
+            if (!ask(ctx, T_BACK)) return;
+            if (activate((u32)c, slot, club, HOW_USER) == OK) { REFRESH(SCREEN(ctx)); return; }
+        }
+        tell(ctx, text);
         return;
     }
     u8 *club = PLAYER_CLUB(p);
     if (!club || club != user) return;
-    if (!injured(p)) { TELL(ctx, T_HEALTHY); return; }
-    if (!ASK(ctx, T_PLACE) || !ASK(ctx, T_PLACE2)) return;
-    if (!place(p, club, HOW_USER)) { TELL(ctx, T_FULL); return; }
-    REFRESH(SCREEN(ctx));
+    if (!injured(p)) { tell(ctx, T_HEALTHY); return; }
+    if (place(0, club, HOW_USER)) {
+        if (!ask(ctx, T_PLACE) || !ask(ctx, T_PLACE2)) return;
+        if (place(p, club, HOW_USER)) { REFRESH(SCREEN(ctx)); return; }
+    }
+    tell(ctx, ir_count(club) >= CAP ? T_FULL : T_LEAGUE);
 }
 
 /* ---- the save extension (front office +0x4FD0) ------------------------------------------------------------------ */
@@ -427,8 +594,8 @@ static void set_nib(u8 *office, u32 w, u32 i, u32 v) {
 
 static u16 checksum(u8 *office) {
     u32 a = 1, b = 0;
-    for (u32 k = 0; k < CELLS; k++) { a = (a + *lo(office, k)) % 65521u; b = (b + a) % 65521u; }
-    for (u32 k = W_RETURNS; k < CELLS; k++) { a = (a + *hi(office, k)) % 65521u; b = (b + a) % 65521u; }
+    for (u32 h = 0; h < 2; h++)                                        /* the low halves, then the high ones from W_RETURNS */
+        for (u32 k = h * W_RETURNS; k < CELLS; k++) { a = (a + lo(office, k)[h]) % 65521u; b = (b + a) % 65521u; }
     return (u16)(a ^ (b << 1) ^ (b >> 15));
 }
 
@@ -465,6 +632,17 @@ static u32 listed_anywhere(const u8 *p) {
     return 0;
 }
 
+static __attribute__((noinline)) void put_back(struct club *k, u8 *p, u32 st, i32 now) {
+    struct entry *e = &k->e[k->n++];
+    e->p = p;
+    *(u16 *)&e->flags = (u16)(st >> 3 | HOW_LOAD << 8);          /* flags (F_SEASON or 0) and how */
+    /* b82: in the preseason only 7 counts: a man kept over the rollover (CARRY), eligible at once. Less than 7 is beta 80's
+       count of preseason games. */
+    st &= 7;
+    if (st == 7 || STAGE_GET() >= 8) now -= st;
+    e->base = (i16)now;
+}
+
 /* After the native loader put each low half's player into the retail table (mirror). */
 void ir_load_ext(u8 *office) {
     u8 *r = root();
@@ -472,8 +650,7 @@ void ir_load_ext(u8 *office) {
     u32 players = *(u32 *)r;
     u32 ext = *hi(office, W_MAGIC) == MAGIC && *hi(office, W_SUM) == checksum(office);
     u8 **legacy = (u8 **)LEGACY_TABLE;
-    u8 *a = (u8 *)&S->c[0];
-    for (u32 i = 0; i < sizeof(S->c); i++) a[i] = 0;
+    fresh();
     u32 w = W_EXT;
     for (u32 c = 0; c < CLUBS; c++) {
         struct club *k = &S->c[c];
@@ -482,11 +659,7 @@ void ir_load_ext(u8 *office) {
             u8 *p = legacy[c * LEGACY + i];
             if (!p || locate(p, 0) >= 0) continue;
             u32 st = ext ? nib(office, W_STATES, c * LEGACY + i) : 0;
-            k->e[k->n].p = p;
-            k->e[k->n].base = (i16)(now - (i32)(st & 7));
-            k->e[k->n].flags = (st & 8) ? F_SEASON : 0;
-            k->e[k->n].how = HOW_LOAD;
-            k->n++;
+            put_back(k, p, st, now);
         }
         if (ext) {
             k->returns = (u8)nib(office, W_RETURNS, c);
@@ -494,16 +667,17 @@ void ir_load_ext(u8 *office) {
                 u32 v = *hi(office, w), index = v & 0xFFF, st = v >> 12;
                 u8 *p = table + 0x54 * index;
                 if (index >= players || k->n >= CAP || locate(p, 0) >= 0 || listed_anywhere(p)) { S->dropped++; continue; }
-                k->e[k->n].p = p;
-                k->e[k->n].base = (i16)(now - (i32)(st & 7));
-                k->e[k->n].flags = (st & 8) ? F_SEASON : 0;
-                k->e[k->n].how = HOW_LOAD;
-                k->n++;
+                put_back(k, p, st, now);
             }
         }
         mirror(c);
     }
     if (ext) S->loads_extended++; else S->loads_legacy++;
-    S->magic = 0x52493236u;
-    S->version = 1;
+    if (MODE_GET() == 2) {
+        if (ir_config.flags) ((void (FC *)(u8 *, struct store *))ir_config.flags)(r, S);
+        for (u32 c = 0; c < CLUBS; c++) {
+            u8 *club = CLUB_AT(c);
+            if (club) RECOUNT(club);
+        }
+    }
 }

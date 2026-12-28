@@ -48,7 +48,7 @@ HOME_TEAM, AWAY_TEAM = 0xE5FC20, 0xE5FC60
 GAME_TEXT = (0x11000, 0x4E0000)   # retail .text and its neighbours
 CAVES = (0x1400000, 0x1600000)    # the Studio's added code sections
 MODES = {1: "Practice", 3: "Practice", 4: "Play Now", 5: "Season", 6: "Franchise", 7: "Franchise / playoffs",
-         8: "Situation or Anniversary moment"}
+         8: "Situation or NFL Moments game"}
 PLAYCALL = {0: "By Package", 1: "By Formation", 2: "Let Coach Pick"}
 
 

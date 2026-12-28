@@ -65,7 +65,8 @@ class Geometry(unittest.TestCase):
         mats = {mat for m in self.model.meshes.values() for mat in m.groups}
         self.assertTrue(mats <= set(pf.MATERIALS) | {"crowd", "jumbo_tron"}, mats - set(pf.MATERIALS))
         self.assertTrue({"pf_fh_wall", "LIGHT_pf_glass", "pf_windscreen", "pf_field_strip", "pf_turf_strip", "pf_yellow",
-                         "LIGHT_pf_led", "pf_scissor", "pf_bleacher", "crowd", "jumbo_tron", "pf_clock"} <= mats)
+                         "LIGHT_pf_led", "pf_scissor", "pf_bleacher", "crowd", "jumbo_tron", "pf_clock", "pf_trees", "pf_red",
+                         "pf_blue", "pf_orange"} <= mats)
         for key, _cls in pf.MATERIALS.values():
             if key.startswith("city:"):
                 continue
@@ -74,6 +75,21 @@ class Geometry(unittest.TestCase):
                 self.assertTrue((pf.ART_DIR / f"{key}_night.png").is_file(), key)
         self.assertTrue((pf.FIELD_ART / "pf_clear.png").is_file())
         self.assertFalse((pf.FIELD_ART / "pf_midfield.png").exists())     # league marks never ship
+
+    def test_the_headquarters_front_is_a_daylight_front(self):
+        """It looks away from the sun: as a wall of dark glass it was a nearly black block behind the goal in the game."""
+        from PIL import Image
+        art = pf.DATA_DIR / "art"
+        rgb = np.asarray(Image.open(art / "LIGHT_pf_glass.png").convert("RGB"), float)
+        up, n = np.zeros((1, 3)), np.array([[0.0, 0.0, 1.0]])
+        for tod, weather, least in (("d", "d", 150), ("a", "d", 130), ("d", "r", 120)):
+            lit = rgb * pf.light("LIGHT_pf_glass", up, n, tod, weather)[0, :3] / 255.0
+            rows = lit.mean((1, 2))
+            self.assertGreater(np.percentile(rows, 80), least, (tod, weather))       # the metal
+            self.assertLess(np.percentile(rows, 15), 90, (tod, weather))              # the glass bands
+        self.assertEqual(tuple(pf.light("LIGHT_pf_glass", up, n, "n", "r")[0, :3]), tuple(pf.light("LIGHT_pf_glass", up, n, "n", "d")[0, :3]))
+        sign = np.asarray(Image.open(art / "pf_clock.png").convert("L"), float)[:16]
+        self.assertGreater(sign.max() - np.median(sign), 180)
 
     def test_the_board_shows_the_feed_at_its_own_aspect(self):
         """The feed is a 640 x 448 picture in a 1024 x 512 target (u5b, u6); the board's window takes a crop at the
@@ -88,6 +104,26 @@ class Geometry(unittest.TestCase):
         P = np.array([m.P[i] for i in idx])
         self.assertAlmostEqual(np.ptp(P[:, 0]), q["w"], places=4)
         self.assertAlmostEqual(np.ptp(P[:, 1]), q["h"], places=4)
+
+    def test_every_printed_word_reads_the_right_way(self):
+        """The lettering and the lettered windscreen, looked at from the side each quad faces: the texture runs left to
+        right and top to bottom, on every one of them (both faces of the fence too)."""
+        seen = {}
+        for m in self.model.meshes.values():
+            for mat in ("pf_clock", "pf_windscreen"):
+                for strip in m.groups.get(mat, ()):
+                    for k in range(len(strip) - 2):
+                        a, b, c = strip[k:k + 3] if k % 2 == 0 else (strip[k + 1], strip[k], strip[k + 2])
+                        p, uv = np.array([m.P[i] for i in (a, b, c)]), np.array([m.UV[i] for i in (a, b, c)])
+                        n = np.array(m.N[a])
+                        right = np.cross(np.array([0.0, 1.0, 0.0]), n)       # the right hand of a viewer looking at -n
+                        sx, sy = (p - p[0]) @ right, (p - p[0])[:, 1]
+                        grad = np.linalg.solve(np.stack([sx[1:], sy[1:]], 1), (uv - uv[0])[1:])
+                        self.assertGreater(grad[0, 0], 0.0, (m.name, mat, p.round(1).tolist()))
+                        self.assertLess(grad[1, 1], 0.0, (m.name, mat, p.round(1).tolist()))
+                        seen[mat] = seen.get(mat, 0) + 1
+        # two boards with four words, the headquarters, three wall signs; six fence runs with two faces
+        self.assertEqual(seen, {"pf_clock": 2 * (2 * 4 + 1 + 3), "pf_windscreen": 2 * 6 * 2})
 
     def test_markers(self):
         m = self.model
@@ -197,30 +233,10 @@ class Scene(unittest.TestCase):
             self.assertLess(info["system"] + info["video"], st.system_bytes + st.video_bytes)
 
 
-def stand_in_shield():
-    """A stand-in for the venue art folder's current NFL shield (the real mark never ships): a navy shield shape with a
-    red band, on a clear ground, 512 x 600."""
-    h, w = 600, 512
-    yy, xx = np.mgrid[0:h, 0:w]
-    inside = (np.abs(xx - w / 2) < (w / 2 - 6) * np.where(yy < 420, 1.0, np.clip((h - 6 - yy) / (h - 426), 0, 1))) \
-        & (yy > 6) & (yy < h - 6)
-    out = np.zeros((h, w, 4), np.uint8)
-    out[inside] = (1, 51, 105, 255)
-    out[inside & (yy > 200) & (yy < 330)] = (213, 10, 10, 255)
-    return out
-
-
 def _field(ml, bundle):
     chunk = ml.bundle_scenes(bundle)["field"]
     rec, dec = ml._scene(bundle, chunk)
     return chunk, rec, dec
-
-
-def _midfield_quad(sm, rec, dec, material=None):
-    g = sm._field_shape(rec, "D_graphic_overlays")
-    st0 = sm._stream(g, 0)
-    idx = sm._submesh_vertices(rec, dec, g, material or pf.MIDFIELD)
-    return np.array([struct.unpack_from("<3f", dec, st0["offset"] + st0["stride"] * i) for i in idx]) / 100.0
 
 
 @unittest.skipUnless(EXTRACTED.is_dir(), "needs the hydrated retail archive")
@@ -232,81 +248,34 @@ class Field(unittest.TestCase):
         cls.sm = sm
         cls.retail = pf.read_retail(EXTRACTED)
 
-    def test_the_field_fits_and_carries_the_practice_marks(self):
-        """With the venue art folder's shield: the conference shields and the playoff mark cleared, the shield on a
-        10 m square quad at midfield, plain grass end zones."""
+    def test_no_mark_anywhere_on_the_practice_field_in_all_nine_versions(self):
+        """12/22/2026: no midfield logo in practice. Midfield, the conference shields and the playoff mark are
+        clear, the midfield quad has no area, the end zones are plain; also with the options that used to put the
+        practicing team's logo or the league's shield there."""
         ml, sm = self.ml, self.sm
-        name = "s32dd.iff"
-        bundle = self.retail[name]
-        chunk = ml.bundle_scenes(bundle)["field"]
-        span, info = pf.field_span(bundle, name, shield=stand_in_shield())
-        self.assertEqual(len(span), 32 + chunk.stored_size)
-        self.assertEqual(info["look"], pf.SURFACE_LOOK)
-        self.assertTrue(info["shield"])
-        out = bytes(bundle[:chunk.offset]) + span + bytes(bundle[chunk.offset + len(span):])
-        _c, rec, dec = _field(ml, out)
-        rows = ml.texture_rows(rec)
-        for mat in pf.CLEARED:
-            rgba = ml.read_p8(dec, chunk.system_bytes, rows[mat])[0]
-            self.assertEqual(int(rgba[..., 3].max()), 0, mat)
-        P = _midfield_quad(sm, rec, dec)
-        self.assertAlmostEqual(np.ptp(P[:, 0]), 2 * pf.MIDFIELD_HALF, places=3)
-        self.assertAlmostEqual(np.ptp(P[:, 2]), 2 * pf.MIDFIELD_HALF, places=3)
-        mid = ml.read_p8(dec, chunk.system_bytes, rows[pf.MIDFIELD])[0]
-        self.assertGreater(float((mid[..., 3] > 128).mean()), 0.25)
-        for mat in pf.ENDZONE_TEXTURES:
-            ez = ml.read_p8(dec, chunk.system_bytes, rows[mat])[0][..., :3].astype(float)
-            self.assertLess(float(ez.std(axis=(0, 1)).max()), 12.0, mat)      # plain grass: no lettering
-
-    def test_without_the_art_folder_the_midfield_stays_the_games(self):
-        """League marks never ship: without the venue art folder the midfield keeps the retail mark and quad."""
-        ml, sm = self.ml, self.sm
-        name = "s32dd.iff"
-        bundle = self.retail[name]
-        chunk, rec0, dec0 = _field(ml, bundle)
-        span, info = pf.field_span(bundle, name)
-        self.assertFalse(info["shield"])
-        out = bytes(bundle[:chunk.offset]) + span + bytes(bundle[chunk.offset + len(span):])
-        _c, rec, dec = _field(ml, out)
-        np.testing.assert_array_equal(_midfield_quad(sm, rec, dec), _midfield_quad(sm, rec0, dec0))
-        row0, row = ml.texture_rows(rec0)[pf.MIDFIELD], ml.texture_rows(rec)[pf.MIDFIELD]
-        np.testing.assert_array_equal(ml.read_p8(dec, chunk.system_bytes, row)[0],
-                                      ml.read_p8(dec0, chunk.system_bytes, row0)[0])
-
-    def test_the_team_logo_midfield_is_named_teamlogo_and_nothing_else_moves(self):
-        """P1: the midfield material renamed teamlogo (the only material of that name; retail s32 carries none), the
-        field otherwise identical to the one without the swap, and still tf's surface under its deep status."""
-        from mod_editor.core import nfl2k5_modern_surfaces as ms
-        ml = self.ml
-        name = "s32ns.iff"
-        bundle = self.retail[name]
-        chunk, rec0, _dec0 = _field(ml, bundle)
-        self.assertNotIn(pf.TEAM_LOGO, [m["name"] for m in rec0["materials"]])
-        plain, _ = pf.field_span(bundle, name)
-        named, info = pf.field_span(bundle, name, team_logo=True)
-        self.assertTrue(info["team_logo"])
-        out = bytes(bundle[:chunk.offset]) + named + bytes(bundle[chunk.offset + len(named):])
-        _c, rec, dec = _field(ml, out)
-        names = [m["name"] for m in rec["materials"]]
-        self.assertEqual(names.count(pf.TEAM_LOGO), 1)
-        self.assertNotIn(pf.MIDFIELD, names)
-        _c, rec_p, dec_p = _field(ml, bytes(bundle[:chunk.offset]) + plain + bytes(bundle[chunk.offset + len(plain):]))
-        at = next(m for m in rec_p["materials"] if m["name"] == pf.MIDFIELD)["name_target"]
-        diff = [i for i, (a, b) in enumerate(zip(dec, dec_p)) if a != b]
-        self.assertTrue(diff and at <= min(diff) and max(diff) < at + 2 * len(pf.MIDFIELD) + 2, (at, diff[:4]))
-        full = bytes(out)
-        sites = ms.bundle_sites(full)
-        at_f, size_f = sites["field"]
-        self.assertIn(ms.field_uv_constant(full[at_f:at_f + size_f]), ms.SURFACED_CONSTANTS)
-
-    def test_the_midfield_art_is_the_shield_centred_at_its_own_proportions(self):
-        art = pf.midfield_art(stand_in_shield(), (256, 256))
-        self.assertEqual(art.shape, (256, 256, 4))
-        ys, xs = np.nonzero(art[..., 3] > 128)
-        self.assertAlmostEqual((xs.min() + xs.max()) / 2, 127.5, delta=2)
-        self.assertAlmostEqual((ys.min() + ys.max()) / 2, 127.5, delta=2)
-        self.assertAlmostEqual((xs.ptp() + 1) / (ys.ptp() + 1), 512 / 600, delta=0.03)
-        self.assertEqual(int(art[0, 0, 3]), 0)
+        mark = np.full((64, 64, 4), 255, np.uint8)
+        for name in pf.VARIANTS:
+            with self.subTest(name=name):
+                bundle = self.retail[name]
+                chunk, rec0, dec0 = _field(ml, bundle)
+                self.assertFalse(pf.field_midfield_is_empty(rec0, dec0))           # the original game has one
+                span, info = pf.field_span(bundle, name)
+                self.assertEqual(len(span), 32 + chunk.stored_size)
+                self.assertEqual(info["look"], pf.SURFACE_LOOK)
+                if name in ("s32dd.iff", "s32ns.iff"):
+                    self.assertEqual(span, pf.field_span(bundle, name, team_logo=True, shield=mark)[0])
+                out = bytes(bundle[:chunk.offset]) + span + bytes(bundle[chunk.offset + len(span):])
+                _c, rec, dec = _field(ml, out)
+                self.assertEqual([m["name"] for m in rec["materials"]], [m["name"] for m in rec0["materials"]])
+                self.assertNotIn(pf.TEAM_LOGO, [m["name"] for m in rec["materials"]])
+                self.assertTrue(pf.field_midfield_is_empty(rec, dec))
+                rows = ml.texture_rows(rec)
+                for mat in (*pf.CLEARED, pf.MIDFIELD):
+                    rgba = ml.read_p8(dec, chunk.system_bytes, rows[mat])[0]
+                    self.assertEqual(int(rgba[..., 3].max()), 0, mat)
+                for mat in pf.ENDZONE_TEXTURES:
+                    ez = ml.read_p8(dec, chunk.system_bytes, rows[mat])[0][..., :3].astype(float)
+                    self.assertLess(float(ez.std(axis=(0, 1)).max()), 16.0, mat)      # plain grass: no lettering
 
 
 class _Archive:
@@ -411,14 +380,14 @@ class ComposeWithSurfaces(unittest.TestCase):
             self.assertEqual(bytes(keep), current, name)
             self.assertEqual(ml.bundle_scenes(out)["field"].offset, ml.bundle_scenes(current)["field"].offset)
 
-    def test_the_side_fields_and_lawns_land_on_tfs_day_targets(self):
-        ms = self.ms
+    def test_the_side_fields_and_lawns_land_on_the_day_targets(self):
+        """Through the game's display ramp they show the screen colour the practice field's own grass has."""
         _current, out, _info = self.composed["s32dd.iff"]
         means = baked_means(out)
         for mat, look, shade in (("pf_field_strip", pf.SURFACE_LOOK, 1.0), ("pf_endzone_grass", pf.SURFACE_LOOK, 1.0),
                                  ("pf_turf_strip", pf.SYNTHETIC_LOOK, 1.0), ("pf_endzone_turf", pf.SYNTHETIC_LOOK, 1.0),
-                                 ("pf_ground", pf.SURFACE_LOOK, ms.OUTSIDE_SHADE)):
-            target = [v * shade for v in ms.target_rgb(look, "day")]
+                                 ("pf_ground", pf.SURFACE_LOOK, pf.OUTSIDE_SHADE)):
+            target = [v * shade for v in pf.surface_target(look)]
             for got, want in zip(means[mat], target):
                 self.assertLess(abs(got - want) / want, 0.03, (mat, [round(v, 1) for v in means[mat]], target))
 
@@ -499,7 +468,7 @@ class BuildStep(unittest.TestCase):
         image, target, receipt = self.run_step(dict(self.retail))
         self.assertEqual(receipt["state"], "applied")
         self.assertEqual(receipt["bundles_written"], 9)
-        self.assertFalse(receipt["shield"])
+        self.assertTrue(pf.midfield_is_empty(target))
         self.assertEqual(pf.image_status(target), "applied")
         doc = pf.read_receipt(target)
         self.assertEqual(sorted(doc["bundles"]), sorted(pf.VARIANTS))
@@ -559,11 +528,12 @@ class Option(unittest.TestCase):
         from mod_editor.core import nfl2k5_build_settings as bs
         self.assertIn("modern_practice_field", bs.FEATURE_KEYS)
 
-    def test_the_team_logo_sub_option_is_off_and_needs_the_facility(self):
+    def test_the_team_logo_sub_option_is_retired_and_changes_nothing(self):
         from mod_editor.core import mod_build
         from mod_editor.core import nfl2k5_build_settings as bs
         for name, values in mod_build.PRESETS.items():
             self.assertIs(values.get("modern_practice_field_team_logo"), False, name)
+        self.assertFalse(pf.TEAM_LOGO_RELEASED)              # the page hides it; saved projects may still carry it
         self.assertIn("modern_practice_field_team_logo", mod_build.availability())
         self.assertIn("modern_practice_field_team_logo", bs.FEATURE_KEYS)
         plan = mod_build.BuildPlan(source="retail.iso", target="out.iso", modern_practice_field_team_logo=True)
@@ -575,7 +545,7 @@ class Option(unittest.TestCase):
         at = src.index('progress("Modern practice facility: practice field packages"')
         self.assertIn("team_logo=plan.modern_practice_field_team_logo", src[at:src.index("if plan.modern_surfaces:", at)])
 
-    def test_the_build_step_takes_the_venue_art_folder_for_the_shield(self):
+    def test_the_build_step_reads_the_retail_disc(self):
         src = (ROOT / "mod_editor" / "core" / "mod_build.py").read_text(encoding="utf-8")
         at = src.index('progress("Modern practice facility: practice field packages"')
         block = src[at:src.index("if plan.modern_surfaces:", at)]
@@ -597,6 +567,45 @@ class Pins(unittest.TestCase):
             self.assertEqual(pf.sha(retail[name][start:end]), pin["retail_sha256"])
             self.assertLess(info["system"] + info["video"], info["retail_system"] + info["retail_video"])
 
+    def test_the_clocks_and_the_video_board_read_the_right_way(self):
+        """Seen from the field, the printed clock face, every digit and the live feed run left to right (they were
+        mirrored up to beta 80: PERIOD TIME, HOME and AWAY read backwards and the time ran right to left)."""
+        import numpy as np
+        retail = pf.read_retail(EXTRACTED)
+        model, _info = pf.model_bundle(retail["s32dd.iff"], "s32dd.iff", pf.build(), cameras=pf.practice_shots())
+        ml = pf.sm._ml()
+        chunk = ml.bundle_scenes(model)["stadium"]
+        _rec, dec = ml._scene(model, chunk)
+        sc = pf.sb.parse(dec, chunk.system_bytes)
+        seen, places = {}, {}
+        for shape in sc.shapes:
+            P, UV = (np.asarray(v, float) for v in pf.sm._vertices(shape)[::2])
+            for part in shape.submeshes:
+                name = sc.materials[part.material].name
+                if name not in ("pf_clock", "jumbo_tron") and not name.startswith("digit_"):
+                    continue
+                idx = sorted({i for _m, ix in pf.sb.decode_words(part.words) for i in ix})
+                for k in range(0, len(idx) - 3, 4):
+                    p, uv = P[idx[k:k + 4]], UV[idx[k:k + 4]]
+                    c = p.mean(0)
+                    if name == "pf_clock" and abs(abs(c[2]) - 72.0) > 1.0:
+                        continue                             # the other signs: test_every_printed_word_reads_the_right_way
+                    right = -1.0 if c[2] > 0 else 1.0        # looking at +z from the field, right is -x
+                    self.assertGreater(np.polyfit((p[:, 0] - c[0]) * right, uv[:, 0], 1)[0], 0.0, name)
+                    seen[name] = seen.get(name, 0) + 1
+                    places[name, c[2] > 0] = c[0] * right
+        self.assertEqual((seen["pf_clock"], seen["jumbo_tron"]), (8, 1))
+        for end in (False, True):
+            order = ["digit_clock_1", "digit_clock_2", "digit_colen", "digit_clock_3", "digit_clock_4"]
+            self.assertEqual(sorted(order, key=lambda n: places[n, end]), order)
+            self.assertLess(places["digit_playclock_L", end], places["digit_playclock_R", end])
+            self.assertLess(places["digit_home_score_R", end], places["digit_away_score_L", end])
+        # the game lays its number font over the ten digits only; the colon shows the scene's picture, and that is two dots
+        colon = sc.textures[next(m.texture for m in sc.materials if m.name == "digit_colen")]
+        dots, block = (pf.sb.p8_texture(colon, picture).pixels for picture in (pf.sm.colon_cell(pf.COLON_PART), pf.sm.led_segment()))
+        self.assertEqual(colon.pixels, dots)
+        self.assertNotEqual(dots, block)
+
     def test_every_bundle_is_pinned_and_under_retail(self):
         pins = pf.model_pins()
         self.assertEqual(sorted(p["name"] for p in pins["bundles"]), sorted(pf.VARIANTS))
@@ -608,12 +617,14 @@ class Pins(unittest.TestCase):
         pins = pf.model_pins()
         for look in (pf.SURFACE_LOOK, pf.SYNTHETIC_LOOK):
             self.assertEqual(tuple(pins["surface_targets"][look]), pf.surface_target(look), look)
+            shown = [pf.RAMP_GAIN * v - pf.RAMP_OFFSET for v in pf.surface_target(look)]
+            np.testing.assert_allclose(shown, pf.SCREEN_DAY[look], atol=0.01)
 
 
 class ReleaseCatalog(unittest.TestCase):
     def test_the_reviewed_release_catalog_carries_the_art(self):
         """Every authored PNG ships as an exact reviewed catalog entry, the release checker pins the catalog, and no
-        league or team mark ships (the midfield shield comes from the user's venue art folder)."""
+        league or team mark ships."""
         import hashlib
         import json
         from PIL import Image

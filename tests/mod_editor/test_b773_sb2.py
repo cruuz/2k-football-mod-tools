@@ -16,8 +16,7 @@ from PIL import Image, ImageDraw
 from mod_editor.core import nfl2k5_espn25_fields as fields
 from mod_editor.core import nfl2k5_super_bowl_walls as walls
 
-DISC = os.environ.get('SB2_DISC')
-RETAIL = os.environ.get('SB2_RETAIL')
+RETAIL = os.environ.get('SB2_RETAIL') or os.environ.get('NFL2K5_RETAIL_XISO')
 
 
 def placeholder(path, size=(512, 512), colour=(230, 0, 200), alpha=True, text='TEST'):
@@ -73,7 +72,24 @@ class Shields(unittest.TestCase):
                 self.assertEqual(r['shield'], want)
                 self.assertTrue(slots_of(r['row'], kind='shield'), 'every Super Bowl carries the shield')
         before = {r['event'] for r in walls.manifest()['rows'] if r['season'] < 2008}
-        self.assertEqual(before, {'XXIII', 'XXV', 'XXXII', 'XXXIV', 'XXXVI', 'XLII'})
+        self.assertEqual(before, {'XXIII', 'XXV', 'XXXII', 'XXXIV', 'XXXVI', 'XXXVIII', 'XLII'})
+
+    def test_no_word_or_logo_stands_where_the_stadium_shows_the_picture_mirrored(self):
+        """b81: some walls of the old Miami, San Diego and Atlanta stadiums use their picture mirrored (measured on the
+        original geometry, seen in the running game); those parts of the pictures carry colours and stripes only."""
+        mirrored = {(row, 'wall05'): (0, 64) for row in (14, 35)}
+        mirrored.update({(row, wall): (64, 128) for row in (14, 35) for wall in ('wall04', 'wall08')})
+        mirrored.update({(21, 'chargerswall02'): (0, 128), (21, 'chargerswall03'): (0, 128), (22, 'falconswall01'): (0, 256),
+                         (22, 'logo'): (0, 128)})
+        found = 0
+        for row in walls.manifest()['rows']:
+            for texture in row['textures']:
+                span = mirrored.get((row['row'], texture['material']))
+                if span:
+                    found += 1
+                    for slot in texture.get('slots', ()):
+                        self.assertTrue(slot['box'][3] <= span[0] or slot['box'][1] >= span[1], (row['event'], slot))
+        self.assertEqual(found, len(mirrored))
 
     def test_period_shield_keeps_its_cutout_and_loses_its_fringe(self):
         rgba = np.zeros((256, 256, 4), np.uint8)
@@ -125,7 +141,7 @@ class ShippedArt(unittest.TestCase):
     def test_team_logos_come_from_the_mod_except_seasons_it_lacks(self):
         gaps = {(r['row'], c) for r in walls.manifest()['rows'] for c, how in r['team_logos'].items()
                 if how == 'authored'}
-        self.assertEqual(gaps, {(14, 'CIN'), (15, 'NYG'), (22, 'STL'), (23, 'STL')})
+        self.assertEqual(gaps, {(14, 'CIN'), (15, 'NYG'), (22, 'STL'), (23, 'STL'), (34, 'CAR')})
         for row, code in gaps:
             for _, s in slots_of(row, kind='team', key=code):
                 self.assertEqual(s['authored'], 'authored_team_roundel')
@@ -201,7 +217,7 @@ class UserArt(unittest.TestCase):
         self.assertEqual(sources[('brand', 'nbc')], {'user_art'})
         self.assertEqual(sources[('team', 'NE')], {'user_art'})
         self.assertEqual(sources[('team', 'NYG')], {'mod_team_logo'})
-        self.assertEqual(sources[('brand', 'espn')], {'authored_network_type'})
+        self.assertEqual(sources[('brand', 'espn')], {'bundled_logo'})
         self.assertEqual(sources[('shield', 'nfl')], {'mod_shield_2008'})
         for material, (rgba, slots) in user.items():
             base, _ = plain[material]
@@ -216,8 +232,8 @@ class UserArt(unittest.TestCase):
                     region = rgba[y0:y1, x0:x1, :3].reshape(-1, 3).astype(int)
                     magenta = (np.abs(region - (230, 0, 200)).sum(1) < 60).sum()
                     self.assertGreater(magenta, 0, f'{material}: the placeholder shows in its slot')
-        refused = [s.get('note', '') for _, (_, slots) in user.items() for s in slots if s['key'] == 'NYG']
-        self.assertTrue(all('not a PNG' in n for n in refused))
+        refused = [s.get('refused', '') for _, (_, slots) in user.items() for s in slots if s['key'] == 'NYG']
+        self.assertTrue(refused and all('not a PNG' in n for n in refused))
 
     def test_build_log_lists_filled_and_authored_slots(self):
         receipts = [dict(event='XLVI', slots=[s for t in self.row['textures']
@@ -228,7 +244,7 @@ class UserArt(unittest.TestCase):
         for name in ('super_bowl/xlvi.png (XLVI)', 'brands/nbc.png (XLVI)', 'teams/NE.png (XLVI)'):
             self.assertIn(name, lines[0])
         self.assertIn('brands/espn.png', lines[1])
-        self.assertIn('teams/NYG.png', lines[1])
+        self.assertTrue(any('team logo used for' in line and 'teams/NYG.png' in line for line in lines))
         self.assertTrue(any(line.startswith('Super Bowl walls: ignored teams/NYG.png: not a PNG') for line in lines))
 
     def test_a_season_file_fills_only_that_season(self):
@@ -255,27 +271,31 @@ class UserArt(unittest.TestCase):
 
     def test_status_line_counts_the_files(self):
         text = walls.user_art_status(self.folder)
-        self.assertIn('Found 1 of 16 event logos, 1 of 5 network marks and 1 of', text)
+        self.assertIn('Found 1 of 17 event logos, 1 of 5 network marks and 1 of', text)
         self.assertIn('teams/NYG.png: not a PNG file', text)
 
     def test_refusals_fall_back(self):
         target = self.folder / 'super_bowl' / 'LII.png'
         big = Image.new('RGBA', (4100, 8), (255, 0, 0, 255))
         big.save(target)
-        image, origin, note = walls.Marks(None, self.folder).user('event', 'LII')
-        self.assertIsNone(image)
-        self.assertEqual(origin, 'authored')
-        self.assertIn('image size', note)
+        def refused():
+            marks = walls.Marks(None, self.folder)
+            image, origin, note = marks.user('event', 'LII')      # an unusable file leaves the bundled logo in place
+            self.assertEqual((origin, note), ('bundled_logo', 'super_bowl/LII.png'))
+            self.assertIsNotNone(image)
+            return marks.refused[('event', 'LII')]
+
+        self.assertIn('image size', refused())
         target.unlink()
         Image.new('RGBA', (64, 64), (0, 0, 0, 0)).save(target)
-        self.assertIn('fully transparent', walls.Marks(None, self.folder).user('event', 'LII')[2])
+        self.assertIn('fully transparent', refused())
         target.unlink()
         if hasattr(os, 'symlink'):
             try:
                 os.symlink(self.folder / 'brands' / 'nbc.png', target)
             except OSError:
                 return
-            self.assertIn('not a regular file', walls.Marks(None, self.folder).user('event', 'LII')[2])
+            self.assertIn('not a regular file', refused())
 
     def test_fit_keeps_aspect_margin_alpha_and_budget(self):
         mark = np.zeros((100, 400, 4), np.uint8)
@@ -331,7 +351,7 @@ class Gui(unittest.TestCase):
                 self.assertEqual(panel.super_bowl_user_art_field.text(), str(folder))
                 placeholder(folder / 'super_bowl' / 'LII.png')
                 panel._super_bowl_user_art_changed()
-                self.assertIn('Found 1 of 16 event logos', panel.super_bowl_user_art_status.text())
+                self.assertIn('Found 1 of 17 event logos', panel.super_bowl_user_art_status.text())
                 self.assertEqual(panel.plan().super_bowl_user_art, str(folder))
                 saved = panel.project_build_settings()
                 self.assertEqual(saved['super_bowl_user_art'], str(folder))
@@ -342,20 +362,24 @@ class Gui(unittest.TestCase):
                 panel.deleteLater()
 
 
-@unittest.skipUnless(DISC and RETAIL, 'set SB2_DISC (base disc) and SB2_RETAIL (retail disc), both read only')
+@unittest.skipUnless(RETAIL, 'set SB2_RETAIL or NFL2K5_RETAIL_XISO (retail disc), read only')
 class Disc(unittest.TestCase):
-    """Real aliases: XXIII at Joe Robbie (retail venue, period shield) and LII at U.S. Bank (built venue)."""
+    """Real stadiums: XXIII at Joe Robbie (retail venue, period shield) and LII at U.S. Bank, built as today's mod does."""
 
     @classmethod
     def setUpClass(cls):
         from mod_editor.core import nfl2k5_historic_styles as historic
+        from mod_editor.core import nfl2k5_usbank_model as usbank
+        catalog = {r['row']: r for r in fields.catalog()}
+        cls.bundles = {}
         with historic.Source(Path(RETAIL)) as retail:
             cls.shield, cls.shield_receipt = walls.period_shield(retail.get(walls.PERIOD_SHIELD_RESOURCE))
-        cls.bundles = {}
-        with historic.Source(Path(DISC)) as source:
-            situ = source.get(identity=historic.SITU_OUTER_ID)
-            for row in (14, 45):
-                cls.bundles[row] = source.get(f'a{row - 1:02d}{fields.variant(situ, row - 1)}.iff')
+            for row, variant in ((14, 'nd'), (45, 'dd')):      # XXIII was a night game: its signs are lit
+                name = f"{catalog[row]['source_prefix']}{variant}.iff"
+                bundle = retail.get(name)
+                if catalog[row]['source_kind'] == 'built':
+                    bundle = usbank.model_bundle(bundle, name, dry_bundle=bundle)[0]
+                cls.bundles[row] = bundle
 
     def test_retail_period_shield_is_the_pinned_one(self):
         self.assertTrue(self.shield_receipt['pinned_retail'])
@@ -376,7 +400,7 @@ class Disc(unittest.TestCase):
                         self.assertEqual(again, new)
                         self.assertTrue(second['already_applied'])
                         sources = {s['source'] for s in receipt['slots'] if s['kind'] == 'event'}
-                        self.assertEqual(sources, {'user_art'} if user else {'authored_event_plate'})
+                        self.assertEqual(sources, {'user_art'} if user else {'bundled_logo'})
 
 
 if __name__ == '__main__':

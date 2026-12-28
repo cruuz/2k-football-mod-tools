@@ -107,7 +107,8 @@ class StudioBuiltIdentityTests(unittest.TestCase):
         with mock.patch("mod_editor.core.nfl2k5_disc_check.load_releases", return_value=[record]):
             found = identity.identify(path)
         self.assertEqual(found.kind, identity.KIND_STUDIO_BUILT)
-        self.assertEqual(found.headline, "SOFTDRINK 2K28 v9.9 (a released disc)")
+        self.assertEqual(found.headline, "disc built with 2K5 Mod Studio; its game file (default.xbe) matches the released "
+                                         "SOFTDRINK 2K28 v9.9")     # b81 owner pass: only the executable is hashed here
         with mock.patch("mod_editor.core.nfl2k5_disc_check.load_releases", side_effect=OSError("no list in this build")):
             self.assertEqual(identity.identify(path).headline, identity.STUDIO_BUILT)       # unnamed, still described
 
@@ -162,7 +163,7 @@ class StudioWindowTextTests(unittest.TestCase):
             window = SimpleNamespace(facade=SimpleNamespace(source_display_name="v0.8.iso"), source_pill=QLabel())
             self.addCleanup(window.source_pill.deleteLater)
             StudioMainWindow._describe_source_pill(window, {"disc_identity": {"kind": kind}, "disc_identity_line": "a line"})
-            self.assertEqual(window.source_pill.text(), "\u25cf  Disc: v0.8.iso" + (f" \u00b7 {badge}" if badge else ""), kind)
+            self.assertEqual(window.source_pill.text(), "Disc: v0.8.iso" + (f" \u00b7 {badge}" if badge else ""), kind)
 
     def test_the_share_page_does_not_send_a_studio_disc_back_to_the_build_tab(self) -> None:
         from mod_editor.gui.share_panel_qt import SharePanel

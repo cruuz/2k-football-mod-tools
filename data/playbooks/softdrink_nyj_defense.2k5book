@@ -9,10 +9,10 @@
   "notes": "DESIGN: Brian Duker (Glenn / Weaver multiple); 2025 baseline MIA. Clean technique fronts (pb/v2/defense/design.py), retail 2K5 coverage scripts with native pre-snap alignment, situational formation ratings and CPU score bands fitted to the sourced 2025 coverage and blitz rates. Exact offense source required. Gameplay unwitnessed."
  },
  "base": {
-  "book_fingerprint": "f282df991bfe6a07929aa48566c2f4eb902233d61c05c635f9a73877c82cf2eb",
+  "book_fingerprint": "e5335f6a0d210dd029a6e294ac0a907b41379c91f056e3c322aa3648cd9296c3",
   "donor_formation_count": 50,
   "donor_play_count": 270,
-  "donor_node_count": 2282
+  "donor_node_count": 2252
  },
  "budget": {
   "formations": 50,
@@ -1537,9 +1537,9 @@
   },
   {
    "id": "d182",
-   "custom_name": "Bear Slant",
+   "custom_name": "Bear Twist",
    "play_type": "defense",
-   "concept": "Front: Bear Slant",
+   "concept": "Front: Bear Twist",
    "donor": {
     "index": 0,
     "name": "Base",
@@ -1552,10 +1552,10 @@
    "link_formation": null,
    "link_group": null,
    "assignments": [
-    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 11, 0]]],
-    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 1, 0]]],
-    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 7, 0]]],
+    [[27, [0, 0, 0, 0, 0, 0]], [11, [1, 10, 0.2]]],
     [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 3, 0]]],
+    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 11, 0]]],
+    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 5, 0]]],
     null,
     null,
     null,

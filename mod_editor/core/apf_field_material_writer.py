@@ -6,7 +6,7 @@ bytes for floats. Appearance in play remains UNWITNESSED.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import math
 from pathlib import Path
@@ -15,6 +15,8 @@ from typing import Mapping
 
 from .apf2k8_playbook_route_writer import apf_inner, apf_outer, apf_texture_patch
 from .errors import ValidationError
+
+import apf_room  # tools/ is on the path once the route writer is imported
 
 SCHEMA = "apf_field_material_alpha/v1"
 PROVIDER_KIND = "field_material_alpha"
@@ -181,8 +183,9 @@ def compile_entry(entry, original: bytes, alphas: Mapping[str, float]) -> tuple[
     end = record.file_length + 8 + record.footer.payload_size
     _require(end <= len(original) and not any(original[end:]), "Field allocation tail is not free")
     active = bytes(header) + stored + original[record.file_length:end]
-    _require(len(active) <= entry.size, f"Field opacity needs {len(active)} bytes; allocation is {entry.size}")
-    output = active.ljust(entry.size, b"\0")
+    placed = apf_room.place(active, entry)
+    _require(placed is not None, f"Field opacity needs {len(active)} bytes; allocation is {entry.size}")
+    output, entry = placed
     after_record, after_part, after = _parse_entry(entry, output)
     _require(after_record.files == record.files and after_part == part and after == wanted,
              "Field H7A reparse changed scene or sibling data")
@@ -205,6 +208,9 @@ def build_patch(index: Path, outer_index: int, alphas: Mapping[str, float], *,
     if current_entry is None:
         with apf_inner.ArchiveReader(archive) as reader:
             current_entry = reader.read(entry, 0, entry.size)
+    elif len(current_entry) > entry.size and apf_room.allowed():
+        # Field art in this build already outgrew its span.
+        entry = replace(entry, size=len(current_entry), size_blocks=len(current_entry) // archive.alignment)
     return compile_entry(entry, current_entry, alphas)
 
 

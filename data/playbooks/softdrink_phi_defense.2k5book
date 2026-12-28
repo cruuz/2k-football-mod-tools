@@ -9,10 +9,10 @@
   "notes": "DESIGN: Vic Fangio (Fangio split coverage); 2025 baseline PHI. Clean technique fronts (pb/v2/defense/design.py), retail 2K5 coverage scripts with native pre-snap alignment, situational formation ratings and CPU score bands fitted to the sourced 2025 coverage and blitz rates. Exact offense source required. Gameplay unwitnessed."
  },
  "base": {
-  "book_fingerprint": "792588377b9c16225772ef579cf2c305b8e5005b4f5a3a4081f450295f4194b8",
+  "book_fingerprint": "aa6a90b1221871e33d602f4ad4205740b69f78a6d6b3b3ce000f7b76c78e311d",
   "donor_formation_count": 50,
   "donor_play_count": 268,
-  "donor_node_count": 2324
+  "donor_node_count": 2300
  },
  "budget": {
   "formations": 50,
@@ -1661,9 +1661,9 @@
   },
   {
    "id": "d199",
-   "custom_name": "Bear Slant",
+   "custom_name": "Bear Twist",
    "play_type": "defense",
-   "concept": "Front: Bear Slant",
+   "concept": "Front: Bear Twist",
    "donor": {
     "index": 0,
     "name": "Base",
@@ -1676,10 +1676,10 @@
    "link_formation": null,
    "link_group": null,
    "assignments": [
-    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 11, 0]]],
-    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 1, 0]]],
-    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 7, 0]]],
+    [[27, [0, 0, 0, 0, 0, 0]], [11, [1, 10, 0.2]]],
     [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 3, 0]]],
+    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 11, 0]]],
+    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 5, 0]]],
     null,
     null,
     null,

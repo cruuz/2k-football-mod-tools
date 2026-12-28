@@ -26,7 +26,7 @@
       "No new practice squads, modern eligibility policy, CPU filling, protection or poaching."
     ],
     "portme": [
-      "Noah: start a fresh franchise, complete preseason cuts, reach regular Week 1, save/reload, and confirm Practice Squad is absent from Coach's Desk."
+      "start a fresh franchise, complete preseason cuts, reach regular Week 1, save/reload, and confirm Practice Squad is absent from Coach's Desk."
     ],
     "public_distribution": {
       "game_data": "never-bundle-retail-data",
@@ -36,7 +36,7 @@
     },
     "runtime": {
       "status": "not-tested",
-      "scope": "Removal checked with native offline execution. Rendered navigation, full save/reload and gameplay await Noah.",
+      "scope": "Removal checked with native offline execution. Rendered navigation, full save/reload and gameplay await the owner.",
       "evidence": [
         "ASTRA_PS_NATIVE_SCREEN_REPORT.md"
       ]

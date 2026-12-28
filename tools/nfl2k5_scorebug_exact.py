@@ -18,6 +18,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 import nfl2k5_scorebug_projection as projection
+from mod_editor.core import platform_compat
 from mod_editor.core import nfl2k5_scorebug_exact as exact
 from mod_editor.core import nfl2k5_scorebug_ingame as scene
 from mod_editor.core import nfl2k5_scorebug_resources as art
@@ -35,11 +36,10 @@ def write_json(path, value):
     # Readers and Git may inspect a long-running loop's evidence between trials.
     # Publish a complete snapshot instead of truncating their mapped input.
     import os
-    import tempfile
     path = Path(path).resolve()
     temporary = None
     try:
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n",
+        with platform_compat.temporary_stream(mode="w", encoding="utf-8", newline="\n",
                 dir=path.parent, prefix="." + path.name + ".", suffix=".tmp", delete=False) as stream:
             temporary = Path(stream.name)
             json.dump(value, stream, indent=2, sort_keys=True)

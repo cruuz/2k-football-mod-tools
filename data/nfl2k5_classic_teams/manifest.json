@@ -1,5 +1,5 @@
 {
- "evidence": "EXPERIMENTAL / UNWITNESSED: sourced nflverse rosters, depth charts and statistics through the m2 ratings model; no lab run, not played by Noah",
+ "evidence": "EXPERIMENTAL / UNWITNESSED: sourced nflverse rosters, depth charts and statistics through the m2 ratings model; no lab run, not played by the owner",
  "forty_sources_sha256": "39cc65634bfafab8b37817129be309e85f73f35ef7eb5f1f0b2472e5632d5817",
  "generator": "tools/nfl2k5_classic_teams_build.py",
  "honours_sha256": "9430c474ede71ea59077476a01c051fc2675a032e864e84cf77312d25d52d184",
@@ -5855,7 +5855,7 @@
    "speed_sources": {"combine": 36, "other_40": 1, "pro_day": 1, "profile": 15},
    "template": "h-30-1986-browns-1.iff",
    "week": 17,
-   "why": "Noah: 0-16 lowlight"
+   "why": "0-16 lowlight"
   },
   "browns_2020": {
    "abbreviation": "CLE",
@@ -7212,7 +7212,7 @@
    "speed_sources": {"combine": 35, "pro_day": 1, "profile": 17},
    "template": "h-30-1986-browns-1.iff",
    "week": 4,
-   "why": "Noah: OBJ/Landry/Baker; week 4 at Dallas, the last game with Beckham and Chubb both healthy"
+   "why": "OBJ/Landry/Baker; week 4 at Dallas, the last game with Beckham and Chubb both healthy"
   },
   "buccaneers_2020": {
    "abbreviation": "TB",
@@ -8591,7 +8591,7 @@
    "speed_sources": {"combine": 32, "pro_day": 2, "profile": 18, "retail_anchor": 1},
    "template": "h-27-2002-buccaneers-0.iff",
    "week": 17,
-   "why": "Noah: Brady Super Bowl LV team"
+   "why": "Brady Super Bowl LV team"
   },
   "chargers_2006": {
    "abbreviation": "SD",
@@ -9982,7 +9982,7 @@
    "speed_sources": {"combine": 15, "profile": 11, "retail_anchor": 27},
    "template": "h-24-1994-chargers-0.iff",
    "week": 17,
-   "why": "Noah: Rivers' best Chargers team (14-2)"
+   "why": "Rivers' best Chargers team (14-2)"
   },
   "chiefs_2022": {
    "abbreviation": "KC",
@@ -14139,7 +14139,7 @@
    "speed_sources": {"combine": 30, "pro_day": 2, "profile": 17, "retail_anchor": 4},
    "template": "h-11-1970-colts-5.iff",
    "week": 17,
-   "why": "Noah: Luck's best Colts team (11-5, AFC Championship Game)"
+   "why": "Luck's best Colts team (11-5, AFC Championship Game)"
   },
   "eagles_2017": {
    "abbreviation": "PHI",
@@ -15526,7 +15526,7 @@
    "speed_sources": {"combine": 44, "other_40": 1, "pro_day": 2, "profile": 6},
    "template": "h-21-2004-eagles-0.iff",
    "week": 13,
-   "why": "Noah: 2017 Eagles with Wentz AND Foles; week 13, before Wentz's week 14 injury"
+   "why": "2017 Eagles with Wentz AND Foles; week 13, before Wentz's week 14 injury"
   },
   "eagles_2024": {
    "abbreviation": "PHI",
@@ -18303,7 +18303,7 @@
    "speed_sources": {"combine": 41, "pro_day": 1, "profile": 10, "retail_anchor": 1},
    "template": "h-18-2003-giants-0.iff",
    "week": 16,
-   "why": "Noah: 2016 playoff team; week 16 (week 17 was a resting finale)"
+   "why": "2016 playoff team; week 16 (week 17 was a resting finale)"
   },
   "giants_2022": {
    "abbreviation": "NYG",
@@ -19684,7 +19684,7 @@
    "speed_sources": {"combine": 39, "pro_day": 2, "profile": 12},
    "template": "h-18-2003-giants-0.iff",
    "week": 17,
-   "why": "Noah: 2022 playoff team; week 17 clincher (week 18 starters rested)"
+   "why": "2022 playoff team; week 17 clincher (week 18 starters rested)"
   },
   "lions_2008": {
    "abbreviation": "DET",
@@ -21065,7 +21065,7 @@
    "speed_sources": {"combine": 18, "profile": 10, "retail_anchor": 25},
    "template": "h-09-1991-lions-3.iff",
    "week": 17,
-   "why": "Noah: 0-16 lowlight"
+   "why": "0-16 lowlight"
   },
   "lions_2024": {
    "abbreviation": "DET",
@@ -32227,7 +32227,7 @@
     "roster_cards_and_tables": "episode 1 1:44-2:09 and 4:55-5:09 (initial 53)",
     "team_select_and_logo": "episode 1 1:30-1:44"
    },
-   "why": "Noah: the 2006 Sarasota Seamen, the expansion team of the SOFTDRINKTV Madden 07 series"
+   "why": "the 2006 Sarasota Seamen, the expansion team of the SOFTDRINKTV Madden 07 series"
   },
   "steelers_2005": {
    "abbreviation": "PIT",
@@ -34998,7 +34998,7 @@
    "speed_sources": {"combine": 31, "pro_day": 1, "profile": 21},
    "template": "h-28-1999-titans-0.iff",
    "week": 17,
-   "why": "Noah: peak Tannehill/Henry/A.J. Brown; 2019 = AFC Championship Game run (2020 is the swap)"
+   "why": "peak Tannehill/Henry/A.J. Brown; 2019 = AFC Championship Game run (2020 is the swap)"
   }
  },
  "years_pro_convention": "game_rookie_1",

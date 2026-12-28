@@ -1110,3 +1110,7 @@ class BuildReceipt:
     output_0a_sha256: str
     source_unchanged: bool
     teams_now_own_books: tuple[str, ...] = ()
+    #: The folder the person chose, when it could not be replaced and the finished build lies beside it.
+    kept_instead_of: Path | None = None
+    #: The earlier folder under another name, when some of the person's files in it could not be moved into the new build.
+    files_left_in: Path | None = None

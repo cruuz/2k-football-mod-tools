@@ -12,10 +12,11 @@ import unittest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 SRC = pathlib.Path("/media/noah/Storage/for codex 1.0/ESPN NFL 2K5 (USA).xiso.iso")
-CACHE = pathlib.Path("/home/noah/.cache/2k5-mod-studio/7b4b493b9492ecfb353ae97c7243210c8dd4fe1601eb34549eea67ad6ee68bc9")
+# Only the disc is a precondition: load_source creates the private cache entry itself (in default_cache_root()) when it is
+# absent, so requiring that folder made the class skip on every machine that had not opened the disc yet (triage-1211 S).
 
 
-@unittest.skipUnless(SRC.exists() and CACHE.exists(), "retail XISO / private cache missing")
+@unittest.skipUnless(SRC.exists(), "retail XISO missing")
 class CreatePlayWizardTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -191,6 +192,47 @@ class CreatePlayWizardTests(unittest.TestCase):
         self.assertEqual(mine.category_index, 0)
         self.assertIsNotNone(mine.category_positions)
         self.assertEqual(sorted(mine.category_positions), sorted(fp.codes))
+
+    def test_two_added_plays_stay_in_their_formations_and_undo_leads_back(self):
+        from mod_editor.core.nfl2k5_formation_play_writer import FormationCreateRequest
+        import mod_editor.core.nfl2k5_play_library as lib
+        facade = self.facade
+        book = next(b for b in facade.browse_playbooks("", lambda *a: None) if b.book_name == "ATL")
+        body = facade.playbook_raw_body(book.asset_id)
+        quiet = lambda *a: None
+        session = facade._session
+        def picture():
+            plays = {session.staged_play_index(r.selector, len(book.plays)): r.custom_name
+                     for r in session.play_creates if r.asset_id == book.asset_id}
+            forms = {session.staged_formation_index(r.selector, len(book.formations)): r.custom_name
+                     for r in session.formation_creates if r.asset_id == book.asset_id}
+            return sorted((forms.get(l.formation_index, l.formation_index), plays.get(l.play_index, l.play_index))
+                          for l in session.formation_links if l.asset_id == book.asset_id)
+        start = picture()
+        states = [start]
+        offense = lib.offense_formations(book, body)
+        made = []
+        for n in range(3):                       # the later ones come first in the build's order
+            donor = offense[2 - n]
+            facade.create_formation(book.asset_id, donor, f"Own F{n}", quiet)
+            states.append(picture())
+            play = lib.suggest_plays_to_replace(book, donor)[0][0]
+            assignments = [None] * 11
+            facade.create_authored_play(book.asset_id, play, f"Own P{n}", assignments, None,
+                                        FormationCreateRequest(book.asset_id, donor, f"Own F{n}").selector, quiet)
+            made.append((f"Own F{n}", f"Own P{n}"))
+            states.append(picture())
+            self.assertEqual([row for row in states[-1] if str(row[0]).startswith("Own F")], made)
+        middle = next(r for r in session.play_creates if r.custom_name == "Own P1")
+        session.revert_play_create(middle.selector)
+        self.assertEqual([row for row in picture() if str(row[0]).startswith("Own F")], [made[0], made[2]])
+        session.undo()
+        self.assertEqual(picture(), states[-1])
+        while len(states) > 1:
+            if picture() == states[-1]:
+                states.pop()
+            session.undo()
+        self.assertEqual(picture(), start)
 
 
 if __name__ == "__main__":

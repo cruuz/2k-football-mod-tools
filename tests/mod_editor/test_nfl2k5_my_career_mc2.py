@@ -42,7 +42,7 @@ class Mc2Tests(unittest.TestCase):
             p = m.reg('EDX')
             raw = bytes(m.uc.mem_read(p, 200))
             end = next(i for i in range(0, len(raw), 2) if raw[i:i + 2] == b'\0\0')
-            texts.append(raw[:end].decode('utf-16le'))
+            texts.append(raw[:end].decode('utf-16le').replace('\x7f', ' '))
             m.ret(m.dialog_answer, pop=24)
         m.replace_stub(0x14E440, ask)
         return texts
@@ -75,6 +75,37 @@ class Mc2Tests(unittest.TestCase):
             self.assertEqual(m.top(), TEAM_SELECT)
             self.assertEqual(m.get(self.context(m) + 0x594), 1)
             self.assertEqual(m.get(m.state + 32), 1)
+
+    def test_b_leaves_the_backup_question_and_nothing_starts(self):
+        """The window takes B only when its caller allows it (fourth value on the stack, kept at +0x1C, read at 0x14DBCB);
+        the same value makes our window show B BACK. The game answers -1 then: MyPlayer stays on the bench, no game."""
+        with Machine(self.payload) as m:
+            player = self.career(m)
+            m.put(m.state + 24, 3)
+            m.replace_stub(m.labels['start_player'], lambda: m.ret())
+            m.uc.mem_write(player + 41, b'\x28')
+            allowed = []
+            m.replace_stub(0x14E440, lambda: (allowed.append(m.get(m.reg('ESP') + 16)), m.ret(0xFFFFFFFF, pop=24)))
+            top, depth = m.top(), m.depth()
+            m.call('mode_play_row', ecx=m.manager)
+            self.assertEqual(allowed, [1])
+            self.assertEqual((m.top(), m.depth()), (top, depth))
+            self.assertEqual(bytes(m.uc.mem_read(player + 41, 1)), b'\x28')
+
+    def test_the_window_itself_closes_with_b_only_where_it_is_allowed(self):
+        with Machine(self.payload) as m:
+            self.career(m)
+            self.pad(m, 0)
+            window = 0xE3C040
+            m.replace_stub(0x70A50, lambda: m.ret(pop=4))       # the key is used up
+            m.replace_stub(0x14D390, lambda: m.ret())           # its sound
+            for allow, closed in ((0, 0), (1, 1)):
+                m.uc.mem_write(window, bytes(0x44))
+                m.put(window + 0x1C, allow)
+                m.put(window + 0x24, 0)
+                m.inputs = 0x200
+                m.call(0x14DAE0, args=(0,), ecx=window)
+                self.assertEqual((m.get(window), m.get(window + 0x20)), (closed, closed))
 
     def test_practice_claims_the_port_before_its_descriptor(self):
         with Machine(self.payload) as m:

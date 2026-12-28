@@ -18,7 +18,7 @@
     "default_enabled": false,
     "expose": true,
     "mode": "edit",
-    "reason": "EXPERIMENTAL / UNWITNESSED. Explicit opt-in; off in Basic, Advanced and Experimental. Native instruction fixtures prove controller and pass identity; real animations and gameplay need Noah. Protected integration is specified in WIRING.md."
+    "reason": "EXPERIMENTAL / UNWITNESSED. Explicit opt-in; off in Basic, Advanced and Experimental. Native instruction fixtures prove controller and pass identity; real animations and gameplay need the owner. Protected integration is specified in WIRING.md."
   },
   "id": "nfl2k5.gameplay.deep_zone_tiers",
   "input_constraints": [
@@ -30,7 +30,7 @@
   ],
   "portme": [
     "Apply the protected integration and production manifest regeneration in WIRING.md.",
-    "Run Noah's pass, scramble, receiver-crossing, presnap-adjustment and on/off witness matrix in ASTRA_DEEP_ZONE_TIERS_V2_REPORT.md."
+    "Run the owner's pass, scramble, receiver-crossing, presnap-adjustment and on/off witness matrix in ASTRA_DEEP_ZONE_TIERS_V2_REPORT.md."
   ],
   "public_distribution": {
     "game_data": "never-bundle-retail-data",

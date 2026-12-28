@@ -22,10 +22,13 @@ sets that fit them. See the constants block above SCALE4_TAG.
 """
 from __future__ import annotations
 
+from collections import OrderedDict
+from functools import lru_cache, wraps
 import hashlib
 import json
 import re
 import struct
+import threading
 import zlib
 
 from . import nfl2k5_depth_chart_storage as special
@@ -107,7 +110,45 @@ def _legacy_requests(requests):
 R62_OWNERS = frozenset({"nfl2k5_roster_storage", "nfl2k5_coverage_slider", "nfl2k5_scramble_tuning"})
 
 
+def _compact_extra(requests):
+    """Only standalone play selection can expand RX before the data page.
+    No legacy client or music section may depend on the displaced address.
+    Full builds always use the ordinary scale-out plan.
+    """
+    rows = [tuple(r) for r in requests if tuple(r) != LOGO_REQUEST]
+    if not rows:
+        return 0
+    code = rows[0]
+    if (code[:2] != ("playcall_look", "code") or code[3] != 16
+            or rows[1:] not in ([], [("playcall_look", "data", 96, 16)])
+            or not PAGE < code[2] <= 24 * 1024):
+        return 0
+    return (((logo.LOGO_SIZE + 15) & -16) + code[2] - 1) & -PAGE
+
+
+# Standalone field art uses one or two explicit RX companions to CODE2.
+# Studio uses its existing pool. Keep the original one-page layout readable.
+FIELD_PLAN = "nfl2k5_field_route_plan"
+FIELD_TIPS = "nfl2k5_field_route_tips"
+COMPACT_EXTENTS = (EXT_FILE_SIZE, EXT_FILE_SIZE + PAGE, EXT_FILE_SIZE + 2 * PAGE)
+
+
+def _plan_extent(requests):
+    pages = {o for o, k, _, a in requests if k == "code" and a == PAGE}
+    return PAGE * (1 + (FIELD_TIPS in pages)) if FIELD_PLAN in pages else 0
+
+
 def _legacy_allocations(requests):
+    extra = _compact_extra(requests)
+    if extra:
+        result = _legacy_allocations(())
+        for owner, kind, size, align in requests:
+            if owner == LOGO_REQUEST[0]:
+                continue
+            offset = ((logo.LOGO_SIZE + 15) & -16) if kind == "code" else PAGE + extra
+            result.append(dict(owner=owner, kind=kind, size=size, align=align,
+                               va=CODE_VA + offset, raw=CODE_RAW + offset))
+        return result
     cursors = {"code": 0, "data": 0}
     out = []
     # Preserve the already-shipped logo/kickoff/runtime layout when adding the
@@ -118,7 +159,7 @@ def _legacy_allocations(requests):
         offset = (cursors[kind] + align - 1) & -align
         if offset // PAGE != (offset + size - 1) // PAGE:
             offset = (offset + PAGE - 1) & -PAGE
-        _require(offset + size <= PAGE * (2 if kind == "code" else 1),
+        _require(offset + size <= (2 * PAGE + _plan_extent(requests) if kind == "code" else PAGE),
                  f"{kind} page capacity exceeded; no unreserved page may be used")
         if kind == "data":
             va, raw = DATA_VA, DATA_RAW
@@ -138,13 +179,17 @@ def _extended(requests):
 def _regions(requests):
     result = [dict(kind=k, va=va, raw=raw, size=PAGE, flags=flags)
               for k, va, raw, flags in (("code", CODE_VA, CODE_RAW, 0x36), ("data", DATA_VA, DATA_RAW, 3))]
+    extra = _compact_extra(requests)
+    result[0]["size"] += extra
+    result[1]["va"] += extra
+    result[1]["raw"] += extra
     if _extended(requests):
-        result.append(dict(kind="code", va=CODE2_VA, raw=CODE2_RAW, size=PAGE, flags=0x36))
+        result.append(dict(kind="code", va=CODE2_VA, raw=CODE2_RAW, size=PAGE + _plan_extent(requests), flags=0x36))
     return result
 
 
 def _code_bytes(payload, requests):
-    return b"".join(payload[r["raw"]:r["raw"] + PAGE] for r in _regions(requests) if r["kind"] == "code")
+    return b"".join(payload[r["raw"]:r["raw"] + r["size"]] for r in _regions(requests) if r["kind"] == "code")
 
 
 # ui1 (Career Home): the scale-out image's one optional extra section slot (the music
@@ -193,7 +238,9 @@ def _directory(requests, code):
     document = {"requests": _requests(requests), "code_sha256": _sha(code)}
     raw = json.dumps(document, sort_keys=True, separators=(",", ":")).encode("ascii")
     extended = _extended(requests)
-    if extended:
+    # b81: a long request list whose code still fits one page is stored compressed too. Such a set was refused before, so no
+    # executable that exists reads differently; a plain document starts with "{", a compressed one never does.
+    if extended or 12 + len(raw) > HEADER_LOGO_OFFSET - DIRECTORY:
         raw = zlib.compress(raw, level=9)
     result = (EXT_MAGIC if extended else MAGIC) + struct.pack("<I", len(raw)) + raw
     capacity = _directory_end(requests) - DIRECTORY
@@ -204,14 +251,14 @@ def _directory(requests, code):
 
 
 def _read_directory(payload):
-    extended = len(payload) == EXT_FILE_SIZE
+    extended = len(payload) in COMPACT_EXTENTS
     magic = EXT_MAGIC if extended else MAGIC
     end = LIB_COPY if extended else PAGE
     _require(payload[DIRECTORY:DIRECTORY + 8] == magic, "missing allocation directory")
     size = struct.unpack_from("<I", payload, DIRECTORY + 8)[0]
     _require(0 < size <= HEADER_LOGO_OFFSET - DIRECTORY - 12, "invalid allocation directory size")
     raw = payload[DIRECTORY + 12:DIRECTORY + 12 + size]
-    if extended:
+    if extended or raw[:1] != b"{":
         decoder = zlib.decompressobj()
         try:
             raw = decoder.decompress(raw, 4096)
@@ -264,15 +311,15 @@ def _special_state(payload, grown):
     return state
 
 
-def _descriptor(kind, digest):
+def _descriptor(kind, digest, size=PAGE, extra=0):
     if kind == "code2":
-        return struct.pack("<9I20s", 0x36, CODE2_VA, PAGE, CODE2_RAW, PAGE,
+        return struct.pack("<9I20s", 0x36, CODE2_VA, size, CODE2_RAW, size,
                            0x10000 + CODE2_NAME, 0, 0x10000 + CODE2_REFS,
                            0x10000 + CODE2_REFS, digest)
     code = kind == "code"
     return struct.pack("<9I20s", 0x36 if code else 0x03,
-                       CODE_VA if code else DATA_VA, PAGE,
-                       CODE_RAW if code else DATA_RAW, PAGE,
+                       CODE_VA if code else DATA_VA + extra, PAGE + extra if code else PAGE,
+                       CODE_RAW if code else DATA_RAW + extra, PAGE + extra if code else PAGE,
                        0x10000 + NAMES + (0 if code else 8), 0,
                        0x10000 + REFS + (0 if code else 4),
                        0x10000 + REFS + (0 if code else 4), digest)
@@ -300,7 +347,35 @@ def count_differing_bytes(before, after):
     return count
 
 
+def _once_per_image(check):
+    """A build asks for the same executable dozens of times between two changes. The complete bytes are the key, so one
+    changed byte is a new check, and a refusal is never remembered."""
+    passed: OrderedDict = OrderedDict()
+    lock = threading.Lock()
+
+    @wraps(check)
+    def checked(payload):
+        key = bytes(payload)
+        with lock:
+            if key in passed:
+                passed.move_to_end(key)
+                return passed[key]
+        result = check(payload)
+        with lock:
+            passed[key] = result
+            while len(passed) > 3:
+                passed.popitem(last=False)
+        return result
+    return checked
+
+
 def _validate(payload):
+    grown, state, requests = _validate_bytes(payload)
+    return grown, state, list(requests)
+
+
+@_once_per_image
+def _validate_bytes(payload):
     if is_scaleout(payload):
         return _validate_scaleout(payload)
     _require(payload[:4] == b"XBEH", "missing XBE header")
@@ -318,9 +393,11 @@ def _validate(payload):
     if extended:
         _library(payload, True)
     state = _special_state(payload, grown)
+    requests = _read_directory(payload) if grown else []
+    extra = _compact_extra(requests) + (_plan_extent(requests) if extended else 0)      # never both: play selection alone, or field art
     expected_size = EXT_FILE_SIZE if extended else FILE_SIZE if grown else special.FILE_SIZE if state == "applied" else special.RETAIL_FILE_SIZE
     expected_image = EXT_IMAGE_SIZE if extended else IMAGE_SIZE if grown else special.TABLE_VA + special.TABLE_SIZE - base if state == "applied" else special.RETAIL_IMAGE_SIZE
-    _require(len(payload) == expected_size and image_size == expected_image, "foreign grown XBE extent")
+    _require(len(payload) == expected_size + extra and image_size == expected_image + extra, "foreign grown XBE extent")
     if grown:
         _require(_sha(payload[META_COPY:NAMES]) == METADATA_SHA256, "foreign relocated names/counters")
         _require(payload[NAMES:REFS] == b".ASTRAc\0.ASTRAd\0" and not any(payload[REFS:DIRECTORY]), "foreign new names/counters")
@@ -330,7 +407,6 @@ def _validate(payload):
             _require(not any(payload[FILE_SIZE:CODE2_RAW]), "foreign reserved music gap")
         else:
             _require(payload[META_START + 112:META_END] == payload[META_COPY + 112:NAMES], "foreign retired header metadata")
-        requests = _read_directory(payload)
         _require(extended == _extended(requests), "foreign allocation page count")
         allocations = _allocations(requests)
         logo_site = next(a for a in allocations if a["owner"] == LOGO_REQUEST[0])
@@ -339,19 +415,20 @@ def _validate(payload):
         _require(payload[logo_site["raw"]:logo_site["raw"] + logo.LOGO_SIZE] == logo.RETAIL_LOGO, "foreign grown logo bitmap")
         for i, region in enumerate(_regions(requests)):
             raw = region["raw"]
-            content = payload[raw:raw + PAGE]
+            size = region["size"]
+            content = payload[raw:raw + size]
             if region["kind"] == "data":
                 _require(not any(content), "data page must be zero initialised")
             else:
-                mask = bytearray(PAGE)
+                mask = bytearray(size)
                 for a in allocations:
-                    if a["kind"] == "code" and raw <= a["raw"] < raw + PAGE:
+                    if a["kind"] == "code" and raw <= a["raw"] < raw + size:
                         start = a["raw"] - raw
                         mask[start:start + a["size"]] = b"\1" * a["size"]
                 _require(all(owned or value == 0xCC for owned, value in zip(mask, content)), "foreign unallocated code padding")
             kind = "code2" if i == 2 else region["kind"]
             h = META_START + i * 56
-            _require(payload[h:h + 56] == _descriptor(kind, _digest(content)), "foreign grown section header/digest")
+            _require(payload[h:h + 56] == _descriptor(kind, _digest(content), size, _compact_extra(requests)), "foreign grown section header/digest")
     else:
         _require(_sha(payload[META_START:META_END]) == METADATA_SHA256, "foreign header names/counters")
         _require(logo.status(payload) in ("retail", "applied"), "foreign existing boot logo")
@@ -385,8 +462,8 @@ def layout(payload: bytes) -> dict:
         return _scaleout_layout(payload)
     grown, special_status, requests = _validate(payload)
     result = {"status": "applied" if grown else "retail", "special": special_status,
-            "file_size": EXT_FILE_SIZE if _extended(requests) else FILE_SIZE,
-            "image_size": EXT_IMAGE_SIZE if _extended(requests) else IMAGE_SIZE, "headers_size": PAGE,
+            "file_size": EXT_FILE_SIZE + _plan_extent(requests) if _extended(requests) else FILE_SIZE + _compact_extra(requests),
+            "image_size": EXT_IMAGE_SIZE + _plan_extent(requests) if _extended(requests) else IMAGE_SIZE + _compact_extra(requests), "headers_size": PAGE,
             "regions": _regions(requests),
             "allocations": _allocations(requests) if grown else []}
     if has_music(payload):
@@ -418,26 +495,39 @@ def reservations(payload: bytes | None = None) -> list[dict]:
     return result
 
 
+def _same_installed_requests(wanted, previous) -> bool:
+    """An installed image matches a build's request set. b81 awards: the season award vote's fixed page is appended by
+    its own owner after the build's allocation (honors.apply installs it), so an installed set may also hold exactly that
+    one request; the page sits at its absolute address and every other owner steps over it, so nothing else moves."""
+
+    if wanted == previous or wanted == [LOGO_REQUEST]:
+        return True
+    return (AWARDS_REQUEST in previous and AWARDS_REQUEST not in wanted
+            and [r for r in previous if r != AWARDS_REQUEST] == wanted)
+
+
 def apply(payload: bytes, requests=(), *, scaleout=False) -> tuple[bytes, dict]:
     _require(type(scaleout) is bool, "scaleout must be a boolean")
     grown, _, previous = _validate(payload)
     wanted = _requests(requests)
     if is_scaleout(payload):
-        _require(wanted == previous or wanted == [LOGO_REQUEST], "allocation requests differ; rebuild from base")
+        _require(_same_installed_requests(wanted, previous), "allocation requests differ; rebuild from base")
         return payload, {"status": "already_applied", "changed_bytes": 0, "allocations": _scale_allocations(previous)}
     if not grown and (scaleout or _needs_scaleout(wanted)):
         return _apply_scaleout(payload, wanted)
     _allocations(wanted)
     if grown:
         _require(not scaleout, "scale-out needs a rebuild from base")
-        _require(wanted == previous or wanted == [LOGO_REQUEST], "allocation requests differ; rebuild from base")
+        _require(_same_installed_requests(wanted, previous), "allocation requests differ; rebuild from base")
         return payload, {"status": "already_applied", "changed_bytes": 0, "allocations": _allocations(previous)}
+    extra = _compact_extra(wanted)
     extended = _extended(wanted)
     if extended:
         _library(payload, False)
     logo_site = next(a for a in _allocations(wanted) if a["owner"] == LOGO_REQUEST[0])
     buf = bytearray(payload)
-    buf.extend(bytes((EXT_FILE_SIZE if extended else FILE_SIZE) - len(buf)))
+    plan = _plan_extent(wanted)
+    buf.extend(bytes((EXT_FILE_SIZE + plan if extended else FILE_SIZE + extra) - len(buf)))
     buf[META_COPY:NAMES] = payload[META_START:META_END]
     for i in range(COUNT):
         for field in (20, 28, 32):
@@ -445,20 +535,20 @@ def apply(payload: bytes, requests=(), *, scaleout=False) -> tuple[bytes, dict]:
             struct.pack_into("<I", buf, off, struct.unpack_from("<I", buf, off)[0] + META_DELTA)
     buf[NAMES:REFS] = b".ASTRAc\0.ASTRAd\0"
     buf[REFS:DIRECTORY] = bytes(DIRECTORY - REFS)
-    buf[CODE_RAW:DATA_RAW] = b"\xcc" * PAGE
+    buf[CODE_RAW:DATA_RAW + extra] = b"\xcc" * (PAGE + extra)
     if extended:
         buf[LIB_COPY:LIB_COPY + LIB_END - LIB_START] = payload[LIB_START:LIB_END]
         for off, va in LIB_POINTERS:
             struct.pack_into("<I", buf, off, va + LIB_COPY - LIB_START)
         buf[META_START + 168:LIB_END] = _extra_header_tail()
-        buf[CODE2_RAW:CODE2_RAW + PAGE] = b"\xcc" * PAGE
+        buf[CODE2_RAW:CODE2_RAW + PAGE + plan] = b"\xcc" * (PAGE + plan)
     buf[logo_site["raw"]:logo_site["raw"] + logo.LOGO_SIZE] = logo.RETAIL_LOGO
     buf[DIRECTORY:_directory_end(wanted)] = _directory(wanted, _code_bytes(buf, wanted))
     for i, region in enumerate(_regions(wanted)):
         raw = region["raw"]
         kind = "code2" if i == 2 else region["kind"]
-        buf[META_START + i * 56:META_START + (i + 1) * 56] = _descriptor(kind, _digest(buf[raw:raw + PAGE]))
-    struct.pack_into("<II", buf, 0x108, PAGE, EXT_IMAGE_SIZE if extended else IMAGE_SIZE)
+        buf[META_START + i * 56:META_START + (i + 1) * 56] = _descriptor(kind, _digest(buf[raw:raw + region["size"]]), region["size"], extra)
+    struct.pack_into("<II", buf, 0x108, PAGE, EXT_IMAGE_SIZE + plan if extended else IMAGE_SIZE + extra)
     struct.pack_into("<I", buf, 0x11C, COUNT + 3 if extended else COUNT + 2)
     struct.pack_into("<II", buf, 0x170, *HEADER_LOGO)
     result = bytes(buf)
@@ -567,6 +657,9 @@ def extend_scaleout(payload: bytes, extra) -> tuple[bytes, dict]:
     result = bytes(buf)
     _require(status(result) == "applied", "appended allocation postcondition failed")
     _require(_read_scale_directory(result) == wanted, "appended allocation directory differs")
+    if any(o == "nfl2k5_module_loader" for o, _k, _s, _a in current):
+        from . import nfl2k5_module_loader as module_loader   # its gate names a section header, which v4 moves
+        result = module_loader.follow_header(payload, result)
     return result, {"status": "applied", "changed_bytes": count_differing_bytes(payload, result),
                     "allocations": added, "existing_allocations_unchanged": not directory_tail,
                     "existing_feature_allocations_unchanged": True,
@@ -749,6 +842,7 @@ LATE_OWNERS = (LATE_OWNER, "nfl2k5_letter_grades", "nfl2k5_letter_grades_progres
                "nfl2k5_qb_accuracy",  # b777-qb3/qb4 (int7: after run blocking)
                "nfl2k5_formation_art_spacing",  # b777-tp1: after QB accuracy
                "nfl2k5_force_out",  # b778-fo1: after the formation art spacing
+               "nfl2k5_front_office_delegation",  # b81 I18: after force-out
                "nfl2k5_practice_injuries",  # b778-pi1: after force-out
                "nfl2k5_ball_carrier_ai",  # b778-ai5: after practice injuries
                "nfl2k5_star_retention",  # b778-fa1: after modern sideline catches
@@ -793,6 +887,156 @@ LATE_OWNERS += ("nfl2k5_rookie_faces_hair",)  # b780 GEN1 Q81: rookie hair style
 # rookie faces image step only when Hair styles is on (so 64 MB builds never take it); last, so it moves nothing
 # b780-int: the hair owner stays after lineup_roles, intro_autoskip and injured_reserve: all are reserved by the first space pass, the hair owner
 # is appended at the rookie faces image step, so an earlier place would move them and extend_scaleout refuses.
+LATE_OWNERS += ("nfl2k5_offset_toss",)  # Installed after every other owner, including the rookie hair pass.
+# These standard-edition slots were witnessed together in the Xbox. Keeping the vacant gadget
+# slots ahead of Coach Matchup also permits a later in-place install on an existing disc.
+GADGET_OWNER = "nfl2k5_gadget_proof"
+GADGET_REQUESTS = ((GADGET_OWNER, "code", 2048, 16), (GADGET_OWNER, "read_only", 12800, 16))
+BACKFIELD_REQUEST = ("nfl2k5_backfield_cards", "code", 176, 16)
+GADGET_CODE_VA = 0x151F680
+BACKFIELD_VA = 0x1523080
+FRANCHISE_OWNERSHIP = "nfl2k5_franchise_ownership"
+# Keep this optional page independent of the shipped gadget/cards slots and the
+# reviewed standard simulator page (0x1524000 through 0x1527FFF).
+FRANCHISE_OWNERSHIP_VA = 0x1528000
+FRANCHISE_OWNERSHIP_SIZE = PAGE
+LINEUP_SLOT_VA = {GADGET_REQUESTS[0][:2]: GADGET_CODE_VA,
+                  GADGET_REQUESTS[1][:2]: GADGET_CODE_VA + GADGET_REQUESTS[0][2],
+                  BACKFIELD_REQUEST[:2]: BACKFIELD_VA}
+LATE_OWNERS += (GADGET_OWNER, BACKFIELD_REQUEST[0])
+QB_INJURY_OWNER = "nfl2k5_sim_qb_injuries"
+QB_INJURY_REQUEST = (QB_INJURY_OWNER, "code", 4 * PAGE, PAGE)
+LATE_OWNERS += (QB_INJURY_OWNER,)
+LATE_OWNERS += (FRANCHISE_OWNERSHIP,)
+# b81 qb34: the quarterback room (who starts, emergency moves) has three fixed pages right after the ownership page. Like
+# that page it is placed at an absolute address and never advances the pool cursor. Every other pool owner steps over
+# this range whether or not the room is requested, so the room can be added later, in any install order, and an owner
+# installed before it can never take its address. No shipped or tested layout reaches 0x1529000 (qb34 evidence/owner).
+QB_ROOM_OWNER = "nfl2k5_qb_room"
+QB_ROOM_VA = 0x1529000
+QB_ROOM_SIZE = 3 * PAGE
+QB_ROOM_REQUEST = (QB_ROOM_OWNER, "code", QB_ROOM_SIZE, PAGE)
+LATE_OWNERS += (QB_ROOM_OWNER,)
+# b81 qb34 4b (DESIGN_CHANGES C20): the quarterback trades page, fixed right after the room's three pages and placed
+# like them: at its absolute address, never advancing the pool cursor. Every other pool owner steps over the whole span
+# 0x1529000..0x152CFFF whether or not either is requested, so the room keeps its address with or without trades, trades
+# can be added later in any order, and no other owner can take either address.
+QB_TRADES_OWNER = "nfl2k5_qb_trades"
+QB_TRADES_VA = QB_ROOM_VA + QB_ROOM_SIZE
+QB_TRADES_SIZE = PAGE
+QB_TRADES_REQUEST = (QB_TRADES_OWNER, "code", QB_TRADES_SIZE, PAGE)
+LATE_OWNERS += (QB_TRADES_OWNER,)
+QB_FIXED_OWNERS = (QB_ROOM_OWNER, QB_TRADES_OWNER)
+QB_FIXED_SPAN = (QB_ROOM_VA, QB_TRADES_VA + QB_TRADES_SIZE)
+# b81 helmet sides (b): helmet-number route 5 binds set E. One fixed page right after the quarterback trades page (its
+# cave, route table, name and its row record, which the game writes: the pool is RWX), placed like the quarterback pages:
+# at its absolute address, never advancing the pool cursor. Every other pool owner steps over the whole span
+# 0x1529000..0x152DFFF whether or not it is requested, so an owner a disc lacks (the injury bank of a disc built with
+# Simulated injuries Retail) can still be added in place after it (review 11/22). No layout but this owner's reaches
+# 0x1529000 (see the quarterback room above).
+HELMET_SIDES_OWNER = "nfl2k5_helmet_side_numbers"
+HELMET_SIDES_VA = QB_TRADES_VA + QB_TRADES_SIZE
+HELMET_SIDES_SIZE = PAGE
+HELMET_SIDES_REQUEST = (HELMET_SIDES_OWNER, "code", HELMET_SIDES_SIZE, PAGE)
+LATE_OWNERS += (HELMET_SIDES_OWNER,)
+# b81 CPU trades at every position (trades-all, RULINGS R1): two fixed pages right after the helmet-sides page (code,
+# settings record, counters and event ring), placed like the pages above: at their absolute address, never advancing the
+# pool cursor. Every other pool owner steps over 0x1529000..0x152FFFF whether or not they are requested, so the owner can
+# be added in place to a disc that lacks it, in any order. No layout but these owners' reaches 0x1529000.
+CPU_TRADES_OWNER = "nfl2k5_cpu_trades"
+CPU_TRADES_VA = HELMET_SIDES_VA + HELMET_SIDES_SIZE
+CPU_TRADES_SIZE = 2 * PAGE
+CPU_TRADES_REQUEST = (CPU_TRADES_OWNER, "code", CPU_TRADES_SIZE, PAGE)
+LATE_OWNERS += (CPU_TRADES_OWNER,)
+FIXED_PAGE_OWNERS = (FRANCHISE_OWNERSHIP, QB_ROOM_OWNER, QB_TRADES_OWNER, HELMET_SIDES_OWNER, CPU_TRADES_OWNER)
+FIXED_SPAN_END = CPU_TRADES_VA + CPU_TRADES_SIZE     # every pool owner steps over QB_ROOM_VA..FIXED_SPAN_END
+# b81 game outcomes: one fixed page at 0x1534000 for the simulated-game outcomes owner (home field, game-day form, the
+# simulator's two-point chart and tie roll, the regulation end, goal-line runs; code, constants and its per-fixture state:
+# the pool is RWX). Placed like the quarterback and helmet pages: at its absolute address, never advancing the pool cursor,
+# with its own step-over (to_pool, after the fixed-span chain), so every other pool owner steps over 0x1534000..0x1534FFF
+# whether or not it is requested and the owner can be added in place after every other owner. 0x152E000..0x1533FFF are
+# claimed by other beta 81 lanes (CPU trades, modern jersey numbers, awards, classic crowd, SportsCenter news;
+# coord/PAGES_AND_SEEDS.md), so this page sits after them.
+SIM_OUTCOMES_OWNER = "nfl2k5_sim_outcomes"
+SIM_OUTCOMES_VA = 0x1534000
+SIM_OUTCOMES_SIZE = PAGE
+SIM_OUTCOMES_REQUEST = (SIM_OUTCOMES_OWNER, "code", SIM_OUTCOMES_SIZE, PAGE)
+LATE_OWNERS += (SIM_OUTCOMES_OWNER,)
+FIXED_PAGE_OWNERS += (SIM_OUTCOMES_OWNER,)
+
+
+# b81 #45 (sim speed): seven fixed pages at 0x1535000 for the team-building owner's pace page (tools/team_building/pace.c:
+# the free-agency day's rating memo and rank lists): the code page (with one writable word, the day pointer: the pool is
+# RWX) and, since the review (L1), the six pages of the day state 0x1536000..0x153BFFF, so the day needs no stack. Placed
+# like the pages above: at its absolute address, never advancing the pool cursor, so every other pool owner steps over
+# 0x1535000..0x153BFFF whether or not it is requested, and the owner can be added in place after every other owner (team
+# building's Studio step runs after the late owners). 0x152E000..0x1534FFF are other beta 81 lanes' pages
+# (coord/PAGES_AND_SEEDS.md). The economy's economy_rank_any and the day calls (0x24849A and the free-agency screen's
+# 0x36260D, 0x3631E8, 0x36324D) name its address.
+TEAM_BUILDING_PACE_OWNER = "nfl2k5_team_building_pace"
+TEAM_BUILDING_PACE_VA = 0x1535000
+TEAM_BUILDING_PACE_SIZE = 7 * PAGE
+TEAM_BUILDING_PACE_REQUEST = (TEAM_BUILDING_PACE_OWNER, "code", TEAM_BUILDING_PACE_SIZE, PAGE)
+LATE_OWNERS += (TEAM_BUILDING_PACE_OWNER,)
+FIXED_PAGE_OWNERS += (TEAM_BUILDING_PACE_OWNER,)
+# b81 sim kickoff: the CPU kicker range helper (nfl2k5_cpu_kick_range: the launch
+# power and the fourth-down range for CPU kickers of CPU teams), a 192-byte pool request, the last late owner (it moves
+# nobody); installed with the kicking fixes after every other allocator owner.
+CPU_KICK_RANGE_OWNER = "nfl2k5_cpu_kick_range"
+CPU_KICK_RANGE_REQUEST = (CPU_KICK_RANGE_OWNER, "code", 192, 16)
+LATE_OWNERS += (CPU_KICK_RANGE_OWNER,)
+# b81 sim kickoff: CPU fourth-down long field goal decision helper
+# (nfl2k5_cpu_long_fg, takes over FUN_0018B120's range store 0x18B1EE by caller return address 0x20AF9F / 0x20B2A6),
+# a 320-byte pool request, appended last after SC3 (it moves nobody).
+CPU_LONG_FG_OWNER = "nfl2k5_cpu_long_fg"
+CPU_LONG_FG_REQUEST = (CPU_LONG_FG_OWNER, "code", 320, 16)
+LATE_OWNERS += (CPU_LONG_FG_OWNER,)
+# b81 sim kickoff R3-1..R3-3 (stacked after scoring2 rev 4 freeze): 288-byte RX helper riding with nfl2k5_sim_outcomes
+# (PAT-from-2 try guard, touchback net record, onside state sync, ko_map floor clamp); appended last (it moves nobody
+# and adds zero pool pages).
+SIM_OUTCOMES_R3_OWNER = "nfl2k5_sim_outcomes_r3"
+SIM_OUTCOMES_R3_REQUEST = (SIM_OUTCOMES_R3_OWNER, "code", 288, 16)
+LATE_OWNERS += (SIM_OUTCOMES_R3_OWNER,)
+# b81 stream-yards (W^X data/code separation for xemu TCG 4 KiB SMC safety):
+# Mutable runtime state must never share a 4 KiB page with executing code (writing to a translated code page triggers
+# QEMU/xemu TCG notdirty_write + tb_invalidate_phys_page_fast + cpu_loop_exit_restore, which corrupts lazy x87 fpstt).
+# Four fixed zero-initialized data-only pages (0x153D000..0x1540000) hold mutable state for sim_outcomes, cpu_trades,
+# helmet_side_numbers, and gadget_proof; one fixed code page (0x1541000) holds qb_room's .text.mid/.text.tail so
+# 0x152B000 is pure data. All sit above 0x153C000 (moving no earlier allocation and leaving 0x153C320..0x153CFFF open).
+SIM_OUTCOMES_STATE_OWNER = "nfl2k5_sim_outcomes_state"
+SIM_OUTCOMES_STATE_VA = 0x153D000
+SIM_OUTCOMES_STATE_SIZE = PAGE
+SIM_OUTCOMES_STATE_REQUEST = (SIM_OUTCOMES_STATE_OWNER, "data", SIM_OUTCOMES_STATE_SIZE, PAGE)
+CPU_TRADES_STATE_OWNER = "nfl2k5_cpu_trades_state"
+CPU_TRADES_STATE_VA = 0x153E000
+CPU_TRADES_STATE_SIZE = PAGE
+CPU_TRADES_STATE_REQUEST = (CPU_TRADES_STATE_OWNER, "data", CPU_TRADES_STATE_SIZE, PAGE)
+HELMET_SIDES_STATE_OWNER = "nfl2k5_helmet_side_numbers_state"
+HELMET_SIDES_STATE_VA = 0x153F000
+HELMET_SIDES_STATE_SIZE = PAGE
+HELMET_SIDES_STATE_REQUEST = (HELMET_SIDES_STATE_OWNER, "data", HELMET_SIDES_STATE_SIZE, PAGE)
+GADGET_STATE_OWNER = "nfl2k5_gadget_proof_state"
+GADGET_STATE_VA = 0x1540000
+GADGET_STATE_SIZE = PAGE
+GADGET_STATE_REQUEST = (GADGET_STATE_OWNER, "data", GADGET_STATE_SIZE, PAGE)
+QB_ROOM_TAIL_OWNER = "nfl2k5_qb_room_tail"
+QB_ROOM_TAIL_VA = 0x1541000
+QB_ROOM_TAIL_SIZE = PAGE
+QB_ROOM_TAIL_REQUEST = (QB_ROOM_TAIL_OWNER, "code", QB_ROOM_TAIL_SIZE, PAGE)
+LATE_OWNERS += (SIM_OUTCOMES_STATE_OWNER, CPU_TRADES_STATE_OWNER, HELMET_SIDES_STATE_OWNER,
+                GADGET_STATE_OWNER, QB_ROOM_TAIL_OWNER)
+FIXED_PAGE_OWNERS += (SIM_OUTCOMES_STATE_OWNER, CPU_TRADES_STATE_OWNER, HELMET_SIDES_STATE_OWNER,
+                      GADGET_STATE_OWNER, QB_ROOM_TAIL_OWNER)
+
+
+def _sim_outcomes_at(owner, at, size, align):
+    """b81 game outcomes: the fixed page's pool offset for its owner; any other owner overlapping it steps past it."""
+    page = SIM_OUTCOMES_VA - POOL_VA
+    if owner == SIM_OUTCOMES_OWNER:
+        return page
+    if at < page + SIM_OUTCOMES_SIZE and at + size > page:
+        return (page + SIM_OUTCOMES_SIZE + align - 1) & -align
+    return at
 # b77-i1 (coordinator-approved fix of the all-owner union overflow): late owners whose code is placed top-down in the
 # reserved legacy RX page tails (0x14D9000 first, then 0x14BA000) instead of the full scale-out run. Static, so the
 # placement does not depend on which other owners are present.
@@ -805,13 +1049,336 @@ TAIL_OWNERS = (("nfl2k5_period_goalposts", "code"), ("nfl2k5_honors", "data"), (
 GAP_OWNERS = (("nfl2k5_honors", "code"), ("nfl2k5_coach_ai", "code"), ("nfl2k5_moment_coaches", "code"),
               ("nfl2k5_human_tap_burst", "code"))
 MYCAREER_M3_STATE_VA = 0x1505000
+# b81 modern numbers: one fixed page at 0x1530000 for the jersey-number owner (code and tables; the pool is RWX), placed
+# like the quarterback and helmet pages: at its absolute address, never advancing the pool cursor. 0x152E000..0x152FFFF
+# is reserved for the CPU trades owner's two pages (job/b81-cpu-trades), so this page sits right after them. It has its
+# own step-over (to_pool, after the fixed-span chain), so FIXED_SPAN_END and the span's tests are not edited here: every
+# other pool owner steps over 0x1530000..0x1530FFF whether or not it is requested, and the owner can be added in place
+# after every other owner. No layout but this owner's reaches 0x1529000 (see the quarterback room above).
+MODERN_NUMBERS_OWNER = "nfl2k5_modern_numbers"
+MODERN_NUMBERS_VA = 0x1530000
+MODERN_NUMBERS_SIZE = PAGE
+MODERN_NUMBERS_REQUEST = (MODERN_NUMBERS_OWNER, "code", MODERN_NUMBERS_SIZE, PAGE)
+# A fixed page never advances the pool cursor, so its place in LATE_OWNERS moves nobody; it sits before the quarterback
+# room so the fixed quarterback, helmet (and, after their merge, CPU trades) owners stay the last late owners.
+LATE_OWNERS = (LATE_OWNERS[:LATE_OWNERS.index(QB_ROOM_OWNER)] + (MODERN_NUMBERS_OWNER,)
+               + LATE_OWNERS[LATE_OWNERS.index(QB_ROOM_OWNER):])
+FIXED_PAGE_OWNERS += (MODERN_NUMBERS_OWNER,)
+
+
+def _modern_numbers_at(owner, at, size, align):
+    """b81 modern numbers: the fixed page's pool offset for its owner; any other owner overlapping it steps past it."""
+    page = MODERN_NUMBERS_VA - POOL_VA
+    if owner == MODERN_NUMBERS_OWNER:
+        return page
+    if at < page + MODERN_NUMBERS_SIZE and at + size > page:
+        return (page + MODERN_NUMBERS_SIZE + align - 1) & -align
+    return at
+
+
+# b81-seamen: one fixed page at 0x1532000 for the classic Seamen's crowd helpers (nfl2k5_classic_crowd: 119 bytes of
+# code and the "SM" text; claimed in the project's page register; the awards lane released it, right after its own page).
+# Placed like the other fixed pages: at its absolute address, never advancing the pool cursor, with its own step-over in
+# to_pool (FIXED_SPAN_END untouched), so every other pool owner skips 0x1532000..0x1532FFF whether or not it is
+# requested. Outside the shared owner unions' v3 runs, so no v3 address moves; installed at the classic teams step.
+CLASSIC_CROWD_OWNER = "nfl2k5_classic_crowd"
+CLASSIC_CROWD_VA = 0x1532000
+CLASSIC_CROWD_SIZE = PAGE
+CLASSIC_CROWD_REQUEST = (CLASSIC_CROWD_OWNER, "code", CLASSIC_CROWD_SIZE, PAGE)
+LATE_OWNERS += (CLASSIC_CROWD_OWNER,)
+FIXED_PAGE_OWNERS += (CLASSIC_CROWD_OWNER,)
+
+
+def _classic_crowd_at(owner, at, size, align):
+    """b81-seamen: the crowd page's pool offset for its owner; any other owner overlapping it steps past it."""
+    page = CLASSIC_CROWD_VA - POOL_VA
+    if owner == CLASSIC_CROWD_OWNER:
+        return page
+    if at < page + CLASSIC_CROWD_SIZE and at + size > page:
+        return (page + CLASSIC_CROWD_SIZE + align - 1) & -align
+    return at
+
+# b81 sportscenter: one fixed page at 0x1533000 for SportsCenter news (nfl2k5_sportscenter_news: modern injured reserve on
+# the injury report, the news windows across a save and load). Claimed in the lanes' page register (the first free page of
+# 0x1533000..0x1534FFF, which the economy released; 0x152E000..0x152FFFF is the CPU trades owner's, 0x1530000 modern
+# numbers', 0x1531000 awards', 0x1532000 the classic crowd's). Placed like those pages: at its absolute address, never
+# advancing the pool cursor, with its own step-over in to_pool (FIXED_SPAN_END untouched), so every other pool owner skips
+# 0x1533000..0x1533FFF whether or not it is requested and the owner can be added in place after every other owner.
+SPORTSCENTER_NEWS_OWNER = "nfl2k5_sportscenter_news"
+SPORTSCENTER_NEWS_VA = 0x1533000
+SPORTSCENTER_NEWS_SIZE = PAGE
+SPORTSCENTER_NEWS_REQUEST = (SPORTSCENTER_NEWS_OWNER, "code", SPORTSCENTER_NEWS_SIZE, PAGE)
+# A fixed page never advances the pool cursor, so its place in LATE_OWNERS moves nobody; it sits before the quarterback
+# room so the fixed quarterback, helmet (and, after their merge, CPU trades) owners stay the last late owners.
+LATE_OWNERS = (LATE_OWNERS[:LATE_OWNERS.index(QB_ROOM_OWNER)] + (SPORTSCENTER_NEWS_OWNER,)
+               + LATE_OWNERS[LATE_OWNERS.index(QB_ROOM_OWNER):])
+FIXED_PAGE_OWNERS += (SPORTSCENTER_NEWS_OWNER,)
+
+
+def _sportscenter_news_at(owner, at, size, align):
+    """b81 sportscenter: the fixed page's pool offset for its owner; any other owner overlapping it steps past it."""
+    page = SPORTSCENTER_NEWS_VA - POOL_VA
+    if owner == SPORTSCENTER_NEWS_OWNER:
+        return page
+    if at < page + SPORTSCENTER_NEWS_SIZE and at + size > page:
+        return (page + SPORTSCENTER_NEWS_SIZE + align - 1) & -align
+    return at
+
+
+# b81 awards: one fixed page at 0x1531000 for the season award vote and the All-Pro team (nfl2k5_awards; claimed in
+# the lane's page register after the CPU trades pages 0x152E000-0x152FFFF and the modern jersey numbers page 0x1530000).
+# Placed like those pages: at its absolute address, never advancing the pool cursor, with its own step-over in to_pool
+# (FIXED_SPAN_END untouched), so every other pool owner skips
+# 0x1531000..0x1531FFF whether or not it is requested and the owner can be added in place after every other owner.
+AWARDS_OWNER = "nfl2k5_awards"
+AWARDS_VA = 0x1531000
+AWARDS_SIZE = PAGE
+AWARDS_REQUEST = (AWARDS_OWNER, "code", AWARDS_SIZE, PAGE)
+LATE_OWNERS += (AWARDS_OWNER,)
+FIXED_PAGE_OWNERS += (AWARDS_OWNER,)
+
+
+def _awards_at(owner, at, size, align):
+    """b81 awards: the fixed page's pool offset for its owner; any other owner overlapping it steps past it."""
+    page = AWARDS_VA - POOL_VA
+    if owner == AWARDS_OWNER:
+        return page
+    if at < page + AWARDS_SIZE and at + size > page:
+        return (page + AWARDS_SIZE + align - 1) & -align
+    return at
+
+
+# b81 stream-comp-picks (WISH W1): two fixed pages with strict W^X separation: 0x1546000 holds pure RX code +
+# read-only format strings (zero writes), and 0x1547000 holds zero-initialized RW runtime state (zero code). Claimed
+# in coord/PAGES_AND_SEEDS.md after 0x1544000-0x1545FFF (stream-art); every other pool owner steps over both pages
+# whether or not W1 is requested, so install order never moves any allocation.
+COMP_PICKS_OWNER = "s47comp_picks"
+COMP_PICKS_VA = 0x1546000
+COMP_PICKS_SIZE = PAGE
+COMP_PICKS_REQUEST = (COMP_PICKS_OWNER, "code", COMP_PICKS_SIZE, PAGE)
+COMP_PICKS_STATE_OWNER = "s47comp_picks_state"
+COMP_PICKS_STATE_VA = 0x1547000
+COMP_PICKS_STATE_SIZE = PAGE
+COMP_PICKS_STATE_REQUEST = (COMP_PICKS_STATE_OWNER, "data", COMP_PICKS_STATE_SIZE, PAGE)
+LATE_OWNERS += (COMP_PICKS_OWNER, COMP_PICKS_STATE_OWNER)
+FIXED_PAGE_OWNERS += (COMP_PICKS_OWNER, COMP_PICKS_STATE_OWNER)
+# b81 stream-art (W3 alternate field art per selected uniform): one fixed page at 0x1544000 (s47art_alt_field),
+# claimed in PAGES_AND_SEEDS.md. Placed in POST_SPAN_PAGES so it never moves any existing owner and works in any
+# install order.
+ALT_FIELD_OWNER = "s47art_alt_field"
+ALT_FIELD_VA = 0x1544000
+ALT_FIELD_SIZE = PAGE
+ALT_FIELD_REQUEST = (ALT_FIELD_OWNER, "code", ALT_FIELD_SIZE, PAGE)
+LATE_OWNERS += (ALT_FIELD_OWNER,)
+FIXED_PAGE_OWNERS += (ALT_FIELD_OWNER,)
+
+# b81 stream-art (W2 per-player NFL captain patches): one fixed page at 0x1545000 (s47art_captain_patch),
+# claimed in PAGES_AND_SEEDS.md. Read-only at runtime (zero self-writes), placed in POST_SPAN_PAGES.
+CAPTAIN_PATCH_OWNER = "s47art_captain_patch"
+CAPTAIN_PATCH_VA = 0x1545000
+CAPTAIN_PATCH_SIZE = PAGE
+CAPTAIN_PATCH_REQUEST = (CAPTAIN_PATCH_OWNER, "code", CAPTAIN_PATCH_SIZE, PAGE)
+LATE_OWNERS += (CAPTAIN_PATCH_OWNER,)
+FIXED_PAGE_OWNERS += (CAPTAIN_PATCH_OWNER,)
+
+# b81 MyNFL captains (nfl2k5_mynfl_captains): one fixed page at 0x154D000, claimed in PAGES_AND_SEEDS.md. Code and
+# read-only tables, no writes into the page.
+MYNFL_CAPTAINS_OWNER = "s47mynfl_captains"
+MYNFL_CAPTAINS_VA = 0x154D000
+MYNFL_CAPTAINS_SIZE = PAGE
+MYNFL_CAPTAINS_REQUEST = (MYNFL_CAPTAINS_OWNER, "code", MYNFL_CAPTAINS_SIZE, PAGE)
+LATE_OWNERS += (MYNFL_CAPTAINS_OWNER,)
+FIXED_PAGE_OWNERS += (MYNFL_CAPTAINS_OWNER,)
+
+# b81 sim-int-tail (I40, stream items I40/I41c): one fixed page at 0x1550000 (s47int_tail) for the simulated interception
+# roll's scale and season-line feedback (nfl2k5_sim_int_tail). Claimed in PAGES_AND_SEEDS.md above the standard recipe's
+# 16 KiB QB injury bank (0x1548000-0x154BFFF) and every late pool owner after it, so it moves no existing allocation and
+# works in any install order. Code and read-only constants only (no writes into the page).
+SIM_INT_TAIL_OWNER = "s47int_tail"
+SIM_INT_TAIL_VA = 0x1550000
+SIM_INT_TAIL_SIZE = PAGE
+SIM_INT_TAIL_REQUEST = (SIM_INT_TAIL_OWNER, "code", SIM_INT_TAIL_SIZE, PAGE)
+LATE_OWNERS += (SIM_INT_TAIL_OWNER,)
+FIXED_PAGE_OWNERS += (SIM_INT_TAIL_OWNER,)
+
+# b81 ir-screen: two fixed pages at 0x1542000 (nfl2k5_injured_reserve_screen, the Injured Reserve screen of MyNFL), claimed in
+# PAGES_AND_SEEDS.md. Code and read-only tables only; the screen's 64 state bytes are a separate data request of the pool.
+IR_SCREEN_OWNER = "nfl2k5_injured_reserve_screen"
+IR_SCREEN_VA = 0x1542000
+IR_SCREEN_SIZE = 2 * PAGE
+IR_SCREEN_REQUEST = (IR_SCREEN_OWNER, "code", IR_SCREEN_SIZE, PAGE)
+IR_SCREEN_STATE_SIZE = 64
+IR_SCREEN_STATE_OWNER = "nfl2k5_injured_reserve_screen_state"
+IR_SCREEN_STATE_REQUEST = (IR_SCREEN_STATE_OWNER, "data", IR_SCREEN_STATE_SIZE, 16)
+# Its companion, one fixed page at 0x154E000 (PAGES_AND_SEEDS.md): the Practice Squad screen, which shares the first screen's
+# list, drawing and buttons, and the Front Office menu's rows. Code and read-only tables only.
+PRACTICE_SQUAD_PAGE_OWNER = "nfl2k5_practice_squad_page"
+PRACTICE_SQUAD_PAGE_VA = 0x154E000
+PRACTICE_SQUAD_PAGE_SIZE = PAGE
+PRACTICE_SQUAD_PAGE_REQUEST = (PRACTICE_SQUAD_PAGE_OWNER, "code", PRACTICE_SQUAD_PAGE_SIZE, PAGE)
+LATE_OWNERS += (IR_SCREEN_OWNER, PRACTICE_SQUAD_PAGE_OWNER, IR_SCREEN_STATE_OWNER)
+FIXED_PAGE_OWNERS += (IR_SCREEN_OWNER, PRACTICE_SQUAD_PAGE_OWNER)
+
+# b81 stadium sound: one fixed page at 0x154F000 (nfl2k5_stadium_sound: code and the read-only clip table, never written)
+# and 160 bytes of state as a plain late data request, so no written byte shares a page with code. Claimed in
+# PAGES_AND_SEEDS.md; the page is in POST_SPAN_PAGES, so it moves no allocation. The step runs after every other owner.
+STADIUM_SOUND_OWNER = "nfl2k5_stadium_sound"
+STADIUM_SOUND_VA = 0x154F000
+STADIUM_SOUND_SIZE = PAGE
+STADIUM_SOUND_REQUEST = (STADIUM_SOUND_OWNER, "code", STADIUM_SOUND_SIZE, PAGE)
+STADIUM_SOUND_STATE_OWNER = "nfl2k5_stadium_sound_state"
+STADIUM_SOUND_STATE_REQUEST = (STADIUM_SOUND_STATE_OWNER, "data", 160, 16)
+LATE_OWNERS += (STADIUM_SOUND_OWNER, STADIUM_SOUND_STATE_OWNER)
+FIXED_PAGE_OWNERS += (STADIUM_SOUND_OWNER,)
+# b81 practice places: practice outdoors or in the indoor hall, with rain now and then. Two plain late owners (code; 160
+# bytes of state), installed right after the stadium sounds and before the pool owners below.
+LATE_OWNERS += ("nfl2k5_practice_places", "nfl2k5_practice_places_state")
+LATE_OWNERS += ("nfl2k5_practice_club_lock",)   # b81: practice is your club against your club
+LATE_OWNERS += ("nfl2k5_two_minute_drill", "nfl2k5_two_minute_drill_state")   # b81: the 2-Minute Drill (code; 64 bytes of state)
+# b81: CPU quarterbacks 2026 (nfl2k5_cpu_passer_rules, 1,600 code + 16 RW bytes), appended by extend_scaleout behind every
+# owner an earlier disc can carry, so it moves nothing. Never at 64 MB.
+LATE_OWNERS += ("nfl2k5_cpu_passer_rules",)
+# b81: the computer's ball carrier cannot sprint without a pause (nfl2k5_carrier_burst, 144 code bytes). Never at 64 MB.
+LATE_OWNERS += ("nfl2k5_carrier_burst",)
+# b81: a person's called runs (nfl2k5_person_runs, code only). Never at 64 MB.
+LATE_OWNERS += ("nfl2k5_person_runs",)
+# b81 line play (testers, 12/22): the charged rusher's contact roll and the tackles' reach (nfl2k5_line_play), a
+# 320-byte pool request. Its step runs after every other executable step except Majestic 13's light rig, which nothing may
+# follow; it moves no owner of an earlier disc.
+LINE_PLAY_OWNER = "nfl2k5_line_play"
+LINE_PLAY_REQUEST = (LINE_PLAY_OWNER, "code", 320, 16)
+LATE_OWNERS += (LINE_PLAY_OWNER,)
+# b81 helmets: the code of the added player pieces (nfl2k5_player_scenes), a pool owner each, installed in this order by
+# one step behind every other executable step but Majestic 13's light rig, which nothing may follow.
+LATE_OWNERS += ("nfl2k5_guardian_cap_nxt",)
+LATE_OWNERS += ("nfl2k5_equipment_pieces",)  # b81 equipment: sleeves on one arm
+LATE_OWNERS += ("nfl2k5_hair_pieces",)  # b81 hair: draws the new hair models and headbands
+LATE_OWNERS += ("nfl2k5_helmet_types",)  # b81 helmets: the SpeedFlex as the modern helmet
+LATE_OWNERS += ("nfl2k5_super_bowl_patch",)  # b81: the Super Bowl logo on the jerseys, installed with the player pieces
+# b81-playbooks: one fixed page at 0x154C000 (nfl2k5_play_calling: the repeat brake, Ask Coach, the pistol exchange),
+# claimed in PAGES_AND_SEEDS.md. Code only; its 256 state bytes are a separate data request of the pool, placed last.
+PLAY_CALLING_OWNER = "nfl2k5_play_calling"
+PLAY_CALLING_VA = 0x154C000
+PLAY_CALLING_SIZE = PAGE
+PLAY_CALLING_REQUEST = (PLAY_CALLING_OWNER, "code", PLAY_CALLING_SIZE, PAGE)
+PLAY_CALLING_STATE_OWNER = "nfl2k5_play_calling_state"
+PLAY_CALLING_STATE_SIZE = 256
+PLAY_CALLING_STATE_REQUEST = (PLAY_CALLING_STATE_OWNER, "data", PLAY_CALLING_STATE_SIZE, 16)
+LATE_OWNERS += (PLAY_CALLING_OWNER, PLAY_CALLING_STATE_OWNER)
+FIXED_PAGE_OWNERS += (PLAY_CALLING_OWNER,)
+
+# b81-playbooks: Coach's Pick for a person (nfl2k5_coach_pick): two ordinary requests placed after every other owner, so
+# they move no earlier allocation of a released disc (the rookie caps, the Super Bowl stadiums and the light rig follow). No fixed address: code and tests read both from the build's own layout.
+COACH_PICK_OWNER = "nfl2k5_coach_pick"
+COACH_PICK_SIZE = 4224
+COACH_PICK_REQUEST = (COACH_PICK_OWNER, "code", COACH_PICK_SIZE, 16)
+COACH_PICK_STATE_OWNER = "nfl2k5_coach_pick_state"
+COACH_PICK_STATE_SIZE = 128
+COACH_PICK_STATE_REQUEST = (COACH_PICK_STATE_OWNER, "data", COACH_PICK_STATE_SIZE, 16)
+LATE_OWNERS += (COACH_PICK_OWNER, COACH_PICK_STATE_OWNER)
+
+# b81 rookie caps: the class generator's last step and its caps table (nfl2k5_rookie_caps), a 1,088-byte
+# pool request, installed after every other pool owner and before the Super Bowl stadiums and Majestic 13's light tables.
+# Never at 64 MB.
+ROOKIE_CAPS_OWNER = "nfl2k5_rookie_caps"
+ROOKIE_CAPS_REQUEST = (ROOKIE_CAPS_OWNER, "code", 1088, 16)
+LATE_OWNERS += (ROOKIE_CAPS_OWNER,)
+
+# b81: franchise Super Bowls LXVI to LXX in their own stadiums (nfl2k5_super_bowl_sites, 1,824 bytes of code and table). Never
+# at 64 MB; installed directly before the light rig, which stays the last late owner.
+LATE_OWNERS += ("nfl2k5_super_bowl_sites",)
+# b81 rain and snow (nfl2k5_rain_snow): code, tables and, on a page of its own kind, the state the game writes. Pool and
+# data requests without fixed addresses, after the Super Bowl stadiums. Only Majestic 13's light rig and the broadcast look follow them.
+LATE_OWNERS += ("nfl2k5_rain_snow", "nfl2k5_rain_snow_tables", "nfl2k5_rain_snow_state")
+LATE_OWNERS += ("nfl2k5_snow_ground",)   # b81 snow on the field: code only
+# b82 Majestic 13 (HANDOFF_B82 7c): the venue's own light rig (nfl2k5_majestic13_rig), 1,120 bytes of code and its three
+# light tables. Not a fixed page: a plain late owner appended by extend_scaleout after every other owner (mod_build
+# installs it last, _apply_majestic13_rig_in_place), so it moves nothing, and a build without Majestic 13 never requests it.
+LATE_OWNERS += ("nfl2k5_majestic13_rig",)
+# b81: the broadcast look's own code: play call screen, last play card, pause menu and field art, each a build switch of its own. Appended last,
+# in this order, so nothing before them moves; a build without a piece never requests it.
+LATE_OWNERS += ("playcall_look", "nfl2k5_last_play_look", "pause_look", "nfl2k5_field_route_look")
+# b82: the menus outside a game, one switch for every area, always in this order and always behind everything else. A new
+# owner goes directly before nfl2k5_new_league, never further up: whoever stands behind it would move.
+LATE_OWNERS += ("nfl2k5_menu_look",         # the common program: core, lists, tables, questions, statistics, film page
+                "nfl2k5_gamecast_live",     # GameCast Live and Play By Play
+                "nfl2k5_roster_table",      # player tables
+                "nfl2k5_mynfl_pages",       # MyNFL's own pages
+                "nfl2k5_create_pages",      # creator pages, Create Team, keyboard
+                "nfl2k5_player_card",       # player card over the full screen
+                "nfl2k5_moments_look", "nfl2k5_moments_look_state",
+                "nfl2k5_game_ticker",       # scores of the other games under the scorebar
+                "nfl2k5_loading_show",      # studio wall and the pages of buttons while a game loads
+                "nfl2k5_rest_pages",        # the rest of the plain pages (5B1)
+                "nfl2k5_profile_pages",     # profile and online pages (5B2)
+                "nfl2k5_controller_assign", # who plays for which team
+                "nfl2k5_fantasy_leaders",   # ESPN.com's fantasy points
+                "nfl2k5_team_select",       # both teams: helmets, uniforms, ratings
+                "audible_look",             # the audible panel at the line of scrimmage (nfl2k5_audible_look)
+                "nfl2k5_new_league", "nfl2k5_new_league_state")   # a new MyNFL's settings: behind the menus
+# b81 (12/28): the catch roll for a ball that reaches an open receiver (nfl2k5_open_catch, 352 code bytes), at 64 MB too. It
+# moves nobody.
+LATE_OWNERS += ("nfl2k5_open_catch",)
+# b81 (12/28): a person's quarterback can break one tackle past the line (nfl2k5_qb_break, 224 code bytes and 16 of state), at 64 MB
+# too. Always last, the build installs it last, so it moves nobody.
+LATE_OWNERS += ("nfl2k5_qb_break",)
+
+# b81 integration task 1 (SportsCenter review S2): the fixed pages above the quarterback span in one table, by address.
+# Each lane added its page with its own one-shot step-over; to_pool now places a page owner on its page and steps every
+# other owner past each page it would overlap, rescanning from the lowest page after every step until it overlaps none, so
+# a step past one page that lands on another is caught whatever order the pages were added in. The per-page helpers
+# above stay (their own tests call them); to_pool uses only this loop.
+POST_SPAN_PAGES = tuple(sorted(((MODERN_NUMBERS_OWNER, MODERN_NUMBERS_VA, MODERN_NUMBERS_SIZE),
+                                (AWARDS_OWNER, AWARDS_VA, AWARDS_SIZE),
+                                (CLASSIC_CROWD_OWNER, CLASSIC_CROWD_VA, CLASSIC_CROWD_SIZE),
+                                (SPORTSCENTER_NEWS_OWNER, SPORTSCENTER_NEWS_VA, SPORTSCENTER_NEWS_SIZE),
+                                (SIM_OUTCOMES_OWNER, SIM_OUTCOMES_VA, SIM_OUTCOMES_SIZE),
+                                (TEAM_BUILDING_PACE_OWNER, TEAM_BUILDING_PACE_VA, TEAM_BUILDING_PACE_SIZE),  # b81 #45
+                                (SIM_OUTCOMES_STATE_OWNER, SIM_OUTCOMES_STATE_VA, SIM_OUTCOMES_STATE_SIZE),
+                                (CPU_TRADES_STATE_OWNER, CPU_TRADES_STATE_VA, CPU_TRADES_STATE_SIZE),
+                                (HELMET_SIDES_STATE_OWNER, HELMET_SIDES_STATE_VA, HELMET_SIDES_STATE_SIZE),
+                                (GADGET_STATE_OWNER, GADGET_STATE_VA, GADGET_STATE_SIZE),
+                                (QB_ROOM_TAIL_OWNER, QB_ROOM_TAIL_VA, QB_ROOM_TAIL_SIZE),
+                                (ALT_FIELD_OWNER, ALT_FIELD_VA, ALT_FIELD_SIZE),
+                                (CAPTAIN_PATCH_OWNER, CAPTAIN_PATCH_VA, CAPTAIN_PATCH_SIZE),
+                                (COMP_PICKS_OWNER, COMP_PICKS_VA, COMP_PICKS_SIZE),                          # W1 comp picks (RX)
+                                (COMP_PICKS_STATE_OWNER, COMP_PICKS_STATE_VA, COMP_PICKS_STATE_SIZE),        # W1 comp picks (RW data)
+                                (PLAY_CALLING_OWNER, PLAY_CALLING_VA, PLAY_CALLING_SIZE),                    # b81 play calling (RX)
+                                (IR_SCREEN_OWNER, IR_SCREEN_VA, IR_SCREEN_SIZE),                             # b81 ir-screen
+                                (PRACTICE_SQUAD_PAGE_OWNER, PRACTICE_SQUAD_PAGE_VA, PRACTICE_SQUAD_PAGE_SIZE),   # b81 ir-screen
+                                (MYNFL_CAPTAINS_OWNER, MYNFL_CAPTAINS_VA, MYNFL_CAPTAINS_SIZE),              # b81 MyNFL captains
+                                (SIM_INT_TAIL_OWNER, SIM_INT_TAIL_VA, SIM_INT_TAIL_SIZE),                    # I40 interception roll
+                                (STADIUM_SOUND_OWNER, STADIUM_SOUND_VA, STADIUM_SOUND_SIZE)),                # stadium sound
+                               key=lambda page: page[1]))
+_require(all(a[1] + a[2] <= b[1] for a, b in zip(POST_SPAN_PAGES, POST_SPAN_PAGES[1:]))
+         and POST_SPAN_PAGES[0][1] >= FIXED_SPAN_END
+         and all(page[0] in FIXED_PAGE_OWNERS for page in POST_SPAN_PAGES),
+         "the fixed pages above the quarterback span overlap, sit inside it or are not fixed owners")
+
+
+def _post_span_pages_at(owner, at, size, align, pages=None):
+    """b81 integration task 1: a page owner's own page; any other owner past every fixed page it would overlap."""
+    pages = POST_SPAN_PAGES if pages is None else pages
+    for page_owner, va, _size in pages:
+        if owner == page_owner:
+            return va - POOL_VA
+    while True:
+        for _owner, va, page_size in pages:
+            page = va - POOL_VA
+            if at < page + page_size and at + size > page:
+                at = (page + page_size + align - 1) & -align
+                break
+        else:
+            return at
+
 # XSPACE2 is retained as the header envelope for the shipped boot-logo reader.
 # SP03 and the sealed external directory distinguish the v3 interpretation.
 SCALE_TAG = EXT_MAGIC + b"SP03"
 
 
 def dormant_union():
-    """Every allocator owner the manifest builder installs on its disposable disc (beta 61 through beta 63)."""
+    """The requests shared by the manifest generator and its default allocator proof."""
+    from . import nfl2k5_rain_snow as rain_snow, nfl2k5_snow_ground as snow_ground
     from . import nfl2k5_dynamic_kickoff_relocated as relocated
     from . import nfl2k5_momentum as momentum, nfl2k5_defensive_try as defensive_try
     from . import nfl2k5_scorebug_runtime as runtime, nfl2k5_zone_drop as zone_drop
@@ -856,6 +1423,22 @@ def dormant_union():
     from . import nfl2k5_classic_teams as classic_teams  # b775-ct1: late, last read-only owner
     from . import nfl2k5_return_coverage as return_coverage  # b778-kr1: in build_manifest's all_requests (verification tooling)
     from . import nfl2k5_module_loader as module_loader  # b778-xs1: the last late owner
+    from . import nfl2k5_franchise_ownership as ownership  # b81 integration task 7: its fixed page 0x1528000
+    from . import (nfl2k5_equipment_pieces as equipment_pieces, nfl2k5_guardian_cap_nxt as guardian_cap_nxt,  # b81: player pieces
+                   nfl2k5_hair_styles as hair_styles, nfl2k5_helmet_types as helmet_types,
+                   nfl2k5_super_bowl_patch as super_bowl_patch)
+    from . import nfl2k5_super_bowl_sites as super_bowl_sites  # b81: directly in front of it
+    from . import nfl2k5_majestic13_rig as majestic13_rig  # b82 7c: the last late owner
+    from . import nfl2k5_practice_places as practice_places  # b81: two late owners
+    from . import nfl2k5_practice_club_lock as practice_club_lock  # b81: one late owner
+    from . import nfl2k5_two_minute_drill as two_minute_drill  # b81: two late owners
+    from . import nfl2k5_broadcast_look as broadcast_look  # b81: four late owners
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus
+    from . import nfl2k5_new_league as new_league  # b82: two late owners
+    from . import nfl2k5_open_catch as open_catch  # b81: behind the new league
+    from . import nfl2k5_qb_break as qb_break  # b81: the last late owner
+    from . import nfl2k5_seven_on_seven as seven
+    from . import nfl2k5_cpu_passer_rules as passer_rules, nfl2k5_carrier_burst as carrier_burst, nfl2k5_person_runs as person_runs  # b81: late owners
     # keep this in step with tests/nfl2k5_allocator_stack.REQUESTS and the manifest builder's all_requests
     return (camera.REQUESTS + relocated.REQUESTS + momentum.REQUESTS + defensive_try.REQUESTS + runtime.REQUESTS
             + zone_drop.REQUESTS + roster_storage.REQUESTS + coverage.REQUESTS + scramble.REQUESTS + playlist.REQUESTS
@@ -881,7 +1464,51 @@ def dormant_union():
             + third_down.REQUESTS  # b778-ai8
             + classic_teams.REQUESTS  # b775-ct1 after b775-mo2
             + return_coverage.REQUESTS  # b779-fixD: matches build_manifest's all_requests so allocation_evidence() needs no allocated=
-            + module_loader.REQUESTS)
+            + module_loader.REQUESTS + seven.REQUESTS + GADGET_REQUESTS + (BACKFIELD_REQUEST, QB_INJURY_REQUEST)
+            + (QB_ROOM_REQUEST, QB_TRADES_REQUEST)  # b81 qb34: the fixed quarterback room pages, then trades (C20)
+            + (HELMET_SIDES_REQUEST,)  # b81 helmet sides: its fixed page after the trades page
+            + (CPU_TRADES_REQUEST,)  # b81 CPU trades: its two fixed pages after the helmet-sides page
+            + (AWARDS_REQUEST,)  # b81 awards (review S3): the award vote's fixed page at 0x1531000
+            + (CLASSIC_CROWD_REQUEST,)  # b81-seamen: the classic crowd's fixed page
+            + (SPORTSCENTER_NEWS_REQUEST,)  # b81 sportscenter: its fixed page at 0x1533000 (review S1)
+            # b81 integration task 7: the three fixed pages the union lacked. The manifest builder's probe lays out this
+            # union, so without them its directory named no owner for modern numbers' page 0x1530000, the simulated
+            # outcomes' page 0x1534000 or the franchise ownership page 0x1528000 (all three were reserved only as the
+            # allocator's grown pool pages). Appended last, so no earlier directory slot moves.
+            + (MODERN_NUMBERS_REQUEST, SIM_OUTCOMES_REQUEST) + ownership.REQUESTS
+            + (TEAM_BUILDING_PACE_REQUEST,)   # b81 #45: team building's pace page, appended last (no earlier slot moves)
+            + (CPU_KICK_RANGE_REQUEST,)       # b81 sim kickoff (SC3): the CPU kicker range helper, appended last
+            + (CPU_LONG_FG_REQUEST,)          # b81 sim kickoff (SC3b): CPU long field goals decision helper, appended last
+            + (SIM_OUTCOMES_R3_REQUEST,)      # b81 sim kickoff R3-1..R3-3: 256-byte RX helper, appended last
+            + (SIM_OUTCOMES_STATE_REQUEST, CPU_TRADES_STATE_REQUEST, HELMET_SIDES_STATE_REQUEST,
+               GADGET_STATE_REQUEST, QB_ROOM_TAIL_REQUEST)
+            + (ALT_FIELD_REQUEST, CAPTAIN_PATCH_REQUEST)   # b81 stream-art W3/W2 fixed pages (merge r3: union owns them)
+            + (COMP_PICKS_REQUEST, COMP_PICKS_STATE_REQUEST)   # b81 W1: compensatory draft picks (RX + RW data pages)
+            + (SIM_INT_TAIL_REQUEST,)   # b81 sim-int-tail: the interception roll's fixed page, appended last
+            + (MYNFL_CAPTAINS_REQUEST,)   # b81 MyNFL captains: one fixed page
+            + (IR_SCREEN_REQUEST, PRACTICE_SQUAD_PAGE_REQUEST, IR_SCREEN_STATE_REQUEST)   # b81 ir-screen: three fixed pages, 64 state bytes
+            + (STADIUM_SOUND_REQUEST, STADIUM_SOUND_STATE_REQUEST)   # b81: real stadium sounds, appended last
+            + practice_places.REQUESTS   # b81: practice places, right after the stadium sounds as in the build
+            + practice_club_lock.REQUESTS + two_minute_drill.REQUESTS   # b81: right behind them
+            + passer_rules.REQUESTS + carrier_burst.REQUESTS + person_runs.REQUESTS   # b81: CPU quarterbacks 2026, the sprint limit, easier running
+            + (LINE_PLAY_REQUEST,)   # b81 line play: a 320-byte pool helper
+            + guardian_cap_nxt.REQUESTS + equipment_pieces.REQUESTS + hair_styles.PIECES_REQUESTS   # b81: the added player pieces
+            + helmet_types.REQUESTS       # b81: the SpeedFlex as the modern helmet
+            + super_bowl_patch.REQUESTS   # b81: the Super Bowl logo on the jerseys
+            + (PLAY_CALLING_REQUEST, PLAY_CALLING_STATE_REQUEST)   # b81-playbooks: its fixed page and 256 state bytes
+            + (COACH_PICK_REQUEST, COACH_PICK_STATE_REQUEST)   # b81-playbooks: Coach's Pick
+            + (ROOKIE_CAPS_REQUEST,)   # b81: the rookie caps, 1,088 bytes in the pool
+            # Majestic 13's light rig: the manifest's observed build installs it, so the ownership proof has to know it.
+            + super_bowl_sites.REQUESTS
+            + rain_snow.REQUESTS + snow_ground.REQUESTS   # b81 rain and snow: code, tables and state, then the snow on the field
+            + majestic13_rig.REQUESTS
+            + tuple(row for piece in broadcast_look.PIECES if piece not in broadcast_look.LATE_PIECES
+                    for row in broadcast_look.requests(piece))   # b81: the broadcast look, behind the rig (no earlier address moves)
+            + menu_areas.REQUESTS   # b82: the areas of the menus, in their one order
+            + tuple(row for piece in broadcast_look.LATE_PIECES for row in broadcast_look.requests(piece))   # b82: the audible panel
+            + new_league.REQUESTS   # b82: the new league settings
+            + open_catch.REQUESTS   # b81: the open receiver's catch roll
+            + qb_break.REQUESTS)  # b81: the quarterback's broken tackle, the last one
 
 
 def is_scaleout(payload):
@@ -901,7 +1528,7 @@ def scale_base_count(payload):
 
 def accepted_file_sizes():
     """Bounded pre-read policy; recognition still validates every byte/descriptor."""
-    return (FILE_SIZE, FILE_SIZE + 0x10000, EXT_FILE_SIZE, SCALE3_FILE_SIZE,
+    return (FILE_SIZE, *(FILE_SIZE + i * PAGE for i in range(1, 7)), FILE_SIZE + 0x10000, *COMPACT_EXTENTS, SCALE3_FILE_SIZE,
             *(POOL_RAW + pages * PAGE for pages in range(1, MAX_POOL_PAGES + 1)))
 
 
@@ -931,6 +1558,8 @@ def _requests(requests):
 
 def _needs_scaleout(requests):
     normalized = _requests(requests)
+    if any(r[0] in FIXED_PAGE_OWNERS for r in normalized):
+        return True
     # Unknown beta-62 owners never sort ahead of a shipped owner in its pages.
     if any(r[0] not in LEGACY_OWNERS for r in normalized) and any(
             r[0] in LEGACY_OWNERS - {LOGO_REQUEST[0]} for r in normalized):
@@ -1031,6 +1660,45 @@ def _scale_allocations(requests):
     # their protected manifest extents. Existing request sets pack identically.
     requests = sorted(_requests(requests), key=lambda r: (r[0] == 'nfl2k5_roster_arena_growth', r))
     original_requests = tuple(requests)
+    ownership = tuple(r for r in requests if r[0] == FRANCHISE_OWNERSHIP)
+    if ownership:
+        _require(ownership == ((FRANCHISE_OWNERSHIP, "code", FRANCHISE_OWNERSHIP_SIZE, 16),),
+                 "the standard franchise ownership code has a fixed page")
+    _require(all(r == QB_ROOM_REQUEST for r in requests if r[0] == QB_ROOM_OWNER),
+             "the quarterback room has three fixed pages")
+    _require(all(r == QB_TRADES_REQUEST for r in requests if r[0] == QB_TRADES_OWNER),
+             "the quarterback trades page has one fixed page")
+    _require(all(r == HELMET_SIDES_REQUEST for r in requests if r[0] == HELMET_SIDES_OWNER),
+             "the helmet side numbers have one fixed page")
+    _require(all(r == CPU_TRADES_REQUEST for r in requests if r[0] == CPU_TRADES_OWNER),
+             "the CPU trades have two fixed pages")
+    _require(all(r == SPORTSCENTER_NEWS_REQUEST for r in requests if r[0] == SPORTSCENTER_NEWS_OWNER),
+             "SportsCenter news has one fixed page")
+    _require(all(r == SIM_OUTCOMES_REQUEST for r in requests if r[0] == SIM_OUTCOMES_OWNER),
+             "the simulated game outcomes have one fixed page")  # b81 game outcomes
+    _require(all(r == SIM_OUTCOMES_STATE_REQUEST for r in requests if r[0] == SIM_OUTCOMES_STATE_OWNER),
+             "the simulated game outcomes state has one fixed data page")
+    _require(all(r == CPU_TRADES_STATE_REQUEST for r in requests if r[0] == CPU_TRADES_STATE_OWNER),
+             "the CPU trades state has one fixed data page")
+    _require(all(r == HELMET_SIDES_STATE_REQUEST for r in requests if r[0] == HELMET_SIDES_STATE_OWNER),
+             "the helmet side numbers state has one fixed data page")
+    _require(all(r == GADGET_STATE_REQUEST for r in requests if r[0] == GADGET_STATE_OWNER),
+             "the gadget play state has one fixed data page")
+    _require(all(r == QB_ROOM_TAIL_REQUEST for r in requests if r[0] == QB_ROOM_TAIL_OWNER),
+             "the quarterback room tail has one fixed code page")
+    _require(all(r == TEAM_BUILDING_PACE_REQUEST for r in requests if r[0] == TEAM_BUILDING_PACE_OWNER),
+             "team building's pace pages are one fixed request")  # b81 #45
+    gadget = tuple(r for r in requests if r[0] == GADGET_OWNER)
+    if gadget:
+        _require(gadget == GADGET_REQUESTS, "incomplete or foreign gadget allocation")
+        _require(all(r == BACKFIELD_REQUEST for r in requests if r[0] == BACKFIELD_REQUEST[0]),
+                 "foreign Backfield card allocation")
+    _require(all(r == MODERN_NUMBERS_REQUEST for r in requests if r[0] == MODERN_NUMBERS_OWNER),
+             "the modern jersey numbers have one fixed page")  # b81 modern numbers
+    _require(all(r == CLASSIC_CROWD_REQUEST for r in requests if r[0] == CLASSIC_CROWD_OWNER),
+             "the classic crowd owner has one fixed page")  # b81-seamen
+    _require(all(r == AWARDS_REQUEST for r in requests if r[0] == AWARDS_OWNER),
+             "the season awards owner has one fixed page")  # b81 awards
     _directory_code_size(requests)  # Validate every named slot before placement.
     requests = [r for r in requests if r[0] not in DIRECTORY_CODE_OWNERS]
     # b76-k1: the K128 owner is placed after every other owner, the promoted MyCareer code and the grown
@@ -1060,13 +1728,54 @@ def _scale_allocations(requests):
         regions = [dict(r, size=r["size"] - PAGE) if r["kind"] == "data" else r for r in regions]
     cursors = {r["va"]: PAGE if r["kind"] == "read_only" else 0 for r in regions}
     pool = [POOL_DOC]  # b778-xs1: the v4 pool cursor (after its directory page), shared by every kind
+    _BEFORE_GADGET = frozenset(LATE_OWNERS[:LATE_OWNERS.index(GADGET_OWNER)])
+    _KINDS_APART = frozenset(LATE_OWNERS[LATE_OWNERS.index(IR_SCREEN_STATE_OWNER):]) - frozenset(FIXED_PAGE_OWNERS)
 
     def to_pool(owner, kind, size, align):
         at = (pool[0] + align - 1) & -align
+        fixed = LINEUP_SLOT_VA.get((owner, kind)) if gadget else None
+        if fixed is not None:
+            at = fixed - POOL_VA
+        elif (gadget or owner in _BEFORE_GADGET) and (
+                POOL_VA + at < BACKFIELD_VA + BACKFIELD_REQUEST[2] and POOL_VA + at + size > GADGET_CODE_VA):
+            # merge round 3: a late owner that LATE_OWNERS places before the gadget rule steps over the gadget/
+            # Backfield card slots (0x151F680..0x1523130) whether or not the gadget rule is requested yet, so appending
+            # the gadget/cards later never moves it (stream-history I08/W8 grew the standard recipe's first pass into the
+            # slots and extend_scaleout refused the gadget/cards append). Plans whose late owners never reached the
+            # slots (every image built before that merge) and every non-late owner lay out exactly as before.
+            at = (BACKFIELD_VA + BACKFIELD_REQUEST[2] - POOL_VA + align - 1) & -align
+        protected = FRANCHISE_OWNERSHIP_VA - POOL_VA
+        if owner == FRANCHISE_OWNERSHIP:
+            at = protected
+        elif ownership and at < protected + FRANCHISE_OWNERSHIP_SIZE and at + size > protected:
+            at = (protected + FRANCHISE_OWNERSHIP_SIZE + align - 1) & -align
+        # b81 qb34: unconditional, after the ownership step-over (an owner bumped over that page lands here next).
+        room = QB_ROOM_VA - POOL_VA
+        span = FIXED_SPAN_END - QB_ROOM_VA                  # C20: the room's pages, the trades page, (b81) side numbers, CPU trades
+        if owner == QB_ROOM_OWNER:
+            at = room
+        elif owner == QB_TRADES_OWNER:
+            at = QB_TRADES_VA - POOL_VA
+        elif owner == HELMET_SIDES_OWNER:
+            at = HELMET_SIDES_VA - POOL_VA
+        elif owner == CPU_TRADES_OWNER:
+            at = CPU_TRADES_VA - POOL_VA
+        elif at < room + span and at + size > room:
+            at = (room + span + align - 1) & -align
+        # b81 integration task 1: every fixed page above the span (numbers, awards, classic crowd, SportsCenter news,
+        # game outcomes) in one loop, until the owner overlaps none
+        at = _post_span_pages_at(owner, at, size, align)
+        # Code and data that is written while the game runs never share a page (test_b81_no_code_page_writes says why). It holds
+        # for the owners added from the Injured Reserve screen's state on: an earlier owner's address stays where it was.
+        while owner in _KINDS_APART and any(
+                {kind, r["kind"]} == {"code", "data"} and r["va"] < POOL_VA + (at + size + PAGE - 1 & -PAGE)
+                and r["va"] + r["size"] > POOL_VA + (at & -PAGE) for r in out):
+            at = _post_span_pages_at(owner, (at & -PAGE) + PAGE, size, align)
         _require(at + size <= MAX_POOL_PAGES * PAGE, f"{kind} capacity exceeded for {owner}; the scale-out pool is full")
         out.append(dict(owner=owner, kind=kind, size=size, align=align,
                         va=POOL_VA + at, raw=POOL_RAW + at, owner_offset=0))
-        pool[0] = at + size
+        if owner not in FIXED_PAGE_OWNERS:
+            pool[0] = max(pool[0], at + size)
 
     for owner, kind, size, align in requests:
         if owner in LEGACY_OWNERS:
@@ -1125,6 +1834,16 @@ def _scale_allocations(requests):
             # it fit in packs exactly as before; only a plan that used to be refused here changes.
             to_pool(owner, kind, size, align)
     for owner, kind, size, align in late:
+        if owner == QB_INJURY_OWNER:
+            _require((owner, kind, size, align) == QB_INJURY_REQUEST, "foreign simulated quarterback injury allocation")
+            # Fixture state and code share this bank. The legacy code pages are read-only.
+            # Keep the released gadget and card slots available on sparse custom builds.
+            pool[0] = max(pool[0], BACKFIELD_VA + BACKFIELD_REQUEST[2] - POOL_VA)
+            to_pool(owner, kind, size, align)
+            continue
+        if owner in FIXED_PAGE_OWNERS or (gadget and (owner, kind) in LINEUP_SLOT_VA):
+            to_pool(owner, kind, size, align)
+            continue
         for r in regions:
             if r["kind"] != kind:
                 continue
@@ -1360,20 +2079,31 @@ def _directory_document_size(payload):
 
 
 def _scale_directory_requests(payload):
-    block = payload[SCALE_DIRECTORY:SCALE_DIRECTORY + PAGE]
+    block = bytes(payload[SCALE_DIRECTORY:SCALE_DIRECTORY + PAGE])
     if block[:8] == POOL_BLOCK_MAGIC:
         _require(len(payload) >= POOL_RAW + POOL_DOC, "foreign scale-out pool extent")
-        doc = payload[POOL_RAW:POOL_RAW + POOL_DOC]
-        _require(doc[:8] == POOL_DOC_MAGIC, "foreign scale-out pool directory")
-        size = struct.unpack_from("<I", doc, 8)[0]
-        _require(0 < size <= POOL_DOC - 12, "foreign pool directory size")
-        decoder = zlib.decompressobj()
-        raw = decoder.decompress(doc[12:12 + size], 65537)
-        _require(len(raw) <= 65536 and decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail,
-                 "foreign compressed pool directory")
-        document = json.loads(raw)
-        _require(isinstance(document, dict) and document.get("version") == 4, "foreign pool directory document")
-        return _requests(document["requests"])
+        return list(_pool_directory_requests(bytes(payload[POOL_RAW:POOL_RAW + POOL_DOC])))
+    return list(_block_directory_requests(block))
+
+
+# The directories are read hundreds of times in one build. The complete directory bytes are the key and an unreadable
+# directory is never remembered.
+@lru_cache(maxsize=8)
+def _pool_directory_requests(doc):
+    _require(doc[:8] == POOL_DOC_MAGIC, "foreign scale-out pool directory")
+    size = struct.unpack_from("<I", doc, 8)[0]
+    _require(0 < size <= POOL_DOC - 12, "foreign pool directory size")
+    decoder = zlib.decompressobj()
+    raw = decoder.decompress(doc[12:12 + size], 65537)
+    _require(len(raw) <= 65536 and decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail,
+             "foreign compressed pool directory")
+    document = json.loads(raw)
+    _require(isinstance(document, dict) and document.get("version") == 4, "foreign pool directory document")
+    return tuple(_requests(document["requests"]))
+
+
+@lru_cache(maxsize=8)
+def _block_directory_requests(block):
     _require(block[:8] == b"XSDIR3\0\0", "foreign scale-out allocation directory")
     size = struct.unpack_from("<I", block, 8)[0]
     _require(0 < size <= PAGE - 76, "foreign allocation directory size")
@@ -1383,7 +2113,7 @@ def _scale_directory_requests(payload):
              "foreign compressed allocation directory")
     doc = json.loads(raw)
     _require(isinstance(doc, dict), "foreign allocation document")
-    return _requests(doc["requests"])
+    return tuple(_requests(doc["requests"]))
 
 
 def _read_scale_directory(payload):
@@ -1407,6 +2137,7 @@ def scale_music_slots(payload=None):
     return META_START + index * 56, SCALE_NAMES + index * 12, SCALE_NAMES + index * 12 + 8
 
 
+@_once_per_image
 def validate_scale_structure(payload):
     version = scale_version(payload)
     _require(payload[:4] == b"XBEH" and len(payload) >= SCALE3_FILE_SIZE, "foreign scale-out XBE extent")
@@ -1435,6 +2166,14 @@ def validate_scale_structure(payload):
     return state
 
 
+def _unowned_is(content, owned, pad):
+    """True when every byte outside the ``(offset, size)`` spans is ``pad``."""
+    rest = bytearray(content)
+    for at, size in owned:
+        rest[at:at + size] = bytes([pad]) * size
+    return rest[:len(content)] == bytes([pad]) * len(content)
+
+
 def _validate_scaleout(payload):
     state = validate_scale_structure(payload)
     count = struct.unpack_from("<I", payload, 0x11C)[0]
@@ -1449,22 +2188,16 @@ def _validate_scaleout(payload):
         elif region["kind"] == "pool":
             # b778-xs1: the directory page is checked by _read_scale_directory; data owners are zero, code and
             # read-only owners are sealed by the pool SHA-256 and the digest, and every byte between owners is zero.
-            mask = bytearray(size)
-            mask[:POOL_DOC] = b"\1" * POOL_DOC
+            owned = [(0, POOL_DOC)]
             for a in _pool_rows(allocations):
                 at = a["raw"] - raw
                 if a["kind"] == "data":
                     _require(not any(content[at:at + a["size"]]), "pool data owners must be zero initialised")
-                mask[at:at + a["size"]] = b"\1" * a["size"]
-            _require(all(owned or not value for owned, value in zip(mask, content)), "foreign unallocated pool padding")
+                owned.append((at, a["size"]))
+            _require(_unowned_is(content, owned, 0), "foreign unallocated pool padding")
         else:
-            mask = bytearray(size)
-            for a in allocations:
-                if raw <= a["raw"] < raw + size:
-                    at = a["raw"] - raw
-                    mask[at:at + a["size"]] = b"\1" * a["size"]
-            pad = 0xCC if region["kind"] == "code" else 0
-            _require(all(owned or value == pad for owned, value in zip(mask, content)), "foreign unallocated page padding")
+            owned = [(a["raw"] - raw, a["size"]) for a in allocations if raw <= a["raw"] < raw + size]
+            _require(_unowned_is(content, owned, 0xCC if region["kind"] == "code" else 0), "foreign unallocated page padding")
         expected[index * 56:(index + 1) * 56] = _scale_descriptor(index, region, _digest(content))
     from . import nfl2k5_music_storage as music
     if count == scale_base_count(payload) + 1 and has_home_section(payload):
@@ -1555,10 +2288,11 @@ def _install_scaleout(payload, owner, content, kind, *, previous=None):
                         **({"upgraded_from_previous": True} if previous is not None and old == previous != content else {}))
 
 
-def install_read_only(payload: bytes, owner: str, content: bytes) -> tuple[bytes, dict]:
+def install_read_only(payload: bytes, owner: str, content: bytes, *, previous: bytes | None = None) -> tuple[bytes, dict]:
     """Install an exact immutable general RO request, including all its spans."""
+    _require(previous is None or len(previous) == len(content), "an in-place upgrade keeps the owner's size")
     _require(is_scaleout(payload), "read-only requests require scale-out")
-    return _install_scaleout(payload, owner, content, "read_only")
+    return _install_scaleout(payload, owner, content, "read_only", previous=previous)
 
 
 def uninstall_read_only(payload: bytes, owner: str) -> tuple[bytes, dict]:
@@ -1643,9 +2377,10 @@ def _scaleout_layout(payload):
                                 size=music.CAPACITY, align=PAGE))
     elif has_home_section(payload):
         from . import nfl2k5_my_career_home as home
-        regions.append(dict(kind="code", va=home.VA, raw=home.RAW, size=home.SIZE, flags=home.FLAGS,
+        size = home.installed_size(payload)
+        regions.append(dict(kind="code", va=home.VA, raw=home.RAW, size=size, flags=home.FLAGS,
                             music=True, home=True))
-        allocations.append(dict(owner=home.OWNER, kind="code", va=home.VA, raw=home.RAW, size=home.SIZE,
+        allocations.append(dict(owner=home.OWNER, kind="code", va=home.VA, raw=home.RAW, size=size,
                                 align=PAGE))
     return dict(status="applied", version=scale_version(payload), special=special_status, file_size=len(payload),
                 image_size=struct.unpack_from("<I", payload, 0x10C)[0], headers_size=PAGE, regions=regions, allocations=allocations,
@@ -1670,7 +2405,7 @@ def plan(requests=(), *, scaleout=True):
         _directory(normalized, b"")
     pool = _pool_size(normalized) if use_scaleout else 0
     return dict(version=(4 if pool else 3) if use_scaleout else 2 if _extended(normalized) else 1,
-                requests=normalized, file_size=SCALE3_FILE_SIZE + pool if use_scaleout else EXT_FILE_SIZE if _extended(normalized) else FILE_SIZE,
+                requests=normalized, file_size=SCALE3_FILE_SIZE + pool if use_scaleout else EXT_FILE_SIZE + _plan_extent(normalized) if _extended(normalized) else FILE_SIZE + _compact_extra(normalized),
                 image_size=(POOL_VA + pool if pool else SCALE_IMAGE_SIZE + 0x10000) - 0x10000 if use_scaleout else None,
                 regions=regions, allocations=allocations, pages=_page_map(regions, allocations),
                 capacity=_capacity(regions, allocations, scaleout=use_scaleout),

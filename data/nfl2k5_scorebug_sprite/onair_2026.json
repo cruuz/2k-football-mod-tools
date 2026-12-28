@@ -1,0 +1,255 @@
+{
+ "schema": "scorebug-onair-colours/v1",
+ "lift": 1.27,
+ "author": "tools/scorebug_sprite/espn2026.py",
+ "teams": {
+  "ARI": {
+   "wing": "#FF567F",
+   "tab": "#CA4464",
+   "source": "fitted",
+   "gain": 1.091
+  },
+  "ATL": {
+   "wing": "#FF3E59",
+   "tab": "#CB2C46",
+   "source": "measured",
+   "games": [
+    "8qB8fHEgpkg",
+    "IFMku2Sz3bA"
+   ]
+  },
+  "BAL": {
+   "wing": "#6C47FF",
+   "tab": "#5233C9",
+   "source": "measured",
+   "games": [
+    "iXTg27Lenug"
+   ]
+  },
+  "BUF": {
+   "wing": "#2866FF",
+   "tab": "#1354D0",
+   "source": "measured",
+   "games": [
+    "2_ruHrqYSI4"
+   ]
+  },
+  "CAR": {
+   "wing": "#23B3FF",
+   "tab": "#1689CC",
+   "source": "measured",
+   "games": [
+    "xKogXztzgqM"
+   ]
+  },
+  "CHI": {
+   "wing": "#FF6736",
+   "tab": "#E24C1B",
+   "source": "measured",
+   "games": [
+    "KScULet1ves"
+   ]
+  },
+  "CIN": {
+   "wing": "#FF6A37",
+   "tab": "#E95627",
+   "source": "measured",
+   "games": [
+    "C3ZJX7on7OE",
+    "IFMku2Sz3bA"
+   ]
+  },
+  "CLE": {
+   "wing": "#FF5B25",
+   "tab": "#D2481D",
+   "source": "fitted",
+   "gain": 1.108
+  },
+  "DAL": {
+   "wing": "#2672E4",
+   "tab": "#115DAD",
+   "source": "measured",
+   "games": [
+    "6Hdk00wyWZk",
+    "Oic-NnPrJcU"
+   ]
+  },
+  "DEN": {
+   "wing": "#3378E0",
+   "tab": "#2060AD",
+   "source": "measured",
+   "games": [
+    "RYh8_uw45Fw"
+   ]
+  },
+  "DET": {
+   "wing": "#1E9DE2",
+   "tab": "#177CB2",
+   "source": "fitted",
+   "gain": 1.026
+  },
+  "GB": {
+   "wing": "#58BA7F",
+   "tab": "#469264",
+   "source": "fitted",
+   "gain": 1.133
+  },
+  "HOU": {
+   "wing": "#FF2F46",
+   "tab": "#EE2537",
+   "source": "measured",
+   "games": [
+    "SQT1S7J4s-o"
+   ]
+  },
+  "IND": {
+   "wing": "#2772E6",
+   "tab": "#0B5EB5",
+   "source": "measured",
+   "games": [
+    "VSkRsq4Tlfg"
+   ]
+  },
+  "JAX": {
+   "wing": "#28BCD6",
+   "tab": "#158797",
+   "source": "measured",
+   "games": [
+    "6G8pZ_RmFJI",
+    "SQT1S7J4s-o"
+   ]
+  },
+  "KC": {
+   "wing": "#FF3D61",
+   "tab": "#E9294A",
+   "source": "measured",
+   "games": [
+    "RYh8_uw45Fw",
+    "twapPFezhe0"
+   ]
+  },
+  "LAC": {
+   "wing": "#21AEFF",
+   "tab": "#1586C6",
+   "source": "measured",
+   "games": [
+    "iXTg27Lenug"
+   ]
+  },
+  "LAR": {
+   "wing": "#2F6EFF",
+   "tab": "#1256D4",
+   "source": "measured",
+   "games": [
+    "qg9GZqmTRto"
+   ]
+  },
+  "LV": {
+   "wing": "#FFFFFF",
+   "tab": "#787878",
+   "source": "fitted",
+   "gain": 1.01
+  },
+  "MIA": {
+   "wing": "#16B1BB",
+   "tab": "#118B93",
+   "source": "fitted",
+   "gain": 1.091
+  },
+  "MIN": {
+   "wing": "#A459FF",
+   "tab": "#7A42C6",
+   "source": "measured",
+   "games": [
+    "2_ruHrqYSI4"
+   ]
+  },
+  "NE": {
+   "wing": "#2676E4",
+   "tab": "#125DAD",
+   "source": "measured",
+   "games": [
+    "twapPFezhe0"
+   ]
+  },
+  "NO": {
+   "wing": "#FFEBA4",
+   "tab": "#B6A172",
+   "source": "measured",
+   "games": [
+    "8qB8fHEgpkg",
+    "wz6HQi6XPDc"
+   ]
+  },
+  "NYG": {
+   "wing": "#315BEF",
+   "tab": "#1E4BC5",
+   "source": "measured",
+   "games": [
+    "qg9GZqmTRto"
+   ]
+  },
+  "NYJ": {
+   "wing": "#35B98E",
+   "tab": "#2A926F",
+   "source": "fitted",
+   "gain": 1.115
+  },
+  "PHI": {
+   "wing": "#28A0B5",
+   "tab": "#167A85",
+   "source": "measured",
+   "games": [
+    "6Hdk00wyWZk",
+    "KScULet1ves"
+   ]
+  },
+  "PIT": {
+   "wing": "#FFDA4D",
+   "tab": "#787878",
+   "source": "measured",
+   "games": [
+    "6G8pZ_RmFJI",
+    "wz6HQi6XPDc"
+   ]
+  },
+  "SEA": {
+   "wing": "#228DF7",
+   "tab": "#1B6FC2",
+   "source": "fitted",
+   "gain": 0.979
+  },
+  "SF": {
+   "wing": "#FF2C34",
+   "tab": "#D0131C",
+   "source": "measured",
+   "games": [
+    "EM4Bq_uqLQ0"
+   ]
+  },
+  "TB": {
+   "wing": "#FF405F",
+   "tab": "#CB2B47",
+   "source": "measured",
+   "games": [
+    "xKogXztzgqM"
+   ]
+  },
+  "TEN": {
+   "wing": "#569DD2",
+   "tab": "#437BA5",
+   "source": "fitted",
+   "gain": 1.045
+  },
+  "WAS": {
+   "wing": "#D64042",
+   "tab": "#A92F32",
+   "source": "measured",
+   "games": [
+    "C3ZJX7on7OE",
+    "EM4Bq_uqLQ0",
+    "VSkRsq4Tlfg"
+   ]
+  }
+ }
+}

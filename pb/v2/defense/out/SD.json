@@ -2076,13 +2076,13 @@
  "receipt": {
   "team": "SD",
   "offense_pack": "data/playbooks/softdrink_sd_modern.2k5book",
-  "offense_pack_sha256": "fe6b5290103578407954a6e4d77c020eae91e09dccb06af4aad7a2132940502e",
-  "source_fingerprint": "4c68add6c8421c9dc5a4db5af4813b7704c4dff62ba7816ee671ffbb48261b31",
-  "replacement_sha256": "48fd54c214c4d7779bd8282db38187552c610a9ae3999bf18c85a2e3f01decb4",
+  "offense_pack_sha256": "a36e9d7dfd55bfb111917412a27a29d5b30d4e01d444c66a072b91253831f872",
+  "source_fingerprint": "c6f33d3720bab6b6ef57baccf3d168a3d3b086f9af1f603203187a6c01fad97e",
+  "replacement_sha256": "01227c1b925975f391f30e9d8bed5fb052ef79f507162f577e6bc8429b11a20d",
   "semantic_sha256": "1905e8bb16d89c6b9648af1b6168c47710831d7cde59fc6ccd5578fc3176ad3a",
   "plays": 72,
   "formations": 4,
-  "nodes": 3258,
+  "nodes": 3204,
   "node_capacity": 3500,
   "formation_count": 50,
   "play_count": 270,
@@ -2090,10 +2090,10 @@
   "band_loss": 0.62028,
   "spy_play": null,
   "native_scoring_faults": 0,
-  "name_pool_units": 5084,
+  "name_pool_units": 5029,
   "name_pool_capacity": 5088,
   "name_mode": 0,
   "pack": "data/playbooks/softdrink_sd_defense.2k5book",
-  "pack_sha256": "007003fceac0f0f31ce14f2f7c1cc589b707f3f3d2f0749a1aee240bbfd4ca37"
+  "pack_sha256": "9e7154593e3aa8730374c495fe777f9111065a5f32eb10bc05c748fbe3b4d446"
  }
 }

@@ -1,7 +1,6 @@
 """On-demand modules (overlays), prototype: Career Home loads when MyCareer opens. EXPERIMENTAL, OFF by default.
 
-Why (b778 xs1, Noah 10/22): "if it's possible to make the game infinite in size and just keep shoving things into it
-and it still works, that is really the goal". Every feature so far is resident: its bytes are in a preloaded XBE
+Why (b778 xs1; 10/22): features should not be limited by the memory that is free at boot. Every feature so far is resident: its bytes are in a preloaded XBE
 section, loaded at boot and kept for the whole session. An on-demand module is loaded only when its screen opens. The
 design and its limits are in docs/mod_editor/overlay_modules.md; this module is the first, smallest real use of it.
 
@@ -39,8 +38,8 @@ OWNER = "nfl2k5_module_loader"
 EVIDENCE = "EXPERIMENTAL"
 CODE_SIZE, DATA_SIZE = 256, 32
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16), (OWNER, "data", DATA_SIZE, 16))
-BUILD_CAPTION = "On-demand Career Home (module loader, experimental)"
-HELP_TEXT = ("EXPERIMENTAL prototype. Career Home is read from the disc when you open MyCareer instead of at boot, using "
+BUILD_CAPTION = "On-demand MyCareer Hub (module loader, experimental)"
+HELP_TEXT = ("EXPERIMENTAL prototype. The MyCareer Hub is read from the disc when you open MyCareer instead of at boot, using "
              "the Xbox's own section loader. Nothing should look different. Off by default.")
 XE_LOAD_SECTION = 0x004E3BFC        # kernel thunk slot, ordinal 327 (retail import)
 XE_UNLOAD_SECTION = 0x004E3C00      # ordinal 328 (not called by the prototype)
@@ -70,7 +69,7 @@ def ranges(payload):
     rows = space.layout(payload)["allocations"]
     data = [r for r in rows if r["owner"] == "nfl2k5_my_career" and r["kind"] == "data"]
     require(len(data) == 1, "the module loader needs MyCareer's RW block")
-    out = [(data[0]["va"], data[0]["size"]), (home.VA, home.SIZE)]
+    out = [(data[0]["va"], data[0]["size"]), (home.VA, home.installed_size(payload))]
     m3 = [r for r in rows if r["owner"] == space.MYCAREER_M3_STATE_OWNER]
     if m3:
         out.append((m3[0]["va"], m3[0]["size"]))
@@ -233,6 +232,18 @@ def _recognize(payload):
         states.add("retail" if _home_flags(payload) == home.FLAGS else "foreign")
     require(states in ({"retail"}, {"applied"}), "foreign or mixed module loader state")
     return next(iter(states))
+
+
+def follow_header(before, after):
+    """``after`` with the gate naming Career Home's section header where it is now. A late owner that turns a v3 image
+    into v4 puts the pool's header in front of Career Home's, 56 bytes on, and the gate would load the pool instead."""
+    from . import nfl2k5_xbe_space as space
+    from .nfl2k5_cave_oracle import XbeImage
+    if header_va(before) == header_va(after) or status(before) != "applied":
+        return after
+    code, data = allocation(after)
+    body = code_for(code["va"], data["va"], header_va(after), ranges(after))[0]
+    return space.install_code(after, OWNER, body, previous=XbeImage(before).read(code["va"], CODE_SIZE))[0]
 
 
 def status(payload):

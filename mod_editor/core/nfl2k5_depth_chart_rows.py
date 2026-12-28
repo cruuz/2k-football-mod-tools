@@ -10,9 +10,8 @@ column. Reduce its spacing from 4 to 1 (25-pixel pitch). Widen the label
 column from 50 to 57 for SLWR/PWRB with normal padding. The font, player
 column widths, callbacks and encoded chains remain retail-compatible.
 
-Revision 2 (b780 hunt5; Noah 11/03: "If I make someone a third down back, they
-shouldn't be in every single play. The starting halfback should have
-priority."). Revision 1 (beta-76.4 to the beta-80 RC) drew 3DRB as chain 0,
+Revision 2 (b780 hunt5; 11/03).
+Revision 1 (beta-76.4 to the beta-80 RC) drew 3DRB as chain 0,
 the RB rank list itself: moving a back to the top of 3DRB made him RB1, the
 back in every formation. 3DRB is now chain 2, RB rank row 1: the top of the
 row is RB2 and the starter is not in its list. No offensive formation of the
@@ -75,7 +74,7 @@ ROLE_ROWS = ((3, 4, "LS", "LONG SNAPPER", 12, 2),
              (3, 10, "GAD", "GADGET", 3, 7),
              (3, 11, "3DRB", "THIRD DOWN BACK", 7, 3),
              (3, 12, "PWRB", "POWER BACK", 7, 1))
-# Revision 3 (b780 sub1; Noah 11/03: a special-row pick never starts somewhere else). LGUN and RGUN read rank row 3
+# Revision 3 (b780 sub1; 11/03: a special-row pick never starts somewhere else). LGUN and RGUN read rank row 3
 # of the WR and CB orders (ordinal 6, which no club formation asks for except the punt gunners), 3DRB the RB side
 # order from row 1 (ordinal 3: only the third-down rule asks for it), GAD the WR side order from row 3 (ordinal 7:
 # only the gadget rule asks for it). Revision 1 (beta-76.4 .. the beta-80 RC: 3DRB = the RB rank list itself, LGUN =
@@ -98,8 +97,9 @@ ROW_HELP = (
     ("NCB", "the corner rank order from its second man: the third corner in nickel and dime."),
     ("DCB", "the corner side order from its second man: the fourth corner in dime."),
     ("SLWR", "the receiver rank order from its second man: the inside receiver in three receiver sets."),
-    ("GAD", "the receiver side order from its fourth man. The rule that brought him in on gadget plays is off in "
-            "this release, so no formation uses this row yet."),
+    ("GAD", "the receiver side order from its fourth man. On an end around, reverse or WB sweep he takes the ball "
+            "carrier's spot for that snap when he is healthy, not already on the field and at least as fast "
+            "(Build: Gadget player on gadget plays, experimental). Every other play keeps your normal receivers."),
     ("3DRB", "the running back side order from its second man (PWRB is its first). He comes in on obvious passing "
              "downs (3rd or 4th down with 5 yards or more to go, 2nd down with 10 or more) when he's at least as good "
              "a receiver as your starter. The starter keeps every other snap."),
@@ -381,6 +381,8 @@ def _upgrade(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
 def status(payload: bytes) -> str:
     """Reject partial relocation and obsolete stride-13 builds; rebuild from retail."""
 
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     try:
         _require(modern.layout_stride(payload) == STRIDE, "unknown unit stride")
         applied = modern.layout_table(payload) == TABLE_VA

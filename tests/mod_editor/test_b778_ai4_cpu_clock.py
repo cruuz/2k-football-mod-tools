@@ -1,4 +1,4 @@
-"""b778 ai4: CPU clock management (Noah's 10/21 stream, c2-37, c3-16, c3-23).
+"""b778 ai4: CPU clock management (a game of 10/21, c2-37, c3-16, c3-23).
 
 Bounded native replays (Unicorn) of the real USA instructions with supplied game state; no game boot here (the
 emulator witness is in the job report). What they prove:
@@ -214,7 +214,7 @@ class AutomaticCoachDeferral(unittest.TestCase):
         """The live game keeps the end-line z (+/-5486.4 cm, 60 yards) in the direction slot that native 209CA0
         reads only for its sign (seen in the emulator at the policy exit, EAX 0x45AB7333). The beta-77.1 template
         accepted only +/-1.0, so every real fourth down fell back to the retail chart."""
-        state = dict(down=4, quarter=1, seconds=280, score_margin=0, own_yard=48, distance=2, quarter_seconds=300)
+        state = dict(down=4, quarter=1, seconds=280, score_margin=0, own_yard=52, distance=2, quarter_seconds=300)
         self.assertEqual(money.decision(level="modern2", **state), "go")
         allocated, _ = space.apply(self.retail, money.REQUESTS, scaleout=True)
         templates = {"b778": money.apply(self.retail, level="modern2")[0],

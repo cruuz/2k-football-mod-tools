@@ -14,6 +14,7 @@ from mod_editor.core import nfl2k5_practice_squad_screen as screen
 from mod_editor.core import nfl2k5_franchise_practice as practice
 from mod_editor.core import nfl2k5_xbe_space as space
 from mod_editor.core import nfl2k5_rdata_sites as sites
+from mod_editor.core import nfl2k5_b81_text_fit as b81_text_fit
 from mod_editor.core.nfl2k5_cave_oracle import XbeImage
 from tests.nfl2k5_practice_squad_screen_fixture import XBE, composed
 from tools.b765 import p1_repair
@@ -74,8 +75,11 @@ class DispatcherTests(unittest.TestCase):
         self.assertEqual(XbeImage(result).read(code['va'], code['size']), b'\xcc' * code['size'])
 
     def test_without_reserve_compatibility_no_screen_repair_is_selected(self):
+        # Since eba400864 (12/03) every build applies the b81 text fit (fixed strings, no option); nothing else may
+        # change: the historic screen and the reserve sites stay exactly as they were.
         result, receipt = build(self.legacy)
-        self.assertEqual(result, self.legacy)
+        self.assertEqual(result, b81_text_fit.apply(self.legacy)[0])
+        self.assertGreater(receipt['b81_text_fit_patch']['changed_bytes'], 0)
         self.assertNotIn('practice_squad_patch', receipt)
         self.assertNotIn('practice_squad_screen_patch', receipt)
 
@@ -99,10 +103,13 @@ class DiscDispatcherTests(unittest.TestCase):
         # This is the real deferred build stage. Installed unrelated option
         # reconciliation belongs to the containing build, and is not claimed here.
         result, receipt = build(before, practice_squad=True, _defer_runtime_settings=True)
-        self.assertEqual(result, p1_repair.repair(before)[0])
-        self.assertEqual(p1_repair.digest(result), p1_repair.FIXED_SHA256)
+        repaired = p1_repair.repair(before)[0]
+        self.assertEqual(p1_repair.digest(repaired), p1_repair.FIXED_SHA256)
+        self.assertEqual(result, b81_text_fit.apply(repaired)[0])
         self.assertTrue(receipt['practice_squad_screen_patch']['screen_removed'])
         self.assertEqual(build(result, practice_squad=True, _defer_runtime_settings=True)[0], result)
+        # the shipped image that another build gave the room for long texts ends in the same bytes
+        self.assertEqual(build(b81_text_fit.apply(before)[0], practice_squad=True, _defer_runtime_settings=True)[0], result)
 
 
 if __name__ == '__main__':

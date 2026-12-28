@@ -1,4 +1,22 @@
-"""Cornerback tackle credit in the post-game stat merge (simulated and played games). EXPERIMENTAL.
+"""Tackles in simulated league games: one count for box score, season and career. EXPERIMENTAL, not seen in game.
+
+Beta 82. The game counts a tackle (game stat 50) for the first man of a play only. The second man is written in the
+play record (byte +6) but counts nowhere as a tackle, while NFL tackle totals are both men together. Up to beta 81 this
+owner made up for that in the SEASON alone: a drawn bonus for cornerbacks at the merge, also after a really PLAYED game,
+beside the 10 % of nfl2k5_sim_realism. A player who opened the box scores and the season page saw two different numbers
+(corners about double, others up to 5 more after ten games). Both extras are gone. In a simulated league game the second
+man now counts as a tackle too, in the game's own count (``0x1EBDB0``) that the box score, the season merge, the season
+page and the career all read, so all of them agree. Which men make the plays is the awards owner's job
+(nfl2k5_awards draws the first and second man by the real share of each position; it gives corners their full share as
+soon as the merge site 0x1334C3 is retail). Games that are played, SuperSim inside them and Play Now keep the game's own
+count: the test is game mode 4 AND a loaded franchise (``[0xE576A0] == 2``). One call is redirected, ``0x1EBE70``.
+
+An executable with beta 81's form (or beta 79's) reads "previous" and is updated in place: same 256 bytes, the merge
+site goes back to the game's own bytes. Seasons already in a save keep what they hold.
+
+What follows is the history of the forms up to beta 81.
+
+Cornerback tackle credit in the post-game stat merge (simulated and played games).
 
 Report (b778, v0.6.1): simulated right cornerbacks get too few tackles (Discord rjawn, 10/23:
 ``Rcbs in simulation seem to get too low tackles ex. Mitchell w 5 tackles in 5 games``).  The retail
@@ -76,13 +94,11 @@ OWNER = "nfl2k5_sim_cb_tackles"
 CODE_SIZE = 256
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16),)
 BUILD_CAPTION = "Cornerback tackle credit and sim injuries (experimental)"
-HELP_TEXT = ("EXPERIMENTAL. In simulated and played regular-season games a starting cornerback's season tackle "
-             "total gets a per-game bonus drawn from the NFL distribution through the game's own RNG (about 3.4 a "
-             "game in all, with rare zero-tackle games); the nickel and dime corners use lower bonus tables. Only a "
-             "corner who played the game gets it, and preseason and playoff games never add to the season row. The "
-             "single-game box score keeps the engine's line. Interceptions, forced fumbles, sacks and every other "
-             "position are unchanged. Simulated franchise games also leave out any player whose injury report shows "
-             "weeks out, including a probable player or one whose status field was cleared.")
+HELP_TEXT = ("EXPERIMENTAL. In simulated franchise games the second man on a tackle counts too, as in NFL tackle totals, so "
+             "a player's box scores, season and career show the same tackles. Who makes the tackles follows the real share "
+             "of each position when the season awards are on. Games you play keep the game's own count. Simulated "
+             "franchise games also leave out any player whose injury report shows weeks out, including a probable "
+             "player or one whose status field was cleared.")
 
 # The hook is the first two instructions of the merge body (after the prologue saved EBP = live player and
 # EDI = roster player): `mov eax,[ebp+0x30] ; mov ebx,[eax]`.  It is inside FUN_001334b0, not at the
@@ -134,6 +150,14 @@ GAME_PLAYED = 99                  # game stat the merge credits to career field 
 HALF = 0x3F000000                 # 0.5f: 0x133400 rounds half up, so a credit of 1 or more needs >= 0.5
 
 
+# beta 82: the tackle counter's call that turns the play record's second man (byte +6) into a live player
+COUNT_SITE = 0x001EBE70
+COUNT_BEFORE = bytes.fromhex("e8ebfbecff")        # call 0xbba60
+COUNT = (0x001EBDB0, 0x149, "d49e760955862bbba714b6c9da8cdf135c6690170caf347b14e7f7150d700912")
+FN_LIVE_PLAYER = 0x000BBA60       # (cl = play-log player code) -> eax: the live player, or 0
+LEAGUE_TYPE = 0x00E576A0          # 0 = no league loaded, 2 = franchise
+
+
 class SimCbTacklesError(ValueError):
     pass
 
@@ -144,7 +168,42 @@ def require(ok, message):
 
 
 def code_for(code_va):
-    """The owner's tail at the merge-body hook.
+    """The counter's second entry point (offset 0) and the lineup guard (GUARD_OFFSET).
+
+    Entry (0x1EBE70, inside the tackle counter): CL = the play record's second man, EBP = the counts being filled
+    (+4 tackles, +5 second-man tackles), EBX = the side asked for; the counter's own [esp+0x10] (0 = one player, else the
+    whole side) and [esp+0x14] (the player asked for) are 4 bytes further up here. EAX (the second man) goes back as the
+    game expects it; ECX and EDX are loaded again by the counter. In a simulated league game the man the counter is about
+    to add to +5 is added to +4 as well, with the counter's own two tests.
+    """
+    from .nfl2k5_draft_ai import _Asm
+    a = _Asm(code_va)
+    a.call(FN_LIVE_PLAYER)        # displaced: eax = the second man
+    a.b("85c0")                   # test eax, eax
+    a.j8("74", "done")            # nobody
+    a.b("803d" + struct.pack("<I", SIM_MODE).hex() + "04")     # cmp byte [mode], 4
+    a.j8("75", "done")            # a played game or practice
+    a.b("833d" + struct.pack("<I", LEAGUE_TYPE).hex() + "02")  # cmp dword [league], 2
+    a.j8("75", "done")            # Play Now runs in mode 4 too, without a league
+    a.b("837c241400")             # cmp dword [esp+0x14], 0  ; the whole side?
+    a.j8("74", "one")
+    a.b("31c9")                   # xor ecx, ecx
+    a.b("80783401")               # cmp byte [eax+0x34], 1
+    a.b("0f95c1")                 # setne cl
+    a.b("39d9")                   # cmp ecx, ebx
+    a.j8("74", "count")
+    a.label("one")
+    a.b("3b442418")               # cmp eax, [esp+0x18]      ; the player asked for
+    a.j8("75", "done")
+    a.label("count")
+    a.b("fe4504")                 # inc byte [ebp+4]         ; tackles
+    a.label("done")
+    a.b("c3")
+    return _with_guard(a, b"")
+
+
+def beta81_code_for(code_va):
+    """The form up to beta 81: a bonus for corners at the merge-body hook (kept to recognize and update it).
 
     Entry (0x1334c3): EBP = live player, EDI = roster player; the merge prologue has run.  The tail
     runs under pushad, so it may use every register, and ends by replaying the two displaced
@@ -222,8 +281,12 @@ def code_for(code_va):
     a.b("8b4530")                 # mov eax, [ebp+0x30]      ; displaced
     a.b("8b18")                   # mov ebx, [eax]           ; displaced
     a.b("c3")                     # ret to 0x1334c8
+    return _with_guard(a, TABLES)
+
+
+def _with_guard(a, tables):
     used = len(a.assemble())
-    require(used <= GUARD_OFFSET, f"merge body is {used} bytes, guard offset {GUARD_OFFSET}")
+    require(used <= GUARD_OFFSET, f"the first entry is {used} bytes, guard offset {GUARD_OFFSET}")
     a.b("cc" * (GUARD_OFFSET - used))
     a.label("sim_guard")
     # Entry from the two picker call sites: EDX = the player record, ECX and the stack args are the
@@ -243,37 +306,49 @@ def code_for(code_va):
     require(a.labels["sim_guard"] == GUARD_OFFSET,
             f"sim guard is at {a.labels['sim_guard']}, expected {GUARD_OFFSET}")
     require(len(body) <= TABLE_OFF, f"cornerback tackle tail is {len(body)} bytes, table offset {TABLE_OFF}")
-    return (body.ljust(TABLE_OFF, b"\xcc") + TABLES).ljust(CODE_SIZE, b"\xcc")
+    return (body.ljust(TABLE_OFF, b"\xcc") + tables).ljust(CODE_SIZE, b"\xcc")
 
 
 def sites(code_va):
+    return [("tackle_count", COUNT_SITE, COUNT_BEFORE, b"\xe8" + struct.pack("<i", code_va - COUNT_SITE - 5)),
+            *_guard_sites(code_va)]
+
+
+def beta81_sites(code_va):
+    """The hooks up to beta 81: the merge body instead of the tackle counter."""
+    return [("merge_body", SITE, SITE_BEFORE, b"\xe8" + struct.pack("<i", code_va - SITE - 5)), *_guard_sites(code_va)]
+
+
+def _guard_sites(code_va):
     guard = code_va + GUARD_OFFSET
-    return [("merge_body", SITE, SITE_BEFORE,
-             b"\xe8" + struct.pack("<i", code_va - SITE - 5)),
-            ("sim_guard_forward", GUARD_HOOKS[0][0], GUARD_HOOKS[0][1],
+    return [("sim_guard_forward", GUARD_HOOKS[0][0], GUARD_HOOKS[0][1],
              b"\xe8" + struct.pack("<i", guard - GUARD_HOOKS[0][0] - 5)),
             ("sim_guard_reverse", GUARD_HOOKS[1][0], GUARD_HOOKS[1][1],
              b"\xe8" + struct.pack("<i", guard - GUARD_HOOKS[1][0] - 5))]
 
 
 def _recognize(payload):
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     from . import nfl2k5_xbe_space as space
     from .nfl2k5_cave_oracle import XbeImage
     image = XbeImage(payload)
     present = any(r["owner"] == OWNER for r in space.layout(payload)["allocations"])
     owned = allocation(payload) if present else None
-    edits = sites(owned["va"] if owned else 0)
-    states = set()
-    for _name, va, before, after in edits:
-        raw = image.read(va, len(before))
-        states.add("retail" if raw == before else "applied" if owned and raw == after else "foreign")
+    state, installed = "retail", []
     if owned:
         raw = image.read(owned["va"], CODE_SIZE)
-        states.add("retail" if raw == b"\xcc" * CODE_SIZE else "applied" if raw == code_for(owned["va"])
-                   else "previous" if raw == _previous_code_for(owned["va"]) else "foreign")
-    if states == {"applied", "previous"}:
-        states = {"previous"}   # b780-int: the same hooks with the beta-79 tail (a v0.8 executable)
-    require(states in ({"retail"}, {"applied"}, {"previous"}), "Foreign or mixed cornerback tackle site/code")
+        if raw == code_for(owned["va"]):
+            state, installed = "applied", sites(owned["va"])
+        elif raw in _previous_codes(owned["va"]):
+            state, installed = "previous", beta81_sites(owned["va"])
+        else:
+            require(raw == b"\xcc" * CODE_SIZE, "Foreign cornerback tackle code")
+    # every place this owner writes or once wrote: its hook when the installed form has one there, else the game's bytes
+    expected = {va: before for _name, va, before, _after in sites(0) + beta81_sites(0)}
+    expected.update({va: after for _name, va, _before, after in installed})
+    require(all(image.read(va, len(raw)) == raw for va, raw in expected.items()),
+            "Foreign or mixed cornerback tackle site/code")
     context = image.read(MERGE, MERGE_SIZE)
     require(len(context) == MERGE_SIZE, "short retail merge context")
     content = bytearray(context)
@@ -297,7 +372,7 @@ def _recognize(payload):
     va, before, _kind = defensive_try.HOOKS["season_merge"]
     before = bytes.fromhex(before)
     at = va - MERGE
-    if bytes(content[at:at + len(before)]) != before and defensive_try.status(payload) == "applied":
+    if bytes(content[at:at + len(before)]) != before and defensive_try.installed(payload):
         labels = defensive_try.assembled(payload)[3]
         if bytes(content[at:at + len(before)]) == defensive_try._hook_bytes("season_merge", labels):
             content[at:at + len(before)] = before
@@ -308,13 +383,17 @@ def _recognize(payload):
     for hook_va, retail in GUARD_HOOKS:            # our own two hooks back to retail
         picker[hook_va - picker_va:hook_va - picker_va + len(retail)] = retail
     require(hashlib.sha256(picker).hexdigest() == picker_digest, "Foreign scheduled-sim lineup picker")
-    return next(iter(states))
+    count_va, count_size, count_digest = COUNT
+    counter = bytearray(image.read(count_va, count_size))
+    counter[COUNT_SITE - count_va:COUNT_SITE - count_va + 5] = COUNT_BEFORE
+    require(hashlib.sha256(counter).hexdigest() == count_digest, "Foreign tackle counter")
+    return state
 
 
-def _previous_code_for(code_va):
-    """b780-int: the beta-79 / v0.8 tail (before n3's regular-season gate), from the frozen beta-79 module."""
+def _previous_codes(code_va):
+    """The earlier forms with the merge hook: beta 81's, and the beta-79 / v0.8 one (before n3's regular-season gate)."""
     from . import nfl2k5_sim_cb_tackles_b779 as b779
-    return b779.code_for(code_va)
+    return beta81_code_for(code_va), b779.code_for(code_va)
 
 
 def allocation(payload):
@@ -343,14 +422,6 @@ def apply(payload):
     common = dict(owner=OWNER, experimental=True, runtime_witnessed=False)
     if state == "applied":
         return payload, dict(common, status="already_applied", changed_bytes=0, edits=[])
-    if state == "previous":
-        # b780-int: a beta-79 / v0.8 install (same cave, hooks and tables) is upgraded in place to the
-        # regular-season tail (b780 n3): only the owner's own code bytes change
-        code_va = allocation(payload)["va"]
-        result, _ = space.install_code(payload, OWNER, code_for(code_va), previous=_previous_code_for(code_va))
-        require(status(result) == "applied", "cornerback tackle credit upgrade postcondition failed")
-        return result, dict(common, status="applied", upgraded_from="previous",
-                            changed_bytes=space.count_differing_bytes(payload, result), edits=[])
     before = payload
     allocation_receipt = {}
     if not any(r["owner"] == OWNER for r in space.layout(payload)["allocations"]):
@@ -360,19 +431,26 @@ def apply(payload):
             require(space.is_scaleout(payload), "Cornerback tackle credit needs the scale-out allocator")
             payload, allocation_receipt = space.extend_scaleout(payload, REQUESTS)
     code_va = allocation(payload)["va"]
-    payload, _ = space.install_code(payload, OWNER, code_for(code_va))
     edits = sites(code_va)
+    if state == "previous":
+        # beta 81's or beta 79's form: the same place, the merge hook goes back to the game's bytes
+        previous = XbeImage(payload).read(code_va, CODE_SIZE)
+        payload, _ = space.install_code(payload, OWNER, code_for(code_va), previous=previous)
+        edits = [("merge_body", va, after, before) for name, va, before, after in beta81_sites(code_va) if va == SITE] + edits[:1]
+    else:
+        payload, _ = space.install_code(payload, OWNER, code_for(code_va))
     image = XbeImage(payload)
     buf = bytearray(payload)
     for _name, va, old, new in edits:
         off = image.offset(va, len(old))
-        require(bytes(buf[off:off + len(old)]) == old, f"cornerback tackle site {va:#x} is not retail")
+        require(bytes(buf[off:off + len(old)]) == old, f"unexpected bytes at the cornerback tackle site {va:#x}")
         buf[off:off + len(new)] = new
     for section in _sections(buf):
         buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
     result = bytes(buf)
     require(_recognize(result) == "applied" and space.status(result) == "applied", "cornerback tackle postcondition failed")
     return result, dict(common, status="applied", code_va=hex(code_va),
+                        **({"upgraded_from": "previous"} if state == "previous" else {}),
                         before_sha256=hashlib.sha256(before).hexdigest(),
                         after_sha256=hashlib.sha256(result).hexdigest(),
                         changed_bytes=space.count_differing_bytes(before, result),
@@ -383,4 +461,4 @@ def apply(payload):
 
 
 __all__ = ["OWNER", "REQUESTS", "CODE_SIZE", "SITE", "SITE_BEFORE", "RESUME", "RETAIL_PG1_CALL", "BUILD_CAPTION", "HELP_TEXT",
-           "code_for", "sites", "allocation", "status", "apply", "SimCbTacklesError"]
+           "code_for", "sites", "beta81_code_for", "beta81_sites", "COUNT_SITE", "COUNT_BEFORE", "allocation", "status", "apply", "SimCbTacklesError"]

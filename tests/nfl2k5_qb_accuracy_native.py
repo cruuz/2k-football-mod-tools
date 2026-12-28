@@ -36,7 +36,7 @@ ROUTES = {
     "seam20": (-6., 20., 0., 9.), "go30": (14., 30., 0., 9.5), "post25": (-10., 25., 4., 8.),
 }
 DEEP_ROUTES = ("seam20", "go30", "post25")
-QB_STATES = ("set", "roll_human", "roll_cpu")
+QB_STATES = ("set", "roll_human", "roll_cpu")   # and "set_human" (b81): set, with a person's pad
 
 
 SCREEN_LEAD_VA = 0x226834   # the owner's screen-lead operand inside the pinned predictor span 0x2266A0
@@ -48,7 +48,8 @@ class AccuracyMachine(NativeMachine):
         # operand in the first (screen lead) and the solver's placement tail in the second (b777 qb4 quick lead).
         # Load retail bytes for the pin check, then the payload's own bytes (retail or the owner's exact edit).
         from mod_editor.core.nfl2k5_cave_oracle import XbeImage
-        from mod_editor.core.nfl2k5_qb_accuracy import BACK, LEAD, SCREEN
+        from mod_editor.core.nfl2k5_qb_accuracy import BACK, LEAD, SCREEN, person_code
+        person = person_code(0)[:21]                        # b81: a person's bullets, behind the jump (its last jump moves)
         image = XbeImage(payload)
         buf = bytearray(payload)
         restore = []
@@ -63,7 +64,8 @@ class AccuracyMachine(NativeMachine):
         for _name, va, retail, _label in (LEAD, BACK, SCREEN):
             offset = image.offset(va, len(retail))
             site = payload[offset:offset + len(retail)]
-            jump = site[:1] == b"\xe9" and site[5:] == b"\x90" * (len(retail) - 5)
+            jump = site[:1] == b"\xe9" and (site[5:] == b"\x90" * (len(retail) - 5) or
+                                            va == LEAD[1] and site[5:26] == person and site[30:31] == b"\xe9")
             cond = site[:2] == b"\x0f\x84" and len(retail) == 6
             if site != retail and not (jump or cond):
                 raise ValueError(f"foreign owner site at {va:#x}")
@@ -100,7 +102,7 @@ class AccuracyMachine(NativeMachine):
                 0, 0, 0, self.P)
 
     def target(self, hold=.5):
-        time = self.call(0x2DA8E0, self.solver_args(hold), ecx=self.Q, edx=self.P, fp=True)
+        time = self.call(0x2DA8E0, self.solver_args(hold), ecx=self.Q, edx=self.P, esi=self.Q, fp=True)
         return {"time": time, "point": self.vector(self.OUT), "heading": self.get(self.OUT + 0x30),
                 "predictor_calls": self.counts[0x2266A0], "fallback_calls": self.counts[0x2F4350]}
 
@@ -127,8 +129,8 @@ class AccuracyMachine(NativeMachine):
 
     def quarterback(self, state):
         """set: in the pocket at the set point; roll_*: 6 yd/s to the right, 3 yd from the set point."""
-        if state == "set":
-            x, z, vx, human = 0., -7 * YD, 0., False
+        if state in ("set", "set_human"):
+            x, z, vx, human = 0., -7 * YD, 0., state == "set_human"
         elif state in ("roll_human", "roll_cpu"):
             x, z, vx, human = -3 * YD, -6 * YD, 6 * YD, state == "roll_human"
         else:
@@ -160,7 +162,7 @@ class AccuracyMachine(NativeMachine):
         self.put(0xE5FC00, self.BALL)
         self.seed_complete_rng(seed)
         self.capture = {}
-        time = self.call(0x2DA8E0, self.solver_args(hold), ecx=self.Q, edx=self.P, fp=True)
+        time = self.call(0x2DA8E0, self.solver_args(hold), ecx=self.Q, edx=self.P, esi=self.Q, fp=True)
         aim = self.vector(self.OUT)
         radius = self.rf(self.OUT + 0x20)
         self.put(self.TEAM + 12, self.TEAM + 0x1000)

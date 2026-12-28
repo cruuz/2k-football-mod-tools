@@ -1028,7 +1028,7 @@ def compile_formation_play_creations(
     # Menu links. A formation lists a play at most once: the play call walks a formation's plays with 0xE1360,
     # which returns the play in the link after the FIRST link holding the current play, and its play-page builder
     # 0xACCE0 repeats that with no bound, so a second link to the same play makes the list endless and the game
-    # hangs the moment the formation is picked (vb2, Noah's Practice hang of 2026-09-23: modern_gun_core's plays
+    # hangs the moment the formation is picked (vb2, the owner's Practice hang of 2026-09-23: modern_gun_core's plays
     # replace plays their formations already listed, and this loop used to append a second link to each). A
     # request for a play the formation already lists therefore reuses that link. A new link fills the first empty
     # slot, in group 3 (the ordinary list) unless a group is chosen. Groups 0-2 are the three audible slots and hold

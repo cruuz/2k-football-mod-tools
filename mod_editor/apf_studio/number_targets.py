@@ -26,8 +26,8 @@ NUMBER_WIDTH = 512
 NUMBER_HEIGHT = 512
 AUTHORING_NOTE = (
     "512×512 RGBA PNG. Colour digits are DXT1; normals are two-channel DXN "
-    "(R/G stored, B=0, A=255). All twenty digits in a package share one "
-    "compressed budget — a set can overflow together even when one digit fits."
+    "(R/G stored, B=0, A=255). All twenty digits share one package. If your set "
+    "needs more room than retail's, the build moves the package to a larger place."
 )
 #: Measured on the retail disc (DIGIT_BUDGET_REPORT §2.1): the cheapest
 #: non-blank replacement is one solid-colour glyph with no outline.  Digits
@@ -37,10 +37,8 @@ SOLID_DIGIT_COST_BYTES = 1_792
 OUTLINED_DIGIT_COST_BYTES = 2_975
 DIGIT_BUDGET_BOUNDARY = (
     "The digit writer is proved and byte-bounded. Retail uses ~99.9% of each "
-    "package block, but the build encodes with the smaller of the preserving "
-    "and greedy H7A encoders and regenerates mip tails, so a consistent digit "
-    "set usually fits; lone off-style digits in tight packages can still "
-    "overflow and the build names them."
+    "package block. A set that needs more room is moved to a larger place in "
+    "the built copy, so digits are not refused for their size."
 )
 
 
@@ -112,10 +110,8 @@ def budget_status_line(budget: Mapping[str, int]) -> str:
     verdict = (
         "Room for even the old preserving encoder's solid glyph."
         if band == "loose"
-        else "Retail already uses ~99.9% of this block, but the build picks "
-        "the smaller of two H7A encoders and regenerates the mip tail, so a "
-        "consistent digit set usually fits anyway. The Build overflow check "
-        "is the final word."
+        else "Retail already uses ~99.9% of this block. A set that needs more "
+        "is moved to a larger place during the build."
     )
     return (
         f"Free in this package: {free:,} bytes (tight under the old "
@@ -169,7 +165,7 @@ def action_binding(
             DIGIT_BUDGET_BOUNDARY,
             "Digits are stageable individually. The copied-volume writer "
             "recompresses the shared package once and names the digit and "
-            "package if the set overflows. Runtime visibility is not claimed.",
+            "package if the set cannot be stored. Runtime visibility is not claimed.",
         ),
     )
 

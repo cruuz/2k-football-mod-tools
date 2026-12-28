@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from mod_editor.core import nfl2k5_espn25_fields as fields
 from mod_editor.core import nfl2k5_historic_styles as hs
+from mod_editor.core import nfl2k5_super_bowl_fields as layouts
 from mod_editor.core import nfl2k5_music_archive as archive
 from mod_editor.core import platform_compat as io
 
@@ -44,7 +45,7 @@ def patches(disc):
     situ = target.get(identity=hs.SITU_OUTER_ID)
     result, details = [], []
     for row in fields.catalog():
-        if row['row'] in fields.PRESERVED_RETAIL_ROWS:
+        if layouts.keeps_retail_field(row['row']):
             continue
         name = f"a{row['row']-1:02d}{fields.variant(situ,row['row']-1)}.iff"
         before = target.get(name)
@@ -180,7 +181,7 @@ def studio(path, retail, receipt):
         for row in fields.catalog():
             name = f"a{row['row']-1:02d}{fields.variant(situ,row['row']-1)}.iff"
             before = built.get(name)
-            after = (before if row['row'] in fields.PRESERVED_RETAIL_ROWS else
+            after = (before if layouts.keeps_retail_field(row['row']) else
                      fields.protect_period_field(before)[0])
             compiled_field, repaired_field = field_span(compiled[name]), field_span(after)
             rows.append(dict(row=row['row'], name=name, byte_equal=compiled[name] == after,

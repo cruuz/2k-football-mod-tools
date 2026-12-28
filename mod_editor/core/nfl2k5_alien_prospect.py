@@ -1,10 +1,7 @@
-"""The once-in-a-century gray alien prospect (jobs b778-ee1/ee2, Noah 2026-10-22/23). EXPERIMENTAL.
+"""The once-in-a-century gray alien prospect (jobs b778-ee1/ee2; 2026-10-22/23). EXPERIMENTAL.
 
-Noah: "you should make this happen very rarely. Very, very, very rarely. Like less than 1% of the time. And it should
-never show up again. It only has a chance of showing up once throughout an entire franchise over 100 seasons. But one
-of the headshots should straight up be a gray alien, and the player should have gray skin in the game and a gray alien
-face scan. He can be any position, but very, very rarely, once in a 100-year period, a random prospect will literally
-be a gray alien."
+Very rarely, less than 1 percent a season and about once in 100 seasons of a franchise, one random prospect of any
+position is a gray alien: headshot, skin and face in the game. He never comes a second time.
 
 How it works
 ------------
@@ -698,7 +695,7 @@ def portrait_sf_texture(outer3: bytes) -> bytes:
 
 
 def gray_collection(outer3: bytes) -> tuple[bytes, dict[str, Any]]:
-    """Outer 3 with the five gray textures added after every resource except trailing hair-style textures."""
+    """Outer 3 with the five gray textures added before the hair-style textures and whatever later steps put behind them."""
     from . import nfl2k5_hair_styles as hair  # noqa: PLC0415
     tx = _tx()
     chunks = tx.parse_chunks(outer3, allow_trailing=True)
@@ -711,9 +708,8 @@ def gray_collection(outer3: bytes) -> tuple[bytes, dict[str, Any]]:
                 pass
     require(not any(n.startswith("alien_") for n in names.values()), "outer 3 already has the gray textures")
     hair_names = {hair.texture_name(k) for k in hair.TEXTURES}
-    insert = len(chunks)
-    while insert > 0 and names.get(insert - 1) in hair_names:
-        insert -= 1
+    # b81: the captain patches and the added player gear follow the hair, so look for the first hair texture
+    insert = min((index for index, name in names.items() if name in hair_names), default=len(chunks))
     template = outer3[chunks[hair.DREAD_CHUNK].offset:chunks[hair.DREAD_CHUNK].offset + 32
                       + chunks[hair.DREAD_CHUNK].stored_size]
     new = [gray_texture(outer3, name, source, template) for name, source in GRAY_TEXTURES]

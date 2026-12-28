@@ -1,0 +1,34 @@
+# Club lettering of the Super Bowl winner's scenes. Each file is the current wordmark from Wikimedia Commons, drawn from the
+# SVG at 500 pixels or less. picture, file on Commons, version, licence tag there, page
+wordmarks/ARI.png  Arizona Cardinals wordmark.svg  2017-08-30  Public domain  https://commons.wikimedia.org/wiki/File:Arizona_Cardinals_wordmark.svg
+wordmarks/ATL.png  Atlanta Falcons wordmark.svg  2020-04-13  Public domain  https://commons.wikimedia.org/wiki/File:Atlanta_Falcons_wordmark.svg
+wordmarks/BAL.png  Baltimore Ravens wordmark.svg  2020-06-01  Public domain  https://commons.wikimedia.org/wiki/File:Baltimore_Ravens_wordmark.svg
+wordmarks/BUF.png  Buffalo Bills wordmark.svg  2016-10-06  Public domain  https://commons.wikimedia.org/wiki/File:Buffalo_Bills_wordmark.svg
+wordmarks/CAR.png  Carolina Panthers wordmark.svg  2016-10-06  Public domain  https://commons.wikimedia.org/wiki/File:Carolina_Panthers_wordmark.svg
+wordmarks/CHI.png  Chicago Bears wordmark.svg  2020-06-01  Public domain  https://commons.wikimedia.org/wiki/File:Chicago_Bears_wordmark.svg
+wordmarks/CIN.png  Cincinnati Bengals wordmark.svg  2016-10-11  Public domain  https://commons.wikimedia.org/wiki/File:Cincinnati_Bengals_wordmark.svg
+wordmarks/DAL.png  Cowboys wordmark.svg  2017-08-30  Public domain  https://commons.wikimedia.org/wiki/File:Cowboys_wordmark.svg
+wordmarks/DEN.png  Denver Broncos wordmark.svg  2020-06-01  Public domain  https://commons.wikimedia.org/wiki/File:Denver_Broncos_wordmark.svg
+wordmarks/DET.png  Detroit Lions wordmark.svg  2017-04-21  Public domain  https://commons.wikimedia.org/wiki/File:Detroit_Lions_wordmark.svg
+wordmarks/GB.png  Green Bay Packers yellow wordmark.svg  2018-09-01  Public domain  https://commons.wikimedia.org/wiki/File:Green_Bay_Packers_yellow_wordmark.svg
+wordmarks/IND.png  Indianapolis Colts new wordmark.svg  2020-04-14  Public domain  https://commons.wikimedia.org/wiki/File:Indianapolis_Colts_new_wordmark.svg
+wordmarks/JAX.png  Jacksonville Jaguars wordmark.svg  2016-10-05  Public domain  https://commons.wikimedia.org/wiki/File:Jacksonville_Jaguars_wordmark.svg
+wordmarks/KC.png  Kansas City Chiefs wordmark.svg  2019-09-05  Public domain  https://commons.wikimedia.org/wiki/File:Kansas_City_Chiefs_wordmark.svg
+wordmarks/MIA.png  Miami Dolphins wordmark.svg  2025-12-28  Public domain  https://commons.wikimedia.org/wiki/File:Miami_Dolphins_wordmark.svg
+wordmarks/MIN.png  Minnesota Vikings wordmark.svg  2016-10-04  Public domain  https://commons.wikimedia.org/wiki/File:Minnesota_Vikings_wordmark.svg
+wordmarks/NE.png  New England Patriots wordmark.svg  2020-04-28  Public domain  https://commons.wikimedia.org/wiki/File:New_England_Patriots_wordmark.svg
+wordmarks/NO.png  New Orleans Saints wordmark.svg  2017-06-11  Public domain  https://commons.wikimedia.org/wiki/File:New_Orleans_Saints_wordmark.svg
+wordmarks/NYG.png  New York Giants wordmark.svg  2016-10-06  Public domain  https://commons.wikimedia.org/wiki/File:New_York_Giants_wordmark.svg
+wordmarks/NYJ.png  New York Jets wordmark.svg  2020-04-19  Public domain  https://commons.wikimedia.org/wiki/File:New_York_Jets_wordmark.svg
+wordmarks/LV.png  Las Vegas Raiders wordmark.svg  2016-10-06  Public domain  https://commons.wikimedia.org/wiki/File:Las_Vegas_Raiders_wordmark.svg
+wordmarks/PHI.png  Philadelphia Eagles wordmark.svg  2020-06-01  Public domain  https://commons.wikimedia.org/wiki/File:Philadelphia_Eagles_wordmark.svg
+wordmarks/PIT.png  Pittsburgh Steelers Script.svg  2015-08-22  Public domain  https://commons.wikimedia.org/wiki/File:Pittsburgh_Steelers_Script.svg
+wordmarks/LAR.png  LA Rams wordmark.svg  2020-04-14  Public domain  https://commons.wikimedia.org/wiki/File:LA_Rams_wordmark.svg
+wordmarks/LAC.png  Los Angeles Chargers 2020 wordmark.svg  2020-04-14  Public domain  https://commons.wikimedia.org/wiki/File:Los_Angeles_Chargers_2020_wordmark.svg
+wordmarks/SF.png  San Francisco 49ers wordmark.svg  2022-08-21  Public domain  https://commons.wikimedia.org/wiki/File:San_Francisco_49ers_wordmark.svg
+wordmarks/SEA.png  Seattle Seahawks wordmark.svg  2017-08-30  Public domain  https://commons.wikimedia.org/wiki/File:Seattle_Seahawks_wordmark.svg
+wordmarks/TB.png  Tampa Bay Buccaneers wordmark.svg  2020-04-08  Public domain  https://commons.wikimedia.org/wiki/File:Tampa_Bay_Buccaneers_wordmark.svg
+wordmarks/TEN.png  Tennessee Titans wordmark, 2018.svg  2018-05-25  Public domain  https://commons.wikimedia.org/wiki/File:Tennessee_Titans_wordmark,_2018.svg
+wordmarks/WAS.png  Washington Commanders wordmark.svg  2022-07-01  Public domain  https://commons.wikimedia.org/wiki/File:Washington_Commanders_wordmark.svg
+wordmarks/CLE.png  Cleveland Browns wordmark.svg  2020-04-19  Public domain  https://commons.wikimedia.org/wiki/File:Cleveland_Browns_wordmark.svg
+wordmarks/HOU.png  Houston Texans wordmark.svg  2017-04-29  Public domain  https://commons.wikimedia.org/wiki/File:Houston_Texans_wordmark.svg

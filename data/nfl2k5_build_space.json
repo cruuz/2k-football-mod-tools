@@ -1,0 +1,37 @@
+{
+  "schema": "nfl2k5_build_space/v1",
+  "measured_on": "beta 81 candidate of 2026-12-11 and rehearsal build of 2026-12-23, recommended 128 MB, per step from the receipts",
+  "reserve_percent": 15,
+  "finished_mb": 7200,
+  "temp_mb": 2048,
+  "temp_note": "system temp folder, only counted when it is on another drive; measured on the rehearsal build",
+  "growth_mb": {
+    "scorebug_runtime": 207,
+    "espn25_more_moments": 2804,
+    "espn25_named_previews": 648,
+    "historic_stock_books": 280,
+    "historic_rosters_2026": 281,
+    "classic_teams": 1887,
+    "classic_crowd": 329,
+    "kick_meter_2026": 194,
+    "hair_styles": 194,
+    "rookie_faces": 606,
+    "alien_prospect": 194,
+    "season_2026": 683,
+    "player_heads_bank": 1949,
+    "modern_highmark": 2246,
+    "rest_pages": 1813
+  },
+  "growth_note": "how much the working copy grows when the option is on; dead space until the last compaction",
+  "compacted_mb": 6993,
+  "after_intro_mb": {
+    "espn25_more_moments": 2645,
+    "modern_highmark": 2926,
+    "season_2026": 4573,
+    "majestic13": 1477,
+    "stadium_sounds": 1483,
+    "practice_places": 1485,
+    "rest_pages": 1813
+  },
+  "after_intro_note": "with an intro video the working copy is compacted first (compacted_mb); these steps come after it and each writes the large archive again. The rehearsal grew from 6.99 to 20.82 GB, and its finished disc of 7.16 GB was written beside that"
+}

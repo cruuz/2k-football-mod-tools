@@ -501,6 +501,8 @@ def _pins_are_retail(payload: bytes) -> bool:
 def status(payload: bytes) -> str:
     """``retail``, ``applied`` or ``foreign`` (bytes match neither; refuse to touch)."""
 
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     if not _pins_are_retail(payload):
         return "foreign"
     owned_sites = sites()

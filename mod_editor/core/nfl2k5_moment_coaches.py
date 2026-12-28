@@ -28,6 +28,12 @@ NAME_BYTES = 80
 REQUESTS = ((OWNER, 'code', CODE_SIZE, 16), (OWNER, 'data', DATA_SIZE, 16))
 SITE = 0x20CBE7
 BEFORE = bytes.fromhex('8bcde8f2aee6ff')
+# Belichick and Reid also coach in moments played after MOTOROLA left the headsets. nfl2k5_shield_everywhere paints theirs
+# plain later in the same build (data/nfl2k5_title_shield/everywhere.json); these are the two files as it leaves them.
+PLAIN_HEADSET = {
+    'c76.iff': '6083e420c75916eeb5275f395c95f69a515f9310b9e9c1a1094ef27333fa16bb',
+    'c81.iff': '9db4a189517ed6c5b304e6a72c88cf6e9a669f140c2c9aea00e98ac99a1bb810',
+}
 CATALOG = Path(__file__).resolve().parents[2] / 'data/nfl2k5_moment_coaches.json'
 
 
@@ -227,6 +233,11 @@ def retail_resources(source):
     return out
 
 
+def known_resource(name, found, original):
+    """A coach file on a finished disc is the original, or for two coaches the one with the plain headset; nothing else."""
+    return found == original or (name in PLAIN_HEADSET and hashlib.sha256(found).hexdigest() == PLAIN_HEADSET[name])
+
+
 def resource_plan(target, source):
     """Append preserved retail models through the same archive writer as period fields."""
     from . import nfl2k5_anniversary_pack as pack
@@ -247,8 +258,9 @@ def resource_plan(target, source):
             require(all(present), 'mixed historical coach resources')
             for name, raw in resources.items():
                 e = by_id[name_id(name)]
-                require(e.size == len(raw) and disc.read_entry_range(e, 0, e.size) == raw,
-                        name + ': foreign historical coach resource')
+                require(e.size == len(raw) and known_resource(name, disc.read_entry_range(e, 0, e.size), raw),
+                        name + ': foreign historical coach resource. This disc was changed by something else; '
+                        'please build from your original game disc')
             return [], dict(status='already_applied', resources=len(resources), bytes_written=0,
                             moment_stats=stat_receipts)
         p0, pf = disc.pack_extents['0'], disc.pack_extents['F']

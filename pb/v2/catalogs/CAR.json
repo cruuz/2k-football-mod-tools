@@ -26,7 +26,7 @@
    "tag": "base",
    "menu": [
     "01 Trap",
-    "Zone Toss",
+    "RB Counter",
     "X Double Slants",
     "X Steep In Seam",
     "Z Snag",
@@ -35,7 +35,7 @@
     "Y Spot",
     "Y Scat Comeback Go",
     "PA U Y Trail",
-    "WB Sweep Wk",
+    "Zone Toss",
     "RB Texas"
    ],
    "cpu_situation": [
@@ -108,9 +108,9 @@
    "menu": [
     "RB Choice Out Curls",
     "Y Deep Over Out",
-    "QB Keep",
-    "End Around",
     "Y China Return",
+    "End Around",
+    "QB Keep",
     "Slot Bubble Screen"
    ],
    "cpu_situation": [
@@ -129,11 +129,11 @@
    "tag": "base",
    "menu": [
     "RB Counter",
-    "X Slip Screen",
+    "Slot Stick",
     "CAR Curl Flat",
     "CAR Post Wheel",
     "Boot Corner",
-    "Slot Stick",
+    "X Slip Screen",
     "Slot Drive",
     "Y Scissors Bench",
     "X Cluster Wheel",
@@ -166,7 +166,7 @@
     "QB Power",
     "Z Quick Outs Snag",
     "Slot Y Trail",
-    "Lead Stretch",
+    "Outside Zone Wk",
     "Slot Stick Out",
     "X Cluster Wheel",
     "Y Scissors Bench",
@@ -233,8 +233,8 @@
     "Y Stick Nod Out",
     "Slot Corner Strike",
     "Slot Choice",
-    "Lead Stretch",
     "QB Power",
+    "Outside Zone Wk",
     "Y China Return",
     "Slot Sail",
     "Z Out and Up",
@@ -299,9 +299,9 @@
    "tag": "base",
    "menu": [
     "01 Trap",
-    "FB Screen",
-    "PA Y Seam Shot",
     "Z Corner Post",
+    "PA Y Seam Shot",
+    "FB Screen",
     "Z Out Seam",
     "PA Z Go Shot"
    ],
@@ -342,8 +342,8 @@
    "align": "uc",
    "tag": "short",
    "menu": [
-    "RB Toss Wk",
     "RB Lead Draw",
+    "RB Toss Wk",
     "RB Texas"
    ],
    "cpu_situation": [
@@ -361,12 +361,12 @@
    "align": "uc",
    "tag": "goal",
    "menu": [
-    "Tush Push",
-    "QB Sneak",
-    "FB Screen",
-    "RB Stretch",
     "Power G",
-    "Y Pivot"
+    "Y Pivot",
+    "RB Stretch",
+    "Tush Push",
+    "FB Screen",
+    "QB Sneak"
    ],
    "cpu_situation": [
     1,
@@ -409,10 +409,10 @@
    "tag": "empty",
    "menu": [
     "RB Choice Out",
-    "QB Power",
-    "QB Draw",
-    "RB Slants Out Drag",
     "X Snag Return",
+    "RB Slants Out Drag",
+    "QB Draw",
+    "QB Power",
     "Max Slot Deep Flood"
    ],
    "cpu_situation": [
@@ -430,12 +430,12 @@
    "align": "uc",
    "tag": "goal",
    "menu": [
-    "RB Draw",
     "Inside Zone",
-    "Y Quick Outs",
     "RB Iso Wk",
+    "Y Quick Outs",
+    "QB Keep",
     "Y Fade Out",
-    "QB Keep"
+    "RB Draw"
    ],
    "cpu_situation": [
     4,
@@ -490,8 +490,8 @@
     "Slot Bubble Screen",
     "CAR Hank",
     "Hitch Seam",
-    "Direct Snap Power",
     "QB Draw",
+    "Direct Snap Power",
     "Slot Choice",
     "Z Cluster Wheel",
     "Y Stick Nod Out",
@@ -533,11 +533,11 @@
     "Z Hitch Seam",
     "Z Deep Hooks Fade",
     "CAR Post Wheel",
-    "QB Draw",
+    "Direct Snap Power",
     "CAR Comebacks",
     "CAR Quick Outs",
     "Slot Levels",
-    "Direct Snap Power",
+    "QB Draw",
     "Slot Stick",
     "Y Deep Over Out",
     "CAR Hank",
@@ -572,9 +572,9 @@
    "align": "gun",
    "tag": "pass",
    "menu": [
-    "Slot Bubble Screen",
+    "Outside Zone",
     "Z Cluster Wheel",
-    "QB Power",
+    "Outside Zone Wk",
     "Z Deep Hooks Fade",
     "Z Quick Outs Snag",
     "Slot Choice",
@@ -582,12 +582,12 @@
     "CAR Post Wheel",
     "X Dagger",
     "Z Hitch Seam",
-    "Outside Zone",
+    "Slot Bubble Screen",
     "Slot Stick",
     "Slot Drive",
     "Max Slot Deep Flood",
     "Hitch Seam",
-    "Lead Stretch",
+    "QB Power",
     "CAR Hank",
     "PA Slot Sail Return",
     "CAR Comebacks",
@@ -723,17 +723,17 @@
    "align": "gun",
    "tag": "pass",
    "menu": [
-    "FB Screen",
-    "PA Z Go Shot",
-    "RB Dive Wk",
-    "Z Out Seam",
     "Y Stick Return Post",
+    "PA Z Go Shot",
+    "RB Iso",
+    "Z Out Seam",
+    "FB Screen",
     "X Hitch Seam Whip",
     "Z Fade Curl Bang",
     "Z Corner Post",
     "X Out Seam",
-    "RB Iso",
     "Inside Trap",
+    "RB Draw",
     "RB Curl Flat Curl"
    ],
    "cpu_situation": [
@@ -753,19 +753,19 @@
    "menu": [
     "Slot Choice",
     "CAR Comebacks",
-    "Lead Stretch",
+    "Outside Zone",
     "CAR Mesh Wheel",
     "Y China Return",
     "CAR Post Wheel",
     "Y Scissors Bench",
     "Z Dagger Whip",
     "CAR Quick Outs",
-    "Outside Zone",
+    "QB Power",
     "CAR Curl Flat",
     "Z Cluster Wheel",
     "Z Quick Outs Snag",
     "Max Slot Deep Flood",
-    "QB Power",
+    "Outside Zone Wk",
     "X Stick Out Curls",
     "PA Comeback Seam",
     "Slot Stick",
@@ -848,7 +848,7 @@
     "Y Scat Comeback Go",
     "Z Curl Combo",
     "PA U Y Trail",
-    "WB Sweep Wk",
+    "Outside Zone Wk",
     "Z Snag"
    ],
    "cpu_situation": [
@@ -867,15 +867,15 @@
    "tag": "short",
    "menu": [
     "RB Counter",
-    "Outside Zone Wk",
+    "RB Counter Wk",
     "U Spacing",
-    "RB Sweep",
+    "Outside Zone Wk",
     "PA X Levels Dig",
     "PA Y Drive Return",
     "PA X Sail",
     "Y Flood",
+    "RB Sweep",
     "RB Toss",
-    "RB Counter Wk",
     "U Hitch Seam",
     "PA X Fade Curl"
    ],
@@ -895,9 +895,9 @@
    "tag": "base",
    "menu": [
     "RB Counter",
-    "RB Slip Screen Wk",
-    "Y Deep Over Out",
     "RB Stick Out",
+    "Y Deep Over Out",
+    "RB Slip Screen Wk",
     "CAR Hank",
     "Boot Corner",
     "Slot Y Trail",
@@ -971,8 +971,8 @@
    "align": "uc",
    "tag": "short",
    "menu": [
-    "RB Toss",
     "RB Counter Wk",
+    "RB Counter",
     "U Hitch Seam",
     "PA X Fade Curl",
     "Y Flood",
@@ -980,7 +980,7 @@
     "PA U Dagger",
     "PA Y Drive Return",
     "Outside Zone Wk",
-    "RB Counter",
+    "RB Toss",
     "U Spacing",
     "PA X Sail"
    ],
@@ -999,12 +999,12 @@
    "align": "gun",
    "tag": "base",
    "menu": [
-    "QB Draw",
     "RB Draw",
-    "X Stick Out Curls",
-    "Direct Snap Power",
-    "PA Slot Sail Return",
     "CAR Mesh Wheel",
+    "X Stick Out Curls",
+    "QB Draw",
+    "PA Slot Sail Return",
+    "Direct Snap Power",
     "Y Zig Flat Return",
     "Slot Stick Out",
     "Slot Seam Shot",
@@ -2561,7 +2561,7 @@
    "header": "run",
    "play_type": "run",
    "personnel": "11",
-   "home": "Pistol Wing",
+   "home": "Singleback Bunch X Nasty",
    "primary": null,
    "screen": null,
    "must": "",
@@ -2569,9 +2569,6 @@
    "deep": false,
    "lane": 3,
    "formations": [
-    "Pistol Doubles",
-    "Pistol Trey",
-    "Pistol Wing",
     "Singleback Bunch X Nasty"
    ]
   },
@@ -2657,8 +2654,8 @@
   {
    "play": "p056",
    "play_index": 112,
-   "name": "Lead Stretch",
-   "concept": "Lead Stretch",
+   "name": "Outside Zone Wk",
+   "concept": "Outside Zone",
    "family": "run",
    "header": "run",
    "play_type": "run",
@@ -2669,7 +2666,7 @@
    "must": "",
    "routes": [],
    "deep": false,
-   "lane": 4,
+   "lane": 0,
    "formations": [
     "Gun Doubles",
     "Gun Bunch X Nasty",
@@ -2736,7 +2733,7 @@
    "header": "run",
    "play_type": "run",
    "personnel": "11",
-   "home": "Singleback Trey",
+   "home": "Pistol Doubles Y Off",
    "primary": null,
    "screen": null,
    "must": "",
@@ -2744,10 +2741,7 @@
    "deep": false,
    "lane": 3,
    "formations": [
-    "Singleback Doubles",
-    "Pistol Doubles Y Off",
-    "Singleback Trey",
-    "Singleback Bunch X Nasty"
+    "Pistol Doubles Y Off"
    ]
   },
   {
@@ -2818,6 +2812,7 @@
    "formations": [
     "Gun Doubles Clamp Stack",
     "Gun Y Off Trio Close",
+    "Gun Split Y Off",
     "Gun Wildcat"
    ]
   },
@@ -3037,7 +3032,11 @@
    "deep": false,
    "lane": 3,
    "formations": [
+    "Singleback Ace",
+    "Singleback Doubles",
     "Singleback Wing Pair",
+    "Singleback Trey",
+    "Singleback Bunch X Nasty",
     "Singleback Wing Tight Nasty"
    ]
   },
@@ -3079,6 +3078,7 @@
    "deep": false,
    "lane": 0,
    "formations": [
+    "Singleback Ace Bunch",
     "Singleback Wing Pair",
     "Singleback Wing Tight Nasty"
    ]
@@ -3354,8 +3354,7 @@
    "deep": false,
    "lane": 2,
    "formations": [
-    "Split Backs",
-    "Gun Split Y Off"
+    "Split Backs"
    ]
   },
   {
@@ -3488,22 +3487,23 @@
   {
    "play": "p090",
    "play_index": 146,
-   "name": "WB Sweep Wk",
-   "concept": "WB Sweep",
-   "family": "trick",
-   "header": "reverse",
-   "play_type": "reverse",
-   "personnel": "12",
-   "home": "Singleback Ace Bunch",
+   "name": "Counter GT",
+   "concept": "Counter GT",
+   "family": "run",
+   "header": "run",
+   "play_type": "run",
+   "personnel": "11",
+   "home": "Pistol Doubles",
    "primary": null,
    "screen": null,
    "must": "",
    "routes": [],
    "deep": false,
-   "lane": 0,
+   "lane": 3,
    "formations": [
-    "Singleback Ace",
-    "Singleback Ace Bunch"
+    "Pistol Doubles",
+    "Pistol Trey",
+    "Pistol Wing"
    ]
   },
   {
@@ -5190,9 +5190,9 @@
    },
    {
     "entry": 3,
-    "role": "screen",
-    "formation": "Gun Bunch X Nasty",
-    "play": "Slot Bubble Screen"
+    "role": "outside_run",
+    "formation": "Gun Doubles",
+    "play": "Outside Zone"
    },
    {
     "entry": 4,

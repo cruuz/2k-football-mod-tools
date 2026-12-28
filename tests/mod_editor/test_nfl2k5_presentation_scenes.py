@@ -251,11 +251,21 @@ class RetailResourceTests(unittest.TestCase):
                     for texture in receipt["textures"]:
                         ranges += [(texture["decoded_pixel_offset"], texture["decoded_pixel_offset"] + texture["index_bytes"]),
                                    (texture["decoded_palette_offset"], texture["decoded_palette_offset"] + 1024)]
-                    self.assertTrue(outside_equal(retail.decoded, after.decoded, ranges))
-                    self.assertEqual(after.decoded[:retail.system_bytes], retail.decoded[:retail.system_bytes])
+                    # beta 81: the replay wipe's letters are red. Those colours, and only those, may differ besides the pictures.
+                    base = retail.decoded
+                    if resource["name"] in option.MATERIAL_COLOURS:
+                        start = len(span) - retail.system_bytes - retail.video_bytes
+                        base = option._recolour(resource["name"], retail, span)[start:]
+                        changed = [i for i, (a, b) in enumerate(zip(retail.decoded, base)) if a != b]
+                        letters = sum(shape["vertex_count"] for shape in retail.scene["shapes"]
+                                      if shape["name"] in option.CORNER_COLOURS.get(resource["name"], ()))
+                        self.assertTrue(changed)
+                        self.assertLessEqual(len(changed), 3 * len(option.MATERIAL_COLOURS[resource["name"]]) + 4 * letters)
+                    self.assertTrue(outside_equal(base, after.decoded, ranges))
+                    self.assertEqual(after.decoded[:retail.system_bytes], base[:retail.system_bytes])
                     self.assertEqual(scenes.descriptor_summary(after), scenes.descriptor_summary(retail))
                     if retail.raw:
-                        self.assertTrue(outside_equal(span[32:], new[32:], ranges))
+                        self.assertTrue(outside_equal(base, new[32:], ranges))
                     else:
                         self.assertEqual(new[-len(retail.opaque_tail):], retail.opaque_tail)
                         self.assertLessEqual(receipt["minimum_scratch"], receipt["scratch_after"])

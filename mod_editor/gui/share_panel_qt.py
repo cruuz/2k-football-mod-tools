@@ -18,7 +18,7 @@ import time
 import threading
 
 from PyQt5.QtCore import QObject, QRunnable, Qt, QThreadPool, pyqtSignal
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import roomy_pool, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -48,6 +48,9 @@ PROJECT_FILTER = f"2K5 Mod Studio projects (*{modpack.PROJECT_EXTENSION});;All f
 ASSET_FILTER = "Source files (*.png *.wav *.json *.txt *.csv);;All files (*)"
 
 
+PATH_CAPTION = 170      # the captions of the file rows, so their fields line up
+
+
 def _human(count: int) -> str:
     value = float(count)
     for unit in ("B", "KB", "MB", "GB"):
@@ -75,7 +78,7 @@ class _Task(QRunnable):
             last = ["", 0.0]
             def progress(stage, done, total):
                 if self.cancelled.is_set():
-                    raise modpack.ModpackError("Cancelled. The source is unchanged; incomplete output was removed.")
+                    raise modpack.ModpackError("Cancelled. Any completed source files can be verified and reused when you resume.")
                 now = time.monotonic()
                 if stage != last[0] or now - last[1] >= 0.1 or done == total:
                     self.signals.progress.emit(stage, done, total)
@@ -83,6 +86,18 @@ class _Task(QRunnable):
             self.signals.finished.emit(self._operation(progress))
         except Exception as exc:  # noqa: BLE001
             self.signals.failed.emit(plain_error(exc))
+
+
+class _Note(WrappedLabel):
+    """A result line that takes no room while it has nothing to say."""
+
+    def __init__(self) -> None:
+        super().__init__("")
+        self.hide()
+
+    def setText(self, text: str) -> None:  # noqa: N802
+        super().setText(text)
+        self.setVisible(bool(text))
 
 
 class SharePanel(QWidget):
@@ -103,6 +118,10 @@ class SharePanel(QWidget):
         self.last_export: dict | None = None
         self.last_check: dict | None = None
         self.last_apply: dict | None = None
+        self._last_build_pair = None
+        self._last_build_memory = {}
+        self._last_build_identity = None
+        self._last_build_compacted = False
         self._build_pair_owned = False     # a finished Build owns base/patched; the open disc must not replace them
         self._progress_stage = None
         self._progress_started = 0.0
@@ -110,6 +129,7 @@ class SharePanel(QWidget):
         self._ready_disc = ""              # b780-uxfix: the disc the Disc ready box offers to show or play
         #: b780-uxfix: set by the Studio: () -> callable or None; the callable starts the latest disc in xemu.
         self.play_hook = None
+        self.install_hook = None           # set by the Studio: opens the Home page's installer
         self._build()
         from mod_editor.gui.ux_text import fit_narrow_windows
         fit_narrow_windows(self)    # b780 CI: at the Windows runner's text this tab set the page width (923 px)
@@ -139,10 +159,10 @@ class SharePanel(QWidget):
     # ------------------------------------------------------------------ build
     def _build(self) -> None:
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 16, 24, 16)
         intro = WrappedLabel(
-            "To play SOFTDRINK 2K28, click Install SOFTDRINK 2K28 below. "
-            "Choose your unmodified game image, the downloaded .2k5patch file, then where to save the new image."
-        )
+            "Install SOFTDRINK 2K28 on your own game disc, install another mod file (.2k5patch), or export the disc you built "
+            "as a mod file. Your game disc stays as it is.")
         intro.setWordWrap(True)
         layout.addWidget(intro)
         intro_details = Details("How a mod file works")
@@ -215,7 +235,7 @@ class SharePanel(QWidget):
         assets_buttons.addWidget(self.remove_asset_button)
         assets_buttons.addStretch(1)
         assets_layout.addLayout(assets_buttons)
-        self.project_field, self.project_button = self._path_row(assets_layout, "Project file (.2k5mod, optional)", self._choose_project)
+        self.project_field, self.project_button = self._path_row(assets_layout, "Project file (.2k5mod)", self._choose_project)
         assets_note = WrappedLabel("Recognized changes are described automatically. Optional files help others edit your work.")
         assets_note.setWordWrap(True)
         assets_layout.addWidget(assets_note)
@@ -229,35 +249,41 @@ class SharePanel(QWidget):
         create_actions.addWidget(self.export_button)
         create_actions.addStretch(1)
         create_layout.addLayout(create_actions)
-        self.export_status = WrappedLabel("")
+        self.export_status = _Note()
         self.export_status.setWordWrap(True)
         create_layout.addWidget(self.export_status)
         quick_layout.addWidget(self.export_details)
 
         apply_box = QGroupBox("Install SOFTDRINK 2K28")
         apply_layout = QVBoxLayout(apply_box)
-        self.install_hint = WrappedLabel("Select the .2k5patch file itself. Keep it as downloaded; you do not need to extract it or choose a folder.")
+        self.install_hint = WrappedLabel(
+            "The Studio downloads the pack for you. To load it yourself, use "
+            f"{console_memory.PACK_DOWNLOAD_LINKS}, and choose it below as downloaded.")
+        self.install_hint.setOpenExternalLinks(True)
         self.install_hint.setWordWrap(True)
         apply_layout.addWidget(self.install_hint)
         self.install_softdrink_button = QPushButton("Install SOFTDRINK 2K28")
         self.install_softdrink_button.setObjectName("primaryButton")
-        self.install_softdrink_button.setToolTip("You pick 1) your NFL 2K5 game file (.iso), 2) the SOFTDRINK 2K28 "
-                                                 ".2k5patch file, 3) where to save the new disc. Your original is never changed.")
+        self.install_softdrink_button.setToolTip("Choose your NFL 2K5 game file (.iso). The Studio downloads the rest, "
+                                                 "or uses a file you already have. Your original is never changed.")
         self.install_softdrink_button.clicked.connect(self.install_softdrink)
-        apply_layout.addWidget(self.install_softdrink_button)
+        install_row = QHBoxLayout()
+        install_row.addWidget(self.install_softdrink_button)
+        install_row.addStretch(1)
+        apply_layout.addLayout(install_row)
         self.customize_softdrink_button = QPushButton("Customize SOFTDRINK 2K28…")
         self.customize_softdrink_button.clicked.connect(self.customize_softdrink)
-        # b780-m64b: the pack is the full 128 MB build; Customize can load its sources for the experimental 64 MB target
         customize_row = QHBoxLayout()
         customize_row.addWidget(self.customize_softdrink_button)
         self.customize_memory_caption = QLabel(console_memory.SHARE_CHOICE_CAPTION)
         customize_row.addWidget(self.customize_memory_caption)
         self.customize_memory_combo = QComboBox()
+        self.customize_memory_combo.addItem("Use the selected pack's edition", None)
         for value in console_memory.CHOICES:
             self.customize_memory_combo.addItem(console_memory.LABELS[value], value)
-        self.customize_memory_combo.setCurrentIndex(self.customize_memory_combo.findData(console_memory.DEFAULT))
         self.customize_memory_combo.setAccessibleName("Customize SOFTDRINK 2K28: build for console memory")
-        self.customize_memory_combo.setToolTip(console_memory.SHARE_CHOICE_HELP)
+        self.customize_memory_combo.setToolTip(
+            "Use the pack's edition or choose a target for this customization. " + console_memory.SHARE_CHOICE_HELP)
         self.customize_memory_combo.setMinimumWidth(220)
         self.customize_memory_caption.setBuddy(self.customize_memory_combo)
         customize_row.addWidget(self.customize_memory_combo, 1)
@@ -272,14 +298,14 @@ class SharePanel(QWidget):
         self.pack_summary.setWordWrap(True)
         self.pack_summary.setTextInteractionFlags(Qt.TextSelectableByMouse)
         apply_layout.addWidget(self.pack_summary)
-        self.source_field, self.source_button = self._path_row(apply_layout, "Your disc (.iso, never modified)", self._choose_source)
+        self.source_field, self.source_button = self._path_row(apply_layout, "Your game disc (.iso)", self._choose_source)
         # Which disc this is decides whether a byte-run patch can ever apply, so say it as soon
         # as the path is known rather than after a check has counted 2,802 mismatching runs.
-        self.source_identity = WrappedLabel("")
+        self.source_identity = _Note()
         self.source_identity.setWordWrap(True)
         self.source_identity.setTextInteractionFlags(Qt.TextSelectableByMouse)
         apply_layout.addWidget(self.source_identity)
-        self.check_status = WrappedLabel("")
+        self.check_status = _Note()
         self.check_status.setWordWrap(True)
         apply_layout.addWidget(self.check_status)
         self.target_field, self.target_button = self._path_row(apply_layout, "Save disc copy as", self._choose_target)
@@ -293,13 +319,13 @@ class SharePanel(QWidget):
         self.apply_button.clicked.connect(self.start_apply)
         apply_actions.addWidget(self.apply_button)
         apply_layout.addLayout(apply_actions)
-        self.apply_status = WrappedLabel("")
+        self.apply_status = _Note()
         self.apply_status.setWordWrap(True)
         apply_layout.addWidget(self.apply_status)
         layout.addWidget(apply_box)
         layout.addWidget(quick)
 
-        self.progress_label = WrappedLabel("")
+        self.progress_label = _Note()
         layout.addWidget(self.progress_label)
         self.progress_bar = QProgressBar()
         self.progress_bar.setRange(0, 100)
@@ -310,10 +336,41 @@ class SharePanel(QWidget):
         self.cancel_button.hide()
         layout.addWidget(self.cancel_button)
         layout.addStretch(1)
+        self.pack_field.textChanged.connect(self._pack_edited)
+        self.pack_field.editingFinished.connect(self._open_typed_pack)
+        self.source_field.textChanged.connect(self._source_edited)
+        self.source_field.editingFinished.connect(self.describe_source)
+
+    def _invalidate_check(self):
+        self._check_state = None
+        self.last_check = None
+        self.check_status.clear()
+        self.apply_status.clear()
+        self._refresh()
+
+    def _pack_edited(self):
+        if self._pack is not None:
+            self.customize_memory_combo.setCurrentIndex(0)
+        self._pack = None
+        self.pack_summary.clear()
+        self.memory_note.setText(console_memory.SHARE_NOTE)
+        self._invalidate_check()
+
+    def _open_typed_pack(self):
+        path = self.pack_field.text().strip()
+        if path and self._pack is None:
+            self.load_pack(Path(path))
+
+    def _source_edited(self):
+        self.source_identity.clear()
+        self._invalidate_check()
 
     def _path_row(self, parent: QVBoxLayout, label: str, chooser: Callable[[], None]) -> tuple[QLineEdit, QPushButton]:
         row = QHBoxLayout()
-        row.addWidget(WrappedLabel(label))
+        caption = WrappedLabel(label)
+        caption.ensurePolished()
+        caption.setFixedWidth(max(PATH_CAPTION, caption.fontMetrics().horizontalAdvance("Save the new disc as") + 8))
+        row.addWidget(caption)
         field = QLineEdit()
         field.textChanged.connect(self._refresh)
         row.addWidget(field, 1)
@@ -344,6 +401,10 @@ class SharePanel(QWidget):
         self.install_softdrink_button.setEnabled(not self.busy)
         self.customize_softdrink_button.setEnabled(not self.busy)
         self.customize_memory_combo.setEnabled(not self.busy)  # b780-m64b
+        for widget in (self.pack_field, self.pack_button, self.source_field, self.source_button, self.target_field, self.target_button):
+            widget.setEnabled(not self.busy)
+        self.quick_export_button.setEnabled(self._build_pair_owned and not self.busy and
+                                            self._last_build_pair == (Path(self.base_field.text()), Path(self.patched_field.text())))
         if self.busy:
             for button in (self.export_button, self.check_button, self.apply_button):
                 button.setEnabled(False)
@@ -359,16 +420,26 @@ class SharePanel(QWidget):
         source, target = Path(str(receipt.get("source", ""))), Path(str(receipt.get("target", "")))
         if not source.name or not target.name:
             return
+        pair = (source, target)
+        plan = receipt.get("plan") if isinstance(receipt.get("plan"), dict) else {}
+        self._last_build_compacted = bool(receipt.get("disc_compaction"))
+        self._last_build_memory = {key: plan[key] for key in ("console_memory", "k128_memory") if key in plan}
+        digest = (receipt.get("outcome") or {}).get("output", {}).get("sha256") or (receipt.get("result") or {}).get("image_sha256")
+        identity = (pair, digest, plan)
+        if self._last_build_identity != identity:
+            self.set_assets([])
+            self.project_field.clear()
+            self.retail_field.clear()
+            self.name_field.setText(str(plan.get("name") or "My NFL 2K5 patch"))
+            self.author_field.setText(str(plan.get("author") or ""))
+            self.version_field.setText(str(plan.get("version") or "1"))
+            self.description_field.setPlainText(str(plan.get("notes") or ""))
+        self._last_build_identity = identity
+        self._last_build_pair = pair
         self.base_field.setText(str(source))
         self.patched_field.setText(str(target))
         self._build_pair_owned = True
         self.out_field.setText(str(target.with_name(target.name.split(".xiso")[0] + modpack.EXTENSION)))
-        plan = receipt.get("plan") if isinstance(receipt.get("plan"), dict) else {}
-        if not self.name_field.text().strip():
-            self.name_field.setText(str(plan.get("name") or "My NFL 2K5 patch"))
-        if not self.version_field.text().strip():
-            self.version_field.setText("1")
-        self.quick_export_button.setEnabled(True)
         self.quick_export_button.setToolTip("Writes the mod file named below, next to the disc you just made.")
         self.quick_reason.hide()
         self.quick_target_label.setText(f"From {source.name} to {target.name}.\nMod file: {self.out_field.text()}")
@@ -383,14 +454,15 @@ class SharePanel(QWidget):
             self.assets_list.addItem(str(path))
         self._refresh()
 
-    def load_pack(self, path: Path) -> None:
+    def load_pack(self, path: Path, *, keep_customization_target: bool = False) -> None:
         """Read a patch file's manifest (fast; no disc access) and show its summary."""
 
+        if not keep_customization_target and self._pack is not None and not platform_compat.paths_alias(path, self._pack.path):
+            self.customize_memory_combo.setCurrentIndex(0)
         self.pack_field.blockSignals(True)
         self.pack_field.setText(str(path))
         self.pack_field.blockSignals(False)
-        self._check_state = None
-        self.check_status.setText("")
+        self._invalidate_check()
         try:
             self._pack = modpack.load(path)
         except (modpack.ModpackError, OSError) as exc:
@@ -399,14 +471,24 @@ class SharePanel(QWidget):
             self._refresh()
             return
         self.pack_summary.setText(self.summarize(modpack.inspect(self._pack)))
+        if console_memory.of(self._pack.manifest.recipe) == 64:
+            self.memory_note.setText("This patch installs a 64 MB disc. In xemu, set System Memory to 64 MiB. "
+                                     "Customize uses the Build for choice above.")
+        else:
+            self.memory_note.setText(console_memory.SHARE_NOTE)
         self._refresh()
 
     @staticmethod
     def summarize(info: dict) -> str:
         if info.get("format") == 3:
-            return (f"{info['name']}: {len(info['files'])} verified game files. "
-                    f"Pack {_human(info['pack_bytes'])}. Accepts clean USA Xbox dumps with different file order or a video partition. "
-                    f"Sources: {_human(info['assets_bytes'])}. Extract sources to customize with the full builder.")
+            bundle = (info.get("recipe") or {}).get("sources_bundle")
+            sources = (f"Installing needs nothing else. To customize it, also download {bundle['name']} "
+                       f"({_human(bundle['size'])}) from the same page." if bundle else
+                       f"Sources: {_human(info['assets_bytes'])}.")
+            base = ("clean USA Xbox dumps" if info["base"].get("is_retail_equivalent") else "the author’s starting game files")
+            return (f"{info['name']}  v{info['version'] or '-'}  by {info['author'] or 'unknown'}\n"
+                    f"{info['description']}\n{len(info['files'])} verified game files. Pack {_human(info['pack_bytes'])}. "
+                    f"Accepts {base} with different file order or a video partition. {sources}")
         base = info["base"]
         lines = [f"{info['name']}  v{info['version'] or '-'}  by {info['author'] or 'unknown'}"]
         if info["description"]:
@@ -446,7 +528,7 @@ class SharePanel(QWidget):
         word = {"ready": "Ready to apply", "applied": "Already installed",
                 "mismatch": "Doesn't match this mod's required starting disc"}.get(
             str(report["state"]), str(report["state"]).replace("_", " ").capitalize())
-        self.check_status.setText(f"{word} — {report['explanation']}")
+        self.check_status.setText(f"{word}: {report['explanation']}")
         self._refresh()
 
     # ------------------------------------------------------------------ choosers
@@ -519,12 +601,14 @@ class SharePanel(QWidget):
         return box.clickedButton() is again
 
     @staticmethod
-    def game_file_problem(path: str | Path) -> tuple[str, str] | None:
+    def game_file_problem(path: str | Path, *, original: bool = False) -> tuple[str, str] | None:
         """Plain words for a step-1 choice that is clearly not a game file, plus the technical reason; else None.
 
         b780-uxfix: a text file or a folder was only refused after all three choosers, in words like
         "no XDVDFS game partition found", without naming the file. Only what is plainly not an Xbox game
         file is stopped here; a disc of the wrong game or a modified one still gets the full check later.
+        ``original`` (the first page, beta 81) also stops those and a dump with files left out: SOFTDRINK 2K28 can't be made from
+        them, which was only said after the 2 GB download.
         """
         target = Path(path)
         name = target.name or str(target)
@@ -544,11 +628,30 @@ class SharePanel(QWidget):
         if found.kind == identity.KIND_NOT_A_DISC:
             return (f'"{name}" is not an NFL 2K5 game file. Choose the file that ends in .iso (usually 4 to 7 GB).',
                     f"{target}\n{found.headline}\n{found.detail}")
+        if original:
+            details = f"{target}\n{found.headline}\n{found.detail}"
+            wanted = "SOFTDRINK 2K28 is made from your original ESPN NFL 2K5 (USA) game file. Choose that one."
+            if found.kind == identity.KIND_STUDIO_BUILT:
+                return f'"{name}" is a disc that was already made with the 2K5 Mod Studio. {wanted}', details
+            if found.kind == identity.KIND_MODIFIED:
+                return f'"{name}" is NFL 2K5, but another mod or roster is already on it. {wanted}', details
+            if not {"default.xbe", "vc_53450030/0"} <= found.files.keys():
+                return f'"{name}" is an Xbox disc of another game. {wanted}', details
+            short = [file for file, _offset, _size in identity.RETAIL_LAYOUT if not found.files.get(file, {}).get("retail_size_ok")]
+            if short:   # the install compares every file of the disc, so it would refuse this one too, after the download
+                return (f'"{name}" is NFL 2K5, but not the whole disc. Missing, or not in the original size: {", ".join(short[:3])}'
+                        f'{" and more" if len(short) > 3 else ""}. Dump your own disc again as one full .iso, with a tool or '
+                        "setting that leaves nothing out. If you made the .iso from a game folder, the folder needs these files "
+                        "too: copy them from your disc, then make the .iso again.",
+                        f"{target}\nMissing, or not in the original size: {', '.join(short)}")
         return None
 
     def install_softdrink(self) -> None:
         """One action: choose source, pack and destination; verification is part of apply."""
         if self.busy:
+            return
+        if self.install_hook is not None:   # in the Studio the Home page installs (it can also download the file)
+            self.install_hook()
             return
         # b780-uxfix: the choosers start at the game file already open (or chosen last) and at Downloads for the
         # patch, not in the program's own folder
@@ -577,13 +680,14 @@ class SharePanel(QWidget):
             if not self._wrong_file(
                     "That file is not a SOFTDRINK 2K28 patch",
                     f'"{Path(pack_path).name}" is not a SOFTDRINK 2K28 patch. Choose the file that ends in .2k5patch '
-                    "(about 1.2 GB) from the SOFTDRINK download page, as downloaded.",
+                    "(about 2 GB for Full, 1.5 GB for LITE) from the SOFTDRINK download page, as downloaded.",
                     self.pack_summary.text()):
                 return
         if self._pack.manifest.raw.get("format") != 3:
             self._notify("error", "Choose a file pack", "This installer needs the SOFTDRINK format-3 pack. Older packs use the controls below.")
             return
-        target, _ = QFileDialog.getSaveFileName(self, "3 of 3: Save the new SOFTDRINK 2K28 image", str(Path(source).with_name("SOFTDRINK 2K28.xiso.iso")), IMAGE_FILTER)
+        target, _ = QFileDialog.getSaveFileName(self, "3 of 3: Save the new SOFTDRINK 2K28 image", str(Path(source).with_name(
+            f"SOFTDRINK 2K28{console_memory.FILE_NAME_ENDING[console_memory.of(self._pack.manifest.recipe)]}.xiso.iso")), IMAGE_FILTER)
         if not target:
             return
         if not Path(target).suffix:
@@ -604,13 +708,14 @@ class SharePanel(QWidget):
         if any(platform_compat.paths_alias(target, p) for p in (source, pack.path)):
             self._apply_failed("Output must be a different file from every input.")
             return
-        overwrite = target.exists()
+        replacing = target.stat() if target.exists() else None
+        overwrite = replacing is not None
         if overwrite and not self._confirm("Replace existing output?", f"Replace {target} with the verified installation?"):
             return
         self.apply_status.setText("Checking clean game files before installation…")
         def operation(progress):
             from mod_editor.core import nfl2k5_marks_store
-            receipt = modpack.apply(pack, source, target, overwrite=overwrite, progress=progress)
+            receipt = modpack.apply(pack, source, target, overwrite=overwrite, replacing=replacing, progress=progress)
             return nfl2k5_marks_store.after_install(pack, receipt)
         self._start(operation, self._apply_done, self._apply_failed)
 
@@ -620,49 +725,60 @@ class SharePanel(QWidget):
         path, _ = QFileDialog.getOpenFileName(self, "Choose the SOFTDRINK pack", "", PACK_FILTER)
         if not path:
             return
-        self.load_pack(Path(path))
-        if self._pack is None or self._pack.manifest.raw.get("format") != 3:
+        self.load_pack(Path(path), keep_customization_target=True)
+        if self._pack is None:
             return
         pack = self._pack
-        folder = QFileDialog.getExistingDirectory(self, "Choose a new folder for editable SOFTDRINK sources")
+        if pack.manifest.recipe.get("schema") != "softdrink_sources/v1" and not pack.manifest.recipe.get("sources_bundle"):
+            self._notify("error", "Editable sources required", "Choose a SOFTDRINK patch that includes editable Studio sources or its matching sources bundle.")
+            return
+        folder = QFileDialog.getExistingDirectory(self, "Choose a folder for editable sources (existing verified files can be resumed)")
         if not folder:
             return
         bundle = None
         if pack.manifest.recipe.get("sources_bundle"):
-            bundle, _ = QFileDialog.getOpenFileName(self, "Choose this pack's optional sources file", "", "SOFTDRINK sources (*.2k5sources);;All files (*)")
+            wanted = pack.manifest.recipe["sources_bundle"]
+            bundle, _ = QFileDialog.getOpenFileName(self, f"Choose {wanted.get('name') or 'the sources file'}", str(pack.path.parent),
+                                                    "SOFTDRINK sources (*.2k5sources);;All files (*)")
             if not bundle:
+                self.apply_status.setText(f"Customizing needs {wanted.get('name') or 'the sources file'} "
+                                          f"({_human(wanted['size'])}) from the page where you downloaded the pack. "
+                                          "Installing works without it.")
                 return
         def operation(progress):
             from mod_editor.core import modpack_sources
             progress("Extracting editable sources", 0, 0)
             if bundle:
-                recipe = modpack_sources.extract_bundle(bundle, folder, pack.manifest.recipe["sources_bundle"])
+                recipe = modpack_sources.extract_bundle(bundle, folder, pack.manifest.recipe["sources_bundle"], resume=True, progress=progress)
             else:
-                modpack.extract_assets(pack, folder)
+                modpack.extract_assets(pack, folder, resume=True, progress=progress)
                 recipe = pack.manifest.recipe
             from mod_editor.core import nfl2k5_marks_store
             # The extracted sources carry their own logos; a failed save for later builds only reports.
             _saved, error = nfl2k5_marks_store.try_register(pack)
             if error:
                 progress(error, 0, 0)
-            return modpack_sources.materialize(recipe, folder)
+            progress("Preparing editable project", 0, 0)
+            return modpack_sources.materialize(recipe, folder, resume=True, console_target=memory)
         memory = self.customize_memory()
         def done(recipe):
-            if memory == 64:   # b780-m64b: the Build tab switches to the experimental 64 MB target
-                recipe = {**recipe, console_memory.FIELD: 64}
+            self.customize_memory_combo.setCurrentIndex(0)
             self.customization_ready.emit(recipe)
             text = "Sources ready. Build now has the frozen recipe and league artwork. Change its options, then Make my disc. Custom builds use the full builder and take longer than installation."
             if memory == 64:
-                text += (f" Console memory is set to 64 MB ({console_memory.STATUS_64}) with the recommended 64 MB set: the "
-                         "options that need 128 MB are off and the Build tab lists what else it turned off. "
-                         + console_memory.ROSTER_FIT_NOTE)
+                text += f" Console memory is set to LITE, 64 MB ({console_memory.STATUS_64})."
+                if console_memory.of(pack.manifest.recipe) != 64:
+                    text += " The working recipe includes the recommended LITE settings."
+                text += " " + console_memory.ROSTER_FIT_NOTE
             self.apply_status.setText(text)
         self._start(operation, done, self._apply_failed)
 
     def customize_memory(self) -> int:
-        """b780-m64b: the console memory Customize SOFTDRINK 2K28 builds for (128 unless 64 is chosen)."""
+        """The explicit target or the selected pack's memory edition."""
         value = self.customize_memory_combo.currentData()
-        return value if value in console_memory.CHOICES else console_memory.DEFAULT
+        if value in console_memory.CHOICES:
+            return value
+        return console_memory.of(self._pack.manifest.recipe if self._pack else {})
 
     def describe_source(self) -> str:
         """Name the disc image in the source field (also used by tests)."""
@@ -691,9 +807,12 @@ class SharePanel(QWidget):
             self.target_field.setText(mod_build.image_target_path(chosen))
 
     # ------------------------------------------------------------------ background work
-    def _start(self, operation: Callable[[modpack.ProgressSink], object], done: Callable[[object], None], failed: Callable[[str], None]) -> None:
+    def _start(self, operation: Callable[[modpack.ProgressSink], object], done: Callable[[object], None], failed: Callable[[str], None],
+               *, writes: bool = True) -> None:
         if self.busy:
             return
+        if writes:
+            operation = writing(self, "The Share page's file", operation, self._pool)
         self.busy = True
         self._progress_stage = None
         self.progress_bar.show()
@@ -754,6 +873,9 @@ class SharePanel(QWidget):
             "project": self.project_field.text().strip() or None,
             "retail_image": self.retail_field.text().strip() or None,
         }
+        if self._last_build_pair == (base, patched):
+            meta["file_based"] = self._last_build_compacted
+            meta["console_settings"] = dict(self._last_build_memory)
         overwrite = False
         if out.exists():
             if not self._confirm("Replace the mod file?", f"{out} already exists. Replace it?"):
@@ -762,16 +884,18 @@ class SharePanel(QWidget):
         self.export_status.setText("Comparing the two images…")
 
         def operation(progress: modpack.ProgressSink) -> object:
-            from mod_editor.core import modpack_ops
-            named_files = modpack_ops.changed_file_operations(base, patched)
-            return modpack.export(base, patched, out, meta, overwrite=overwrite, progress=progress,
-                                  file_operations=named_files)
+            from mod_editor.core import modpack_files
+            return modpack_files.export_for_share(base, patched, out, meta, overwrite=overwrite, progress=progress)
 
         self._start(operation, self._export_done, self._export_failed)
 
     def _export_done(self, receipt: object) -> None:
         assert isinstance(receipt, dict)
         self.last_export = receipt
+        if receipt.get("format") == 3:
+            self.export_status.setText(f"Wrote {Path(receipt['pack']).name}. " + self.summarize(receipt))
+            self._notify("info", "Mod file written", receipt["pack"])
+            return
         base = receipt["base"]
         text = (f"Wrote {Path(receipt['pack']).name} ({_human(receipt['pack_bytes'])}): {receipt['runs']} run(s), "
                 f"{_human(receipt['bytes'])} changed, {len(receipt['assets'])} asset(s), in {receipt['elapsed_seconds']} s. "
@@ -798,7 +922,10 @@ class SharePanel(QWidget):
         def operation(progress: modpack.ProgressSink) -> object:
             return modpack.check(pack, source, progress=progress)
 
-        self._start(operation, self._check_done, self._check_failed)
+        def current():
+            return self._pack is pack and Path(self.source_field.text()) == source
+        self._start(operation, lambda report: self._check_done(report) if current() else None,
+                    lambda message: self._check_failed(message) if current() else None, writes=False)
 
     def _check_done(self, report: object) -> None:
         assert isinstance(report, dict)
@@ -833,7 +960,9 @@ class SharePanel(QWidget):
         self.apply_status.setText("Copying your disc image and applying the patch…")
 
         def operation(progress: modpack.ProgressSink) -> object:
-            return modpack.apply(pack, source, target, overwrite=overwrite, progress=progress)
+            receipt = modpack.apply(pack, source, target, overwrite=overwrite, progress=progress)
+            receipt["console_memory"] = console_memory.of(pack.manifest.recipe)
+            return receipt
 
         self._start(operation, self._apply_done, self._apply_failed)
 
@@ -846,6 +975,13 @@ class SharePanel(QWidget):
                   else "every run verified; the rest of the file is your own base"
                   if target["matches_author_result"] is False else "every run verified")
         extra = ""
+        if receipt.get("wanted_path"):
+            extra += (f" Note: {Path(receipt['wanted_path']).name} was not replaced, because another program has it open or the "
+                      f"file changed meanwhile. The new disc is complete and has the name {Path(target['path']).name}.")
+        if target.get("matches_author_result") is False:
+            # project rule 12/10: a plain warning, never an error (every game file was still checked)
+            extra += (" Note: the finished disc is not byte-identical to the pack author's disc (your disc image is "
+                      "laid out differently or carries other files); every file the pack writes was checked.")
         moved = receipt.get("source_metadata_changed")
         if moved:
             # Beta 77 E1: a synced folder (OneDrive), a virus scanner or the search indexer rewrites a
@@ -862,12 +998,13 @@ class SharePanel(QWidget):
         self.apply_status.setText(f"Disc ready: {Path(target['path']).name} in {receipt['elapsed_seconds']} s; {result}." + extra)
         self._check_state = None
         self.disc_written.emit(str(target["path"]))
-        next_steps = disc_next_steps(target["path"])
+        memory = receipt.get("console_memory", 128)
+        next_steps = disc_next_steps(target["path"], memory, console_memory.NEXT_STEPS_64)
         self.apply_status.setText(self.apply_status.text() + "\n" + next_steps)
         # b780-uxfix: a disc that needs the 128 MiB / Complex 4627 setup says where to set it, before play
-        setup = ("\n\n" + XEMU_SETUP_STEPS) if receipt.get("memory_tip") else ""
+        setup = ("\n\n" + XEMU_SETUP_STEPS) if memory == 128 and receipt.get("memory_tip") else ""
         self._ready_disc = str(target["path"])
-        self._notify("info", "Disc ready", f"{target['path']}\n\n{next_steps}\n\n" + XEMU_LINE + extra + setup)
+        self._notify("info", "Disc ready", f"{target['path']}\n\n{next_steps}" + ("\n\n" + XEMU_LINE if memory == 128 else "") + extra + setup)
 
     def _apply_failed(self, message: str) -> None:
         self.apply_status.setText(f"Couldn't make the disc: {message}")

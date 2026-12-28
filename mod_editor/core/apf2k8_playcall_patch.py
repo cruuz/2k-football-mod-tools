@@ -18,8 +18,8 @@ import hashlib
 import os
 from pathlib import Path
 import struct
-import tempfile
 
+from . import platform_compat
 from .errors import ValidationError
 
 IMAGE_BASE = 0x82000000
@@ -346,7 +346,7 @@ def export_patch(patch: PlaycallPatch, output_path: Path, source_receipt: dict) 
         raise ValidationError("Exported TOML did not reparse to the verified patch")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     if not output_path.exists() or output_path.read_bytes() != payload:
-        fd, temporary = tempfile.mkstemp(prefix=".apf-playcall-", suffix=".tmp", dir=output_path.parent)
+        fd, temporary = platform_compat.temporary_file(prefix=".apf-playcall-", suffix=".tmp", dir=output_path.parent)
         try:
             with os.fdopen(fd, "wb") as stream:
                 stream.write(payload); stream.flush(); os.fsync(stream.fileno())

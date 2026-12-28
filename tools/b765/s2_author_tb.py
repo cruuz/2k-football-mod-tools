@@ -144,7 +144,7 @@ def author(art_root,out,wordmark,flag):
     doc["notes"]=("S2: red exact-source BUCCANEERS with white outline/black offset shadow and flag flanks "
                   "on cleaned retail turf, from September27,2026 home photo42. Source glyph contours match "
                   "the photo. Field footprints and midfield x/z scale are photographic estimates requiring "
-                  "Noah's camera check. "+notes.strip())
+                  "the owner's camera check. "+notes.strip())
     doc.setdefault("sources",[]).extend([REFERENCE+" (2026-09-27, zero-based photo41)",
                                           MIDFIELD_REFERENCE+" (2026-10-04, zero-based photo195)"])
     path.write_text(json.dumps(doc,indent=2)+"\n", newline="\n")

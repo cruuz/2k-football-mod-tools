@@ -99,6 +99,8 @@ class CameraV6Tests(unittest.TestCase):
         self.assertEqual(h.f(uc,0xA82D60,3),(-3000.,365.,5000.))
         # Execute the actual row*29+state lookup and its owned setup call.
         # The boundary at A5741 precedes unrelated presentation services.
+        # Since v9 row 7 gives these records only while Broadcast is the choice in Options.
+        put(c.OPTION_GLOBAL_VA,c.BROADCAST_ROW)
         put(0xB665F0,7)
         uc.reg_write(r.UC_X86_REG_EAX,7);uc.reg_write(r.UC_X86_REG_ESI,7)
         uc.reg_write(r.UC_X86_REG_EBX,0x3f800000)

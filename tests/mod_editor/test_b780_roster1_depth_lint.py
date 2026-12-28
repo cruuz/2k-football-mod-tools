@@ -41,6 +41,7 @@ V08_PLAN = Path(os.environ.get("NFL2K5_V08_ROSTER_EDITS", "") or "missing")
 RELEASE_PLAN = Path(os.environ.get("NFL2K5_RELEASE_ROSTER_EDITS", "") or "missing")
 V08_ROST_SHA256 = "526291e894e40ea92b3d5f0611b6a246d5c1ade2e7603d89b59cb24ecad6b048"
 LINT_IMAGE = Path(os.environ.get("NFL2K5_PACK_LINT_IMAGE", "") or "missing")
+RETAIL = Path(os.environ.get("NFL2K5_RETAIL_XISO", "") or "missing")
 
 POSITIONS = rr.SCHEME_POSITION_NAMES["one_pool"]
 # Floors a club needs to field the game's formations (offense, 4-3, 3-4, nickel, dime, kicking).
@@ -81,8 +82,22 @@ def starts_on_ir(doc, player):
     return bool(word20 & 0x80000000) and ((word20 >> 22) & 0xFF) >= 4 and (word24 >> 28) & 7 == 4
 
 
-def lint(doc, *, portraits=False):
-    """{(club, check): detail} for the 32 clubs of a one-pool roster document."""
+def jersey_clashes(doc):
+    """b81 roster-1125: {club: {number: [names]}} for every number two of a club's 53, practice squad or IR share."""
+    out = {}
+    for team in doc.teams[:32]:
+        numbers = collections.defaultdict(list)
+        for player in doc.team_players(team.index) + doc.reserve_players(team.index):
+            numbers[player.record.get("jersey")].append(player.display)
+        shared = {n: names for n, names in numbers.items() if len(names) > 1}
+        if shared:
+            out[team.abbreviation] = shared
+    return out
+
+
+def lint(doc, *, portraits=False, shared_numbers=False):
+    """{(club, check): detail} for the 32 clubs of a one-pool roster document. ``shared_numbers`` also checks jersey numbers
+    across the 53, the practice squad and IR (jersey_clashes); the release disc's lint runs with it."""
     found = {}
     lists = collections.defaultdict(list)
     for team in doc.teams[:32]:
@@ -152,6 +167,9 @@ def lint(doc, *, portraits=False):
                 found[(club, f"college {player.display}")] = None
             if not player.first or not player.last or "*" in player.first + player.last:
                 found[(club, f"name {player.index}")] = player.display
+    if shared_numbers:
+        for club, shared in jersey_clashes(doc).items():
+            found[(club, "jersey shared across 53, practice squad and IR")] = shared
     if portraits:
         owners = collections.defaultdict(list)
         for index, where in lists.items():
@@ -371,6 +389,44 @@ class WrongFaceTests(unittest.TestCase):
 
 
 # ------------------------------------------------------------------------------------------------ pack data
+# No guard: a pure unit test on a small fake league (it needs no private file and runs in CI).
+class JerseyClashTests(unittest.TestCase):
+    """b81 roster-1125: jersey_clashes finds a number a club's 53 (IR men are on it) shares with its practice squad."""
+
+    class _Record:
+        def __init__(self, jersey):
+            self.jersey = jersey
+
+        def get(self, key):
+            return self.jersey
+
+    class _Player:
+        def __init__(self, name, jersey):
+            self.display, self.record = name, JerseyClashTests._Record(jersey)
+
+    class _Team:
+        def __init__(self, index, abbreviation):
+            self.index, self.abbreviation = index, abbreviation
+
+    class _League:
+        def __init__(self, lists):
+            self.teams = [JerseyClashTests._Team(i, abbr) for i, abbr in enumerate(lists)]
+            self.lists = list(lists.values())
+
+        def team_players(self, index):
+            return [JerseyClashTests._Player(n, j) for n, j in self.lists[index][0]]
+
+        def reserve_players(self, index):
+            return [JerseyClashTests._Player(n, j) for n, j in self.lists[index][1]]
+
+    def test_a_practice_squad_or_ir_man_with_an_active_mans_number_is_found(self):
+        league = self._League({"LAR": ([("Brandon McManus", 19), ("Blake Grupe (IR)", 7)], [("Practice Kicker", 2)]),
+                               "MIA": ([("Zane Gonzalez", 31)], [("Jack Browning", 31)]),
+                               "BUF": ([("Amani Hooker", 22), ("Gardner-Johnson (IR)", 22)], [])})
+        self.assertEqual(jersey_clashes(league), {"MIA": {31: ["Zane Gonzalez", "Jack Browning"]},
+                                                  "BUF": {22: ["Amani Hooker", "Gardner-Johnson (IR)"]}})
+
+
 @unittest.skipUnless(V08_ROST.is_file() and RELEASE_PLAN.is_file(),
                      "NFL2K5_RELEASE_ROSTER_EDITS (the release roster edits, room_policy ir) or the v0.8 disc roster is not set")
 class ReleaseRosterInjuredReserveTests(unittest.TestCase):
@@ -384,21 +440,43 @@ class ReleaseRosterInjuredReserveTests(unittest.TestCase):
             raise unittest.SkipTest("v0.8 disc roster pin differs")
         cls.document = json.loads(RELEASE_PLAN.read_text(encoding="utf-8"))
         cls.plan = cls.document["roster_refresh"]
+        if cls.document["source_body_sha256"] != V08_ROST_SHA256 and "free_agent_capacity" in cls.document:
+            # b81: the release document is made for the game's own roster; its refresh follows the document's edits and the
+            # larger record table, as the build runs them. On the v0.8 disc a man it creates is there already.
+            if not RETAIL.is_file():
+                raise unittest.SkipTest("NFL2K5_RETAIL_XISO (the retail disc) is not set")
+            from mod_editor.core import nfl2k5_roster_arena as arena
+            from tools.franchise_economy import release_contracts as rc
+            body, _ = arena.migrate(rc.users_dump_base(cls.document), reserves_16=False,
+                                    capacity_records=cls.document["free_agent_capacity"]["records"])
         cls.out, cls.receipt = refresh.apply_body(body, cls.plan)
         cls.doc = rr.RosterDocument(cls.out, scheme="one_pool", reference_year=2026)
 
     def test_every_injured_player_the_plan_keeps_starts_on_injured_reserve(self):
-        """b780 IR1 (room_policy "ir"): the plan's injured players stay on their clubs, marked out 8 weeks (17 when out
-        since week 4), and nobody is released for room."""
+        """b780 IR1 (room_policy "ir"): the plan's injured players stay on their clubs, marked out for the weeks the plan
+        gives them, and only practice squad men are released for room."""
         self.assertEqual(self.plan.get("room_policy"), "ir")
         injured = {r["index"]: r for r in self.plan["players"] if r["status"] == "RES" and r["team"]}
-        self.assertEqual(self.receipt["injured_reserve"]["released_for_room"], 0)
+        # A full club's room comes from its practice squad (b81 RC review 3, M15), never from the plan's 53 and never from
+        # the injured; the source lists say who is on which.
+        ir = self.receipt["injured_reserve"]
+        self.assertEqual(ir["to_free_agents"], 0)
+        self.assertEqual(ir["released_players"], ir["released_from_practice_squad"])
+        self.assertEqual(ir["released_for_room"], len(ir["released_players"]))
+        names = {r["index"]: f"{r['first']} {r['last']}" for r in self.plan["players"]}
+        fifty_three = {names[i] for team in self.plan["teams"] for i in team["active"]}
+        squads = {names[i] for team in self.plan["teams"] for i in team["reserves"]}
+        self.assertEqual([n for n in ir["released_players"] if n in fifty_three or n not in squads], [])
         marked = [self.doc.by_pool("primary")[i] for i in injured if self.doc.club_of(self.doc.by_pool("primary")[i]) is not None]
         self.assertEqual(len(marked), self.receipt["injured_reserve"]["rejoined"])
         for player in marked:
             self.assertTrue(starts_on_ir(self.doc, player), player.display)
             weeks = (struct.unpack_from("<I", self.doc.body, player.offset + 0x20)[0] >> 22) & 0xFF
-            self.assertIn(weeks, (8, 17), player.display)
+            now = injured[player.index].get("injury_now")
+            if now:      # the state of the refresh day, with its source; else the opening-day data or its 4 to 12 week spread
+                self.assertEqual(weeks, now["weeks"], player.display)
+            else:
+                self.assertTrue(refresh.IR_LONG_WEEKS <= weeks <= 17, (player.display, weeks))
         for team in self.doc.teams[:32]:
             on_ir = [p for p in self.doc.team_players(team.index) if starts_on_ir(self.doc, p)]
             self.assertLessEqual(len(self.doc.team_players(team.index)) + len(self.doc.reserves.get(team.index, ())), 65)
@@ -463,7 +541,7 @@ class PackRosterLintTests(unittest.TestCase):
 class PackImageLintTests(unittest.TestCase):
     def test_the_built_roster_passes_the_lint(self):
         doc = rr.load_image(LINT_IMAGE, scheme="one_pool", reference_year=2026)
-        self.assertEqual(unexpected(lint(doc, portraits=True)), {})
+        self.assertEqual(unexpected(lint(doc, portraits=True, shared_numbers=True)), {})
 
 
 if __name__ == "__main__":

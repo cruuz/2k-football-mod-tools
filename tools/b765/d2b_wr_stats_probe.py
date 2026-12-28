@@ -287,7 +287,7 @@ def proof(retail: bytes, shipped: bytes):
     from mod_editor.core import nfl2k5_defensive_try
 
     ri, si = XbeImage(retail), XbeImage(shipped)
-    if nfl2k5_defensive_try.status(shipped) != "applied":
+    if not nfl2k5_defensive_try.installed(shipped):      # the released discs carry beta 80's revision
         raise ValueError("Unexpected defensive-try owner")
     spans = []
     for name, va, size in NATIVE_SPANS:

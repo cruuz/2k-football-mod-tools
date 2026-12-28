@@ -8,9 +8,12 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 import tempfile
+import time
+from types import MappingProxyType
 from typing import Callable, Iterable, Mapping
 
 from mod_editor.core import platform_compat
@@ -41,7 +44,7 @@ from mod_editor.core import apf2k8_coverage_tuning as coverage
 from mod_editor.core.apf2k8_book_identity import disc_book_identity_report
 from mod_editor.core import apf2k8_common_compiler as common_compiler
 from . import play_design_service as play_design, coverage_service, scheme_service, field_material_service
-from . import playcalling_service, playcalling_build
+from . import playcalling_service, playcalling_build, unfinished_builds
 
 from .backend import ensure_tools_importable
 from .models import (
@@ -65,7 +68,7 @@ from .helmet_crest_design import (
     HelmetCrestDesignError,
     validate_metadata as validate_helmet_crest_metadata,
 )
-from .source import EXPECTED_0A_SHA256, sha256_file
+from .source import EXPECTED_0A_SHA256, STUDIO_BUILD_SIDECAR_NAME, sha256_file
 from .field_art import FIELD_ART_EDIT_KIND, validate_field_art_metadata
 from .helmet_crest_design import validate_crest_set
 
@@ -76,6 +79,7 @@ import apf_ausb_exact_slot  # type: ignore  # noqa: E402
 import apf_digital_font_transport  # type: ignore  # noqa: E402
 import apf_inner  # type: ignore  # noqa: E402
 import apf_outer  # type: ignore  # noqa: E402
+import apf_room  # type: ignore  # noqa: E402
 import apf_player_rating_patch  # type: ignore  # noqa: E402
 import apf_player_position_patch  # type: ignore  # noqa: E402
 import apf_custom_team_appearance_patch  # type: ignore  # noqa: E402
@@ -92,7 +96,7 @@ import apf_logocache_verify  # type: ignore  # noqa: E402
 import apf_team_crests  # type: ignore  # noqa: E402
 
 from .project import ProjectError, decode_text_payload
-from .number_targets import NumberPatchError, is_digit_overflow_target
+from .number_targets import NumberPatchError
 from .number_targets import compile_package_patch as compile_number_package_patch
 from .uniform_targets import compile_uniform_patch
 
@@ -107,6 +111,11 @@ RAW_LOGOCACHE_OUTER_INDICES = frozenset(
     }
 )
 BUILD_SPACE_MARGIN = 512 * 1024 * 1024
+# Only these may outgrow their span. Books, rosters and text stay fixed-size.
+MOVABLE_TEXTURE_KINDS = frozenset({
+    "uniform", "digital_font", "draft_logo", NUMBER_TEXTURE_KIND, FIELD_ART_EDIT_KIND,
+    HELMET_CREST_DESIGN_KIND, field_material_service.PROVIDER_KIND,
+})
 EXPECTED_TREE: dict[str, tuple[int, str]] = {
     "0A": (
         1_140_850_688,
@@ -459,6 +468,116 @@ def _require_build_space(parent: Path) -> None:
     )
 
 
+#: Everything a finished build writes into its folder.
+_BUILD_EXTRAS = frozenset({STUDIO_BUILD_SIDECAR_NAME, "book-content-receipt.json", "book-unlock-receipt.json", "situation-mask-receipt.json", "situation-masks.bin",
+                           unfinished_builds.MARK})
+_BUILD_PATCHES = re.compile(r"54540807-(charge-abilities-(base|tu_1_1)\.patch\.toml(\.receipt\.json)?|situations-(base|tu_1_1)\.patch\.toml)")
+#: What Windows, macOS and Linux file managers leave in any folder they have shown.
+_DESKTOP_FILES = frozenset({"desktop.ini", "thumbs.db", ".ds_store", ".directory"})
+_KNOWN_NAMES = frozenset(name.casefold() for name in EXPECTED_TREE) | _BUILD_EXTRAS
+_GAME_FOLDERS = frozenset(name.split("/")[0].casefold() for name in EXPECTED_TREE if "/" in name)
+
+
+def _plain_folder(path: Path) -> bool:
+    return path.is_dir() and not platform_compat.is_reparse_point(path)
+
+
+def _known_to_build(name: str) -> bool:
+    return name.casefold() in _KNOWN_NAMES or bool(_BUILD_PATCHES.fullmatch(name))
+
+
+def files_a_build_would_delete(folder: Path, *, desktop: bool = False) -> tuple[str, ...]:
+    """What ``folder`` holds besides a build (beta 82): a build replaces its folder, so these must be left alone or moved over.
+
+    ``desktop`` also names what file managers write by themselves."""
+
+    def foreign(name: str, entry: Path) -> bool:
+        if entry.name.casefold() in _DESKTOP_FILES and entry.is_file():
+            return desktop
+        return not _known_to_build(name) or entry.is_symlink() or not entry.is_file()
+
+    found: list[str] = []
+    for entry in sorted(Path(folder).iterdir(), key=lambda item: item.name.casefold()):
+        if entry.name.casefold() in _GAME_FOLDERS and _plain_folder(entry):
+            found += [f"{entry.name}/{inner.name}" for inner in sorted(entry.iterdir()) if foreign(f"{entry.name}/{inner.name}", inner)]
+        elif foreign(entry.name, entry):
+            found.append(entry.name)
+    return tuple(found)
+
+
+def is_game_folder(folder: Path) -> bool:
+    """An earlier build or a complete copy of the game, not Documents with a file that happens to have a game file's name."""
+
+    return (folder / STUDIO_BUILD_SIDECAR_NAME).is_file() or all((folder / name).is_file() for name in EXPECTED_TREE if "/" not in name)
+
+
+def _delete_build_files(folder: Path, *, killed: bool = False) -> None:
+    """Delete what a build writes, file by file. Anything else stays, and with it the folder it lies in.
+
+    ``killed`` is a folder no build ever finished: there also what file managers and a running build put into it."""
+
+    def delete(path: Path) -> None:
+        try:
+            path.unlink()
+        except PermissionError:                 # alpha.111 and older copied the read-only mark of the game files
+            os.chmod(path, stat.S_IWUSR | stat.S_IRUSR)
+            path.unlink()
+
+    for entry in list(folder.iterdir()):
+        try:
+            if entry.name == unfinished_builds.MARK:
+                continue
+            if _plain_folder(entry) and entry.name.casefold() in _GAME_FOLDERS:
+                for inner in list(entry.iterdir()):
+                    if _known_to_build(f"{entry.name}/{inner.name}") and inner.is_file() and not inner.is_symlink():
+                        delete(inner)
+                entry.rmdir()
+            elif entry.is_file() and not entry.is_symlink() and (
+                    _known_to_build(entry.name)
+                    or killed and (entry.name.casefold() in _DESKTOP_FILES or _BUILD_SCRATCH.fullmatch(entry.name))):
+                delete(entry)
+        except OSError:
+            continue
+
+
+#: Short-lived files a build that was killed may have left in its unfinished folder.
+_BUILD_SCRATCH = re.compile(r"\.apf-(playcall|charge)-[^/]+")
+
+
+def _others_in_unfinished(folder: Path) -> tuple[str, ...]:
+    """What a killed build's folder holds that no build writes."""
+
+    inner = folder / "clones"                   # the team books are inserted in a complete second copy of the game
+    if _plain_folder(inner):
+        return (*(path.name for path in folder.iterdir() if path != inner), *files_a_build_would_delete(inner))
+    return tuple(name for name in files_a_build_would_delete(folder) if not _BUILD_SCRATCH.fullmatch(name))
+
+
+def _clear_unfinished(folder: Path) -> None:
+    if _plain_folder(folder / "clones"):
+        _delete_build_files(folder / "clones", killed=True)
+        try:
+            (folder / "clones").rmdir()
+        except OSError:
+            pass
+    _delete_build_files(folder, killed=True)
+
+
+def _require_free_to_replace(folder: Path) -> None:
+    """Say before the build, not after it, that a game file in the folder to be replaced is open in Xenia."""
+
+    if not platform_compat.IS_WINDOWS:          # elsewhere an open file does not hold its folder's name
+        return
+    for name in EXPECTED_TREE:
+        path = folder / name
+        if path.is_file():
+            try:
+                os.rename(path, path)           # changes nothing, and Windows refuses it exactly when the folder can't be replaced
+            except PermissionError as exc:
+                raise BuildError(f"{path.name} in the folder to be replaced is open in another program: {folder}. Close Xenia and "
+                                 "build again, or choose another folder. Nothing was built.") from exc
+
+
 def _copy_regular(
     source: Path,
     destination: Path,
@@ -470,6 +589,8 @@ def _copy_regular(
     if not stat.S_ISREG(supplied.st_mode) or stat.S_ISLNK(supplied.st_mode):
         raise BuildError(f"Source game file is not a regular file: {source.name}")
     destination.parent.mkdir(parents=True, exist_ok=True)
+    # Game files copied from a disc are marked read-only. The copy must take the edits, and the next build must be able to delete it.
+    mode = stat.S_IMODE(supplied.st_mode) | stat.S_IWUSR
     source_fd = os.open(
         source,
         os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_BINARY", 0),
@@ -482,7 +603,7 @@ def _copy_regular(
             | os.O_EXCL
             | getattr(os, "O_NOFOLLOW", 0)
             | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_BINARY", 0),
-            stat.S_IMODE(supplied.st_mode),
+            mode,
         )
     except BaseException:
         os.close(source_fd)
@@ -532,7 +653,7 @@ def _copy_regular(
                     completed_before + copied,
                     total,
                 )
-        platform_compat.fchmod(destination_fd, stat.S_IMODE(supplied.st_mode), path=destination)
+        platform_compat.fchmod(destination_fd, mode, path=destination)
         os.fsync(destination_fd)
         after_source = os.fstat(source_fd)
         after_destination = os.fstat(destination_fd)
@@ -656,37 +777,111 @@ def publish_compiled_outer_entries(
     }
 
 
-def _replace_directory_with_staging(staging: Path, destination: Path) -> None:
-    """Swap a previous build folder for a newly staged one.
+def _replace_directory_with_staging(staging: Path, destination: Path) -> Path | None:
+    """Swap a previous build folder for a newly staged one, and move over what else lies in it.
 
-    The source game is never this destination. Close anything that has the
-    folder open (Xenia) or the aside-rename fails and nothing is replaced.
-    """
+    The source game is never this destination. Close anything that has the folder open (Xenia) or the aside-rename fails and
+    nothing is replaced. Returns the folder that still holds files that could not be moved over, normally None."""
 
-    aside = destination.with_name(destination.name + ".apf-replacing")
-    if aside.exists() or aside.is_symlink():
-        if aside.is_dir() and not aside.is_symlink():
-            shutil.rmtree(aside)
-        else:
-            aside.unlink()
-    try:
-        destination.rename(aside)
-    except OSError as exc:
-        raise BuildError(
-            f"Could not replace {destination}. Close Xenia or any other "
-            f"program using that folder and try again ({exc})."
-        ) from exc
-    try:
-        _publish_directory_noreplace(staging, destination)
-    except BaseException:
-        if destination.exists():
-            shutil.rmtree(destination, ignore_errors=True)
+    if not _plain_folder(destination):          # a link, for example to the original game: nothing may be deleted through it
+        raise BuildError(f"The folder is a link now, so it was not replaced: {destination}")
+    others = files_a_build_would_delete(destination)
+    if others and not is_game_folder(destination):
+        raise BuildError(f"The folder got other files during the build, so it was not replaced: {destination} ({', '.join(others[:5])}).")
+    for number in range(1, 100):                # never over, or instead of, a folder that is there already
+        aside = destination.with_name(f"{destination.name}.apf-replacing{number if number > 1 else ''}")
         try:
-            aside.rename(destination)
-        except OSError:
-            pass
+            _when_released(lambda: _publish_directory_noreplace(destination, aside))
+            break
+        except FileExistsError:
+            continue
+    else:
+        raise BuildError(f"The earlier build could not be set aside: {destination}")
+    try:
+        _when_released(lambda: _publish_directory_noreplace(staging, destination))
+    except BaseException:
+        try:
+            _publish_directory_noreplace(aside, destination)
+        except (OSError, BuildError) as exc:
+            raise EarlierFolderMoved(aside) from exc
         raise
-    shutil.rmtree(aside, ignore_errors=True)
+    try:                                        # from here on the build is finished: nothing below may fail it
+        mark = unfinished_builds.UnfinishedMark(aside)
+    except OSError:
+        mark = None
+    try:
+        for name in files_a_build_would_delete(aside, desktop=True):
+            if name != unfinished_builds.MARK and not os.path.lexists(destination / name):
+                try:
+                    _when_released(lambda: platform_compat.publish_no_replace(
+                        aside / name, destination / name, is_directory=_plain_folder(aside / name), require_atomic=True))
+                except (OSError, RuntimeError):
+                    pass
+        _delete_build_files(aside)
+    except OSError:
+        pass
+    finally:
+        if mark is not None:
+            mark.remove()
+    try:
+        aside.rmdir()
+    except OSError:
+        return aside if aside.exists() else None
+    return None
+
+
+class EarlierFolderMoved(BuildError):
+    """The earlier folder could be neither replaced nor put back under its name."""
+
+    def __init__(self, folder: Path) -> None:
+        super().__init__(f"The earlier folder is complete, but its name is now: {folder}")
+        self.folder = folder
+
+
+#: A virus scanner reads the four fresh game files for a while, and Windows then refuses their folder a new name.
+_HELD_SECONDS = 60 if platform_compat.IS_WINDOWS else 0
+
+
+def _when_released(action: Callable[[], object]) -> None:
+    until = time.monotonic() + _HELD_SECONDS
+    while True:
+        try:
+            action()
+            return
+        except PermissionError:
+            if time.monotonic() >= until:
+                raise
+            time.sleep(0.25)
+
+
+def _publish_finished(staging: Path, destination: Path, *, replacing: bool, confirmed: bool) -> tuple[Path, Path | None]:
+    """Give the finished folder its name. When that is refused, it is kept beside it: a finished build is never thrown away.
+
+    Returns where the build is, and the folder with files of the earlier one that could not be moved over (normally None)."""
+
+    left = None
+    try:
+        if replacing:
+            if not confirmed and any(destination.iterdir()):
+                raise BuildError("The empty output folder gained files during the build")
+            left = _replace_directory_with_staging(staging, destination)
+        else:
+            _when_released(lambda: _publish_directory_noreplace(staging, destination))
+        return destination, left
+    except (OSError, BuildError) as exc:
+        if not staging.is_dir():
+            raise
+        left = getattr(exc, "folder", None)
+        for number in range(1, 100):
+            kept = destination.with_name(f"{destination.name} (finished{f' {number}' if number > 1 else ''})")
+            try:
+                _publish_directory_noreplace(staging, kept)
+            except FileExistsError:
+                continue
+            except (OSError, BuildError):
+                break
+            return kept, left
+        return staging, left                    # complete, under the hidden name it was made with
 
 
 def _publish_directory_noreplace(staging: Path, destination: Path) -> None:
@@ -748,6 +943,28 @@ def _publish_directory_noreplace(staging: Path, destination: Path) -> None:
             "destination on a filesystem that supports atomic no-replace folder "
             "publishing."
         )
+
+
+def _require_safe_publish(parent: Path) -> None:
+    """Try the final step on two empty folders first.
+
+    A drive that cannot finish a build safely (NTFS through the Linux FUSE
+    driver, for one) used to be found only after the whole game had been copied and checked.
+    """
+
+    with platform_compat.temporary_directory(
+        prefix=".apf-drive-check-", dir=parent, ignore_cleanup_errors=True
+    ) as probe:
+        first = Path(probe) / "a"
+        first.mkdir()
+        try:
+            _publish_directory_noreplace(first, Path(probe) / "b")
+        except (BuildError, OSError) as exc:
+            raise BuildError(
+                "This drive cannot finish a build safely, so nothing was built. "
+                "On Linux this happens with some Windows-format (NTFS) drives. "
+                f"Choose an output folder on another drive: {parent}"
+            ) from exc
 
 
 class ApfBuildService:
@@ -819,6 +1036,23 @@ class ApfBuildService:
         replace_existing: bool = False,
         options: ApfBuildOptions = ApfBuildOptions(),
     ) -> BuildReceipt:
+        # Texture packages that outgrow their span are appended at the end of
+        # the build, so no writer has to refuse a picture for its size.
+        with apf_room.moving():
+            return self._build(
+                modifications, output_game, progress,
+                replace_existing=replace_existing, options=options,
+            )
+
+    def _build(
+        self,
+        modifications: Iterable[Modification],
+        output_game: Path,
+        progress: Progress,
+        *,
+        replace_existing: bool,
+        options: ApfBuildOptions,
+    ) -> BuildReceipt:
         if not isinstance(options, ApfBuildOptions):
             raise BuildError("Choose validated APF build options")
         output_game = output_game.expanduser().absolute().resolve(strict=False)
@@ -838,8 +1072,21 @@ class ApfBuildService:
                     f"Choose an empty or new output folder; this already contains files: {output_game}"
                 )
             replacing = True
+            if source_root.is_relative_to(output_game):
+                raise BuildError(f"Your original game lies in this folder ({source_root}), and a build replaces its folder. "
+                                 f"Choose an empty folder. Nothing was changed: {output_game}")
+            others = files_a_build_would_delete(output_game)
+            if others and not is_game_folder(output_game):
+                raise BuildError(
+                    "A build replaces its folder as a whole, and this folder also holds other files: "
+                    f"{', '.join(others[:5])}{' and more' if len(others) > 5 else ''}. Choose an empty folder or the folder of an "
+                    f"earlier build. Nothing was changed: {output_game}"
+                )
+            _require_free_to_replace(output_game)
         output_game.parent.mkdir(parents=True, exist_ok=True)
+        unfinished_builds.remove_abandoned(output_game.parent, _others_in_unfinished, _clear_unfinished)
         _require_build_space(output_game.parent)
+        _require_safe_publish(output_game.parent)
         source_before = sha256_file(
             self.source.index_0a, progress, stage="Confirming untouched source"
         )
@@ -973,10 +1220,7 @@ class ApfBuildService:
                         modification
                     )
                 except apf_texture_patch.AllocationOverflowError as exc:
-                    # Every fixed-allocation target is independent, so stopping
-                    # at the first over-budget one hides the rest and turns a
-                    # multi-target build into one guess per attempt at ~40 s
-                    # each. Collect them and report the whole set once.
+                    # Collect these and report the whole set once.
                     overflowed.append(exc)
                     progress("Compiling mod edits", index, max(1, len(edits)))
                     continue
@@ -1050,63 +1294,11 @@ class ApfBuildService:
             )
             edit_rows.append(compiled[outer_index][1])
         if overflowed:
-            if len(overflowed) == 1:
-                raise BuildError(str(overflowed[0]))
-            worst = min(item.overflow_bytes for item in overflowed)
-            digit_overflows = [
-                item for item in overflowed if is_digit_overflow_target(item.target)
-            ]
-            mask_overflows = [item for item in overflowed if item not in digit_overflows]
-
-            def _bullet(item: apf_texture_patch.AllocationOverflowError) -> str:
-                line = (
-                    f"• {item.target}: {item.overflow_bytes:,} bytes over"
-                )
-                if (
-                    item.budget_bytes is not None
-                    and item.retail_bytes is not None
-                ):
-                    free = item.budget_bytes - item.retail_bytes
-                    line += (
-                        f" a {item.budget_bytes:,}-byte compressed budget "
-                        f"(retail uses {item.retail_bytes:,}, leaving {free:,} free)"
-                    )
-                return line
-
-            guidance = ""
-            if digit_overflows:
-                guidance += (
-                    "\n\nJersey digits are DXT1/DXN textures, and all twenty in a "
-                    "package share one compressed budget. Retail already uses "
-                    "~99.9% of that allocation, so flattening or simplifying the "
-                    "art cannot fix this overflow — the cheapest non-blank digit "
-                    "costs ~1,800 compressed bytes, and every replacement destroys "
-                    "the cross-references the ten retail digits share inside the "
-                    "single H7A block. Growing a package's allocation would mean "
-                    "relocating the entry and rewriting the catalog — a repacker, "
-                    "not a patch-in-place writer — and that is separate follow-up "
-                    "work, not something this build can do."
-                )
-            if mask_overflows:
-                guidance += (
-                    "\n\nA region-mask slot's budget is set by how detailed "
-                    "retail's own artwork there is, not by how much free space it "
-                    "appears to have, so a near-flat retail slot cannot take busy "
-                    "art. Region-mask slots (jersey/shoulder/crest/endzone) need "
-                    "flat colours and hard edges, or a slot whose retail artwork "
-                    "is already detailed."
-                )
+            # Art that outgrows its package gets a larger place below, so this
+            # only reports a writer that has no such route. Name them all at once.
             raise BuildError(
-                f"{len(overflowed)} replacements do not fit their targets' fixed "
-                "allocations. Nothing was written. Every one of them is listed "
-                "here so you can fix them together rather than one build at a "
-                "time:\n\n"
-                + "\n\n".join(
-                    _bullet(item)
-                    for item in sorted(overflowed, key=lambda x: x.overflow_bytes)
-                )
-                + guidance
-                + f" The closest one is {worst:,} bytes over."
+                "These replacements do not fit and nothing was written:\n\n"
+                + "\n".join(f"• {item}" for item in overflowed)
             )
         if audo_overlay_group:
             coordinates = tuple(
@@ -1469,11 +1661,19 @@ class ApfBuildService:
         except apf_outer.FormatError as exc:
             raise BuildError(f"Could not map the APF source archive: {exc}") from exc
         spans: list[_CompiledBuildSpan] = list(raw_overlays)
+        moved: dict[int, bytes] = {}
         for outer_index, (entry_bytes, _row) in compiled.items():
             try:
                 entry = source_archive.entries[outer_index]
             except IndexError as exc:
                 raise BuildError(f"Compiled edit targets missing outer {outer_index}") from exc
+            if (
+                len(entry_bytes) > entry.size
+                and len(entry_bytes) % source_archive.alignment == 0
+                and _row.get("kind") in MOVABLE_TEXTURE_KINDS
+            ):
+                moved[outer_index] = entry_bytes
+                continue
             if (
                 len(entry.segments) != 1
                 or entry.segments[0].pack_name != "0A"
@@ -1523,11 +1723,13 @@ class ApfBuildService:
                 )
             source_pack_hashes_before[pack_name] = source_pack_hash
         staging = Path(
-            tempfile.mkdtemp(
+            platform_compat.temporary_folder(
                 prefix=f".{output_game.name}.building-", dir=output_game.parent
             )
         )
+        mark, finished = None, False
         try:
+            mark = unfinished_builds.UnfinishedMark(staging)
             total = sum(size for size, _digest in EXPECTED_TREE.values())
             completed = 0
             for relative, (expected_size, expected_hash) in EXPECTED_TREE.items():
@@ -1546,7 +1748,7 @@ class ApfBuildService:
                 completed += copied
             output_0a = staging / "0A"
             self._apply_compiled_spans(staging, spans, progress)
-            output_sha = self._verify_composed(staging, spans, progress)
+            output_sha = self._verify_composed(staging, spans, progress, moved)
             playcalling_receipt = None
             if playcalling_group:
                 if len(playcalling_group) != 1:
@@ -1563,6 +1765,18 @@ class ApfBuildService:
                         row["source_outer_index"] = old_outer
                         row["name_id"] = source_archive.entries[old_outer].name_id
                         row["outer_index"] = final_outer_indices[old_outer]
+            moved_receipt = None
+            if moved:
+                progress("Giving larger textures more room", 0, 1)
+                try:
+                    moved_receipt = apf_room.move_entries(
+                        output_0a,
+                        {source_archive.entries[index].name_id: data for index, data in moved.items()},
+                        raw=frozenset({apf_logocache_verify.PAYLOAD_NAME_ID}),
+                    )
+                except (OSError, ValueError) as exc:
+                    raise BuildError(f"Could not give the larger textures more room: {exc}") from exc
+                output_sha = sha256_file(output_0a, progress, stage="Hashing the finished game")
             try:
                 book_identity = disc_book_identity_report(output_0a)
             except (OSError, ValueError, RuntimeError, ValidationError) as exc:
@@ -1618,6 +1832,7 @@ class ApfBuildService:
                 "edit_count": len(edits),
                 "book_identity": book_identity,
                 "playcalling": playcalling_receipt,
+                "moved_textures": moved_receipt,
                 "build_options": {"charge_abilities": options.charge_abilities},
                 "compiled_entry_count": len(compiled),
                 "compiled_span_count": len(spans),
@@ -1625,7 +1840,10 @@ class ApfBuildService:
                 "compiled_span_packs": changed_pack_names,
                 "edits": edit_rows,
                 "verification": {
-                    "scope": "before_cpu_playcalling_finalizer" if playcalling_receipt else "completed_build",
+                    "scope": (
+                        "before_cpu_playcalling_finalizer" if playcalling_receipt
+                        else "before_larger_textures_moved" if moved_receipt else "completed_build"
+                    ),
                     "all_bytes_outside_changed_outer_entries_identical": True,
                     "all_bytes_outside_compiled_spans_identical": True,
                     "all_changed_pack_bytes_outside_compiled_spans_identical": True,
@@ -1656,12 +1874,10 @@ class ApfBuildService:
                 )
                 stream.flush()
                 os.fsync(stream.fileno())
-            if replacing:
-                if not replace_existing and any(output_game.iterdir()):
-                    raise BuildError("The empty output folder gained files during the build; choose it again to confirm replacement")
-                _replace_directory_with_staging(staging, output_game)
-            else:
-                _publish_directory_noreplace(staging, output_game)
+            mark.remove()
+            finished = True
+            wanted = output_game
+            output_game, files_left_in = _publish_finished(staging, output_game, replacing=replacing, confirmed=replace_existing)
             final_manifest = output_game / manifest_stage.name
             return BuildReceipt(
                 output_game=output_game,
@@ -1676,14 +1892,20 @@ class ApfBuildService:
                             if item.reparse_owner
                         }
                         | {row["outer_index"] for row in (playcalling_receipt or {}).get("resources", ())}
+                        | {row["outer_index"] for row in (moved_receipt or {}).get("moved", ())}
                     )
                 ),
                 output_0a_sha256=output_sha,
                 source_unchanged=True,
                 teams_now_own_books=tuple(playcalling_receipt["teams_now_own_books"]) if playcalling_receipt else (),
+                kept_instead_of=None if output_game == wanted else wanted,
+                files_left_in=files_left_in,
             )
         except BaseException:
-            shutil.rmtree(staging, ignore_errors=True)
+            if mark is not None:
+                mark.remove()
+            if not finished:
+                shutil.rmtree(staging, ignore_errors=True)
             raise
 
     @staticmethod
@@ -3549,6 +3771,7 @@ class ApfBuildService:
         output_root: Path,
         spans: list[_CompiledBuildSpan],
         progress: Progress,
+        moved: Mapping[int, bytes] = MappingProxyType({}),
     ) -> str:
         ordered = self._normalize_compiled_spans(spans)
         spans_by_pack: dict[str, list[_CompiledBuildSpan]] = {}
@@ -3612,14 +3835,16 @@ class ApfBuildService:
             for span in ordered
             if span.outer_index in RAW_LOGOCACHE_OUTER_INDICES
         }
-        if cache_spans:
+        cache_moved = {index: moved[index] for index in moved if index in RAW_LOGOCACHE_OUTER_INDICES}
+        if cache_spans or cache_moved:
             if (
-                set(cache_spans) != RAW_LOGOCACHE_OUTER_INDICES
+                set(cache_spans) | set(cache_moved) != RAW_LOGOCACHE_OUTER_INDICES
+                or not set(cache_moved) <= {apf_logocache_verify.PAYLOAD_TABLE_INDEX}
                 or sum(
                     span.outer_index in RAW_LOGOCACHE_OUTER_INDICES
                     for span in ordered
                 )
-                != len(RAW_LOGOCACHE_OUTER_INDICES)
+                != len(RAW_LOGOCACHE_OUTER_INDICES) - len(cache_moved)
             ):
                 raise BuildError(
                     "Composed helmet crest must contain exactly one raw logo-cache "
@@ -3638,6 +3863,8 @@ class ApfBuildService:
                 ),
             }
             for outer_index, (name_id, offset, size) in expected_cache_entries.items():
+                if outer_index in cache_moved:
+                    continue  # still retail here; move_entries reads the new one back
                 try:
                     entry = output_archive.entries[outer_index]
                 except IndexError as exc:
@@ -3663,7 +3890,9 @@ class ApfBuildService:
             try:
                 apf_logocache_verify.verify_cache_structure(
                     cache_spans[apf_logocache_verify.DIR_TABLE_INDEX].data,
-                    cache_spans[apf_logocache_verify.PAYLOAD_TABLE_INDEX].data,
+                    cache_moved[apf_logocache_verify.PAYLOAD_TABLE_INDEX] if cache_moved
+                    else cache_spans[apf_logocache_verify.PAYLOAD_TABLE_INDEX].data,
+                    **({"moved": True} if cache_moved else {}),
                 )
             except apf_logocache_verify.VerifyError as exc:
                 raise BuildError(

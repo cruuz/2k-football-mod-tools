@@ -183,7 +183,9 @@ export rather than silently producing a recipe with missing assets.
 For a separate source download, `--sources-out FILE.2k5sources` writes a ZIP with
 `sources.json` (`softdrink_source_bundle/v1`) and the same hashed asset records.
 The main patch pins this whole optional file by size and SHA-256 and still
-includes the frozen recipe. A wrong companion file refuses extraction.
+includes the frozen recipe and the official marks tree, which the installer
+saves for later builds. Installing never needs the companion file; only
+Customize does. A wrong companion file refuses extraction.
 `Customize SOFTDRINK 2K28…` extracts and resolves sources, loads the Build
 controls, and supplies the league project to the full Studio builder. Users
 can adjust Build options, omit league artwork, or use **Choose SOFTDRINK league

@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """b778 fa3: add real unsigned, unretired NFL free agents to the pack's dated roster refresh.
 
-Noah (10/22): "drastically increase the free agent pool with everybody who's technically an NFL free agent and hasn't
-officially retired ... even Colin Kaepernick". The main ROST is a fixed-size native resource (0x90F60 bytes; a
+The free agents are every man who is one and has not officially retired (10/22). The main ROST is a fixed-size native resource (0x90F60 bytes; a
 franchise save keeps the same 0x91000 arena), so a new player needs a vacant primary record, and vacant records are
 also what the game's practice-squad importer needs: an Anniversary moment or a historic Quick Game imports two
 53-player team files (nfl2k5_spare_capacity.IMPORT_FLOOR = 106) and in-game Create Player takes one each. This tool

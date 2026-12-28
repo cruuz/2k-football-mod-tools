@@ -48,6 +48,7 @@ from PIL import Image
 from . import nfl2k5_modern_metlife as ml
 from . import nfl2k5_scne_builder as sb
 from . import nfl2k5_stadium_environment as env
+from . import nfl2k5_stadium_places as stadium_places
 from . import nfl2k5_stadium_shadow as shadow
 
 OWNER = "nfl2k5_metlife_model"
@@ -310,7 +311,7 @@ def triangle_cuts(A, B, eps=1e-6):
 #: linked ``nosebleed``: the marker's position (+0x10) and its yaw (+0x24, a 32-bit angle, 65536 to the turn) place the
 #: cutscene's own frame, whose fans stand on y = 0 (some on risers up to 3 m) from 11 m behind to 4.4 m in front of it
 #: and 11 m either side, with its cameras in front (+z, toward the field). Retail stands it in free air in front of an
-#: upper deck; the models had put it on an upper-deck row, so the fans stood inside the seats (Noah's 2026-10-21 stream
+#: upper deck; the models had put it on an upper-deck row, so the fans stood inside the seats (a game of 2026-10-21
 #: at Lucas Oil Stadium), and four kept the retail yaw of another side. The models now give a point where every fan
 #: of the 180 retail crowd cutscenes stands clear (the sd2 report and test_b778_crowd_cutaway) and this yaw, which
 #: turns the cutscene to face the field from the +x stands (retail's 0xFFFFC001 on that side).
@@ -950,7 +951,7 @@ class MetLife:
         its stairs): a dark opening standing at the front of ``row`` with a concrete lintel above it."""
         q = self.p["portals"]
         if not q.get("draw", False):
-            # b778 sd1: the flat dark opening read as a black square in the crowd (Noah's 2026-10-21 stream at
+            # b778 sd1: the flat dark opening read as a black square in the crowd (seen 2026-10-21 at
             # EverBank, also Gillette, AT&T and MetLife), so no model draws it; "draw": True brings it back
             return
         every = q["every_m"]
@@ -1282,8 +1283,1431 @@ class MetLife:
             m.grid("cement01", [base, edge], [ub, ue], facing=up)
 
 
+# ------------------------------------------------------------------------------------------------ the stadium as surveyed
+#
+# Beta 81 (2026-12-22): MetLife is to match its photos more closely, inside and outside. Everything here was
+# measured on frames whose cameras were solved on the field markings: six frames of one drone flight round the empty bowl
+# (one shared lens, field error 0.18 to 0.60 px), a plan view over the south end (0.12 px), a sideline aerial (0.41 px)
+# and a December 2026 broadcast exterior (3.4 px). Metres: x across (+x the MetLife Gate side), y up from the turf, z along
+# the field (+z the north end). The bowl is mirror symmetric in both axes to about half a metre; the 100 level's stairs are
+# not, so each side carries its own.
+
+#: a deck station: (front x, front z, front y, back x, back z, back y, share of the rows where its stair starts, or None
+#: where only the plan line bends)
+def _side_arc(x0, radius, z):
+    """x of a sideline arc that bows out by its sagitta at midfield."""
+    return x0 - (radius - math.sqrt(radius * radius - z * z))
+
+
+def _end_arc(radius, x, centre=-3.1):
+    """z of an end arc (the +z end; its centre lies 3.1 m across midfield)."""
+    return centre + math.sqrt(radius * radius - x * x)
+
+
+SURVEY = {
+    "rows": {"low": 32, "mid": 13, "end": 9, "block": 8, "up": 24},
+    #: the 100 level's stairs, foot and top (x, z), by side; the centre ones start behind the field club's recess
+    "low_plus": [(33.7, 50.6, 61.2, 57.3), (36.6, 37.4, 64.6, 41.4), (38.4, 21.3, 63.6, 24.3)],
+    "low_plus_mid": [(43.7, 8.95, 64.5, 8.25)],
+    "low_minus": [(33.4, 52.0, 61.2, 59.1), (35.9, 39.6, 64.6, 45.4), (36.9, 29.9, 64.8, 34.5)],
+    "low_minus_mid": [(43.8, 15.9, 64.5, 17.9), (43.8, 7.7, 64.5, 8.15)],
+    "low_corner": [(31.9, 57.8, 1.6, 57.2, 72.4, 10.6, 0.24), (30.6, 58.4, 1.6, 54.6, 79.4, 11.6, None)],
+    "low_end": [(28.6, 59.6, 1.6, 43.6, 88.4, 12.2), (17.8, 62.6, 1.6, 27.1, 94.8, 12.4), (6.1, 63.7, 1.6, 8.9, 98.0, 12.5)],
+    "notch": 20.3, "club_x": 43.7, "club_y": 3.0, "barrier": {1: 38.6, -1: 40.4},
+    "mid": {"x": 69.8, "R": 259.0, "y": 16.7, "depth": 12.0, "y1": 22.3, "z": (7.75, 21.1, 34.4, 47.55, 60.7, 73.6), "corner": (58.4, 75.6)},
+    "end": {"r": 98.8, "y": 16.7, "depth": 8.8, "y1": 21.2, "x": (0.0, 11.8, 23.4, 34.7, 45.3, 55.3)},
+    "walk": 111.4, "block": {"r": 111.5, "y": 23.0, "depth": 11.0, "y1": 29.8, "x": (6.9, 20.3, 33.6)},
+    "up": {"x": 82.1, "R": 288.0, "y": 32.6, "depth": 18.7, "y1": 48.0, "z": (0.0, 13.95, 27.9, 41.75, 55.6, 69.4, 80.3),
+           "corner": (69.2, 87.6), "r": 114.7, "ends": (5.2, 19.0, 32.5, 46.3, 59.0)},
+    "parapet": 33.7,
+    "wall": [(38.5, 0.0), (38.5, 20.3), (36.8, 29.0), (35.3, 38.0), (33.7, 49.4), (31.9, 57.8), (26.0, 61.0), (21.6, 62.4), (12.0, 63.3), (0.0, 64.1)],
+    "wall_y": 1.75, "rail_y": 1.15,
+    #: the canopy: 11 bays a side and an end between these seams, then an open bay and the mitred corner frame
+    "seam_side": (7.45, 22.4, 37.0, 51.2, 65.2, 78.6), "seam_end": (7.45, 22.6, 37.2, 51.4, 65.2, 76.6),
+    "canopy": {"in_y": 56.0, "out_y": 54.9, "in_x": 97.0, "in_R": 290.0, "out_x": 104.1, "out_R": 268.0, "in_r": 122.6, "out_r": 130.2,
+               "tip": (88.6, 90.5), "tip_out": (95.4, 98.4)},
+    "back": {"x": 103.4, "R": 268.0, "r": 129.4, "corner": (92.6, 95.6), "y0": 43.4, "y1": 49.4},
+    "facade": {"top": 44.8, "louvre": 10.0, "ground": 5.5},
+    "board": {"out": (67.55, 87.6), "in": (34.3, 104.1), "y": 24.1, "w": 36.6},
+}
+
+
+class MetLifeStadium(MetLife):
+    """MetLife Stadium as the game draws it. :class:`MetLife` stays as it was for the stadium modules built on its methods."""
+    GRADE = 5.5
+    PANEL_W = 11.5
+    AISLE, CROWD_LIFT = 1.3, 0.20
+
+    def __init__(self, params=None, venue="s18"):
+        super().__init__(params, venue)
+        self.S = SURVEY
+        self.decks = {}
+        self.wall_line = self._ring_line(self.S["wall"])
+        k = next(i for i, p in enumerate(self.wall_line) if abs(p[0] + 38.5) < 1e-6 and abs(p[1]) < 1e-6)
+        n, x = self.S["notch"], -self.S["barrier"][-1]              # the far side's rail stands back along the recess
+        self.wall_line[k - 1:k + 2] = [(-38.4, n), (x, n - 1.2), (x, 0.0), (x, -n + 1.2), (-38.4, -n)]
+        self.loop = self._loop_points(self.wall_line)
+
+    # -- plan helpers --------------------------------------------------------------------------------------------------
+    @staticmethod
+    def _ring_line(quarter):
+        """The closed plan line of one quarter (+x, +z; from the sideline's middle to the end's middle), mirrored round,
+        counter-clockwise from above and starting at the +x sideline."""
+        q = [tuple(p) for p in quarter]
+        out = q + [(-x, z) for x, z in q[::-1]] + [(-x, -z) for x, z in q] + [(x, -z) for x, z in q[::-1]]
+        ring = [out[0]]
+        for p in out[1:]:
+            if math.dist(p, ring[-1]) > 0.05:
+                ring.append(p)
+        if math.dist(ring[0], ring[-1]) > 0.05:
+            ring.append(ring[0])
+        else:
+            ring[-1] = ring[0]
+        return ring
+
+    @staticmethod
+    def _loop_points(line):
+        pts, s = [], 0.0
+        for i, (x, z) in enumerate(line):
+            a = line[i - 1] if i else line[-2]
+            b = line[i + 1] if i + 1 < len(line) else line[1]
+            t = (b[0] - a[0], b[1] - a[1])
+            n = math.hypot(*t)
+            nx, nz = t[1] / n, -t[0] / n
+            if i:
+                s += math.dist(line[i - 1], (x, z))
+            pts.append(LoopPoint(x, z, nx, nz, s, 1.0 if abs(nx) > 0.8 else 0.0, 1.0 if abs(nz) > 0.8 else 0.0))
+        return pts
+
+    @staticmethod
+    def _round(quarter):
+        """A quarter's stations (+x, +z, from the sideline to the end) carried round all four quarters."""
+        def mirror(st, sx, sz):
+            return (st[0] * sx, st[1] * sz, st[2], st[3] * sx, st[4] * sz, st[5], st[6])
+        q = list(quarter)
+        out = q + [mirror(s, -1, 1) for s in q[::-1]] + [mirror(s, -1, -1) for s in q] + [mirror(s, 1, -1) for s in q[::-1]]
+        ring = []
+        for s in out:
+            if not ring or math.dist(s[:2], ring[-1][:2]) > 0.05:
+                ring.append(s)
+        if math.dist(ring[0][:2], ring[-1][:2]) > 0.05:
+            ring.append(ring[0])
+        return ring
+
+    # -- drawing helpers -------------------------------------------------------------------------------------------------
+    @staticmethod
+    def _run(P):
+        return [0.0] + [float(v) for v in np.cumsum([math.dist(a, b) for a, b in zip(P[:-1], P[1:])])]
+
+    def _band_wall(self, m, mat, line, y0, y1, *, per_m=1 / 8.0, v=(1.0, 0.0), facing=toward_field, u0=0.0, tone=None):
+        """An upright band along a plan line; heights are numbers or one a point. ``tone`` paints it one plain colour."""
+        n = len(line)
+        lo = list(y0) if isinstance(y0, (list, tuple)) else [y0] * n
+        hi = list(y1) if isinstance(y1, (list, tuple)) else [y1] * n
+        if tone is not None:
+            mat, uv = "ml_tones", self.tone(tone)
+            uvs = [[uv] * n, [uv] * n]
+        else:
+            us = [u0 + s * per_m for s in self._run(line)]
+            uvs = [[(u, v[0]) for u in us], [(u, v[1]) for u in us]]
+        m.grid(mat, [[(p[0], y, p[1]) for p, y in zip(line, lo)], [(p[0], y, p[1]) for p, y in zip(line, hi)]], uvs, facing=facing)
+
+    def _ledge2(self, m, mat, a, b, ya, yb, facing=up, *, per_m=1 / 8.0, tone=None):
+        """A floor, roof or soffit between two plan lines of the same number of points."""
+        n = len(a)
+        ya = list(ya) if isinstance(ya, (list, tuple)) else [ya] * n
+        yb = list(yb) if isinstance(yb, (list, tuple)) else [yb] * n
+        if tone is not None:
+            mat, uv = "ml_tones", self.tone(tone)
+            uvs = [[uv] * n, [uv] * n]
+        else:
+            s = self._run(a)
+            uvs = [[(x * per_m, 0.05) for x in s], [(x * per_m, 0.45) for x in s]]
+        m.grid(mat, [[(p[0], y, p[1]) for p, y in zip(a, ya)], [(p[0], y, p[1]) for p, y in zip(b, yb)]], uvs, facing=facing)
+
+    TONES = ("white", "beige", "concrete", "roof", "steel", "black", "dark", "grey", "team", "team2", "led", "turf", "glass", "stone", "tent", "ledge")
+
+    @classmethod
+    def tone(cls, name):
+        k = cls.TONES.index(name)
+        return (k % 4 + 0.5) / 4.0, (k // 4 + 0.5) / 4.0
+
+    def _box(self, m, tone, centre, axes, half, bottom=False):
+        """A plain box in one tone."""
+        n0 = len(m.P)
+        m.box("ml_tones", centre, axes, half, bottom=bottom)
+        uv = self.tone(tone)
+        for i in range(n0, len(m.P)):
+            m.UV[i] = uv
+
+    def _tube(self, m, pts, r, tone="steel"):
+        """A square bar along points, four sides, no ends."""
+        P = [np.array(p, float) for p in pts]
+        uv, rings = self.tone(tone), []
+        for i, p in enumerate(P):
+            d = P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]
+            d = d / math.np_norm(d)
+            side = np.cross(d, (0.0, 1.0, 0.0))
+            ln = math.np_norm(side)
+            side = side / ln if ln > 1e-3 else np.array([1.0, 0.0, 0.0])
+            upv = np.cross(side, d)
+            rings.append([p + side * sx * r + upv * sy * r for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        ids = [[m.v(tuple(q), uv, tuple((q - p) / (r * 1.41421356))) for q in ring] for ring, p in zip(rings, P)]
+        for k in range(len(P) - 1):
+            for order in ((0, 1, 2, 3, 0), (0, 3, 2, 1, 0)):
+                strip = []
+                for c in order:
+                    strip += [ids[k][c], ids[k + 1][c]]
+                p0, p1, p2 = (np.array(m.P[j]) for j in strip[:3])
+                nrm = np.cross(p1 - p0, p2 - p0)
+                if float(math.np_dot(nrm, (p0 + p1 + p2) / 3 - (P[k] + P[k + 1]) / 2)) > 0:
+                    m.strip("ml_tones", strip)
+                    break
+
+    def _sign(self, m, mat, c, right, w, h, cell, *, lean=0.0, back="dark", off=0.05, upv=None):
+        """A flat sign ``w`` x ``h`` m centred on ``c`` (its viewer's right is ``right``) with its own plain back."""
+        r = np.asarray(right, float) / math.np_norm(np.asarray(right, float))
+        u = np.array([0.0, 1.0, 0.0]) if upv is None else np.asarray(upv, float) / math.np_norm(np.asarray(upv, float))
+        n = np.cross(r, u)                                     # toward the viewer
+        c = np.asarray(c, float)
+        a, b, cc, d = c - r * w / 2 - u * h / 2, c + r * w / 2 - u * h / 2, c + r * w / 2 + u * h / 2, c - r * w / 2 + u * h / 2
+        u0, v0, u1, v1 = cell
+        m.quad(mat, a, b, cc, d, (u0, v1), (u1, v1), (u1, v0), (u0, v0), facing=lambda p, n=n: n)
+        if back:
+            o, uv = -n * off, self.tone(back)
+            m.quad("ml_tones", a + o, b + o, cc + o, d + o, uv, uv, uv, uv, facing=lambda p, n=n: -n)
+        return n
+
+    # -- decks ---------------------------------------------------------------------------------------------------------------
+    @staticmethod
+    def _row(st, t):
+        """The row line a share ``t`` up a deck."""
+        return [(s[0] + (s[3] - s[0]) * t, s[2] + (s[5] - s[2]) * t, s[1] + (s[4] - s[1]) * t) for s in st]
+
+    def _deck(self, key, st, rows, *, holes=None, blank=None, walks=(), seat="ml_seat", mesh="ml_bowl", crowd=True):
+        """One stand: the seats, one picture repeat a section with its stairs on the section edges, and on every second row
+        one crowd billboard a section that stops short of the stairs. ``holes`` {station: (from, to)} are the stair openings;
+        ``blank(i, t)`` gives the shares (a, b) of section ``i`` that have no seats at a share ``t`` of the rows."""
+        self.decks[key] = st
+        m = self.meshes.setdefault(mesh, Mesh(mesh))
+        holes = holes or {}
+        edges = [i for i, s in enumerate(st) if s[6] is not None]
+        if edges[0] != 0:
+            edges = [0] + edges
+        if edges[-1] != len(st) - 1:
+            edges.append(len(st) - 1)
+        us = []
+        for i in range(len(st)):
+            if i in edges:
+                us.append(float(edges.index(i)))
+                continue
+            lo, hi = max(e for e in edges if e < i), min(e for e in edges if e > i)
+            run = self._run([(s[3], s[4]) for s in st[lo:hi + 1]])
+            us.append(edges.index(lo) + run[i - lo] / run[-1])
+        ks = [0.0, 0.25, 0.5, 0.75, 1.0] if key == "up" else [0.0, 0.5, 1.0] if rows > 14 else [0.0, 1.0]     # the corners twist
+        for t0, t1 in zip(ks[:-1], ks[1:]):
+            m.grid(seat, [self._row(st, t0), self._row(st, t1)],
+                   [[(u, t * rows / 16.0) for u in us] for t in (t0, t1)], facing=up_toward_field)
+        for t0, t1 in walks:                                               # a cross aisle: concrete over the rows it replaces
+            lift = lambda row: [(p[0], p[1] + 0.12, p[2]) for p in row]           # noqa: E731
+            uv = self.tone("ledge")
+            m.grid("ml_tones", [lift(self._row(st, t0)), lift(self._row(st, t1))], [[uv] * len(st)] * 2, facing=up_toward_field)
+        for i, (t0, t1) in holes.items():
+            self._opening(m, st, i, t0, t1)
+        if not crowd:
+            return
+        phase = 0.37 * len(self.decks)
+        for band, k in enumerate(range(0, rows - 1, 2)):
+            lo, hi = np.array(self._row(st, k / rows)), np.array(self._row(st, min(k + 2, rows) / rows))
+            t = (k + 1.0) / rows
+            if any(t0 - 0.5 / rows < t < t1 + 0.5 / rows for t0, t1 in walks):
+                continue
+
+            def gap(i):
+                w = st[i][6]
+                if w is None or t < w:
+                    return 0.0
+                h = holes.get(i)
+                return 1.65 if h and h[0] - 0.03 <= t <= h[1] + 0.03 else self.AISLE / 2.0
+
+            for i in range(len(st) - 1):
+                L = math.dist(tuple(lo[i]), tuple(lo[i + 1]))
+                spans, cut = [(gap(i) / L, 1.0 - gap(i + 1) / L)], blank(i, t) if blank else None
+                if cut:
+                    spans = [(spans[0][0], cut[0]), (cut[1], spans[0][1])]
+                for a, b in spans:
+                    if (b - a) * L < 1.2:
+                        continue
+                    bot, top = [], []
+                    # the corners' rows twist: the people stand a little higher there, clear of the folded seat rows
+                    twist = 0.45 if key == "up" and abs(lo[i][0] + lo[i + 1][0]) > 110.0 and abs(lo[i][2] + lo[i + 1][2]) > 168.0 else 0.0
+                    for x in (a, b):
+                        p0, p1 = lo[i] + (lo[i + 1] - lo[i]) * x, hi[i] + (hi[i + 1] - hi[i]) * x
+                        d = p1 - p0
+                        run = math.hypot(d[0], d[2])
+                        h = min(d[1] + 1.0, 2.8)
+                        foot = p0 + np.array([d[0] / run * 0.15, self.CROWD_LIFT + twist, d[2] / run * 0.15])
+                        bot.append(tuple(foot))
+                        top.append(tuple(foot + np.array([d[0] * 0.35, h, d[2] * 0.35])))
+                    quarter = (0.0, 0.5, 0.25, 0.75)[(band + i) % 4]
+                    vs = crowd_band_v(bot, top, phase + 1.7 * i + 0.61 * band + a)
+                    uu = [crowd_u(quarter, b_, t_) for b_, t_ in zip(bot, top)]
+                    m.grid("crowd", [bot, top], [[(u_[0], v) for u_, v in zip(uu, vs)], [(u_[1], v) for u_, v in zip(uu, vs)]],
+                           facing=toward_field)
+
+    def _opening(self, m, st, i, t0, t1, w=1.3):
+        """A stair opening in an aisle: the dark doorway across the aisle, its flat concrete lid running back into the rows
+        and the two cheeks beside it."""
+        j = i + 1 if i + 1 < len(st) else i - 1
+        al = np.array([st[j][0] - st[i][0], 0.0, st[j][1] - st[i][1]])
+        al = al / math.np_norm(al) * (1.0 if j > i else -1.0)
+        H = (t1 - t0) * (st[i][5] - st[i][2])
+
+        def P(t, dx, dy):
+            return tuple(np.array(self._row([st[i]], t)[0]) + al * dx + np.array([0.0, dy, 0.0]))
+        black, conc = self.tone("black"), self.tone("concrete")
+        m.quad("ml_tones", P(t0, -w, 0.0), P(t0, w, 0.0), P(t0, w, H), P(t0, -w, H), black, black, black, black, facing=toward_field)
+        m.quad("ml_tones", P(t0, -w - 0.2, H), P(t0, w + 0.2, H), P(t1, w + 0.2, 0.1), P(t1, -w - 0.2, 0.1), conc, conc, conc, conc, facing=up)
+        for sx in (-1.0, 1.0):
+            m.quad("ml_tones", P(t0, sx * w, 0.0), P(t1, sx * w, 0.0), P(t1, sx * w, 0.1), P(t0, sx * w, H), conc, conc, conc, conc,
+                   facing=lambda p, v=al * sx: v)
+
+    # -- the 100 level ---------------------------------------------------------------------------------------------------------
+    def _lower_stations(self):
+        """(the ring of stations from one side's notch round the end to the other side's, for each end; the two centre
+        stands behind the field club's recess)."""
+        S = self.S
+        n, cx, cy = S["notch"], S["club_x"], S["club_y"]
+        out = []
+        slope = lambda x, z: 1.6 if x < 40 else cy                                  # noqa: E731
+
+        def stair(x, z, bx, bz, sx, sz):
+            by = 9.05 + max(0.0, (abs(bz) - 24.0)) * 0.05 if abs(bz) > 20 else 9.0
+            return (x * sx, z * sz, slope(x, z), bx * sx, bz * sz, min(by, 10.4), 0.0)
+        for sz in (1, -1):
+            quarter = {}
+            for sx, key in ((1, "low_plus"), (-1, "low_minus")):
+                side = [stair(*p, sx, sz) for p in S[key]][::-1]                   # from the notch to the corner
+                edge = (38.4 * sx, n * sz, 1.6, 64.0 * sx, (n + 1.2) * sz, 9.05, None)
+                corner = [(a * sx, b * sz, c, d * sx, e * sz, f, g) for a, b, c, d, e, f, g in S["low_corner"]]
+                ends = [(a * sx, b * sz, c, d * sx, e * sz, f, 0.0) for a, b, c, d, e, f in S["low_end"]]
+                quarter[sx] = [edge] + side + corner + ends
+            run = quarter[1] + quarter[-1][::-1] if sz > 0 else quarter[-1] + quarter[1][::-1]
+            out.append(run)
+        mids = []
+        for sx, key in ((1, "low_plus_mid"), (-1, "low_minus_mid")):
+            half = [(x * sx, z, cy, bx * sx, bz, 9.0, 0.0) for x, z, bx, bz in S[key]]
+            run = [(a, -b, c, d, -e, f, g) for a, b, c, d, e, f, g in half] + half[::-1]
+            lo = (cx * sx, -n, cy, 64.0 * sx, -(n + 1.2), 9.05, None)
+            hi = (cx * sx, n, cy, 64.0 * sx, n + 1.2, 9.05, None)
+            run = [lo] + run + [hi]
+            mids.append(run if sx > 0 else run[::-1])
+        return out, mids
+
+    def _lower(self):
+        S, rows = self.S, self.S["rows"]["low"]
+        m = self.meshes.setdefault("ml_bowl", Mesh("ml_bowl"))
+        ends, mids = self._lower_stations()
+        for k, st in enumerate(ends):
+            stairs = [i for i, s in enumerate(st) if s[6] is not None]
+            holes = {}
+            for i in stairs:
+                s = st[i]
+                if s[6] == 0.0 and abs(s[0]) > 33 and abs(s[1]) < 53:
+                    holes[i] = (0.20, 0.42)                                        # the side stairs' openings, a quarter up
+                elif abs(s[1]) > 59 and abs(s[0]) < 30:
+                    holes[i] = (0.84, 0.99)                                        # the end stairs open onto the concourse at the top
+
+            def blank(i, t, st=st):
+                a, b = st[i], st[i + 1]
+                xs = sorted((abs(a[0]), abs(b[0])))
+                if min(abs(a[1]), abs(b[1])) < 59.0 or not (17.0 < xs[0] and xs[1] < 29.5) or t > 0.215:
+                    return None
+                lo, hi = 20.6, 27.6                                                # the tunnel between the first two end stairs
+                f = sorted(((abs(v) - abs(a[0])) / (abs(b[0]) - abs(a[0]))) for v in (lo, hi))
+                return max(0.0, f[0]), min(1.0, f[1])
+            self._deck(f"low_end{k}", st, rows, holes=holes, blank=blank)
+        for k, st in enumerate(mids):
+            mid_holes = {i: (0.02, 0.26) for i, s in enumerate(st) if s[6] is not None}
+            self._deck(f"low_mid{k}", st, int(round(rows * 0.8)), holes=mid_holes)
+            # the notch: the side walls where the outer sections run on past the recess
+            sx = 1 if k == 0 else -1
+            for sz in (1, -1):
+                z = S["notch"] * sz
+                a, b = (38.4 * sx, z), (S["club_x"] * sx, z)
+                uv = self.tone("concrete")
+                m.quad("ml_tones", (a[0], 0.0, z), (b[0], 0.0, z), (b[0], 3.5, z), (a[0], 2.0, z), uv, uv, uv, uv,
+                       facing=lambda p, sz=sz: np.array([0.0, 0.0, -sz]))
+                # the white platform at each end of the club's front (behind the outer sections' first rows)
+                self._box(m, "white", (40.6 * sx, 1.2, z + 1.0 * sz), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (1.9, 1.2, 1.1))
+            # the field club behind the low rail: glass doors under the first row, and the +x side's two white awnings
+            front = [(S["club_x"] * sx, -S["notch"]), (S["club_x"] * sx, S["notch"])]
+            front = front if sx > 0 else front[::-1]
+            self._band_wall(m, "LIGHT_ml_suites", front, 0.0, 1.95, per_m=1 / 16.0, v=(0.98, 0.52))
+            led = [(p[0] - 0.25 * sx, p[1]) for p in front]                      # the club's own LED ribbon under the first row
+            n_led = [(0.0, 0.97), (1.0, 0.97), (0.0, 0.03), (1.0, 0.03)]
+            m.grid("LIGHT_ml_ribbon", [[(p[0], 1.95, p[1]) for p in led], [(p[0], 3.35, p[1]) for p in led]], [n_led[:2], n_led[2:]], facing=toward_field)
+            self._band_wall(m, None, front, 3.35, S["club_y"] + 0.75, tone="concrete")
+            self._ledge2(m, None, led, front, 3.35, 3.35, up, tone="concrete")
+            rail = [(S["barrier"][sx] * sx, p[1]) for p in front]
+            self._ledge2(m, None, rail, front, 0.03, 0.03, tone="turf" if sx < 0 else "concrete")
+            if sx > 0:
+                for z0 in (-19.0, 9.0):
+                    a, b = [(39.4, z0), (39.4, z0 + 10.0)], [(43.2, z0), (43.2, z0 + 10.0)]
+                    self._ledge2(m, None, a, b, 2.75, 3.25, tone="tent")
+                    self._ledge2(m, None, a, b, 2.70, 3.20, down, tone="grey")
+
+    def _field_wall(self):
+        """The padded wall: plain club colour all round, the clubs' lettering where the 2026 broadcasts show it."""
+        spec = self.wall_layout()
+        m = self.meshes.setdefault("ml_bowl", Mesh("ml_bowl"))
+        H = self.S["wall_y"]
+        aw, ah = 512.0, 256.0
+        line = self.wall_line
+        S = [lp.s for lp in self.loop]
+        total = S[-1]
+        self.wall_path = (line, S)
+
+        def at(s):
+            s %= total
+            k = min(max(int(np.searchsorted(S, s, side="right")) - 1, 0), len(S) - 2)
+            f = (s - S[k]) / max(S[k + 1] - S[k], 1e-9)
+            a, b = line[k], line[k + 1]
+            return a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
+
+        def path_s(x, z):
+            best = None
+            for k in range(len(line) - 1):
+                a, b = np.array(line[k]), np.array(line[k + 1])
+                e = b - a
+                f = float(np.clip(((x - a[0]) * e[0] + (z - a[1]) * e[1]) / float(e[0] * e[0] + e[1] * e[1]), 0, 1))
+                p = a + e * f
+                d = math.hypot(p[0] - x, p[1] - z)
+                if best is None or d < best[0]:
+                    best = (d, S[k] + (S[k + 1] - S[k]) * f)
+            return best[1]
+
+        rail_z = spec.get("rail_z", self.S["notch"])                           # how far the low rail before the club reaches
+
+        def height(x, z):
+            return self.S["rail_y"] if abs(x) > 38.0 and abs(z) < rail_z - 0.1 else self.S["wall_y"]
+
+        def gap(s0, s1):
+            """The wall between two signs: the base cell, or the side cell along the sidelines' middle where a venue has one."""
+            turns = [path_s(self.S["barrier"][sx] * sx, rail_z * sz) + t * total for sx in (1, -1) for sz in (1, -1) for t in (0, 1)]
+            ks = [s0] + sorted(k for k in turns if "rail_z" in spec and s0 + 0.03 < k < s1 - 0.03) + [s1]
+            for a, b in zip(ks, ks[1:]):
+                z = abs(at((a + b) / 2)[1])
+                panel(a, b, spec["cells"]["side" if "side" in spec["cells"] and rail_z < z < 36.0 else "base"], plain=True)
+
+        def panel(s0, s1, box, mat="ml_wall", plain=False):
+            ks = [s0] + sorted(x + t * total for t in (-1, 0, 1) for x in S[:-1] if s0 + 0.03 < x + t * total < s1 - 0.03) + [s1]
+            x0, y0, x1, y1 = box
+            pts = [at(s) for s in ks]
+            mx, mz = at((s0 + s1) / 2)
+            H = height(mx, mz)
+            us = [((x0 + x1) / 2 if plain else x0 + (x1 - x0) * (s - s0) / (s1 - s0)) / aw for s in ks]
+            # the loop runs counter-clockwise from above, so a viewer on the field reads it left to right
+            m.grid(mat, [[(p[0], 0.0, p[1]) for p in pts], [(p[0], H, p[1]) for p in pts]],
+                   [[(u, y1 / ah) for u in us], [(u, y0 / ah) for u in us]], facing=toward_field)
+
+        items = []
+        for cell, (x, z) in spec["signs"]:
+            box = spec["cells"][cell]
+            c = path_s(x, z)
+            w = height(*at(c)) * (box[2] - box[0]) / (box[3] - box[1])
+            items.append((c - w / 2, c + w / 2, box, False))
+        for x0, x1 in ((20.5, 25.6),):                                        # the tunnels: no wall across their mouths
+            for sx in (1, -1):
+                for sz in (1, -1):
+                    c = sorted((path_s(x0 * sx, 62.7 * sz), path_s(x1 * sx, 61.1 * sz)))
+                    items.append((c[0], c[1], None, False))
+        items.sort(key=lambda t: t[0])
+        self.wall_items = items
+        s = items[0][0]
+        end = s + total
+        for a, b, box, _p in items + [(end, end, None, False)]:
+            if a - s > 0.02:
+                gap(s, a)
+            if box is not None:
+                panel(a, b, box)
+            s = max(s, b)
+        # the play clocks in their white-framed boxes beside the middle sign, on the right as the field sees it
+        self.play_clocks = []
+        for sz in (1, -1):
+            px, pz = at(path_s(-10.2 * sz, 63.45 * sz))
+            n = np.array([0.08 * sz, 0.0, -1.0 * sz])
+            n = n / math.np_norm(n)
+            right = np.cross((0.0, 1.0, 0.0), n)
+            c = np.array([px, 1.35, pz]) + n * 0.12
+            self._sign(m, "ml_tones", c, right, 2.9, 1.95, self.tone("white") * 2, back="dark", off=0.1)
+            self._sign(m, "ml_tones", c + n * 0.03, right, 2.7, 1.75, self.tone("black") * 2, back=None)
+            self.play_clocks.append((c, right, n))
+        # the coping behind it, up to the first row (the recess has its floor instead)
+        low = []
+        for k, st in enumerate(self._lower_stations()[0]):
+            q = [s_ for s_ in st]
+            wall = [at(path_s(s_[0], s_[1])) for s_ in q]
+            self._ledge2(m, None, wall, [(s_[0] + (s_[3] - s_[0]) * 0.02, s_[1] + (s_[4] - s_[1]) * 0.02) for s_ in q], H, 1.85, up_toward_field, tone="concrete")
+            low.append(q)
+
+    def wall_layout(self):
+        spec = json.loads((DATA_DIR / "wall.json").read_text(encoding="utf-8"))
+        return spec["stadium"][self.venue]
+
+    def _tunnels(self):
+        """The four team and service tunnels in the end stands, each under its black game-day hood."""
+        m = self.meshes.setdefault("ml_bowl", Mesh("ml_bowl"))
+        black, dark = self.tone("black"), self.tone("dark")
+        for sx in (1, -1):
+            for sz in (1, -1):
+                a, b = np.array([20.5 * sx, 0.0, 62.75 * sz]), np.array([25.6 * sx, 0.0, 61.15 * sz])
+                back = np.array([2.6 * sx, 0.0, 6.6 * sz])
+                h, hb = np.array([0, 3.35, 0]), np.array([0, 3.95, 0])
+                n = np.array([-sx * 0.3, 0.0, -sz * 1.0])
+                deep = back * 0.45
+                m.quad("ml_tones", a + deep, b + deep, b + deep + h, a + deep + h, black, black, black, black, facing=lambda p, n=n: n)
+                m.quad("ml_tones", a + h - np.array([0, 0.75, 0]), b + h - np.array([0, 0.75, 0]), b + h, a + h, dark, dark, dark, dark, facing=lambda p, n=n: n)
+                m.quad("ml_tones", a + h, b + h, b + back + hb, a + back + hb, black, black, black, black, facing=up)
+                for p, other in ((a, b), (b, a)):
+                    v = p - other
+                    m.quad("ml_tones", p, p + back, p + back + hb, p + h, dark, dark, dark, dark, facing=lambda q, v=v: v)
+                    m.quad("ml_tones", p, p + deep, p + deep + h, p + h, dark, dark, dark, dark, facing=lambda q, v=v: -v)
+
+    # -- between the 100 and the 200 level ---------------------------------------------------------------------------------------
+    def _side_x(self, key, z, d=0.0):
+        q = self.S[key]
+        return _side_arc(q["x"], q["R"], z) + d
+
+    def _front_mid(self):
+        """The 200 level's front line round the bowl, station by station (one quarter)."""
+        S, q, e = self.S, self.S["mid"], self.S["end"]
+        out = [(_side_arc(q["x"], q["R"], z), z) for z in (0.0,) + q["z"]] + [q["corner"]]
+        out += [(x, _end_arc(e["r"], x)) for x in e["x"][::-1]]
+        return out
+
+    def _under_mid(self):
+        """What stands behind the 100 level's last row: on the sidelines the loge boxes behind their white wall, under a grey
+        roof with MetLife's sheets; round them the open concourse, dark, under the 200 level."""
+        m = self.meshes.setdefault("ml_bowl", Mesh("ml_bowl"))
+        ends, mids = self._lower_stations()
+        q = self._front_mid()
+        front = self._ring_line(q)
+        # the 200 level's underside and the dark concourse behind the rail
+        def grow(line, d):
+            return [(x * (1 + d / math.hypot(x, z)), z * (1 + d / math.hypot(x, z))) for x, z in line]
+        deep = grow(front, 5.0)
+        self._ledge2(m, None, front, deep, 15.15, 14.9, down, tone="dark")
+        self._band_wall(m, "LIGHT_ml_suites", deep, 9.0, 15.0, per_m=1 / 16.0, v=(0.49, 0.02))
+        # the walk behind the last row, and its floor to the dark wall
+        for st in ends:
+            back = [(s[3], s[4]) for s in st]
+            y = [s[5] for s in st]
+            self._ledge2(m, None, back, grow(back, 9.5), [v + 0.05 for v in y], [v + 0.05 for v in y], up, tone="dark")
+            self._band_wall(m, None, grow(back, 0.35), [v - 0.1 for v in y], [v + 0.85 for v in y], tone="concrete")
+        for sx, st in ((1, mids[0]), (-1, mids[1])):
+            zs = np.linspace(-19.7, 19.7, 4)
+            line = [(float(_side_arc(65.0, 420.0, abs(z))) * sx, float(z)) for z in zs]
+            line = line if sx > 0 else line[::-1]
+            self._band_wall(m, None, line, 8.6, 10.85, tone="white")
+            deepl = [(p[0] + 3.4 * sx, p[1]) for p in line]
+            self._ledge2(m, None, line, deepl, 10.85, 10.85, up, tone="dark")
+            self._band_wall(m, "LIGHT_ml_suites", deepl, 10.85, 12.4, per_m=1 / 16.0, v=(0.98, 0.52))
+            a, b = [(p[0] + 1.2 * sx, p[1]) for p in line], [(p[0] + 7.6 * sx, p[1]) for p in line]
+            self._ledge2(m, None, a, b, 12.75, 13.15, up, tone="grey")
+            self._ledge2(m, None, a, b, 12.35, 12.6, down, tone="dark")
+            self._band_wall(m, None, a, 12.35, 12.75, tone="white")
+            for sz in (1, -1):                                                 # the walk beside the boxes, and their end wall
+                uv, end_ = self.tone("dark"), self.tone("concrete")
+                m.quad("ml_tones", *[(x * sx, 9.0, z * sz) for x, z in ((63.9, 18.6), (76.0, 18.6), (76.0, 26.0), (63.9, 23.0))], uv, uv, uv, uv, facing=up)
+                x0, x1, z_ = abs(line[0][0]), abs(line[0][0]) + 8.0, 19.72 * sz
+                m.quad("ml_tones", (x0 * sx, 8.9, z_), (x1 * sx, 8.9, z_), (x1 * sx, 12.95, z_), (x0 * sx, 12.6, z_), end_, end_, end_, end_,
+                       facing=lambda p, sz=sz: np.array([0.0, 0.0, float(sz)]))
+            # the slab of the club boxes behind the ribbon: its beige edge runs the sideline's length, dark over it
+            zz = [-74.0, -60.0, -45.0, -30.0, -15.0, 0.0, 15.0, 30.0, 45.0, 60.0, 74.0]
+            slab = [(self._side_x("mid", abs(z), 0.4) * sx, z) for z in zz]
+            slab = slab if sx > 0 else slab[::-1]
+            self._band_wall(m, None, slab, 12.45, 13.75, tone="ledge")
+            self._ledge2(m, None, slab, [(p[0] + 4.4 * sx, p[1]) for p in slab], 13.75, 13.75, up, tone="dark")
+            self._ledge2(m, None, slab, [(p[0] + 4.4 * sx, p[1]) for p in slab], 12.45, 12.45, down, tone="dark")
+            for z in (52.0, -52.0):
+                x = self._side_x("mid", 52.0, 0.4) - 0.09
+                nz = z / self.S["mid"]["R"]
+                self._sign(m, "ml_letters", (x * sx, 13.1, z), (nz * -1.0, 0.0, float(sx)), 4.4, 1.1, self.LETTERS["mark"], back=None)
+            # the sheets on the roof read from midfield's side
+            for z, cell, w in ((-14.6, "mark", 5.6), (0.0, "stadium", 10.5), (14.6, "mark", 5.6)):
+                c = np.array([_side_arc(65.0, 420.0, abs(z)) * sx + 4.4 * sx, 13.05, z])
+                self._sign(m, "ml_letters", c, (0.0, 0.0, 1.0 * sx), w, 4.4, self.LETTERS[cell], upv=(sx, 0.0625, 0.0), back=None)
+
+    # -- the 200 level -------------------------------------------------------------------------------------------------------------
+    def _mid(self):
+        S, q, e = self.S, self.S["mid"], self.S["end"]
+        m = self.meshes.setdefault("ml_bowl", Mesh("ml_bowl"))
+        d = q["depth"]
+        out = []
+        for z in (0.0,) + q["z"]:
+            x = _side_arc(q["x"], q["R"], z)
+            a = math.atan2(z, q["R"])
+            out.append((x, z, q["y"], x + d * math.cos(a), z + d * math.sin(a), q["y1"], None if z == 0.0 else 0.0))
+        cx, cz = q["corner"]
+        back_mitre = (67.6, 82.4)
+        side = out + [(cx, cz, q["y"], *back_mitre, 21.9, None)]
+        end = [(cx, cz, e["y"], 63.7, 82.9, e["y1"], None)]
+        for x in e["x"][::-1]:
+            a = math.atan2(x, _end_arc(e["r"], x) + 3.1)
+            end.append((x, _end_arc(e["r"], x), e["y"], x + e["depth"] * math.sin(a), _end_arc(e["r"], x) + e["depth"] * math.cos(a), e["y1"], 0.0))
+        R = S["rows"]
+        for sx in (1, -1):
+            run = [(a * sx, b, c, dd * sx, ee, f, g) for a, b, c, dd, ee, f, g in side]
+            full = [(a, -b, c, dd, -ee, f, g) for a, b, c, dd, ee, f, g in run[::-1][:-1]] + run
+            self._deck(f"mid_side{sx}", full if sx > 0 else full[::-1], R["mid"])
+        for sz in (1, -1):
+            run = [(a, b * sz, c, dd, ee * sz, f, g) for a, b, c, dd, ee, f, g in end]
+            full = run + [(-a, b, c, -dd, ee, f, g) for a, b, c, dd, ee, f, g in run[::-1][1:]]
+            self._deck(f"mid_end{sz}", full if sz > 0 else full[::-1], R["end"])
+        # the front: the 360 degree LED ribbon under a plain rail
+        front = self._ring_line(self._front_mid())
+        inner = [(x * (1 - 0.25 / math.hypot(x, z)), z * (1 - 0.25 / math.hypot(x, z))) for x, z in front]
+        s = self._run(inner)
+        tiles = max(1, round(s[-1] / 40.0))
+        us = [x / s[-1] * tiles for x in s]
+        m.grid("LIGHT_ml_ribbon", [[(p[0], 15.45, p[1]) for p in inner], [(p[0], 16.7, p[1]) for p in inner]],
+               [[(u, 0.98) for u in us], [(u, 0.02) for u in us]], facing=toward_field)
+        self._band_wall(m, None, inner, 16.7, 17.35, tone="grey")
+        self._band_wall(m, None, inner, 15.1, 15.45, tone="dark")
+        self._ledge2(m, None, inner, front, 17.35, 17.35, up, tone="grey")
+
+    def _suites(self):
+        """The two rows of suites over the sidelines' 200 level, each behind its own ledge of seats, under the 300 level."""
+        q, u = self.S["mid"], self.S["up"]
+        m = self.meshes.setdefault("ml_bowl", Mesh("ml_bowl"))
+        zs = [-79.0, -66.0, -50.0, -33.0, -16.5, 0.0, 16.5, 33.0, 50.0, 66.0, 79.0]
+        for sx in (1, -1):
+            def line(d, zz=zs):
+                out = [(_side_arc(q["x"], q["R"], abs(z)) * sx + d * sx, z) for z in zz]
+                return out if sx > 0 else out[::-1]
+            # over the last row an open glazed walk, then two slabs with beige edges: seats and people on the lower one, the
+            # mullioned glass of the upper row close behind its edge (heights off a 2022 sideline photo, solved to 4 px)
+            self._band_wall(m, "LIGHT_ml_suites", line(13.0), 22.0, 25.0, per_m=1 / 16.0, v=(0.98, 0.52))
+            self._band_wall(m, None, line(12.0), 25.0, 25.75, tone="ledge")
+            self._ledge2(m, None, line(12.0), line(13.0), 25.0, 25.0, down, tone="dark")
+            self._ledge2(m, None, line(12.0), line(15.8), 25.75, 26.4, up, tone="dark")
+            self._band_wall(m, "LIGHT_ml_suites", line(15.8), 26.2, 29.2, per_m=1 / 16.0, v=(0.98, 0.52))
+            self._band_wall(m, None, line(12.5), 29.1, 29.7, tone="ledge")
+            self._ledge2(m, None, line(12.5), line(15.8), 29.1, 29.1, down, tone="dark")
+            self._ledge2(m, None, line(12.5), line(13.6), 29.7, 29.7, up, tone="grey")
+            self._band_wall(m, "LIGHT_ml_suites", line(13.6), 29.7, 32.4, per_m=1 / 16.0, v=(0.98, 0.52))
+            for k in range(len(zs) - 1):                                      # people in the lower row
+                a, b = line(12.5)[k], line(12.5)[k + 1]
+                e = np.array([b[0] - a[0], b[1] - a[1]]) * 0.03
+                a, b = (a[0] + e[0], a[1] + e[1]), (b[0] - e[0], b[1] - e[1])
+                bot, top = [(p[0], 25.85, p[1]) for p in (a, b)], [(p[0] + 0.5 * sx, 27.4, p[1]) for p in (a, b)]
+                quarter = (0.25, 0.75, 0.0, 0.5)[k % 4]
+                vs = crowd_band_v(bot, top, 0.83 * k + sx)
+                uu = [crowd_u(quarter, b_, t_) for b_, t_ in zip(bot, top)]
+                m.grid("crowd", [bot, top], [[(u_[0], v) for u_, v in zip(uu, vs)], [(u_[1], v) for u_, v in zip(uu, vs)]], facing=toward_field)
+            # the plain wall that closes the suites' ends behind the boards
+            for z in (1, -1):
+                L = [(68.2 * sx, 78.6 * z), (73.9 * sx, 79.0 * z), (73.0 * sx, 86.5 * z), (69.0 * sx, 92.0 * z)]
+                self._band_wall(m, None, L, 21.8, 32.6, tone="grey")
+
+    def _end_block(self):
+        """The end stands' second part: the walk behind the 200 level's rows, the wall with its two openings and the five
+        sections between the boards, in the shade of the 300 level."""
+        S, e, b = self.S, self.S["end"], self.S["block"]
+        m = self.meshes.setdefault("ml_bowl", Mesh("ml_bowl"))
+        for sz in (1, -1):
+            xs = [55.0, 45.3, 34.7, 23.4, 11.8, 0.0, -11.8, -23.4, -34.7, -45.3, -55.0]
+            polar = lambda r, x, ref: (r * x / ref, (-3.1 + r * math.sqrt(max(0.0, 1 - (x / ref) * (x / ref)))) * sz)   # noqa: E731
+            r0, r1 = e["r"] + e["depth"], b["r"]
+            A, B, C = [polar(r0, x, e["r"]) for x in xs], [polar(r1, x, e["r"]) for x in xs], [polar(r1 + 12.6, x, e["r"]) for x in xs]
+            if sz < 0:
+                A, B, C = A[::-1], B[::-1], C[::-1]
+            self._ledge2(m, None, A, B, e["y1"], e["y1"], up, tone="concrete")
+            self._band_wall(m, None, A, e["y1"] - 0.1, e["y1"] + 0.95, tone="concrete")
+            self._band_wall(m, None, B, e["y1"], b["y"] + 0.9, tone="concrete")
+            self._band_wall(m, "LIGHT_ml_suites", C, e["y1"], 33.0, per_m=1 / 16.0, v=(0.49, 0.02))
+            self._ledge2(m, None, B, C, b["y"], b["y"], up, tone="dark")
+            st = []
+            for x in b["x"][::-1] + tuple(-v for v in b["x"]):
+                a = math.asin(x / b["r"])
+                rb = b["r"] + b["depth"]
+                st.append((b["r"] * math.sin(a), (-3.1 + b["r"] * math.cos(a)) * sz, b["y"], rb * math.sin(a), (-3.1 + rb * math.cos(a)) * sz, b["y1"], 0.0))
+            self._deck(f"block{sz}", st if sz > 0 else st[::-1], S["rows"]["block"])
+            black = self.tone("black")
+            for x in (13.4, -13.4):                                       # the two openings in the wall under it
+                c = np.array([x, e["y1"] + 1.15, _end_arc(b["r"], x) * sz - 0.08 * sz])
+                t = np.array([1.7, 0.0, 0.0])
+                h = np.array([0.0, 1.1, 0.0])
+                m.quad("ml_tones", c - t - h, c + t - h, c + t + h, c - t + h, black, black, black, black, facing=toward_field)
+
+    # -- the 300 level --------------------------------------------------------------------------------------------------------------
+    def _upper_quarter(self):
+        u = self.S["up"]
+        out = []
+        for z in u["z"]:
+            x = _side_arc(u["x"], u["R"], z)
+            a = math.atan2(z, u["R"])
+            out.append((x, z, u["y"], x + u["depth"] * math.cos(a), z + u["depth"] * math.sin(a), u["y1"], 0.0))
+        cx, cz = u["corner"]
+        out.append((cx, cz, u["y"], 88.4, 94.6, u["y1"], 0.0))
+        for x in u["ends"][::-1]:
+            a = math.asin(x / u["r"])
+            rb = u["r"] + u["depth"]
+            out.append((x, _end_arc(u["r"], x), u["y"], rb * math.sin(a), -3.1 + rb * math.cos(a), u["y1"], 0.0))
+        return out
+
+    def _upper(self):
+        S, u = self.S, self.S["up"]
+        m = self.meshes.setdefault("ml_bowl", Mesh("ml_bowl"))
+        ring = self._round(self._upper_quarter())
+        wall = self.back_line()
+        for i, s in enumerate(ring):                                             # the last row stands against the back wall, all round
+            d = np.array([s[3] - s[0], s[4] - s[1]])
+            hit = []
+            for a, b in zip(wall[:-1], wall[1:]):
+                e = np.array(b) - np.array(a)
+                den = d[1] * e[0] - d[0] * e[1]
+                if abs(den) < 1e-9:
+                    continue
+                v = np.array(a) - np.array(s[:2])
+                t, f = (v[1] * e[0] - v[0] * e[1]) / den, (d[0] * v[1] - d[1] * v[0]) / den
+                if t > 0 and -1e-6 <= f <= 1 + 1e-6:
+                    hit.append(t)
+            q_ = np.array(s[:2]) + d * (min(hit) - 0.8 / math.hypot(*d))
+            ring[i] = (*s[:3], float(q_[0]), float(q_[1]), u["y1"], s[6])
+        flat = []                                                                # the twisted corner sections in narrower pieces
+        for s0, s1 in zip(ring[:-1], ring[1:]):
+            flat.append(s0)
+            wide = math.dist(s0[3:5], s1[3:5]) / math.dist(s0[:2], s1[:2])
+            n = 3 if wide > 1.8 else 1
+            flat += [(*[p + (q_ - p) * k / n for p, q_ in zip(s0[:6], s1[:6])], None) for k in range(1, n)]
+        ring = flat + [ring[-1]]
+        holes = {}
+        for i, s in enumerate(ring[:-1]):
+            if abs(s[0]) > 70.0 and abs(s[1]) < 78.0:
+                holes[i] = (0.325, 0.48)                                    # sidelines: five rows up, off the cross walk
+            elif abs(s[0]) < 60.0:
+                holes[i] = (0.05, 0.20)                                    # ends: straight behind the parapet
+        self._deck("up", ring, S["rows"]["up"], holes=holes, walks=[(0.285, 0.325)])
+        front = [(s[0], s[1]) for s in ring]
+        inner = [(x * (1 - 0.3 / math.hypot(x, z)), z * (1 - 0.3 / math.hypot(x, z))) for x, z in front]
+        self._band_wall(m, None, inner, 31.7, S["parapet"], tone="ledge")
+        self._ledge2(m, None, inner, front, S["parapet"], S["parapet"], up, tone="ledge")
+        self._band_wall(m, None, front, u["y"], S["parapet"], facing=lambda p: -toward_field(p), tone="grey")
+        deep = [(x * (1 + 9.5 / math.hypot(x, z)), z * (1 + 9.5 / math.hypot(x, z))) for x, z in front]
+        self._ledge2(m, None, inner, deep, 31.7, 32.4, down, tone="dark")
+        # the parapet over the last row, the walk behind it and the beige wall that carries the canopy
+        back = [(s[3], s[4]) for s in ring]
+        foot = []                                                                # the walk's outer edge, at each station
+        for s in ring:
+            k = 0.85 / math.hypot(s[3] - s[0], s[4] - s[1])
+            foot.append((s[3] + (s[3] - s[0]) * k, s[4] + (s[4] - s[1]) * k))
+        self._ledge2(m, None, back, foot, u["y1"] - 0.1, u["y1"] - 0.1, up, tone="concrete")
+        b = S["back"]
+        self._band_wall(m, None, wall, u["y1"] - 0.1, b["y1"], tone="beige")
+        outer = [(x * (1 + 0.5 / math.hypot(x, z)), z * (1 + 0.5 / math.hypot(x, z))) for x, z in wall]
+        self._ledge2(m, None, wall, outer, b["y1"], b["y1"], up, tone="beige")
+        self._band_wall(m, None, outer, b["y0"], b["y1"], facing=lambda p: -toward_field(p), tone="beige")
+
+    def back_line(self):
+        """The beige back wall's plan line, one point for each of the 300 level's stations."""
+        b, u = self.S["back"], self.S["up"]
+        q = [(_side_arc(b["x"], b["R"], z), z * 1.02) for z in u["z"]] + [b["corner"]]
+        for x in u["ends"][::-1]:
+            a = math.asin(x / u["r"])
+            q.append((b["r"] * math.sin(a), -3.1 + (b["r"] + 1.2) * math.cos(a)))
+        return self._ring_line(q)
+
+    # -- fascia signs -----------------------------------------------------------------------------------------------------------------
+    #: the strips over the boards by (end, side)
+    HEADERS = {(1, 1): "moodys", (1, -1): "amex", (-1, 1): "verizon", (-1, -1): "hcltech"}
+
+    def plate_cell(self, i):
+        """The cell of ``ml_signs`` (256 x 256): 128 x 16 texels a plate for the Jets, 64 x 19 for the Giants."""
+        cols, rows = (2, 16) if self.venue == "s19" else (4, 19)
+        u0, v0 = (i % cols) / cols, (i // cols) * rows
+        return u0, (v0 + 0.3) / 256.0, u0 + 1.0 / cols, (v0 + rows - 0.3) / 256.0
+
+    def _plates(self):
+        """The home club's Ring of Honor on the sidelines' 300 level fascia, plates at their cell's own aspect: the Jets' white
+        ones by section, the Giants' blue ones evenly along the whole side (the broadcast of week 11, 2026)."""
+        u = self.S["up"]
+        m = self.meshes.setdefault("ml_bowl", Mesh("ml_bowl"))
+        n = self.roh_count
+        aspect = 8.0 if self.venue == "s19" else 64 / 19
+        far = n - n // 2
+        zs = [-z for z in u["z"][:0:-1]] + list(u["z"])                      # the stairs along a sideline: twelve sections
+        for sx, first, count in ((-1, 0, far), (1, far, n - far)):
+            each, spare = divmod(count, len(zs) - 1)                              # plates a section, the spare ones round midfield
+            extra = sorted(range(len(zs) - 1), key=lambda j: abs(j - (len(zs) - 2) / 2))[:spare]
+            slots = []
+            for j, (z0, z1) in enumerate(zip(zs[:-1], zs[1:])):
+                a, b = (np.array([(_side_arc(u["x"], u["R"], abs(z)) - 0.38) * sx, 32.78, z]) for z in (z0, z1))
+                parts = max(1, each) + (each > 0 and j in extra)
+                slots += [(a + (b - a) * i / parts, a + (b - a) * (i + 1) / parts) for i in range(parts)]
+            if self.venue == "s18":
+                ends = [zs[0] + (zs[-1] - zs[0]) * i / count for i in range(count + 1)]
+                wall = [_side_arc(u["x"], u["R"], abs(z)) for z in zs]       # the fascia runs straight from stairs to stairs
+                at = [np.array([(np.interp(z, zs, wall) - 0.38) * sx, 32.78, z]) for z in ends]
+                slots = list(zip(at[:-1], at[1:]))
+            slots.sort(key=lambda ab: (ab[0][2] + ab[1][2]) * sx)                # read left to right from the field
+            skip = max(0, (len(slots) - count) // 2)
+            for k, (a, b) in enumerate(slots[skip:skip + count]):
+                L = math.dist(tuple(a), tuple(b))
+                h = min(1.72, L * 0.93 / aspect)
+                right = (b - a) * sx / L
+                self._sign(m, "ml_signs", (a + b) / 2, right, h * aspect, h, self.plate_cell(first + k), back=None)
+
+    def _boards(self, loop=None, secs=None):
+        """The four boards in the gaps between the end blocks and the corners: the live picture on the inner side, the game's
+        own score and clocks on the outer side as the 2026 broadcasts show them."""
+        q = self.S["board"]
+        m = self.meshes.setdefault("ml_boards", Mesh("ml_boards"))
+        self.board_quads, self.board_frames = [], []
+        upv = np.array([0.0, 1.0, 0.0])
+        H, W = 9.1, q["w"]
+        for zs in (1, -1):
+            for xs in (1, -1):
+                o, i = np.array([q["out"][0] * xs, 0.0, q["out"][1] * zs]), np.array([q["in"][0] * xs, 0.0, q["in"][1] * zs])
+                c = (o + i) / 2
+                left, right = (o, i) if xs * zs > 0 else (i, o)            # as seen from the field
+                t = (right - left) / math.np_norm(right - left)
+                n = np.cross(upv, t)
+                if math.np_dot(n, c) < 0:
+                    n = -n
+                y0, y1 = q["y"], q["y"] + H
+                left, right = c - t * W / 2, c + t * W / 2
+                panel_left = abs(left[0]) > abs(right[0])
+                if panel_left:
+                    p0, p1, v0, v1 = left, left + t * self.PANEL_W, left + t * self.PANEL_W, right
+                else:
+                    v0, v1, p0, p1 = left, right - t * self.PANEL_W, right - t * self.PANEL_W, right
+                rows = 640.0 * H / float(math.np_norm(v1 - v0))
+                vt = (448.0 - rows) / 2.0 / 512.0
+                vb = vt + rows / 512.0
+                face = -n * 0.1
+                quad = lambda a0, a1: (a0 + upv * y0 + face, a1 + upv * y0 + face, a1 + upv * y1 + face, a0 + upv * y1 + face)   # noqa: E731
+                va, vb_, vc, vd = quad(v0, v1)
+                m.quad("jumbo_tron", va, vb_, vc, vd, (0, vb), (self.FEED_U, vb), (self.FEED_U, vt), (0, vt), facing=lambda p, n=n: -n)
+                m.quad("LIGHT_ml_board_panel", *quad(p0, p1), (0, 1), (1, 1), (1, 0), (0, 0), facing=lambda p, n=n: -n)
+                self._box(m, "black", c + upv * (y0 + y1) / 2 + n * 0.7, (t, (0, 1, 0), n), (W / 2 + 0.35, H / 2 + 0.35, 0.7))
+                # the sponsor strip on the 300 level's parapet over it: the partner's colour the board's whole length
+                hc = c + upv * (y1 + 1.25) - n * 0.15
+                cell = self.HEADERS[(zs, xs)]
+                self._sign(m, "ml_sponsors", hc, t, W, 1.7, self.sponsor_plain(cell), back="grey", off=0.6)
+                self._sign(m, "ml_sponsors", hc - n * 0.05, t, 13.6, 1.7, self.sponsor_cell(cell), back=None)
+                # the corner's concrete wall runs on under the board's outer end, up to the end block
+                e_out, tin = (left, t) if panel_left else (right, -t)
+                a, b = e_out - tin * 2.2 + n * 1.45, e_out + tin * 6.5 + n * 1.45
+                uv = self.tone("concrete")
+                m.quad("ml_tones", a + upv * 17.5, b + upv * 17.5, b + upv * 24.6, a + upv * 24.6, uv, uv, uv, uv, facing=lambda p, n=n: -n)
+                self.board_quads.append((va, vb_, vc, vd))
+                self.board_frames.append(dict(centre=c, t=t, n=n, y0=y0, xs=xs, zs=zs, panel_top_left=p0 + upv * y1 + face))
+                self.markers.setdefault("jumbo", []).append(tuple(c + upv * (y0 + y1) / 2 - n * 0.5))
+
+    #: the partners' cells of the ``ml_sponsors`` picture (256 x 256, each 256 x 32)
+    SPONSORS = ("moodys", "amex", "verizon", "hcltech", "metlife", "budlight", "spare_a", "spare_b")
+
+    @classmethod
+    def sponsor_cell(cls, name):
+        k = cls.SPONSORS.index(name)
+        return 0.0, (k * 32 + 0.5) / 256.0, 1.0, (k * 32 + 31.5) / 256.0
+
+    @classmethod
+    def sponsor_plain(cls, name):
+        """The cell's own ground colour, from its left edge."""
+        k = cls.SPONSORS.index(name)
+        return 1.5 / 256, (k * 32 + 14) / 256.0, 2.5 / 256, (k * 32 + 18) / 256.0
+
+    # -- the canopy --------------------------------------------------------------------------------------------------------------------
+    def _seams(self):
+        """[(inner point, outer point, wall point)] of a quarter's canopy seams: the sideline's, then the end's from the corner."""
+        S, c = self.S, self.S["canopy"]
+        side = []
+        for z in S["seam_side"]:
+            xi, xo = _side_arc(c["in_x"], c["in_R"], z), _side_arc(c["out_x"], c["out_R"], z * 1.03)
+            side.append(((xi, z), (xo, z * 1.03)))
+        end = []
+        for x in S["seam_end"][::-1]:
+            zi = math.sqrt(c["in_r"] * c["in_r"] - x * x) if x else c["in_r"]
+            xo = x * 1.045
+            end.append(((x, zi - 0.6), (xo, math.sqrt(c["out_r"] * c["out_r"] - xo * xo) - 0.6)))
+        return side, end
+
+    def _canopy(self):
+        """The ring of solar panels over the 300 level's last rows: 11 framed bays a side, an open bay and a big mitred steel
+        frame in every corner, raking outriggers at every seam, the lighting along the inner edge."""
+        c = self.S["canopy"]
+        m = self.meshes.setdefault("ml_ring", Mesh("ml_ring"))
+        side, end = self._seams()
+        yi, yo = c["in_y"], c["out_y"]
+        self.ring_lights = []
+        P3 = lambda p, y: np.array([p[0], y, p[1]], float)                     # noqa: E731
+        corner_in, corner_out = c["tip"], c["tip_out"]
+        for sx in (1, -1):
+            for sz in (1, -1):
+                f = lambda p: (p[0] * sx, p[1] * sz)                            # noqa: E731
+                line_in = [f(a) for a, _ in side] + [f(corner_in)] + [f(a) for a, _ in end]
+                line_out = [f(b) for _, b in side] + [f(corner_out)] + [f(b) for _, b in end]
+                k0 = len(side)
+                bays = [(k, k + 1) for k in range(k0 - 1)] + [(k, k + 1) for k in range(k0 + 1, len(line_in) - 1)]
+                if sz > 0:                                                       # the bay across the sideline's middle
+                    bays.append((0, None))
+                if sx > 0:                                                       # and across the end's
+                    bays.append((len(line_in) - 1, None))
+                for a, b in bays:
+                    i0, o0 = line_in[a], line_out[a]
+                    if b is None:
+                        i1, o1 = ((i0[0], -i0[1]), (o0[0], -o0[1])) if a == 0 else ((-i0[0], i0[1]), (-o0[0], o0[1]))
+                    else:
+                        i1, o1 = line_in[b], line_out[b]
+                    e = np.array([i1[0] - i0[0], i1[1] - i0[1]])
+                    e = e / math.hypot(*e) * 0.45                                   # the gap at the seams
+                    A, B = P3((i0[0] + e[0], i0[1] + e[1]), yi), P3((i1[0] - e[0], i1[1] - e[1]), yi)
+                    C, D = P3((o1[0] - e[0], o1[1] - e[1]), yo), P3((o0[0] + e[0], o0[1] + e[1]), yo)
+                    m.quad("ml_ring_panel", D, C, B, A, (0, 1), (1, 1), (1, 0), (0, 0), facing=up)
+                    drop = np.array([0.0, 0.35, 0.0])
+                    m.quad("ml_ring_under", D - drop, C - drop, B - drop, A - drop, (0, 1), (1, 1), (1, 0), (0, 0), facing=down)
+                    mid = (A + B) / 2
+                    inward = -np.array([mid[0], 0, mid[2]]) / math.hypot(mid[0], mid[2])
+                    # the lighting under the inner edge and the coloured line above it
+                    lo = np.array([0.0, 0.55, 0.0])
+                    m.quad("LIGHT_ml_ringled", A - lo, B - lo, B, A, (0, 1), (4, 1), (4, 0), (0, 0), facing=lambda p, w=inward: w)
+                    h0, h1 = np.array([0.0, 4.6, 0.0]) - inward * 0.1, np.array([0.0, 0.5, 0.0]) - inward * 0.1
+                    flip = (B[0] - A[0]) * inward[2] - (B[2] - A[2]) * inward[0] < 0            # the lamps read either way round
+                    L0, L1 = (A, B) if flip else (B, A)
+                    m.quad("LIGHT_ml_lights", L0 - h0, L1 - h0, L1 - h1, L0 - h1, (0, 0.98), (1, 0.98), (1, 0.02), (0, 0.02), facing=lambda p, w=inward: w)
+                    self.ring_lights.append(tuple(mid - np.array([0.0, 1.0, 0.0]) + inward * 0.3))
+                # the steel: the inner and outer rims (they run on through the corner's frame) and the seams' outriggers
+                self._tube(m, [P3(p, yi - 0.25) for p in line_in], 0.32)
+                self._tube(m, [P3(p, yo - 0.3) for p in line_out], 0.3)
+                for k, (i, o) in enumerate(zip(line_in, line_out)):
+                    r = math.hypot(*o)
+                    foot = P3((o[0] * (1 - 0.6 / r), o[1] * (1 - 0.6 / r)), 47.4)
+                    self._tube(m, [foot, P3(o, yo - 0.2)], 0.38)
+                    self._tube(m, [foot + np.array([0, 1.2, 0]), P3(i, yi - 0.4)], 0.3)
+                    if k == k0:
+                        self._tube(m, [P3(i, yi - 0.3), P3(o, yo - 0.3)], 0.36)
+                # the outer legs down to the roof deck
+                for o in line_out:
+                    r = math.hypot(*o)
+                    a = P3((o[0] * (1 + 4.6 / r), o[1] * (1 + 4.6 / r)), 44.2)
+                    self._tube(m, [a, P3(o, 51.6)], 0.26)
+
+    # -- lettering -----------------------------------------------------------------------------------------------------------------------
+    #: cells of ``ml_letters`` (512 x 128): the outside wordmark, MetLife's name alone and the mark with its name
+    LETTERS = {"stadium": (0.0, 0.0, 1.0, 0.5), "metlife": (0.0, 0.5, 0.5, 1.0), "mark": (0.5, 0.5, 1.0, 1.0)}
+
+    def _letters(self, m, cell, c, right, w, h):
+        """Open channel letters that only their front shows. The game draws every stadium surface from both sides (its
+        loader, 0x9989c, clears the culling bits), so a card that draws no colour but fills the depth buffer stands half
+        a metre behind each set: whoever looks from behind sees the sky where the reversed letters would be."""
+        r = np.asarray(right, float)
+        u = np.array([0.0, 1.0, 0.0])
+        n = np.cross(r, u)
+        c = np.asarray(c, float)
+
+        def quad(mat, w, h, o, uv, move=0.0, light=None):
+            since = len(m.P)
+            q = [c + n * o + r * (i * w / 2 + move) + u * (j * h / 2 - move) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            u0, v0, u1, v1 = uv
+            m.quad(mat, *q, (u0, v1), (u1, v1), (u1, v0), (u0, v0), facing=lambda p, n=n: n)
+            if light is not None:
+                for k in range(since, len(m.P)):
+                    self.shade_of(m)[k] = light
+        quad("ml_letters_mask", w + 2.4, h + 1.2, -0.5, (0.0, 0.0, 1.0, 1.0))
+        if cell == "metlife":                    # white letters over the white tents: their deep sides show dark in the photos
+            self._late.append(lambda: quad("ml_letters", w, h, -0.3, self.LETTERS[cell], 0.28, 0.38))
+        self._late.append(lambda: quad("ml_letters", w, h, 0.0, self.LETTERS[cell]))
+
+    def _signs(self, loop=None, secs=None):
+        m = self.meshes.setdefault("ml_signs", Mesh("ml_signs"))
+        self._late = []                                          # the letters draw after every mask
+        for sx in (1, -1):
+            # over the sidelines, facing the field, and on the canopy's outer edge, facing the lots
+            self._letters(m, "stadium", (94.6 * sx, 53.3, 0.0), (0.0, 0.0, float(sx)), 32.0, 4.0)
+            self._letters(m, "stadium", (104.6 * sx, 52.4, 0.0), (0.0, 0.0, -float(sx)), 46.0, 46.0 / 8.0)
+        for sz in (1, -1):
+            self._letters(m, "metlife", (0.0, 50.8, 131.6 * sz), (float(sz), 0.0, 0.0), 32.0, 8.0)
+        for f in self._late:
+            f()
+        for sz in (1, -1):
+            # MetLife's mark hung under the 300 level between the boards (December 2026 broadcast)
+            z = _end_arc(self.S["up"]["r"] - 1.3, 9.0) * sz
+            self._sign(m, "ml_letters", (0.0, 31.6, z), (-float(sz), 0.0, 0.0), 20.8, 5.2, self.LETTERS["mark"], back=None)
+
+    # -- outside ---------------------------------------------------------------------------------------------------------------------------
+    #: the openings in the louvres: (side, from, to, top); the end ones by |x|, the sideline ones by |z|
+    PORTAL_SIDE, PORTAL_END = 21.6, (43.5, 87.0)
+
+    def _outline(self):
+        """The OpenStreetMap outline from the +x axis counter-clockwise, with a point at every opening's edge."""
+        poly = np.array(footprint()["outline"])
+        pts = [(float(c), float(a)) for a, c in poly]
+        if math.dist(pts[0], pts[-1]) < 0.05:
+            pts = pts[:-1]
+        pts.sort(key=lambda p: math.atan2(p[1], p[0]) % (2 * math.pi))
+        # drop points closer than two metres to the last
+        keep = [pts[0]]
+        for p in pts[1:]:
+            if math.dist(p, keep[-1]) > 2.5:
+                keep.append(p)
+        pts = keep + [keep[0]]
+        out = []
+        cuts = [("z", v, None) for v in (self.PORTAL_SIDE, -self.PORTAL_SIDE)] + [("x", v, None) for x in self.PORTAL_END for v in (x, -x)]
+        cuts += [("t", v, None) for v in (38.0, -38.0)]
+        for a, b in zip(pts[:-1], pts[1:]):
+            out.append(a)
+            hits = []
+            for kind, v, _ in cuts:
+                k = 1 if kind == "z" else 0
+                if kind == "z" and abs(a[0]) < 100 or kind != "z" and min(abs(a[1]), abs(b[1])) < 98:
+                    continue
+                if (a[k] - v) * (b[k] - v) < 0:
+                    f = (v - a[k]) / (b[k] - a[k])
+                    hits.append((f, (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)))
+            out += [p for f, p in sorted(hits) if 0.02 < f < 0.98]
+        out.append(out[0])
+        return out
+
+    @staticmethod
+    def shade_of(m):
+        """The mesh's own light: {vertex: factor}, on top of the material's (build_scene multiplies it in)."""
+        if not hasattr(m, "shade"):
+            m.shade = {}
+        return m.shade
+
+    def _split_by_angle(self, name, parts):
+        """As the base class does, with the vertices' own light carried along."""
+        shade = getattr(self.meshes.get(name), "shade", {})
+        by = {}
+        if shade:
+            src = self.meshes[name]
+            by = {(src.P[i], src.UV[i]): f for i, f in shade.items()}
+        super()._split_by_angle(name, parts)
+        if by:
+            for m in self.meshes.values():
+                if m.name.startswith(name):
+                    hit = {i: by[k] for i, k in enumerate(zip(m.P, m.UV)) if k in by}
+                    if hit:
+                        m.shade = hit
+
+    def _facade(self, loop=None, secs=None, parts=8):
+        q = self.S["facade"]
+        m = self.meshes.setdefault("ml_facade", Mesh("ml_facade"))
+        ring = self._outline()
+        s = self._run(ring)
+        self.facade_ring = list(zip([np.array(p) for p in ring], s))
+        out = lambda p: -toward_field(p)                                        # noqa: E731
+
+        def shade(m, mat, f, since):
+            for i in {i for st in m.groups.get(mat, ()) for i in st if i >= since}:
+                self.shade_of(m)[i] = f(m.P[i])
+        g, top = q["ground"], q["top"]
+        per, tall = 1 / 32.0, top - q["louvre"]
+
+        def inset(p, d):
+            r = math.hypot(*p)
+            return p[0] * (1 - d / r), p[1] * (1 - d / r)
+
+        def portal(a, b):
+            mx, mz = abs(a[0] + b[0]) / 2, abs(a[1] + b[1]) / 2
+            if mz < self.PORTAL_SIDE and mx > 100:
+                return 23.5
+            if self.PORTAL_END[0] < mx < self.PORTAL_END[1] and mz > 98:
+                return 19.8
+            return None
+        runs = []                                                               # consecutive pieces with the same foot
+        for k in range(len(ring) - 1):
+            p = portal(ring[k], ring[k + 1])
+            if runs and runs[-1][0] == p:
+                runs[-1][1].append(k + 1)
+            else:
+                runs.append((p, [k, k + 1]))
+        for p, ids in runs:
+            line, us = [ring[i] for i in ids], [s[i] * per for i in ids]
+            since = len(m.P)
+            foot = p or q["louvre"]
+            m.grid("ml_louvre", [[(x, foot, z) for x, z in line], [(x, top, z) for x, z in line]],
+                   [[(u, (top - foot) / tall) for u in us], [(u, 0.0) for u in us]], facing=out)
+            if p:                                                               # deeper shade over the openings
+                shade(m, "ml_louvre", lambda P, foot=foot: 0.86 if P[1] < foot + 0.1 else 1.0, since)
+            deep = [inset(x, 7.0 if p else 2.2) for x in line]
+            self._ledge2(m, None, line, deep, foot, foot, down, tone="dark")
+            if not p:
+                m.grid("ml_base", [[(x, g, z) for x, z in deep], [(x, foot, z) for x, z in deep]],
+                       [[(s[i] / 12.0, 1.0) for i in ids], [(s[i] / 12.0, 0.0) for i in ids]], facing=out)
+                continue
+            # an opening: the glass wall behind it, the lit floor edge across it and its limestone side walls
+            m.grid("LIGHT_ml_glass", [[(x, g, z) for x, z in deep], [(x, foot, z) for x, z in deep]],
+                   [[(s[i] / 16.0, 1.0) for i in ids], [(s[i] / 16.0, 0.0) for i in ids]], facing=out)
+            beam = [inset(x, 1.6) for x in line]
+            y = 20.0 if p > 22 else 11.6
+            self._band_wall(m, None, beam, y - 0.55, y + 0.55, facing=out, tone="white")
+            self._ledge2(m, None, beam, deep, y + 0.55, y + 0.55, up, tone="concrete")
+            self._ledge2(m, None, beam, deep, y - 0.55, y - 0.55, down, tone="grey")
+            for i, j in ((0, 1), (-1, -2)):
+                a, b = line[i], deep[i]
+                v = np.array([line[j][0] - line[i][0], 0.0, line[j][1] - line[i][1]])
+                uv = self.tone("stone")
+                m.quad("ml_tones", (a[0], g, a[1]), (b[0], g, b[1]), (b[0], foot, b[1]), (a[0], foot, a[1]), uv, uv, uv, uv, facing=lambda p_, v=v: v)
+        # the long shadow gaps in the louvres over the end openings, and the glazed strips over the gate openings
+        for p, ids in runs:
+            if not p:
+                continue
+            line = [ring[i] for i in ids]
+            r = [(x * (1 + 0.12 / math.hypot(x, z)), z * (1 + 0.12 / math.hypot(x, z))) for x, z in line]
+            for y0, y1, tone in (((25.2, 28.4, "glass"),) if p > 22 else ((22.2, 22.65, "dark"), (26.2, 26.65, "dark"), (32.6, 33.05, "dark"))):
+                self._band_wall(m, None, r, y0, y1, facing=out, tone=tone)
+        self._roof_deck(m, ring, s)
+
+    def _roof_deck(self, m, ring, s):
+        """The dark roof between the beige wall and the louvres with its white plant, and the white tents over the ends."""
+        q, b = self.S["facade"], self.S["back"]
+        wall = self.back_line()
+        w = np.array(wall)
+        ang = math.np_arctan2(w[:, 1], w[:, 0])
+
+        def at(p):
+            """The back wall's point in the direction of ``p``."""
+            a = math.atan2(p[1], p[0])
+            i = int(np.argmin(np.abs(((ang - a + math.pi) % (2 * math.pi)) - math.pi)))
+            for j in (i, i - 1):
+                j %= len(wall) - 1
+                p0, p1 = w[j], w[j + 1]
+                d = np.array([math.cos(a), math.sin(a)])
+                e = p1 - p0
+                den = d[0] * -e[1] + d[1] * e[0]
+                if abs(den) < 1e-9:
+                    continue
+                r = (p0[1] * e[0] - p0[0] * e[1]) / den
+                f = (d[0] * p0[1] - d[1] * p0[0]) / den
+                if -0.01 <= f <= 1.01:
+                    return float(d[0] * r), float(d[1] * r)
+            return tuple(float(v) for v in w[i])
+        inner = [at(p) for p in ring]
+        rim = [(x * (1 - 0.7 / math.hypot(x, z)), z * (1 - 0.7 / math.hypot(x, z))) for x, z in ring]
+        y = q["top"] - 0.9
+        self._ledge2(m, None, inner, rim, y - 0.3, y, up, tone="roof")
+        self._band_wall(m, None, rim, y, q["top"], tone="grey")
+        self._ledge2(m, None, rim, ring, q["top"], q["top"], up, tone="steel")
+        # the plant on it (2022 and 2026 drone frames): rows of small silver units with fan tops, two each side of every
+        # corner and short ones along the sides; ``ml_plant`` shows 16 m of such a row, its front over its top
+        rnd = [0.13, 0.71, 0.42, 0.88, 0.27, 0.59, 0.95, 0.34, 0.66, 0.08]
+
+        def plant(a, share, half, u0):
+            d = np.array([math.cos(a), math.sin(a)])
+            ro = min(math.hypot(*x) for x in ring if abs(((math.atan2(x[1], x[0]) - a + math.pi) % (2 * math.pi)) - math.pi) < 0.12)
+            r0 = math.hypot(*at(d))
+            if ro - r0 < 7.0:
+                return
+            c = d * (r0 + 2.2 + (ro - r0 - 4.2) * share)
+            C, T, D = np.array([c[0], y, c[1]]), np.array([-d[1], 0.0, d[0]]) * half[0], np.array([d[0], 0.0, d[1]]) * half[2]
+            up_, u1 = np.array([0.0, 2 * half[1], 0.0]), u0 + half[0] / 8.0
+            for w in (1, -1):
+                p0, p1 = C + D * w - T, C + D * w + T
+                m.quad("ml_plant", p0, p1, p1 + up_, p0 + up_, (u0, 0.48), (u1, 0.48), (u1, 0.02), (u0, 0.02), facing=lambda p, w=w: D * w)
+                p0, p1 = C + T * w - D, C + T * w + D
+                m.quad("ml_plant", p0, p1, p1 + up_, p0 + up_, (0.02, 0.48), (0.09, 0.48), (0.09, 0.02), (0.02, 0.02), facing=lambda p, w=w: T * w)
+            m.quad("ml_plant", C - T - D + up_, C + T - D + up_, C + T + D + up_, C - T + D + up_, (u0, 0.52), (u1, 0.52), (u1, 0.98), (u0, 0.98),
+                   facing=up)
+        for q_, (cx, cz) in enumerate(((96.0, 103.5), (-99.2, 98.0), (-99.0, -103.4), (99.5, -97.6))):
+            a0 = math.atan2(cz, cx)
+            for j, (da, share, long_) in enumerate(((0.075, 0.95, 7.0), (0.085, 0.45, 4.5), (-0.07, 0.95, 5.5), (-0.09, 0.5, 7.0), (0.185, 0.8, 3.0))):
+                plant(a0 + da * (1 if q_ % 2 else -1), share, (long_, 0.75 + 0.1 * (j % 3), 0.85), 0.25 * ((q_ + j) % 4))
+        for k in range(16):
+            a = 2 * math.pi * (k + 0.5 * rnd[k % 10]) / 16
+            if abs(math.cos(a)) * 125 > 48 or abs(math.sin(a)) < 0.7:                                 # not where the tents stand
+                plant(a, 0.3 + 0.7 * rnd[(k * 3) % 10], (1.6 + 2.4 * rnd[(k * 7) % 10], 0.7, 0.8), 0.25 * (k % 4))
+        # the tents
+        for sz in (1, -1):
+            xs = [38.0, 25.3, 12.7, 0.0, -12.7, -25.3, -38.0]
+            A, B = [], []
+            for x in xs:
+                za = _end_arc(self.S["back"]["r"] + 1.6, x) * sz
+                # the louvres' line at this x
+                zo = max(abs(p[1]) for p in ring if abs(p[0] - x) < 7.5)
+                A.append((x, za)); B.append((x, (zo - 2.2) * sz))
+            if sz < 0:
+                A, B = A[::-1], B[::-1]
+            self._ledge2(m, None, A, B, 48.6, 45.6, up, tone="tent")
+            self._band_wall(m, None, B, 44.4, 45.6, facing=out_, tone="roof")
+
+    #: the gates' roofs (OpenStreetMap plans): the partner's colour and its name on top
+    GATE_CELLS = {"MetLifeGate": "metlife", "VerizonGate": "verizon", "BudLightGate": "budlight", "PepsiGate": "moodys", "HCLTechGate": "hcltech"}
+
+    def _gates(self):
+        """The five gates on the plaza's edge: a long curved roof in the partner's colours on posts, between two LED pylons."""
+        g = self.GRADE
+        m = self.meshes.setdefault("ml_gates", Mesh("ml_gates"))
+        for name, poly in footprint().get("gates", {}).items():
+            P = np.array([[c, a] for a, c in poly], float)
+            r = math.np_hypot(P[:, 0], P[:, 1])
+            ang = math.np_arctan2(P[:, 1], P[:, 0])
+            mean = math.atan2(float(P[:, 1].mean()), float(P[:, 0].mean()))
+            rel = ((ang - mean + math.pi) % (2 * math.pi)) - math.pi
+            a0, a1 = float(rel.min()), float(rel.max())
+            order = np.argsort(rel)
+            rin = [float(r[i]) for i in order]
+            ts = np.linspace(a0, a1, 6)
+            inner, outer = [], []
+            for t in ts:
+                near = [i for i in range(len(P)) if abs(rel[i] - t) <= (a1 - a0) / 6.5]
+                lo, hi = min(r[i] for i in near), max(r[i] for i in near)
+                mid = (lo + hi) / 2
+                d = (math.cos(mean + t), math.sin(mean + t))
+                inner.append((d[0] * (mid - 3.4), d[1] * (mid - 3.4))); outer.append((d[0] * (mid + 3.4), d[1] * (mid + 3.4)))
+            y0, y1 = g + 3.6, g + 4.7
+            cell = self.sponsor_cell(self.GATE_CELLS[name])
+            sv = self._run(outer)
+            L = sv[-1]
+            width = 6.8
+            logo = min(L - 1.0, 44.0)                                              # the 8:1 cell across the roof
+            # the roof: plain colour at both ends, the name between, read from the lots with its foot toward them
+            u0, v0, u1, v1 = cell
+            cuts = [0.0, (L - logo) / 2, L / 2, (L + logo) / 2, L]
+            def pt(line, x):
+                k = min(max(int(np.searchsorted(sv, x, side="right")) - 1, 0), len(sv) - 2)
+                f = (x - sv[k]) / (sv[k + 1] - sv[k])
+                return line[k][0] + (line[k + 1][0] - line[k][0]) * f, line[k][1] + (line[k + 1][1] - line[k][1]) * f
+            for x0, x1, plain in ((cuts[0], cuts[1], True), (cuts[1], cuts[3], False), (cuts[3], cuts[4], True)):
+                xs = [x0] + [x for x in sv if x0 + 0.5 < x < x1 - 0.5] + [x1]
+                # counter-clockwise from above is right to left for someone outside looking in
+                us = [(u0 + 1.5 / 256) if plain else u1 - (u1 - u0) * (x - x0) / (x1 - x0) for x in xs]
+                lo, hi = [pt(outer, x) for x in xs], [pt(inner, x) for x in xs]
+                vm = (v0 + v1) / 2
+                m.grid("ml_sponsors", [[(p[0], y1, p[1]) for p in lo], [(p[0], y1 + 0.5, p[1]) for p in hi]],
+                       [[(u, vm if plain else v1) for u in us], [(u, vm if plain else v0) for u in us]], facing=up)
+            uv = ((u0 + 1.5 / 256), (v0 + v1) / 2)
+            m.grid("ml_sponsors", [[(p[0], y0, p[1]) for p in outer], [(p[0], y1, p[1]) for p in outer]], [[uv] * len(outer), [uv] * len(outer)],
+                   facing=lambda p: -toward_field(p))
+            self._ledge2(m, None, inner, outer, y0, y0, down, tone="dark")
+            self._band_wall(m, None, inner, y0, y1 + 0.5, tone="grey")
+            for k in (1, 2, 3, 4):                                                     # the posts
+                c = (np.array(inner[k]) + np.array(outer[k])) / 2
+                self._box(m, "dark", (c[0], (g + y0) / 2, c[1]), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.35, (y0 - g) / 2, 0.35))
+            # the pylons: a stone foot, LED faces along the walk, the partner's panel on the ends
+            for k, sgn in ((0, -1.0), (-1, 1.0)):
+                rad = np.array([math.cos(mean + ts[k]), math.sin(mean + ts[k])])
+                tan = np.array([-rad[1], rad[0]])
+                c = (np.array(inner[k]) + np.array(outer[k])) / 2 + tan * sgn * 2.6
+                U, W = np.array([tan[0], 0, tan[1]]), np.array([rad[0], 0, rad[1]])
+                self._box(m, "grey", (c[0], g + 2.0, c[1]), (U, (0, 1, 0), W), (1.6, 2.0, 3.2))
+                h0, h1 = g + 4.0, 27.0
+                self._box(m, "black", (c[0], (h0 + h1) / 2, c[1]), (U, (0, 1, 0), W), (1.55, (h1 - h0) / 2, 3.15))
+                C = np.array([c[0], (h0 + h1) / 2, c[1]])
+                for v, w, cell_ in ((U, 5.9, "led"), (-U, 5.9, "led"), (W, 2.9, "end")):
+                    n = np.asarray(v, float)
+                    right = np.cross((0.0, 1.0, 0.0), n)
+                    u0_, v0_, u1_, v1_ = self.PYLON[cell_]
+                    self._sign(m, "LIGHT_ml_pylon", C + n * ((1.55 if w > 4 else 3.15) + 0.06), right, w, h1 - h0 - 0.7, (u0_, v0_, u1_, v1_), back=None)
+
+    #: cells of ``LIGHT_ml_pylon`` (128 x 256): the LED face (64 of the width) and the narrow end panel
+    PYLON = {"led": (0.0, 0.0, 0.625, 1.0), "end": (0.65, 0.0, 0.96, 1.0)}
+
+    def _portal_signs(self):
+        """What hangs in the louvres' openings: the home club's banner over the MetLife Gate, the partners' in the end ones."""
+        m = self.meshes.setdefault("ml_gates", Mesh("ml_gates"))
+        ring = [p for p, _s in self.facade_ring]
+
+        def spot(x, z, d):
+            best = min(range(len(ring) - 1), key=lambda k: math.dist(tuple((ring[k] + ring[k + 1]) / 2), (x, z)))
+            t = ring[best + 1] - ring[best]
+            t = t / math.hypot(*t)
+            n = np.array([t[1], -t[0]])
+            a = ring[best]
+            f = float(math.np_dot(np.array([x, z]) - a, t))
+            p = a + t * f - n * d
+            return p, t, n
+        for x, z, y, w, cell, mat in ((114.0, 0.0, 14.6, 39.0, "banner", "ml_sponsors"), (-116.0, 0.0, 14.6, 39.0, "banner", "ml_sponsors"),
+                                      (64.0, 124.5, 15.4, 22.0, "moodys", "ml_sponsors"), (-64.0, 126.0, 15.4, 22.0, "amex", "ml_sponsors"),
+                                      (66.0, -125.0, 15.4, 22.0, "verizon", "ml_sponsors"), (-64.0, -127.0, 15.4, 22.0, "hcltech", "ml_sponsors")):
+            p, t, n = spot(x, z, 1.2)
+            right = np.array([-t[0], 0.0, -t[1]])                              # the ring runs right to left seen from outside
+            if cell == "banner":
+                h = 9.6
+                self._sign(m, "ml_sponsors", (p[0], y, p[1]), right, w, h, (0.002, 0.752, 0.998, 0.998), back="dark")
+            else:
+                self._sign(m, mat, (p[0], y, p[1]), right, w, w / 8.0, self.sponsor_cell(cell), back="dark")
+
+    def plaza_edge(self):
+        """The plaza's curb, a circle of 173 m through the gates, cut short by the rail station on the -x side."""
+        out = []
+        for k in range(48):
+            a = 2 * math.pi * k / 48
+            r = 173.0
+            c = math.cos(a)
+            if c * r < -147.0:
+                r = 147.0 / -c
+            out.append((r * c, r * math.sin(a)))
+        return out
+
+    def _plaza(self):
+        """The concrete plaza from the louvres to the curb, its two turf fields and planted strips, and the ring road."""
+        g = self.GRADE
+        m = self.meshes.setdefault("env_plaza", Mesh("env_plaza"))
+        ring = self._outline()
+        edge = self.plaza_edge()
+        n = len(edge)
+        poly = np.array(ring)
+        ang = math.np_arctan2(poly[:, 1], poly[:, 0])
+        rr = math.np_hypot(poly[:, 0], poly[:, 1])
+        inner = []
+        for x, z in edge:                                                       # just inside the louvres' foot
+            a = math.atan2(z, x)
+            near = [float(rr[i]) for i in range(len(ring)) if abs(((ang[i] - a + math.pi) % (2 * math.pi)) - math.pi) < 0.12]
+            r = min(near) - 6.0 if near else 100.0
+            inner.append((r * math.cos(a), r * math.sin(a)))
+        walk = [(a[0] + (b[0] - a[0]) * 0.8, a[1] + (b[1] - a[1]) * 0.8) for a, b in zip(inner, edge)]
+        rows = [[(p[0], g, p[1]) for p in line + [line[0]]] for line in (inner, walk, edge)]
+        since = len(m.P)
+        m.grid("env_plaza", rows, [[(x / 20.0, z / 20.0) for x, _y, z in row] for row in rows], facing=up)
+        for i in range(since, len(m.P)):                                         # worn and shaded toward the curb
+            self.shade_of(m)[i] = (1.0, 0.96, 0.80)[(i - since) // (n + 1)]
+        # the ring road outside the curb, everywhere but along the rail station
+        road = self.meshes.setdefault("env_roads", Mesh("env_roads"))
+        ends = [(x * self.ASPHALT / math.hypot(x, z), z * self.ASPHALT / math.hypot(x, z)) for x, z in edge]       # asphalt round it, under OSM's lots
+        apron = [[(x + (X - x) * k, g - 0.03, z + (Z - z) * k) for (x, z), (X, Z) in zip(edge + [edge[0]], ends + [ends[0]])]
+                 for k in (-0.01, 0.30, 0.64, 1.0)]
+        since = len(road.P)
+        road.grid("env_road", apron, [[(0.5, 0.25)] * (n + 1)] * 4, facing=up)
+        for i in range(since, len(road.P)):                                     # old and new asphalt, in broad patches
+            self.shade_of(road)[i] = 1.0 + 0.10 * math.sin((i - since) % (n + 1) * 2 * math.pi / n * 5 + (i - since) // (n + 1) * 2.1)
+        arc = [p for p in edge[n - 21:] + edge[:22]]
+        lines = [[(x * (1 + d / math.hypot(x, z)), g + 0.03, z * (1 + d / math.hypot(x, z))) for x, z in arc] for d in (1.0, 16.0)]
+        s = [0.0] + [float(v) for v in np.cumsum([math.dist(a, b) for a, b in zip(arc[:-1], arc[1:])])]
+        road.grid("env_road", lines, [[(u, v / 12.0) for v in s] for u in (0.0, 4.0)], facing=up)
+        m = self.meshes.setdefault("ml_gates", Mesh("ml_gates"))
+        turf, white = self.tone("turf"), self.tone("white")
+
+        def patch(x0, x1, z0, z1, uv, y=0.05):
+            m.quad("ml_tones", (x0, g + y, z0), (x0, g + y, z1), (x1, g + y, z1), (x1, g + y, z0), uv, uv, uv, uv, facing=up)
+        # the painted strip from the MetLife Gate's opening and the small field beside it; the Bud Light side's strip
+        fields = [(119.0, 151.0, -6.5, 6.5), (122.0, 146.0, 34.0, 58.0), (-134.0, -119.0, -6.5, 6.5)]
+        for x0, x1, z0, z1 in fields:
+            patch(x0 - 0.5, x1 + 0.5, z0 - 0.5, z1 + 0.5, white, 0.05)
+            patch(x0, x1, z0, z1, turf, 0.10)
+        for k in range(1, 6):
+            x = 119.0 + 32.0 * k / 6
+            patch(x - 0.15, x + 0.15, -6.5, 6.5, white, 0.15)
+            z = 34.0 + 24.0 * k / 6
+            patch(122.0, 146.0, z - 0.15, z + 0.15, white, 0.15)
+        # the planted strips between the gates, and their young trees
+        gates = []
+        for poly_ in footprint().get("gates", {}).values():
+            a = [math.atan2(p[0], p[1]) for p in poly_]
+            c = math.atan2(sum(math.sin(v) for v in a), sum(math.cos(v) for v in a))
+            gates.append(c)
+        trees = self.meshes.setdefault("env_trees", Mesh("env_trees"))
+        for k in range(72):
+            a0, a1 = 2 * math.pi * k / 72, 2 * math.pi * (k + 1) / 72
+            am = (a0 + a1) / 2
+            if any(abs(((am - c + math.pi) % (2 * math.pi)) - math.pi) < 0.245 for c in gates) or math.cos(am) < -0.72:
+                continue
+            P = [(r * math.cos(a), r * math.sin(a)) for a in (a0, a1) for r in (163.0, 165.6)]
+            uv = self.tone("turf")
+            m.quad("ml_tones", *[(p[0], g + 0.9, p[1]) for p in (P[0], P[1], P[3], P[2])], uv, uv, uv, uv, facing=up)
+            m.quad("ml_tones", (P[1][0], g, P[1][1]), (P[3][0], g, P[3][1]), (P[3][0], g + 0.9, P[3][1]), (P[1][0], g + 0.9, P[1][1]), uv, uv, uv, uv,
+                   facing=out_)
+            self._tree(trees, 159.5 * math.cos(am), g, 159.5 * math.sin(am), 7.6 + 0.9 * math.sin(k * 1.7))
+            if k % 2 == 0:                                                             # and the rows behind it, four trees a card
+                a2 = a1 + a1 - a0
+                for r_, h, off in ((166.5, 7.2, 0.0), (152.5, 6.6, 0.02)):
+                    b0, b1 = (np.array([r_ * math.cos(a + off), g, r_ * math.sin(a + off)]) for a in (a0, a2))
+                    top_ = np.array([0.0, h + 0.8 * math.sin(k * 2.3), 0.0])
+                    trees.quad("ml_tree", b0, b1, b1 + top_, b0 + top_, (0.0, 1.0), (4.0, 1.0), (4.0, 0.02), (0.0, 0.02), facing=out_)
+
+    #: asphalt out to this radius (the lots, access roads and ramps of c06), then the marsh
+    ASPHALT = 432.0
+
+    @staticmethod
+    def _tree(m, x, g, z, h):
+        """A street tree: its picture on two crossed cards."""
+        a = (x * 0.37 + z * 0.61) % math.pi
+        for t in (a, a + math.pi / 2):
+            dx, dz = math.cos(t) * h * 0.42, math.sin(t) * h * 0.42
+            m.quad("ml_tree", (x - dx, g, z - dz), (x + dx, g, z + dz), (x + dx, g + h, z + dz), (x - dx, g + h, z - dz),
+                   (0, 0.99), (1, 0.99), (1, 0.01), (0, 0.01), facing=up)
+
+    def _lots_and_trees(self):
+        """The kit's lots with this venue's own lot picture (four rows of sixteen stalls, each lot starting elsewhere in
+        it, one in seven empty) and its trees as pictures."""
+        lots = self.meshes.get("env_lots")
+        if lots:
+            groups = []
+            for st in lots.groups.pop("env_lot", []):
+                hit = [g for g in groups if g[0] & set(st)]
+                for g in hit:
+                    groups.remove(g)
+                groups.append((set(st).union(*(g[0] for g in hit)), sum((g[1] for g in hit), []) + [st]))
+            for k, (ids, strips) in enumerate(groups):
+                empty = k % 7 == 3
+                du, dv = (k * 5 % 16) / 16.0, (k * 3 % 4) / 4.0
+                for i in ids:
+                    u, v = lots.UV[i]
+                    lots.UV[i] = (0.5, 0.25) if empty else (u * env.LOT_U / 43.2 + du, v * env.LOT_V / 38.0 + (dv if k % 2 else 0.0))
+                    self.shade_of(lots)[i] = 0.92 + 0.13 * (k * 7 % 5) / 4.0
+                for st in strips:
+                    lots.strip("env_road" if empty else "env_lot", st)
+        old = self.meshes.pop("env_trees", None)
+        new = self.meshes["env_trees"] = Mesh("env_trees")
+        if old:
+            for mat, strips in old.groups.items():
+                if mat == "ml_tree":
+                    for st in strips:
+                        new.strip(mat, [new.v(old.P[i], old.UV[i], old.N[i]) for i in st])
+            crowns = sorted({i for mat, strips in old.groups.items() if mat != "ml_tree" for st in strips for i in st})
+            for k in range(0, len(crowns), env.ROUND_TREE):
+                P = np.array([old.P[i] for i in crowns[k:k + env.ROUND_TREE]])
+                self._tree(new, float(P[:, 0].mean()), self.GRADE, float(P[:, 2].mean()), 8.4 + (k % 5) * 0.4)
+
+    def _environment(self):
+        edge = self.plaza_edge()
+        curb = [(x * 1.004, z * 1.004) for x, z in edge]
+        self.env_counts = env.dress(self, self.venue, grade=self.GRADE, keep_out=[curb], inner=[(449.0 * math.cos(2 * math.pi * k / 28), 449.0 * math.sin(2 * math.pi * k / 28)) for k in range(28)], eyes=env.shot_eyes(metlife_shots()))
+
+    def section_counts(self):
+        """Seating sections a deck, between stairs (what the photos are counted against)."""
+        out = {}
+        for k, st in self.decks.items():
+            n = [i for i, s in enumerate(st) if s[6] is not None]
+            closed = math.dist(st[0][:2], st[-1][:2]) < 0.05
+            out[k] = len(n) - 1 if closed else len(n) + 1
+        return out
+
+    def build(self):
+        self._lower()
+        self._field_wall()
+        self._tunnels()
+        self._under_mid()
+        self._mid()
+        self._suites()
+        self._end_block()
+        self._upper()
+        self._plates()
+        self._boards()
+        self._canopy()
+        self._facade()
+        self._signs()
+        self._gates()
+        self._portal_signs()
+        self._plaza()
+        for name, parts in (("ml_bowl", 12), ("ml_ring", 8), ("ml_facade", 8), ("ml_gates", 5)):
+            self._split_by_angle(name, parts)
+        self._environment()
+        self._lots_and_trees()
+        self.meshes["ml_signs"] = self.meshes.pop("ml_signs")                   # drawn last: its masks hide only what is drawn after them
+        self._clear_crowd()
+        return self
+
+
+def out_(p):
+    return -toward_field(p)
+
+
 def build(venue="s18", params=None):
-    return MetLife(params, venue).build()
+    return MetLifeStadium(params, venue).build()
 
 
 
@@ -1301,12 +2725,16 @@ BASE = {
     'banner01': (242, 212, 200), 'banner02': (250, 219, 205), 'banner04': (242, 212, 200),
     'roof01': (120, 100, 70), 'cement01': (185, 140, 95), 'suite01': (201, 161, 110),
     'wall01': (209, 184, 188), 'wall03': (185, 165, 150), 'jumbo_tron': (255, 255, 255),
-    'ml_louvre': (205, 170, 110), 'ml_limestone': (205, 170, 120), 'ml_ring_panel': (215, 180, 110),
+    'ml_louvre': (252, 206, 110), 'ml_limestone': (205, 170, 120), 'ml_ring_panel': (215, 180, 110),
     'LIGHT_ml_ringled': (170, 150, 255), 'LIGHT_ml_louvre': (205, 170, 255),
     'ml_letters': (235, 205, 230), 'ml_logo': (240, 215, 250), 'ml_portal': (160, 135, 120),
     'ml_signs': (238, 215, 250), 'ml_letters_back': (46, 40, 30), 'ml_wall': (209, 184, 188),
     'ml_wall_signs': (209, 184, 188),
     'LIGHT_ml_board_panel': (238, 222, 255),
+    'ml_seat': (178, 148, 130), 'ml_tones': (205, 170, 112), 'ml_ring_under': (150, 128, 96), 'ml_base': (190, 160, 200),
+    'ml_sponsors': (238, 215, 250), 'ml_plain_lit': (238, 215, 250), 'LIGHT_ml_suites': (175, 160, 255), 'LIGHT_ml_glass': (190, 165, 255),
+    'LIGHT_ml_ribbon': (238, 222, 255), 'LIGHT_ml_pylon': (235, 218, 255), 'LIGHT_ml_lights': (225, 215, 255),
+    'ml_tree': (225, 190, 70), 'ml_plant': (205, 170, 112), 'ml_letters_mask': (255, 255, 255),
 }
 SUN = {'d': (0.25, 0.9, 0.35), 'a': (-0.55, 0.55, 0.62), 'n': None}
 TINT = {'d': (1.0, 1.0, 1.0), 'a': (1.0, 0.93, 0.86), 'n': (0.97, 0.99, 1.03)}
@@ -1345,7 +2773,7 @@ def light(mat, P, N, tod, occlusion=None):
         f = (0.82 + 0.22 * nd) if tod == 'd' else (0.70 + 0.45 * nd)
     if occlusion is not None and not (mat.startswith('LIGHT_') and tod == 'n'):
         f = f * occlusion
-    if (mat.startswith('LIGHT_') or mat == 'ml_louvre') and tod == 'n':
+    if (mat.startswith('LIGHT_') or mat in ('ml_louvre', 'ml_ring_panel', 'ml_ring_under')) and tod == 'n':
         f = np.full(len(P), 1.0)              # self-lit at night (the facade glass glows in team colour)
         base = 255
     t = TINT[tod]
@@ -1363,14 +2791,45 @@ def team_led(venue, tod):
     return a
 
 
-def louvre_night(venue):
-    base = np.asarray(Image.open(ART_DIR / 'ml_louvre.png').convert('RGB')).astype(float)
-    c = np.array(TEAM[venue], float)
-    lum = base.mean(2, keepdims=True)
-    dark = lum < 90                                  # the glass between the fins glows in team colour
-    out = np.where(dark, c * 0.85 + 20, base * 0.35)
-    a = np.zeros(base.shape[:2] + (4,), np.uint8); a[..., :3] = np.clip(out, 0, 255); a[..., 3] = 255
+def ring_night(venue, picture, name):
+    """The ring of solar panels at night: dark, its outer edge (the picture's last rows) a line in the home club's
+    colour; from below its glass takes that light too. Self-lit, so these are the colours on screen."""
+    a = picture.astype(float)
+    c, h = np.array(TEAM[venue], float), a.shape[0]
+    under = name == 'ml_ring_under'
+    a[..., :3] = a[..., :3] * (0.20 if under else 0.24) + (c * 0.20 if under else 0.0)
+    a[h - (3 if under else 5):, :, :3] = c + (255.0 - c) * 0.12
+    return np.clip(a, 0, 255).astype(np.uint8)
+
+
+def night_edges(mesh, venue, N, UV, C):
+    """At night (the Jets' own photo, September 2026): the top deck's outer back is almost black, and the steel beam along
+    the roof ring's outer edge is the line in the home club's colour that shows all round from the ground."""
+    beige, steel, white = (MetLifeStadium.tone(t) for t in ("beige", "steel", "white"))
+    for i in {i for strip in mesh.groups["ml_tones"] for i in strip}:
+        x, y, z = mesh.P[i]
+        if (N[i][0] * x + N[i][2] * z) <= 0.5 * math.hypot(x, z):          # only what faces away from the field
+            continue
+        if mesh.name.startswith("ml_bowl") and y > 43.0 and tuple(UV[i]) == beige:
+            C[i, :3] = (C[i, :3] * 0.24).astype(np.uint8)
+        elif mesh.name.startswith("ml_ring") and (abs(y - 54.3) < 0.1 or abs(y - 54.9) < 0.1) and math.hypot(x, z) > 98.0 and tuple(UV[i]) == steel:
+            UV[i], C[i, :3] = white, TEAM[venue]
+
+
+def colon_picture():
+    """The clock's colon as the board's lamps draw it: two warm white squares on black (32 x 64)."""
+    a = np.zeros((64, 32, 4), np.uint8)
+    a[..., 3] = 255
+    for y in (16, 38):
+        a[y:y + 10, 9:23, :3] = (255, 248, 232)
     return a
+
+
+#: sideline furniture that Giants Stadium's wider sidelines held and MetLife's wall cuts: (shape, x range, z range) in
+#: metres and how far it moves in toward the field
+TUCK = (('sideline_away_north', (36.0, 39.0), (-29.4, -27.1), -1.6), ('sideline_away_north', (35.0, 37.2), (-37.0, -34.2), -1.8),
+        ('sideline_home_north', (-39.6, -37.2), (-27.8, -23.1), 2.2), ('sideline_home_north', (-36.5, -33.3), (-42.0, -37.8), 1.6),
+        ('sideline_home_north', (-36.5, -33.3), (-49.2, -47.0), 1.5))
 
 
 def adjust_kept(sc, model, mat_ix):
@@ -1386,6 +2845,7 @@ def adjust_kept(sc, model, mat_ix):
              ("digit_away_score_L", 7.70, 2.90, 8.80, 4.60), ("digit_away_score_R", 8.95, 2.90, 10.05, 4.60),
              ("digit_clock_1", 5.95, 5.10, 7.05, 6.80), ("digit_clock_2", 7.15, 5.10, 8.25, 6.80),
              ("digit_clock_3", 8.65, 5.10, 9.75, 6.80), ("digit_clock_4", 9.85, 5.10, 10.95, 6.80),
+             ("digit_colen", 8.25, 5.10, 8.65, 6.80),
              ("digit_playclock_L", 7.70, 7.30, 8.80, 9.00), ("digit_playclock_R", 8.95, 7.30, 10.05, 9.00)]
     quads = {}
     up = np.array([0.0, 1.0, 0.0])
@@ -1398,18 +2858,16 @@ def adjust_kept(sc, model, mat_ix):
             tr = tl + tvec * x1 - up * y0 + o
             tl_ = tl + tvec * x0 - up * y0 + o
             quads.setdefault(name, []).append((bl, br, tr, tl_))
-    L = model.p['loop']['L']
-    for zs in (1, -1):
+    for c, right, n in model.play_clocks:                  # the play clocks in their boxes on the end walls
         for name, side in (('digit_playclock_L', -1), ('digit_playclock_R', 1)):
-            tvec = np.array([-zs, 0.0, 0.0])
-            c = np.array([-side * 0.9 * zs, 2.6, zs * (L - 0.06)])
-            bl = c - tvec * 0.75 - up * 1.1; br = c + tvec * 0.75 - up * 1.1
-            quads.setdefault(name, []).append((bl, br, br + up * 2.2, bl + up * 2.2))
+            q = c + right * side * 0.62 + n * 0.07
+            bl, br = q - right * 0.55 - up * 0.8, q + right * 0.55 - up * 0.8
+            quads.setdefault(name, []).append((bl, br, br + up * 1.6, bl + up * 1.6))
     positions, colours, uvs, subs = [], [], [], []
-    for sub in shp.submeshes:
-        name = sc.materials[sub.material].name
-        if name not in quads:
-            continue
+    order = [sub.material for sub in shp.submeshes if sc.materials[sub.material].name in quads]
+    order += [sc.material_index('digit_colen')] if sc.material_index('digit_colen') not in order else []
+    for material in order:
+        name = sc.materials[material].name
         strips = []
         for bl, br, tr, tl_ in quads[name]:
             k = len(positions)
@@ -1418,9 +2876,19 @@ def adjust_kept(sc, model, mat_ix):
                 colours.append((255, 255, 255, 255))
                 uvs.append(uv)
             strips.append([k, k + 1, k + 2, k + 3])
-        subs.append((sub.material, _sb.encode_words(_sb.TRIANGLE_STRIP, _sb.strips_to_indices(strips))))
+        subs.append((material, _sb.encode_words(_sb.TRIANGLE_STRIP, _sb.strips_to_indices(strips))))
     new = _sb.static_shape(shp, 'digits', positions, colours, uvs, subs, uv_constant=(0.5, 0.5, 0.5, 0.5))
     sc.shapes[sc.shapes.index(shp)] = new
+
+
+def tuck_props(sc):
+    """The sideline pieces that stood where MetLife's wall is, moved in to the field's side of it."""
+    for name, (x0, x1), (z0, z1), dx in TUCK:
+        shp = sc.shape(name)
+        P = np.frombuffer(shp.streams[0], dtype='<f4').reshape(shp.vertex_count, 3).copy()
+        at = (P[:, 0] > x0 * 100) & (P[:, 0] < x1 * 100) & (P[:, 2] > z0 * 100) & (P[:, 2] < z1 * 100)
+        P[at, 0] += np.float32(dx * 100)
+        shp.streams[0] = P.astype('<f4').tobytes()
 
 
 def _rgba(path):
@@ -1441,39 +2909,54 @@ def build_scene(skin_bundle, filename, model):
         if s not in KEEP:
             sc.remove_shape(s)
     # 2. new textures and materials
-    newtex = {
-        'ml_louvre': _rgba(ART_DIR / 'ml_louvre.png') if tod != 'n' else louvre_night(venue),
-        'ml_limestone': _rgba(ART_DIR / 'ml_limestone.png'),
-        'ml_ring_panel': _rgba(ART_DIR / 'ml_ring_panel.png'),
-        'LIGHT_ml_ringled': team_led(venue, tod),
-        'ml_letters': _rgba(ART_DIR / 'ml_letters.png'),
-        'ml_logo': _rgba(ART_DIR / 'ml_logo.png'),
-        'ml_portal': _rgba(ART_DIR / 'ml_portal.png'),
-        'ml_signs': _rgba(ART_DIR / f'ml_signs_{venue}.png'),
-        'LIGHT_ml_board_panel': _rgba(ART_DIR / f'ml_board_panel_{venue}.png'),
-        'ml_wall': _rgba(ART_DIR / f'ml_wall_{venue}.png'),
-    }
+    night = '_n' if tod == 'n' else ''
+    art = {'ml_seat': 'ml_seat', 'ml_tones': f'ml_tones_{venue}', 'LIGHT_ml_suites': f'LIGHT_ml_suites{night}',
+           'ml_louvre': f'ml_louvre_n_{venue}' if night else 'ml_louvre', 'ml_base': f'ml_base{night}',
+           'LIGHT_ml_glass': f'LIGHT_ml_glass{night}', 'ml_ring_panel': 'ml_ring_panel', 'ml_ring_under': 'ml_ring_under',
+           'LIGHT_ml_lights': 'LIGHT_ml_lights', 'ml_letters': 'ml_letters', 'ml_sponsors': f'ml_sponsors_{venue}',
+           'LIGHT_ml_ribbon': f'LIGHT_ml_ribbon_{venue}', 'LIGHT_ml_pylon': f'LIGHT_ml_pylon_{venue}', 'ml_signs': f'ml_signs_{venue}',
+           'LIGHT_ml_board_panel': f'ml_board_panel_{venue}', 'ml_wall': f'ml_wall_{venue}', 'ml_tree': 'ml_tree', 'ml_plant': 'ml_plant'}
+    newtex = {name: _rgba(ART_DIR / f'{file}.png') for name, file in art.items()}
+    newtex['LIGHT_ml_ringled'] = team_led(venue, tod)
+    if night:
+        for name in ('ml_ring_panel', 'ml_ring_under'):
+            newtex[name] = ring_night(venue, newtex[name], name)
     # alpha-tested signs clone suite05 (render state hash 0xBF4740BD, alpha flags); others clone opaque retail ones
-    templates = {'ml_letters': 'suite05', 'ml_logo': 'suite05', 'ml_wall': 'wall01'}
+    templates = {'ml_letters': 'suite05', 'ml_tree': 'suite05', 'LIGHT_ml_lights': 'suite05', 'ml_wall': 'wall01'}
     for name, arr in newtex.items():
         sc.textures.append(sb.p8_texture(tex_tmpl, arr))
         template = templates.get(name) or ('LIGHT_suite01' if name.startswith('LIGHT_') else 'cement01')
         sc.materials.append(sb.clone_material(sc, template, name, len(sc.textures) - 1))
     # the environment kit's textures and materials (one texture per key; the alpha band clones suite05's state)
     env_tex = env.textures(venue, tod, weather)
+    # MetLife's own lot picture, and its roads and lots in the photos' mid grey asphalt
+    env_tex['env_lot'] = env._weathered('env_lot', _rgba(ART_DIR / 'ml_lot.png'), weather)
+    env_tex['env_plaza'] = env._weathered('env_lot', _rgba(ART_DIR / 'ml_plaza.png'), weather)
+    for key in [k for k in env_tex if k.startswith('env_far_')]:          # the Meadowlands' lots, verges and marsh, not woods
+        far = env_tex[key].astype(float)
+        far[..., :3] = far[..., :3] * 0.32 + far[..., :3].mean(2, keepdims=True) * 0.20 + np.array((104.0, 102.0, 90.0))
+        env_tex[key] = np.clip(far, 0, 255).astype(np.uint8)
+    road = env_tex['env_road'].astype(float)
+    k = 106.0 / max(1.0, float(np.median(road[..., :3])))
+    road[..., :3] = np.clip(road[..., :3] * k, 0, 214) * (0.8 if weather == 'r' else 1.0)
+    env_tex['env_road'] = road.astype(np.uint8)
     env_ix = {}
     for key, arr in env_tex.items():
         sc.textures.append(sb.p8_texture(tex_tmpl, arr))
         env_ix[key] = len(sc.textures) - 1
-    for name, (key, cls) in env.materials(venue).items():
+    for name, (key, cls) in {**env.materials(venue), 'env_plaza': ('env_plaza', env.CLASS_OPAQUE)}.items():
         template = 'suite05' if cls == env.CLASS_ALPHA else 'cement01'
         sc.materials.append(sb.clone_material(sc, template, name, env_ix[key]))
-    # the dark backs of the channel letters: the letters texture again, lit dark
-    letters_tex = sc.materials[sc.material_index('ml_letters')].texture
-    sc.materials.append(sb.clone_material(sc, 'suite05', 'ml_letters_back', letters_tex))
-    # the wall's number boxes: the signage atlas again, lit as the wall (b76-u5b)
-    signs_tex = sc.materials[sc.material_index('ml_signs')].texture
-    sc.materials.append(sb.clone_material(sc, 'wall01', 'ml_wall_signs', signs_tex))
+    # behind the open letters: a card that draws no colour and only fills the depth buffer (colour mask 0, depth write
+    # on, alpha test off), so nobody reads them from the back
+    mask = sb.clone_material(sc, 'suite05', 'ml_letters_mask', sc.materials[sc.material_index('ml_letters')].texture)
+    mask.record[0x62] = (mask.record[0x62] & 0xF0) | 0x10
+    mask.record[0x70] &= 0xFE
+    sc.materials.append(mask)
+    # the game clock's colon: Giants Stadium's boards never had one, so 5:00 read 05 00
+    if all(m.name != 'digit_colen' for m in sc.materials):
+        sc.textures.append(sb.p8_texture(tex_tmpl, colon_picture()))
+        sc.materials.append(sb.clone_material(sc, 'digit_clock_1', 'digit_colen', len(sc.textures) - 1))
     mat_ix = {m.name: i for i, m in enumerate(sc.materials)}
     # 3. shapes from the model meshes
     for mesh in model.meshes.values():
@@ -1489,19 +2972,25 @@ def build_scene(skin_bundle, filename, model):
             if name not in mat_ix:
                 raise KeyError(f'{filename}: material {name} missing')
             idxs = sorted({i for st in strips for i in st})
-            occ = overhang_occlusion(P[idxs] / 100) if mesh.name.startswith('ml_bowl') else None
             if mat.startswith('env_'):
                 C[idxs] = env.light(mat, P[idxs] / 100, N[idxs], tod, weather, venue)
             else:
-                C[idxs] = light(mat, P[idxs] / 100, N[idxs], tod, occ)
+                C[idxs] = light(mat, P[idxs] / 100, N[idxs], tod)
+            if mat == 'ml_letters_mask':
+                C[idxs, 3] = 0
             words = sb.encode_words(sb.TRIANGLE_STRIP, sb.strips_to_indices(strips))
             subs.append((mat_ix[name], words))
+        for i, f in getattr(mesh, 'shade', {}).items():
+            C[i, :3] = np.clip(C[i, :3] * f, 0, 255)
+        if tod == 'n' and 'ml_tones' in mesh.groups:
+            night_edges(mesh, venue, N, UV, C)
         shape = sb.static_shape(tmpl_shape, mesh.name, [tuple(p) for p in P], [tuple(c) for c in C],
                                 [tuple(u) for u in UV], subs)
         sc.shapes.append(shape)
         sc.nodes.append(sb.node_for(tmpl_node, mesh.name, mesh.name))
     # 3b. retail pieces that stay but move: field banners onto the new wall, digits onto the boards
     adjust_kept(sc, model, mat_ix)
+    tuck_props(sc)
     # 4. markers: light glows and flares on the ring, jumbotron markers on the boards
     lights = model.ring_lights
     glows = [m for m in sc.markers if m.name.startswith('marker_light')]
@@ -1535,6 +3024,7 @@ def build_scene(skin_bundle, filename, model):
     for s in sc.shapes:
         for sm in s.submeshes:
             struct.pack_into('<H', sm.record, 0, remap_m[sm.material])
+    stadium_places.place(sc, filename)                          # people and cloths clear of these walls
     return sc
 
 
@@ -1558,6 +3048,65 @@ def _cameras_chunk(bundle):
         if rec.get("name") == "intro_cameras":
             return c, dec
     raise sb.ScneBuildError("bundle has no intro_cameras scene")
+
+
+#: the 2004 backdrop's `hill` picture: the skyline's top and foot rows, the hills' own, the radius the front skyline
+#: panel stands inside (cm) and the hills' height across the gap it leaves (cm over x)
+SKYLINE_ROWS, HILL_ROWS, SKYLINE_FRONT = (-641, 103), (173, 594), 330000.0
+SKYLINE_HILLS = ((37600.0, 173600.0, 250300.0), (14600.0, 12800.0, 10900.0))
+
+
+def clear_backdrop(bundle):
+    """(bundle bytes, (offset, length) or None): two things in Giants Stadium's 2004 city backdrop that no 2022 or 2026
+    drone photo shows. An office tower 520 m from midfield: its twelve vertices go to one point under the ground. A
+    Manhattan 578 m high (9.5 degrees; the real one stands at about 2) at the wrong bearing, behind the environment
+    kit's own at its true height: the front panel goes under the ground too, the two that close the ring of hills
+    become hills (their neighbours' height, the hill row of the same picture). Only the backdrop's own chunk changes,
+    in its own span; whatever colours its pictures and points carry stay."""
+    c = ml.bundle_scenes(bundle).get("cityscape")
+    if c is None:
+        return bundle, None
+    _rec, dec = ml._scene(bundle, c)
+    sc = sb.parse(dec, c.system_bytes)
+    moved, new = 0, bytes(dec)
+    for shape in sc.shapes:
+        P = np.frombuffer(shape.streams[0], dtype="<f4").reshape(shape.vertex_count, 3).copy()
+        layer = next((i for i, x in enumerate(shape.streams) if i and x and len(x) == 10 * shape.vertex_count), None)
+        for sub in shape.submeshes:
+            kind = sc.materials[sub.material].name
+            ids = np.array(sorted({i for _, strip in sb.decode_words(sub.words) for i in strip}))
+            if kind == "building" and float(P[ids, 1].max()) > 0.0:
+                P[ids] = (float(P[ids, 0].mean()), -500.0, float(P[ids, 2].mean()))
+                moved += len(ids)
+            if kind == "hill" and layer is not None:
+                Q = np.frombuffer(shape.streams[layer], dtype="<i2").reshape(shape.vertex_count, 5).copy()
+                top = ids[Q[ids, 3] == SKYLINE_ROWS[0]]
+                if not len(top):
+                    continue
+                low, high = ids[Q[ids, 3] == SKYLINE_ROWS[1]], float(P[ids, 1].max())
+                sb.require(len(top) == len(low) == 6 and high > 50000.0, "the backdrop's skyline is not the 2004 one")
+                sky = np.concatenate([top, low])
+                front = sky[math.np_hypot(P[sky, 0], P[sky, 2]) < SKYLINE_FRONT]
+                sb.require(len(front) == 4, "the backdrop's front skyline panel is not the 2004 one")
+                for i in top:
+                    P[i, 1] = np.interp(P[i, 0], *SKYLINE_HILLS)
+                P[front] = (float(P[front, 0].mean()), -50000.0, float(P[front, 2].mean()))
+                Q[top, 3], Q[low, 3] = HILL_ROWS
+                moved += len(sky)
+                old = bytes(shape.streams[layer])
+                sb.require(new.count(old) == 1, "the backdrop's picture points are not in one place")
+                new = new.replace(old, Q.astype("<i2").tobytes())
+        old, moved_to = bytes(shape.streams[0]), P.astype("<f4").tobytes()
+        if moved_to != old:
+            sb.require(new.count(old) == 1, "the backdrop's points are not in one place")
+            new = new.replace(old, moved_to)
+    if not moved:
+        return bundle, None
+    end = c.offset + 32 + c.stored_size
+    span, _info = sb.fixed_span_chunk("SCNE", new, c.system_bytes, c.video_bytes, bytes(bundle[c.offset:end]), stored=c.stored_size)
+    out = bytes(bundle[:c.offset]) + span + bytes(bundle[end:])
+    sb.require(len(out) == len(bundle), "the city backdrop left its span")
+    return out, (c.offset, end - c.offset)
 
 
 def model_bundle(skin_bundle, filename, model=None, *, cameras=True):
@@ -1601,6 +3150,7 @@ def model_bundle(skin_bundle, filename, model=None, *, cameras=True):
     # b77 st1: the afternoon bundles' field shadow is cast from this model under Giants Stadium's retail sun (the
     # retail texture was the old stadium's shadow); a bundle without a shadow texture is left as it is
     out, shadow_receipt = shadow.bundle_shadow(out, filename[:3])
+    out, _city = clear_backdrop(out)
     sb.require(len(out) == len(skin_bundle), "model bundle changed size")
     return out, dict(info, shapes=len(sc.shapes), materials=len(sc.materials), textures=len(sc.textures),
                      markers=len(sc.markers), cameras_borrowed=extra, cameras_scratch=cam_info.get("scratch"),
@@ -1768,7 +3318,8 @@ def record_pins(source, out_path=PINS_PATH, *, progress=None):
 
 def image_status(source):
     """retail / skin / applied / mixed / foreign: the eighteen stretches and the four crowd scenes of an image."""
-    pins = model_pins()
+    from . import nfl2k5_model_fan_art as fans
+    pins, finished = model_pins(), fans.finished_sites(source, "modern_metlife_model")
     states = set()
     with ml._outer_image()(str(source)) as archive:
         for pin in pins["bundles"]:
@@ -1777,9 +3328,10 @@ def image_status(source):
             e = archive.entries[pin["outer"]]
             if e.name_id != pin["name_id"] or e.size != pin["size"]:
                 return "foreign"
-            for at, length, skin_sha, model_sha in _sites(pin):
+            own = finished.get(pin.get("name")) or []
+            for i, (at, length, skin_sha, model_sha) in enumerate(_sites(pin)):
                 have = sha(archive.read(e.virtual_offset + at, length))
-                states.add("applied" if have == model_sha else "skin" if have == skin_sha else "other")
+                states.add("applied" if have == model_sha or own[i:i + 1] == [have] else "skin" if have == skin_sha else "other")
         crowd_states = set()
         for pin in pins["crowd"]:
             e = archive.entries[pin["outer"]]
@@ -1864,6 +3416,13 @@ def apply_to_image(target, *, retail_source, progress=None):
                 sb.require(sha(archive.read(e.virtual_offset + at, length)) == skin_sha, f"{name}: not the skin")
                 archive.write(e.virtual_offset + at, span)
                 sb.require(archive.read(e.virtual_offset + at, length) == span, f"{name}: write-back differs")
+                receipt["bundles"].append(dict(name=name, outer=pin["outer"], offset=at, size=length))
+            # the backdrop may carry Modern colour's own pictures, so it is edited where it stands, not copied
+            data, city = clear_backdrop(archive.read(e.virtual_offset, e.size))
+            if city:
+                at, length = city
+                archive.write(e.virtual_offset + at, data[at:at + length])
+                sb.require(archive.read(e.virtual_offset, e.size) == data, f"{name}: the backdrop's write-back differs")
                 receipt["bundles"].append(dict(name=name, outer=pin["outer"], offset=at, size=length))
             written[name] = archive.read(e.virtual_offset, e.size)
         for pin in pins["crowd"]:
@@ -1982,6 +3541,34 @@ def parse_cameras(decoded):
     return dict(cameras=cams, channels=channels)
 
 
+def write_curve(out, comp, shot, label, start):
+    """One animated component of an intro camera as a steady movement over its whole 8 s, in place.
+
+    A shot's ``move`` is what the game plays: ``at`` (the second at which the camera stands exactly in the designed
+    ``eye``/``target`` pose) and one speed per animated component (m/s for x, y, z; degrees/s for pitch, yaw). Every
+    segment of the curve gets the same speed and starts where the one before it ends (READ IN CODE, 0x24F90: ``times``
+    holds count + 1 borders in 1/300 s, the segment's own clock starts at 0, past the last border the value holds).
+    Without ``move`` the older rule stays: ``rates`` from the start pose, and a curve of several segments stands still.
+    ``rates`` is also the path the environment kit keeps clear, so ``move`` never changes a model's geometry."""
+    unit = 100.0 if label in ("x", "y", "z") else BAM
+    move = shot.get("move")
+    if move is None:
+        speed, first = (shot.get("rates", {}).get(label, 0.0) if comp["count"] == 1 else 0.0), float(start)
+    else:
+        speed = move.get(label, 0.0)
+        first = float(start) - speed * unit * move["at"]
+    for seg in range(comp["count"]):
+        tick = struct.unpack_from("<H", out, comp["times"] + 2 * seg)[0]
+        struct.pack_into("<4f", out, comp["segs"] + 16 * seg, 0.0, 0.0, float(speed / 300.0 * unit),
+                         float(first + speed * unit * tick / 300.0))
+
+
+def with_moves(shots, moves):
+    """The shots with their ``move`` (None: the shot keeps its ``rates``)."""
+    sb.require(len(shots) == len(moves), "one move per shot")
+    return [dict(shot, move=move) if move else shot for shot, move in zip(shots, moves)]
+
+
 def write_cameras(decoded, shots):
     """Same-layout rewrite of an intro_cameras scene: every camera keeps its record, channel structure and time words;
     only the rest matrices, the fields of view, the constant components and the segment coefficients change.
@@ -1999,7 +3586,6 @@ def write_cameras(decoded, shots):
             struct.pack_into("<4f", out, co + 0x10 + 16 * r, *row)
         struct.pack_into("<f", out, co + 0x50, float(shot["fov"]))
         start = dict(x=ex, y=ey, z=ez, pitch=shot["pitch"] * BAM, yaw=shot["yaw"] * BAM, roll=0.0)
-        rate = {c: v for c, v in shot.get("rates", {}).items()}
         for ch in (c for c in info["channels"] if c["camera"] == k):
             if ch["field"] == 0x50:
                 for comp in ch["comps"]:
@@ -2012,10 +3598,8 @@ def write_cameras(decoded, shots):
                 if "const" in comp:
                     struct.pack_into("<f", out, comp["const"], float(start[label]))
                     continue
-                sb.require(comp["count"] == 1, f"{name}: multi-segment curves are not written")
-                per_tick = rate.get(label, 0.0) / 300.0
-                per_tick *= 100.0 if label in ("x", "y", "z") else BAM
-                struct.pack_into("<4f", out, comp["segs"], 0.0, 0.0, float(per_tick), float(start[label]))
+                sb.require("move" in shot or comp["count"] == 1, f"{name}: a curve of several segments needs a move")
+                write_curve(out, comp, shot, label, start[label])
     return bytes(out)
 
 
@@ -2031,10 +3615,19 @@ METLIFE_SHOTS = [
     dict(eye=(0.0, 22.0, -96.0), target=(0.0, 24.0, 60.0), fov=25.0, rates=dict(y=6.5, pitch=-1.2, yaw=0.0)),
     # 4: field level at the north-west corner, a pan across the east stands
     dict(eye=(30.0, 3.5, 58.0), target=(-60.0, 18.0, 20.0), fov=25.0, rates=dict(yaw=-4.0)),
-    # 5: high over the south-east upper deck moving north: the Solar Ring and the bowl below
+    # 5: high over the south-east upper deck, in toward midfield: the bowl below with the north end's stands
     dict(eye=(-62.0, 92.0, -98.0), target=(20.0, 5.0, 25.0), fov=25.0,
-         rates=dict(x=0.0, y=0.0, z=6.0, pitch=-0.4, yaw=-1.5, roll=0.0)),
+         rates=dict(x=5.0, y=0.0, z=0.0, pitch=0.3, yaw=0.6, roll=0.0)),
 ]
+#: what the game plays over each shot's 8 s (``write_curve``): the 2004 cameras' kind of speed; None keeps ``rates``
+METLIFE_MOVES = [
+    dict(at=4, y=5, z=2.5, yaw=-2.48),
+    None,
+    dict(at=4, yaw=-2.8),
+    None,
+    None,
+]
+METLIFE_SHOTS = with_moves(METLIFE_SHOTS, METLIFE_MOVES)
 
 
 def metlife_shots():

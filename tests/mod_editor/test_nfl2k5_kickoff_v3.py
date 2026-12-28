@@ -13,6 +13,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tests.mod_editor.test_nfl2k5_dynamic_kickoff import RETAIL, PRIVATE_REASON, uni, x86, Cs
+from tests.nfl2k5_kick_rules_test import apply_as_released
 from tests.mod_editor.test_nfl2k5_kickoff_v2 import v2_payload
 from tests.nfl2k5_kickoff_frame import FrameMachine, WriteReceipt, PHASES, FIELDS, SITES
 from tests.nfl2k5_allocator_stack import REQUESTS
@@ -68,11 +69,18 @@ def fresh_collision_evidence(payload):
     return dict(radius=250, play_state=14, residual_seed=False, frames=frames)
 
 
-def patch_evidence(retail, requests=REQUESTS):
+def patch_evidence(retail, requests=REQUESTS, *, cpu_landing_probability=None, cpu_touchback_probability=None):
     # requests: the allocator owner union (default the live one); a receipt recorded under an earlier union is
-    # rebuilt under its own recorded union (b780 sl1, as v3's receipt test does).
-    base = kr.apply(retail)[0]
-    legacy, legacy_receipt = dk.apply(base)
+    # rebuilt under its own recorded union (b780 sl1, as v3's receipt test does). Optional CPU probabilities let an
+    # immutable historical receipt (recorded at 90/90 before b81 sim kickoff 135cbcc0b moved the defaults to 72/65)
+    # reproduce byte for byte under its recorded settings.
+    base = apply_as_released(retail)
+    dk_kwargs = {}
+    if cpu_landing_probability is not None:
+        dk_kwargs['cpu_landing_probability'] = cpu_landing_probability
+    if cpu_touchback_probability is not None:
+        dk_kwargs['cpu_touchback_probability'] = cpu_touchback_probability
+    legacy, legacy_receipt = dk.apply(base, **dk_kwargs)
     allocated = space.apply(legacy, requests, scaleout=True)[0]
     grown, grown_receipt = relocated.apply(allocated)
     result = dict(schema=1, experimental=True, runtime_witnessed=False,
@@ -82,7 +90,7 @@ def patch_evidence(retail, requests=REQUESTS):
                   union_requests=requests,
                   union_allocated_sha256=hashlib.sha256(allocated).hexdigest(),
                   relocated_output_sha256=hashlib.sha256(grown).hexdigest(),
-                  code_bytes_used=len(dk._code(dk._settings())[0].rstrip(b'\xcc')),
+                  code_bytes_used=len(dk._code(dk._settings(**dk_kwargs))[0].rstrip(b'\xcc')),
                   code_allocation=1939, state_allocation=10, hook_count=len(dk.HOOKS))
     for name, before, after, receipt in (('legacy', base, legacy, legacy_receipt),
                                         ('relocated', allocated, grown, grown_receipt)):

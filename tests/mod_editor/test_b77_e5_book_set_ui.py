@@ -211,7 +211,7 @@ class BuildPanelBookSetTests(unittest.TestCase):
         note = self.panel.preset_note.text()
         self.assertIn("Playbooks: Modern 0, Classic 32", note)
         self.assertIn("More inputs", note)
-        self.assertIn("modern or classic playbooks", self.panel.advanced_details.button.text())
+        self.assertIn("More inputs (playbooks,", self.panel.advanced_details.button.text())
 
     def test_shell_style_restore_refreshes_the_status(self):
         self.facade.set_softdrink_book_set(["KC"])
@@ -263,6 +263,7 @@ class PlaybooksPanelBookSetTests(unittest.TestCase):
         self.assertFalse(self.panel.book_classic_button.isChecked())
         self.assertEqual(self.panel.book_set_status.text(), "Modern 2, Classic 30")
         self.panel.book_classic_button.click()
+        self.assertIn("leave the 2026 playbook for the original 2004 one", self.panel.progress_label.text())
         self.assertEqual(self.facade.project_softdrink_book_set()["modern_teams"], ("NYG",))
         self.assertEqual(self.panel.book_set_status.text(), "Modern 1, Classic 31")
         self.assertTrue(self.panel.book_classic_button.isChecked())
@@ -497,6 +498,20 @@ class NewcomerPolishTests(unittest.TestCase):
                 self.assertEqual(panel.synced_folder_advice(), "")      # advice never breaks the page
         finally:
             panel.deleteLater()
+
+
+def tearDownModule():
+    # b81: a Build page's 200/250 ms estimate timers can still start a pool task while the deleted pages are
+    # torn down; stop them and wait, so no pool thread emits on a signal object interpreter exit destroyed
+    # (it printed "wrapped C/C++ object of type _Signals has been deleted" at exit).
+    from PyQt5 import sip
+    for widget in QApplication.allWidgets():
+        if isinstance(widget, BuildPanel) and not sip.isdeleted(widget):
+            widget.shutdown()
+    APP.processEvents()
+    for widget in QApplication.allWidgets():
+        if isinstance(widget, BuildPanel) and not sip.isdeleted(widget):
+            widget.shutdown()
 
 
 if __name__ == "__main__":

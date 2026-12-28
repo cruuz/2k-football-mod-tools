@@ -3,66 +3,136 @@
  "art": {
   "hr_seat_front": {
    "size": [
-    64,
+    128,
     128
    ],
-   "sha256": "d94678deee36c8966c209ab2f41015b85b88c4552844dffb86df74cca88028be"
+   "sha256": "ea3e79df509f6f005c83a6f80598e45ae5d1590cd6225feaa275310cf2883864"
   },
   "hr_seat_mid": {
    "size": [
-    64,
+    128,
     128
    ],
-   "sha256": "ac87ddc51357337ab58756a5c50a0ef2c77798461c67ae42c7c3eacfedc642eb"
+   "sha256": "59b95f9f67035770d0c58b2410ed9305afbf600b8a6a8397856c0c6ab4407b56"
   },
   "hr_seat_back": {
    "size": [
-    64,
+    128,
     128
    ],
-   "sha256": "0c09fb9f47e7bbd60189e96779ddfeb4bbe9814689431889f9e262a4c3a74aef"
+   "sha256": "f0d554eb0c8a752783a719d614e453746a5f04ca92b2b1c611ee793772a5d872"
   },
   "hr_concrete": {
    "size": [
     64,
     64
    ],
-   "sha256": "5eea8cb744867719adec94c6bcd9a5981251cd1afaa5317b102c1ac10ea21a7a"
+   "sha256": "1f5699e163a50a1eda87e2c61839d90fbb3a5a222a1ef7545c27883cc767dffe"
   },
   "hr_wall": {
    "size": [
-    256,
-    32
+    512,
+    64
    ],
-   "sha256": "17de4041c3285e537b1d8ea40d5b80eee663e79e6529c2d748ce341ed3d32cf3"
+   "sha256": "84e02148233dc01c86a141ae3db33efe15a00d35456ee20d12ff44dd8c05cb07"
   },
   "LIGHT_hr_ribbon": {
    "size": [
     256,
-    64
+    16
    ],
-   "sha256": "bd5d7f2e30552cdfc16b528cf564f892b99a416d62743bcac2e61e8a7d80af8c"
+   "sha256": "866065762fd3b840eae1390f285fa0de05a4d1f341dabee5058b13a77acf9084"
   },
   "LIGHT_hr_glass": {
    "size": [
     128,
-    64
+    128
    ],
-   "sha256": "bbcdea0203e8e0e11af0ff7aeaf035267bfc8f5a49cc7914ae5ce88e138fd083"
+   "sha256": "15810e43c764546438eaefa1164561ee1ee25560604eb2a620a15d425b61408f"
   },
   "LIGHT_hr_concourse": {
    "size": [
     128,
     64
    ],
-   "sha256": "9f4cb645d6a1e599a55f53e1cf9d85a40352ea42e2ccd90246e99d4bda7c38bb"
+   "sha256": "8f6db38140ece8fe04ef3559f4b71aec438f4f3b5c29256bfd894fbd41c7715e"
   },
-  "hr_portal": {
+  "hr_honor": {
+   "size": [
+    512,
+    64
+   ],
+   "sha256": "4e4b2200c0ae4a766ab2ae1f6aec8ac9a87a04db8955f0e5a314b287fc267bed"
+  },
+  "hr_cover": {
+   "size": [
+    64,
+    32
+   ],
+   "sha256": "0a489cbc8d9dba538bd4904d14ad8b1979723f2aedf016d63c24e39c22bb7f91"
+  },
+  "hr_valance": {
+   "size": [
+    128,
+    16
+   ],
+   "sha256": "78ab498b9632be030bf8d198d70ab2b04fa35d7f595d75b51e2caf24787f41b4"
+  },
+  "LIGHT_hr_end_panel": {
+   "size": [
+    64,
+    32
+   ],
+   "sha256": "391f37240b74fe827161460df8a3d4c13932fda7c3b170e0d9a5f0bcf334d4f2"
+  },
+  "hr_soffit": {
    "size": [
     32,
     32
    ],
-   "sha256": "dc5c07990a2d41f4a05db8cfca4269f2fe92e702e126aefa8f662c8f423fea0e"
+   "sha256": "fb7345b7b1dfb6d1ad9f9a008d4cee382bec9d73b9f277d11ad33780711cf6bf"
+  },
+  "hr_raker": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "e0da7f24471393d7b18aca3cf030ec7bcafb732094a69d5ed10178f2efaa8286"
+  },
+  "LIGHT_hr_fins": {
+   "size": [
+    64,
+    32
+   ],
+   "sha256": "3491fe7281981c8e72795dd1c8979c29515047c8399f869938e5ce2792133672"
+  },
+  "hr_white": {
+   "size": [
+    32,
+    32
+   ],
+   "sha256": "f0aa363955ba58ba71b28f1cb3ce642b3b548c8fb3b275e95580e82c1f36c59e"
+  },
+  "LIGHT_hr_partners": {
+   "size": [
+    256,
+    64
+   ],
+   "sha256": "868ded0f44eccf36b16293bebc01492b5c1547e1cfbe8d00860c2c4d79b98581"
+  },
+  "hr_logo": {
+   "size": [
+    256,
+    128
+   ],
+   "sha256": "4cc6e5b586737649a6926d923ec0536797a011504520cfe9d14f3ec64e2abfdd"
+  },
+  "hr_logo_back": {
+   "size": [
+    64,
+    32
+   ],
+   "sha256": "bb2b7a802178717a91ccf74801ac01109ae29e9a1dcc0b3c75625a5d542608a4"
   },
   "hr_dark": {
    "size": [
@@ -83,7 +153,7 @@
     128,
     128
    ],
-   "sha256": "a7687281bf1712cb3baa81d9babddae90a20442f55670bbb921264fc1b51a79b"
+   "sha256": "04f25b5bce088d9e5ba1b6cb0f7a4e3357da6d148fafe83f9440c8ddba41fd73"
   },
   "hr_roof_top": {
    "size": [
@@ -101,24 +171,24 @@
   },
   "hr_etfe": {
    "size": [
-    64,
+    128,
     64
    ],
-   "sha256": "d5cf13b556056896d156f0dd4c0d422693c039ee71461bc4c52e2bbf8d05ec19"
+   "sha256": "5ee04b5c219c71427c22adc9a792c9615f40160663ef449f49a852da9f95a696"
   },
   "hr_truss": {
    "size": [
     128,
-    32
+    64
    ],
-   "sha256": "d352ee1372faec7d001c8febe479d23707bd94234a63bbf4838482327b71dfae"
+   "sha256": "b3345a3c5cd544ac078245d7148173b7e27778a034f9001ade9e1ac6d05fe391"
   },
   "hr_arch": {
    "size": [
     128,
-    32
+    64
    ],
-   "sha256": "800a2e3deb0eaad05e4d25b8172ee4ccfeea08492e187bfcbcd416de1c15d9e9"
+   "sha256": "8326f2d8b74115efe844f0459eb6ef476d6a766d50480bc963ebfe24ec0b3ae8"
   },
   "hr_mast": {
    "size": [
@@ -130,44 +200,37 @@
   "hr_cable": {
    "size": [
     8,
-    32
+    8
    ],
-   "sha256": "01aabd1e9f2945505b49d4445570fec304baa0bfc11c5ca5c8e0c5ed23b1c30c"
+   "sha256": "e52bc5669f1e84e0e4bffc7f4cea9df2d75445cac5669ba628bd69e47a0fde3b"
   },
   "LIGHT_hr_lights": {
    "size": [
-    64,
+    128,
     32
    ],
-   "sha256": "1791e2f165b45f202d62ab978fecda891167f4732656c9b7323efdb0497bd1cf"
+   "sha256": "bc757bd5fa46d2131f771f6f7368ff3f90bb4502cdfd47bc5bfc976fab89c68d"
   },
   "LIGHT_hr_board_panel": {
    "size": [
-    128,
+    64,
     128
    ],
-   "sha256": "198b5d2ebafc93056eb08e0b6c131ad4beea3a29c5421d298406dff7797ac848"
-  },
-  "hr_letters": {
-   "size": [
-    256,
-    64
-   ],
-   "sha256": "eca5cdff175a52ec0804fa021f4d8e55d52f8359fccc84159973d653ec6b00b8"
+   "sha256": "05cccc9fe3e431a6bc37c249d7cf553b23bcf06952013eb857573584cf826159"
   },
   "hr_facade": {
    "size": [
     128,
     128
    ],
-   "sha256": "d80f4d04a2d0730f68ef1d008a8635b86643ce270e01b1246fe7fd09db6f8fb7"
+   "sha256": "7e6c7bacb317bf8b8f0d438d9e0128bbf3244195add1e5e6f37f7ced5255fd90"
   },
   "hr_ramp": {
    "size": [
     64,
     64
    ],
-   "sha256": "a389eceb5616c67433bed739058e2075638a5f29c75666006bec786e72b237f5"
+   "sha256": "ed433307307700c9d41931186d062f0a4a0b8a4357c5f9e7a93d43654376107d"
   },
   "hr_column": {
    "size": [
@@ -196,6 +259,34 @@
     128
    ],
    "sha256": "60045b34cf484264ee6d245b650cc85d8623ec07e16c2e2ed88ae60a70d44391"
+  },
+  "hr_club": {
+   "size": [
+    128,
+    128
+   ],
+   "sha256": "e91d7dc5079a0b7935f85fd081cc6b7c7c77f6a94182979b67dc72fa66610712"
+  },
+  "hr_detail": {
+   "size": [
+    128,
+    128
+   ],
+   "sha256": "a478f849ed9eb9ab55abdf5f2b9714240515839bc33bc738150bf64a564aac25"
+  },
+  "hr_suite": {
+   "size": [
+    128,
+    128
+   ],
+   "sha256": "4b1a4ffb20b4c4d8a17fd66e791b4027b1c5b5ab759ec146e34f4655211f5eeb"
+  },
+  "hr_web": {
+   "size": [
+    128,
+    64
+   ],
+   "sha256": "ce8422878eb7f02e0f8ea267e30d026c96a039f768e8c5939bd7301194dc4e2c"
   }
  }
 }

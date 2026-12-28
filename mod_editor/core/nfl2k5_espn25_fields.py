@@ -40,7 +40,6 @@ WORDMARKS={'ARI':'s00','STL':'s00','BUF':'s03','CAR':'s04','CIN':'s06','DAL':'s0
 PERIOD_MATERIALS = {'center_logo': 'era_midlogo', **{
     f'endzone_{end}_{part}': f'era_end_{end}_{part}'
     for end in 'NS' for part in 'LMR'}}
-PRESERVED_RETAIL_ROWS = (24, 25, 34)
 
 
 def require(ok,message):
@@ -314,6 +313,24 @@ def _endzone(row,end,wordmarks):
     return np.asarray(canvas)
 
 
+def _bare_turf(panels,cleaned):
+    """The three grass panels of an end zone without the original lettering. ``cleaned`` (clean_turf) leaves dark smears
+    where the letters were; those places take real grass from the untouched left edge of the left panel, mirrored."""
+    from PIL import Image,ImageFilter
+    import numpy as np
+    changed=[np.any(a[...,:3]!=b[...,:3],axis=-1) for a,b in zip(panels,cleaned)]
+    free=np.flatnonzero(changed[0].any(axis=0));width=int(free[0])-4 if len(free) else panels[0].shape[1]
+    if width<32 or any(p.shape!=panels[0].shape for p in panels):return cleaned
+    strip=panels[0][:,:width,:3];grass=np.concatenate([strip,strip[:,::-1]],axis=1)
+    out=[]
+    for n,(panel,clean,holes) in enumerate(zip(panels,cleaned,changed)):
+        h,w=holes.shape;tile=np.roll(grass,-37*n,axis=1);tile=np.tile(tile,(1,w//tile.shape[1]+1,1))[:,:w].astype(np.float64)
+        mask=Image.fromarray(holes.astype('uint8')*255).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(2))
+        k=np.maximum(np.asarray(mask),holes*255)[...,None]/255.0;result=clean.copy()
+        result[...,:3]=np.clip(np.rint(clean[...,:3]*(1-k)+tile*k),0,255);out.append(result)
+    return out
+
+
 def _field(template,row,wordmarks=None,old_shield=None,marks=None):
     from . import nfl2k5_modern_metlife as mm
     from . import nfl2k5_modern_venues_2026 as mv
@@ -327,20 +344,24 @@ def _field(template,row,wordmarks=None,old_shield=None,marks=None):
             'period fields require six independent end-zone allocations')
     for end in 'NS':
         paint=_endzone(row,end,wordmarks)
+        panels=[mv.read_texture(decoded,rec,rows[materials[f'endzone_{end}_{part}']]) for part in 'LMR']
+        ground=_bare_turf(panels,[mv.clean_turf(p) for p in panels])
         for part,n in zip('LMR',range(3)):
             key=f'endzone_{end}_{part}';r=rows[materials[key]]
-            current=mv.read_texture(decoded,rec,r)
             authored=paint[:,n*256:(n+1)*256]
             authored=np.asarray(Image.fromarray(authored).resize((r['width'],r['height']),Image.Resampling.LANCZOS))
-            result=mm.composite_over(mv.clean_turf(current),authored)
+            result=mm.composite_over(ground[n],authored)
             mm.write_p8(out,rec['system_bytes'],r,result,256);textures.append(materials[key])
     for key in ('center_logo','playoff_logo','AFC_shield','NFC_shield'):
         require(key in materials,'period field template lacks '+key)
         r=rows[materials[key]]
         paint=(np.zeros((r['height'],r['width'],4),dtype='uint8')
                if key in ('AFC_shield','NFC_shield') else art(row['row'],key))
-        if key=='center_logo' and row['center']=='NFL' and row['season']<2008 and old_shield is not None:
+        if key=='center_logo' and row['center']=='NFL' and row['season']<2008:
+            # the period shield comes from the user's disc; nothing is drawn in its place
+            require(old_shield is not None,f"row {row['row']}: the period NFL shield is missing")
             paint=old_shield
+        if key=='center_logo':midfield=paint
         paint=np.asarray(Image.fromarray(paint).resize((r['width'],r['height']),Image.Resampling.LANCZOS))
         mm.write_p8(out,rec['system_bytes'],r,paint,256);textures.append(materials[key])
     # sb1: the Super Bowl rows' marks on the 30s/25s (renamed, painted and placed title-week quads)
@@ -348,8 +369,11 @@ def _field(template,row,wordmarks=None,old_shield=None,marks=None):
     flank_textures,extra,flanks=super_bowl_fields.apply_field(out,rec,decoded,row['row'],marks)
     if flank_textures:
         textures=textures+[t for t in flank_textures if t not in textures]
-    centred,centre_receipt=_centre_midfield(out,rec,rows,materials)
-    span,detail=_seal_field(template,chunk,rec,decoded,out,textures,list(extra)+centred)
+    dressed_textures,moved,dressed=super_bowl_fields.dress_field(out,rec,decoded,row['row'],midfield)
+    textures=textures+[t for t in dressed_textures if t not in textures]
+    centred,centre_receipt=(([],None) if dressed and dressed['midfield_yd'] else _centre_midfield(out,rec,rows,materials))
+    span,detail=_seal_field(template,chunk,rec,decoded,out,textures,list(extra)+list(moved)+centred)
+    if dressed:detail['super_bowl_field']=dressed
     if flanks:
         detail['super_bowl_flanks']=flanks
     if centre_receipt is not None:
@@ -389,8 +413,9 @@ def _seal_field(template,chunk,rec,decoded,out,textures,extra_ranges=()):
                      overlap_scratch=scratch,texture_indices=textures)
 
 
-def _retail_playoff_field(source):
-    """Retain the 2003 retail field except its inappropriate title-game stamps."""
+def _retail_playoff_field(source,row=None):
+    """Retain the 2003 retail field except its inappropriate title-game stamps and, for a listed row, the coloured yard
+    lines San Francisco only had in 2004."""
     from . import nfl2k5_modern_metlife as mm
     from . import nfl2k5_modern_venues_2026 as mv
     import numpy as np
@@ -400,8 +425,11 @@ def _retail_playoff_field(source):
         r=rows[materials[key]]
         mm.write_p8(out,rec['system_bytes'],r,np.zeros((r['height'],r['width'],4),dtype='uint8'),256)
         indices.append(materials[key])
+    from . import nfl2k5_super_bowl_fields as super_bowl_fields
+    layout=super_bowl_fields.moment(row);lines=([] if layout is None or not super_bowl_fields.has_lines(decoded)
+                                                 else super_bowl_fields.colour_lines(out,decoded,layout['lines']))
     centred,centre_receipt=_centre_midfield(out,rec,rows,materials)
-    span,detail=_seal_field(source,chunk,rec,decoded,out,indices,centred)
+    span,detail=_seal_field(source,chunk,rec,decoded,out,indices,list(lines)+centred)
     detail['retail_field_reused_except_championship_stamps']=True
     if centre_receipt is not None:
         detail['midfield_centre']=centre_receipt
@@ -415,24 +443,27 @@ def _row_job(job):
     (its caches only save time). Returns (alias, field bytes, the row's receipt entry).
     """
     from . import nfl2k5_modern_metlife as mm
+    from . import nfl2k5_super_bowl_fields as super_bowl_fields
     from . import nfl2k5_super_bowl_walls as super_bowl_walls
     row,code,name,source,template,wordmarks,old_shield,period,user_art=job
     marks=super_bowl_walls.Marks(period,user_art)
     index=row['row']-1
     chunk,_,_=_field_chunk(source);before=mm.scene_span(source,chunk)
-    if row['row'] in (24,25):
+    retail_field=super_bowl_fields.keeps_retail_field(row['row'])
+    if retail_field:
         # Keep the actual 2003 helmet/wordmark/NFL PLAYOFFS paint. The
         # generic retail field also carries conference-title stamps, which
         # do not belong to these wildcard/divisional matchups.
-        span,detail=_retail_playoff_field(source)
+        span,detail=_retail_playoff_field(source,row['row'])
     else:span,detail=_field(template,row,wordmarks,old_shield,marks)  # sb1: Super Bowl flank marks
     after=source[:chunk.offset]+span+source[chunk.offset+len(before):]
-    if row['row'] not in PRESERVED_RETAIL_ROWS:
+    if not retail_field:      # the game's own team art would replace painted end zones and midfield
         after, protection = protect_period_field(after)
         detail['period_material_protection'] = protection
     after, walls = super_bowl_walls.apply(after, row['row'], marks=marks)
     if walls:
         detail['super_bowl_walls'] = walls
+        after, detail['super_bowl_pads'] = super_bowl_walls.dress_pads(after, walls['event'], row['season'], marks)
     _field_chunk(after)
     # fan2: field paint and Super Bowl walls never touch the fans.
     crowd=stadium_crowd_digest(after)
@@ -441,7 +472,7 @@ def _row_job(job):
     return alias,after,dict(row=row['row'],alias=alias,source=name,
         source_kind=row['source_kind'],before=sha(source),after=sha(after),size=len(after),crowd_sha256=crowd,
         field_offset=chunk.offset,before_field_size=len(before),after_field_size=len(span),
-        outside_field_chunks_identical=not walls,art_status=row['art_status'],detail=detail)
+        outside_field_chunks_identical=not walls or bool(walls.get('skipped')),art_status=row['art_status'],detail=detail)
 
 
 def _user_art_digest(user_art):
@@ -529,7 +560,8 @@ def compile_assets(get_built,get_retail,situ,*,progress=None,user_art=None):
         super_bowl_walls=dict(manifest_sha256=sha((super_bowl_walls.ART/'manifest.json').read_bytes()),
             period_shield=shield_receipt,user_art=str(user_art) if user_art else None,
             user_art_bundled=super_bowl_walls.is_bundled(user_art),
-            log=super_bowl_walls.user_art_summary(walls_receipts) if user_art else []),
+            log=(super_bowl_walls.user_art_summary(walls_receipts) if user_art else [])
+                +super_bowl_walls.skipped_lines(walls_receipts)),
         super_bowl_fields=dict(manifest_sha256=sha((super_bowl_fields.ART/'manifest.json').read_bytes()),
             flanks=flank_receipts,log=super_bowl_fields.user_art_lines(flank_receipts)),
         scope='Separate Anniversary resources only; existing modern and retail venue files are read only.')

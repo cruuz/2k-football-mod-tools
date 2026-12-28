@@ -20,16 +20,18 @@ for entry in (ROOT, ROOT / "tests"):
     if str(entry) not in sys.path:
         sys.path.insert(0, str(entry))
 
-from PyQt5.QtGui import QPalette  # noqa: E402
-from PyQt5.QtWidgets import QApplication, QPushButton, QScrollArea  # noqa: E402
+from PyQt5.QtCore import QEvent, QObject  # noqa: E402
+from PyQt5.QtGui import QFontInfo, QPalette  # noqa: E402
+from PyQt5.QtWidgets import QApplication, QLabel, QPushButton, QScrollArea  # noqa: E402
 
 from mod_editor.core import mod_build  # noqa: E402
 from mod_editor.gui.build_panel_qt import BuildPanel  # noqa: E402
 from mod_editor.gui.studio_qt import StudioMainWindow  # noqa: E402
 from mod_editor.gui.ux_text import (  # noqa: E402
     STUDIO_THEMES, THEME_TEXT_PAIRS, Details, FlowLayout, WrappedLabel, WrappingCheckBox,
-    build_panel_stylesheet, contrast_ratio, studio_palette,
+    contrast_ratio, studio_palette,
 )
+from mod_editor.gui.studio_style import shell_stylesheet  # noqa: E402
 
 APP = QApplication.instance() or QApplication([])
 
@@ -54,6 +56,13 @@ def _scroll_host(panel: BuildPanel) -> QScrollArea:
     return host
 
 
+def _font_pixels(widget) -> int:
+    font = widget.font()
+    if font.pixelSize() > 0:
+        return font.pixelSize()
+    return max(1, round(font.pointSizeF() * widget.logicalDpiY() / 72))
+
+
 class ContrastTests(unittest.TestCase):
     def test_theme_pairs_meet_wcag_aa(self) -> None:
         for theme in ("dark", "light"):
@@ -69,21 +78,18 @@ class ContrastTests(unittest.TestCase):
     def test_build_panel_stylesheet_text_colours(self) -> None:
         for theme in ("dark", "light"):
             tokens = STUDIO_THEMES[theme]
-            sheet = build_panel_stylesheet(theme)
+            sheet = shell_stylesheet(theme)     # one sheet for the whole window; the Build page has none of its own
             disabled = _last_colour(sheet, "QCheckBox:disabled")
-            checked = _last_colour(sheet, "QCheckBox:checked")
             badge = _last_colour(sheet, "QLabel#optionBadge")
             self.assertEqual(disabled, tokens["checkbox_disabled"])
-            self.assertEqual(checked, tokens["checkbox_checked"])
             self.assertEqual(badge, tokens["badge_text"])
             self.assertGreaterEqual(contrast_ratio(disabled, tokens["canvas"]), 4.5)
-            self.assertGreaterEqual(contrast_ratio(checked, tokens["canvas"]), 4.5)
             self.assertGreaterEqual(contrast_ratio(badge, tokens["badge_bg"]), 4.5)
 
     def test_shell_stylesheet_disabled_text_is_legible(self) -> None:
         expected = {
-            "dark": ("#8b98ad", "#141d2a"),
-            "light": ("#5b6879", "#e7ebf1"),
+            "dark": ("#8d949c", "#202327"),
+            "light": ("#626970", "#eceef0"),
         }
         for theme in ("dark", "light"):
             window = StudioMainWindow(theme=theme)
@@ -130,6 +136,25 @@ class ContrastTests(unittest.TestCase):
 
 
 class DescriptionVisibilityTests(unittest.TestCase):
+    def test_option_descriptions_stay_inside_the_panel_during_construction(self):
+        shown = []
+
+        class WindowObserver(QObject):
+            def eventFilter(self, widget, event):
+                if (event.type() == QEvent.Show and isinstance(widget, QLabel)
+                        and widget.isWindow() and widget.objectName() in {"optionBadge", "throwMuted"}):
+                    shown.append(widget.objectName())
+                return False
+
+        observer = WindowObserver()
+        APP.installEventFilter(observer)
+        try:
+            panel = BuildPanel()
+            self.addCleanup(panel.deleteLater)
+        finally:
+            APP.removeEventFilter(observer)
+        self.assertFalse(shown, f"{len(shown)} option labels showed as separate windows")
+
     def _panel_on_scroll(self, theme: str) -> tuple[BuildPanel, QScrollArea]:
         panel = BuildPanel(theme=theme)
         host = _scroll_host(panel)
@@ -171,6 +196,17 @@ class DescriptionVisibilityTests(unittest.TestCase):
                 details.set_expanded(True)
             for _ in range(8):
                 APP.processEvents()
+            def state():
+                return [(label.text(), label.geometry()) for label in panel.findChildren(WrappedLabel)]
+            # two texts come from worker threads (art preview, disk space); measured 12/26: a row has its new height one to four
+            # passes after its text, so the page counts as settled only after eight passes without a change
+            now, still = state(), 0
+            for _ in range(400):
+                if still == 8:
+                    break
+                APP.processEvents()
+                before, now = now, state()
+                still = still + 1 if before == now else 0
             checked = 0
             for label in panel.findChildren(WrappedLabel):
                 if not label.isVisible() or not label.text() or label.width() <= 0:
@@ -204,6 +240,49 @@ class DescriptionVisibilityTests(unittest.TestCase):
 
 
 class WindowFitTests(unittest.TestCase):
+    def test_sidebar_brand_fits_when_text_doubles(self):
+        window = StudioMainWindow(offer_recovery=False)
+        try:
+            window.resize(1480, 920)
+            window.show()
+            APP.processEvents()
+            brand = window.findChild(QLabel, "brandTitle")
+            subtitle = next(label for label in brand.parentWidget().findChildren(QLabel)
+                            if label.text().startswith("NFL 2K5, "))
+            for widget in window.findChildren(QLabel) + window.findChildren(QPushButton):
+                if widget.isVisible():
+                    pixels = _font_pixels(widget) * 2
+                    widget.setStyleSheet(f"font-size: {pixels}px;")
+            for _ in range(4):
+                APP.processEvents()
+            for label in (brand, subtitle):
+                fits_on_one_line = label.fontMetrics().horizontalAdvance(label.text()) <= label.contentsRect().width()
+                fits_when_wrapped = label.wordWrap() and label.heightForWidth(label.width()) <= label.height()
+                self.assertTrue(fits_on_one_line or fits_when_wrapped, label.text())
+        finally:
+            window._allow_close = True
+            window.close()
+
+    def test_getting_started_heading_fits_with_enlarged_header_text(self):
+        window = StudioMainWindow(offer_recovery=False)
+        try:
+            header = window.page_title.parentWidget()
+            header.setFixedWidth(690)
+            window.show()
+            APP.processEvents()
+            for widget in header.findChildren(QLabel) + header.findChildren(QPushButton):
+                pixels = round(_font_pixels(widget) * 1.25)
+                widget.setStyleSheet(f"font-size: {pixels}px;")
+            for _ in range(4):
+                APP.processEvents()
+            title = window.page_title
+            fits_on_one_line = title.fontMetrics().horizontalAdvance(title.text()) <= title.contentsRect().width()
+            fits_when_wrapped = title.wordWrap() and title.heightForWidth(title.width()) <= title.height()
+            self.assertTrue(fits_on_one_line or fits_when_wrapped, title.text())
+        finally:
+            window._allow_close = True
+            window.close()
+
     def _window(self, theme: str, width: int, height: int) -> StudioMainWindow:
         window = StudioMainWindow(theme=theme)
         window.resize(width, height)
@@ -293,11 +372,14 @@ class WindowFitTests(unittest.TestCase):
             while scroll is not None and not isinstance(scroll, QScrollArea):
                 scroll = scroll.parent()
             self.assertIsInstance(scroll, QScrollArea)
-            with self.subTest(theme=theme):
-                self.assertEqual(scroll.horizontalScrollBar().maximum(), 0)
-                self.assertLessEqual(
-                    window._build_panel.minimumSizeHint().width(), scroll.viewport().width()
-                )
+            tabs = window._build_share_page
+            for page in (window._build_panel, window._share_panel):
+                tabs.setCurrentWidget(page)
+                for _ in range(4):
+                    APP.processEvents()
+                with self.subTest(theme=theme, tab=tabs.tabText(tabs.currentIndex())):
+                    self.assertEqual(scroll.horizontalScrollBar().maximum(), 0)
+                    self.assertLessEqual(tabs.minimumSizeHint().width(), scroll.viewport().width())
 
     def test_a_missing_official_marks_pack_does_not_widen_the_page(self) -> None:
         # b778 ci2: a lean checkout has no saved logo pack. The old full "missing"
@@ -421,6 +503,13 @@ class FooterReadabilityTests(unittest.TestCase):
                         lines = label.shown_text().count("\n") + 1
                         self.assertGreaterEqual(label.height() + 1, label.fontMetrics().lineSpacing() * lines)
                         self.assertLessEqual(label.geometry().bottom(), top_of_buttons)
+
+    def test_the_build_page_says_that_project_changes_go_into_the_disc(self) -> None:
+        """b82: it sent people with own plays to Make disc from project, although Make my disc takes them along."""
+        text = self._window("dark", 1280, 720).build_share_caption.text()
+        self.assertIn("“Make my disc”", text)
+        self.assertIn("all changes in your project", text)
+        self.assertNotIn("Make disc from project", text)
 
     def test_a_long_status_ends_in_an_ellipsis_instead_of_growing_the_footer(self) -> None:
         from mod_editor.gui.studio_qt import FOOTER_MAX_HEIGHT

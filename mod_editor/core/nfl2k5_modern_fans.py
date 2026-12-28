@@ -23,9 +23,10 @@ the in-place decode stays inside the retail scratch word). The 2004 logos, wordm
 gone; the clothing is the club's 2026 colours with the retail fabric folds. Six painted faces carried a retired or
 outdated mark (Washington ``head01`` and ``head03``, Detroit, Miami and the Jets ``head03``, Seattle ``head01``): they
 become the club's 2026 colours split down the face with a small 2026 logo (a paint layer laid over the disc's own
-head texture). No retail pixel ships: the few retail details the art keeps (``KEEP_RECTS``) are taken from the
-disc's own texture at Build time. The other heads, the digits, cement, chair
-and the other 53 asset codes (classic and special teams) keep their retail bytes.
+head texture). Nine clubs' seats (``chair``) get the colour of their 2026 stands. No retail pixel ships: the few retail
+details the art keeps (``KEEP_RECTS``) and the seat's shading are taken from the disc's own texture at Build time.
+The other heads and seats, the digits, cement and the other 53 asset codes (classic and special teams)
+keep their retail bytes.
 
 Three close-up scenes carry their own embedded textures that this option also replaces, each scene refit in its
 retail span: the Kansas City and Washington superfans (``crowds13``, ``crowds29``) wore a feathered headdress: its
@@ -33,7 +34,7 @@ feathers become clear and its band a plain club-colour headband with the 2026 lo
 (``crowddrink``) loses its 2004 sports-drink brand and becomes a plain stadium cup.
 
 EXPERIMENTAL and UNWITNESSED: proved offline (decoded textures, byte receipts) and in emulator frames; the look in the
-game is for Noah's eyes.
+game is for the owner's eyes.
 """
 from __future__ import annotations
 
@@ -73,6 +74,10 @@ KEEP_RECTS = {"tshirt": ((158, 0, 192, 74), (192, 48, 256, 74)), "hardhat": ((0,
 # The face paints ship as a paint layer (RGBA, alpha = paint coverage) laid over the disc's own head texture, so the
 # fan's hair, ears, eyes and mouth are the game's own pixels.
 OVERLAY_PREFIX = "head"
+# The seat of the close-ups ships as one flat colour; its shape, light and rivets are the disc's own texture. Only the clubs
+# whose seats have another colour in 2026 than in the 2004 game have one: Atlanta, Miami, both New York clubs, both Los
+# Angeles clubs, Philadelphia, Pittsburgh (a lime green for its gold) and Seattle.
+SEAT = "chair"
 PALETTE_LADDER = (256, 192, 128, 96, 64, 48, 32, 24, 16)
 
 
@@ -113,12 +118,15 @@ def _outer_image():
 _PINS: dict | None = None
 
 
-def _check_pins(document: dict) -> dict:
+def _check_pins(document: dict, *, keep_washington: bool = False) -> dict:
     require(isinstance(document, dict) and document.get("schema") == PINS_SCHEMA, "unsupported modern fan pins")
     parts = document.get("parts")
     require(isinstance(parts, list) and parts, "the modern fan pins name no parts")
     teams = {p.get("team") for p in parts}
-    require(len(teams) == 32, "the modern fan pins must name all 32 clubs")
+    # A kept-Washington build hands the already-filtered document back to this module (plan, write and read
+    # back each run through it), so that form is valid too: 31 clubs with Washington deliberately absent.
+    ok = len(teams) == 32 or (keep_washington and len(teams) == 31 and "WAS" not in teams)
+    require(ok, "the modern fan pins must name all 32 clubs")
     seen = set()
     for p in parts:
         require(set(p) >= {"team", "set", "name", "art", "art_sha256", "outer_index", "outer_id", "chunk_index",
@@ -141,6 +149,36 @@ def pins() -> dict:
     if _PINS is None:
         _PINS = _check_pins(json.loads(PINS_PATH.read_text(encoding="utf-8")))
     return _PINS
+
+
+def _document(doc: dict | None = None, *, keep_washington: bool = False) -> dict:
+    doc = pins() if doc is None else _check_pins(doc, keep_washington=keep_washington)
+    if not keep_washington:
+        return doc
+    from copy import deepcopy
+    out = deepcopy(doc)
+    out["parts"] = [part for part in out["parts"] if part.get("team") != "WAS"]
+    out["scenes"] = [scene for scene in out.get("scenes", ()) if scene.get("team") != "WAS"]
+    return out
+
+
+def redskins_document() -> dict:
+    """Keep Washington Redskins: Washington's crowd in the same 2026 clothes with the old name and logo. The two
+    superfans keep the headdress of the retail disc, so their scenes are not written."""
+    from . import nfl2k5_keep_redskins as keep
+    out = _document(None, keep_washington=True)
+    out["parts"] = out["parts"] + [dict(part) for part in keep.manifest()["fans"]]
+    return _check_pins(out)
+
+
+def document(document: dict | None = None, *, keep_washington: bool = False) -> dict:
+    """The pin document a build writes from; ``keep_washington`` drops Washington's parts and crowd scenes.
+
+    The pins must still describe all 32 clubs (that is how a complete document is recognised); the filter runs
+    afterwards, so a kept-Washington build writes no crowd part of the club whose identity it is keeping. The
+    filter is idempotent: the build plans, writes and reads back through it with the same document.
+    """
+    return _document(document, keep_washington=keep_washington)
 
 
 def art_path(part: dict) -> Path:
@@ -216,12 +254,16 @@ def _refit(template_span: bytes, decoded: bytes) -> tuple[bytes, dict]:
 
 def compose(name: str, rgba, retail_rgba):
     """The texture the Build writes: the shipped art with the retail details of ``KEEP_RECTS`` and, for a face-paint
-    layer, the retail head under it, both taken from the disc's own texture (``retail_rgba()``, base level RGBA)."""
+    layer, the retail head under it, and the seat's shading, all taken from the disc's own texture (``retail_rgba()``, base level RGBA)."""
     import numpy as np
-    if name not in KEEP_RECTS and not name.startswith(OVERLAY_PREFIX):
+    if name != SEAT and name not in KEEP_RECTS and not name.startswith(OVERLAY_PREFIX):
         return rgba
     retail = np.asarray(retail_rgba(), dtype=np.uint8)
     require(retail.shape == rgba.shape, f"{name}: the retail texture is {retail.shape}, the art {rgba.shape}")
+    if name == SEAT:
+        grey = retail[..., :3].astype(np.int64) @ np.array([299, 587, 114])
+        shade = grey[..., None] / max(int(np.sort(grey, axis=None)[grey.size // 2]), 1)
+        return np.concatenate([np.clip(np.rint(rgba[..., :3] * shade), 0, 255).astype(np.uint8), retail[..., 3:]], 2)
     out = np.array(rgba, dtype=np.uint8)
     if name.startswith(OVERLAY_PREFIX):
         a = out[..., 3:4].astype(np.float64) / 255.0
@@ -339,15 +381,15 @@ def _parts(archive, document: dict) -> list[dict]:
     return out
 
 
-def resource_states(source, *, document: dict | None = None) -> dict[str, str]:
-    document = pins() if document is None else _check_pins(document)
+def resource_states(source, *, document: dict | None = None, keep_washington: bool = False) -> dict[str, str]:
+    document = _document(document, keep_washington=keep_washington)
     with _outer_image()(source) as archive:
         return {p["key"]: p["state"] for p in _parts(archive, document)}
 
 
-def image_status(source, *, document: dict | None = None) -> str:
+def image_status(source, *, document: dict | None = None, keep_washington: bool = False) -> str:
     """'retail', 'applied', 'mixed' (some parts each) or 'foreign' (a crowd texture is neither)."""
-    values = set(resource_states(source, document=document).values())
+    values = set(resource_states(source, document=document, keep_washington=keep_washington).values())
     if "foreign" in values:
         return "foreign"
     if values == {"retail"}:
@@ -376,9 +418,10 @@ def _write_all(archive, plan: list[tuple[int, bytes, bytes]]) -> None:
         raise
 
 
-def plan_image(source, *, document: dict | None = None, progress=None) -> tuple[list, list[dict]]:
+def plan_image(source, *, document: dict | None = None, progress=None,
+               keep_washington: bool = False) -> tuple[list, list[dict]]:
     """Compile every retail part of ``source`` (read only): ([(virtual offset, before, after)], receipt rows)."""
-    document = pins() if document is None else _check_pins(document)
+    document = _document(document, keep_washington=keep_washington)
     say = progress or (lambda message, done, total: None)
     plan, rows = [], []
     compiled: dict = {}
@@ -417,21 +460,25 @@ def plan_image(source, *, document: dict | None = None, progress=None) -> tuple[
     return plan, rows
 
 
-def apply_to_image(target, *, document: dict | None = None, progress=None) -> dict[str, Any]:
+def apply_to_image(target, *, document: dict | None = None, progress=None,
+                   keep_washington: bool = False, redskins: bool = False) -> dict[str, Any]:
     """Build-only: ``target`` is the caller's disposable output image. Retail or already-2026 parts only."""
-    document = pins() if document is None else _check_pins(document)
-    plan, rows = plan_image(target, document=document, progress=progress)
+    if redskins:
+        document, keep_washington = redskins_document(), False
+    document = _document(document, keep_washington=keep_washington)
+    plan, rows = plan_image(target, document=document, progress=progress, keep_washington=keep_washington)
     with _outer_image()(target, writable=True) as archive:
         _write_all(archive, plan)
-    state = image_status(target, document=document)
+    state = image_status(target, document=document, keep_washington=keep_washington)
     require(state == "applied", f"the 2026 fans failed their read-back on the copy ({state})")
     return dict(label=LABEL, option=BUILD_KEY, state=state, runtime_witnessed=False, written=len(plan),
                 already_applied=len(rows) - len(plan), changed_bytes=sum(r["changed_bytes"] for r in rows),
                 parts=len(rows))
 
 
-def verify(source, *, enabled: bool = True, document: dict | None = None) -> dict[str, Any]:
-    state = image_status(source, document=document)
+def verify(source, *, enabled: bool = True, document: dict | None = None,
+           keep_washington: bool = False) -> dict[str, Any]:
+    state = image_status(source, document=document, keep_washington=keep_washington)
     require(state == ("applied" if enabled else "retail"), "the 2026 fans do not match the request")
     return dict(state=state, enabled=enabled, label=LABEL, runtime_witnessed=False)
 

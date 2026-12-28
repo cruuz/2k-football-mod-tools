@@ -9,13 +9,15 @@ if str(_REPO_ROOT) not in sys.path:
 
 
 import os
+import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt5.QtWidgets import QApplication, QTabWidget  # noqa: E402
+from PyQt5.QtWidgets import QApplication, QFileDialog, QMessageBox, QTabWidget  # noqa: E402
 
 from mod_editor.apf_studio.gui import (  # noqa: E402
     InspectorCategoryPage,
@@ -108,6 +110,18 @@ class ApfProductFindingsGuiTests(unittest.TestCase):
             self.assertEqual(page.inspector.table.rowCount(), 38)
             self.assertEqual(page.inspector.count.text(), "38 decoded rows")
             self.assertTrue(page.inspector.export_rows_button.isEnabled())
+            # Beta 82: with a game loaded the button still answered "Load a supported APF game first" on every page but Audio.
+            with tempfile.TemporaryDirectory() as folder, patch.object(
+                QMessageBox, "information"
+            ) as said, patch.object(
+                QFileDialog, "getSaveFileName", return_value=(str(Path(folder) / "rows.csv"), "")
+            ), patch.object(
+                page.facade, "export_inspector_rows", create=True, return_value=Path(folder) / "rows.csv"
+            ) as export:
+                page.inspector.export_rows_button.click()
+                self.application.processEvents()
+            export.assert_called_once()
+            self.assertNotIn("Cannot export decoded rows yet", str(said.call_args_list))
             self.assertIn("Sliders: 21", page.inspector.summary.text())
             self.assertEqual(page.capabilities.layout.count(), 2)
             self.assertLessEqual(page.capabilities.height(), 36)

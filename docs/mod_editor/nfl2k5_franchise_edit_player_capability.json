@@ -27,7 +27,7 @@
   ],
   "portme": [
     "Apply the exact protected dispatcher, BuildPlan, preset, GUI, packaging and manifest handoff in WIRING.md.",
-    "Run Noah's witness list in ASTRA_FRANCHISE_EDIT_PLAYER_REPORT.md before enabling by default."
+    "Run the owner's witness list in ASTRA_FRANCHISE_EDIT_PLAYER_REPORT.md before enabling by default."
   ],
   "public_distribution": {
     "game_data": "never-bundle-retail-data",

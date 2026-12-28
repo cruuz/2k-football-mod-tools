@@ -11,6 +11,7 @@ seams. No game boot, display or physical controller; nothing here is a played ma
 from pathlib import Path
 import struct
 import sys
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -35,7 +36,7 @@ def side(m, port):
 def text_at(m, pointer, limit=120):
     raw = bytes(m.uc.mem_read(pointer, 2 * limit))
     end = next(i for i in range(0, len(raw), 2) if raw[i:i + 2] == b'\0\0')
-    return raw[:end].decode('utf-16le')
+    return raw[:end].decode('utf-16le').replace('\x7f', ' ')
 
 
 @unittest.skipUnless(HAVE_UC and XBE.is_file(), 'pinned USA XBE, ROST and Unicorn required')
@@ -157,9 +158,10 @@ class DraftedNoticeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         from tests.nfl2k5_supersim_draft_fixture import signed_save
-        from mod_editor.core import nfl2k5_draft_ai as ai
+        from mod_editor.core import nfl2k5_draft_ai as ai, nfl2k5_modern_numbers as numbers
         signed_save()  # precise private-evidence skip comes from the fixture
         cls.payload = mode.apply(ai.apply(retail_bytes())[0])[0]
+        cls.numbered = numbers.apply(cls.payload)[0]
         cls.roster = retail_roster()
 
     def notices(self, m):
@@ -171,20 +173,40 @@ class DraftedNoticeTests(unittest.TestCase):
         m.replace_stub(0x14E520, notice)
         return seen
 
-    def test_drafted_player_is_told_his_club_by_full_name_once_on_the_apartment(self):
+    def test_drafted_player_is_told_his_club_round_and_pick_at_his_own_pick(self):
+        """b81 (a recorded draft, 2:17:15): the draft ran on past his pick and named the club only after round 7."""
         from tests.nfl2k5_my_career_draft_fixture import Machine as DraftMachine
-        with DraftMachine(self.payload) as m:
-            m.prepare_draft(self.roster, ratings=99)
-            seen = self.notices(m)
+        with DraftMachine(self.numbered) as m:
+            p = m.prepare_draft(self.roster, ratings=99)
+            m.put(p + 0x20, m.get(p + 0x20) & ~0x3F8 | 100 << 3)   # number 00, stored as 100
+            seen, clock = [], []
+
+            def notice():
+                text, stage = text_at(m, m.reg('EDX')), m.get(0xE576A4)
+                seen.append((text, m.top()))
+                clock.append((stage, m.get(0xE3C0A8), m.get(0xE3C0A4)))
+                m.ret()
+            m.replace_stub(0x14E520, notice)
             club = m.draft()
             self.assertLess(club, 32)
             self.assertEqual(m.get(m.state + 24), 3)
+            self.assertEqual(m.get(p + 0x20) >> 3 & 127, 100, "the draft drew another number for 00")
             team = m.get(m.state + 2588)
             self.assertEqual(team, m.get(m.root + 0x1C) + 500 * club)
             city, nickname = text_at(m, m.get(team + 0x138)), text_at(m, m.get(team + 0x104))
             self.assertTrue(city and nickname)
             drafted = [s for s in seen if s[0].startswith('You were drafted by the ')]
-            self.assertEqual(drafted, [(f'You were drafted by the {city} {nickname}.', m.labels['apartment'])])
+            self.assertEqual(len(drafted), 1)
+            text, screen = drafted[0]
+            found = re.fullmatch(re.escape(f'You were drafted by the {city} {nickname} in round ') + r'(\d+), pick (\d+)\.',
+                                 text)
+            self.assertTrue(found, text)
+            # On the draft screen itself, in the draft stage, with the clock already on the pick after his.
+            self.assertEqual(screen, m.labels['m3_draft_menu'])
+            stage, round_now, pick_now = clock[seen.index(drafted[0])]
+            self.assertEqual(stage, 5)
+            his = (int(found[1]) - 1, int(found[2]) - 1)
+            self.assertIn((round_now, pick_now), ((his[0], his[1] + 1), (his[0] + 1, 0)))
             self.assertEqual(m.top(), m.labels['apartment'])
 
     def test_undrafted_player_gets_only_the_existing_sign_notice(self):
@@ -193,8 +215,11 @@ class DraftedNoticeTests(unittest.TestCase):
             m.prepare_draft(self.roster, ratings=0, position=1, preseason=False)
             seen = self.notices(m)
             self.assertEqual(m.draft(), 0xFFFFFFFF)
-            self.assertEqual([s[0] for s in seen], ['Undrafted. Choose a club and sign.'])
+            self.assertEqual([s[0] for s in seen], ['Undrafted. Choose a team and sign.'])
             self.assertEqual(m.top(), m.labels['team_menu'])
+
+    def drafted(self, m, team):
+        m.call('drafted', ecx=m.manager, edx=team, args=(1, 12))
 
     def test_no_club_names_means_no_notice(self):
         with Machine(self.payload) as m:
@@ -205,17 +230,14 @@ class DraftedNoticeTests(unittest.TestCase):
                 m.uc.mem_write(team, bytes(500))
                 m.put(team + 0x138, 0x2A10200 if city else 0)
                 m.put(team + 0x104, 0x2A10240 if nickname else 0)
-                m.put(m.state + 2588, team)
-                m.call('drafted', ecx=m.manager, eax=m.manager)
-            m.put(m.state + 2588, 0)
-            m.call('drafted', ecx=m.manager, eax=m.manager)
+                self.drafted(m, team)
             self.assertEqual(seen, [])
 
     def test_the_format_lives_in_the_m3_ascii_pool(self):
         _, labels = mode.code_for(0x400000, 0x500000)
         self.assertIn('m3_drafted_format', mode.POOLED2)
-        self.assertGreaterEqual(labels['m3_drafted_format'], mode.EXTRA_VA + 2160)
-        self.assertLess(labels['m3_drafted_format'], mode.EXTRA_VA + 2700)
+        self.assertGreaterEqual(labels['m3_drafted_format'], labels['text2_base'])
+        self.assertLess(labels['m3_drafted_format'], mode.EXTRA_VA + mode.POOL2_END)
         for grades in (False, True):
             _, labels = mode.code_for(0x400000, 0x500000, letter_grades=grades)
             self.assertLessEqual(labels['content_end'] - 0x400000, mode.TAG_OFFSET)

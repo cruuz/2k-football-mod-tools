@@ -528,9 +528,16 @@ def raster(U, P, T, W, H, shared_cm=1.0):
         a, b, c = UV[t[0]], UV[t[1]], UV[t[2]]
         x0, x1 = int(np.floor(min(a[0], b[0], c[0]))), int(np.ceil(max(a[0], b[0], c[0])))
         y0, y1 = int(np.floor(min(a[1], b[1], c[1]))), int(np.ceil(max(a[1], b[1], c[1])))
-        if x1 - x0 > W / 2 or y1 - y0 > H / 2:
-            continue
-        xs, ys = np.meshgrid(np.arange(max(x0, 0), min(x1 + 1, W)) + 0.5, np.arange(max(y0, 0), min(y1 + 1, H)) + 0.5)
+        wraps = x1 - x0 > W / 2 or y1 - y0 > H / 2
+        if wraps:                                             # across the texture's edge: the game goes on at the other side
+            a, b, c = ((U[i] - np.floor(U[t].min(0))) * (W, H) for i in t)
+            x0, y0 = (int(np.floor(min(a[k], b[k], c[k]))) for k in (0, 1))
+            x1, y1 = (int(np.ceil(max(a[k], b[k], c[k]))) for k in (0, 1))
+            if x1 - x0 > W / 2 or y1 - y0 > H / 2:
+                continue
+            xs, ys = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        else:
+            xs, ys = np.meshgrid(np.arange(max(x0, 0), min(x1 + 1, W)) + 0.5, np.arange(max(y0, 0), min(y1 + 1, H)) + 0.5)
         m = np.array([[b[0] - a[0], c[0] - a[0]], [b[1] - a[1], c[1] - a[1]]])
         if xs.size == 0 or abs(np.linalg.det(m)) < 1e-9:
             continue
@@ -538,7 +545,8 @@ def raster(U, P, T, W, H, shared_cm=1.0):
         dx, dy = xs - a[0], ys - a[1]
         s = inv[0, 0] * dx + inv[0, 1] * dy; r = inv[1, 0] * dx + inv[1, 1] * dy
         inside = (s >= -1e-4) & (r >= -1e-4) & (s + r <= 1 + 1e-4)
-        ix = np.minimum((xs[inside] - 0.5).astype(int), W - 1); iy = np.minimum((ys[inside] - 0.5).astype(int), H - 1)
+        ix, iy = (xs[inside] - 0.5).astype(int), (ys[inside] - 0.5).astype(int)
+        ix, iy = (ix % W, iy % H) if wraps else (np.minimum(ix, W - 1), np.minimum(iy, H - 1))
         ss, rr = s[inside][:, None], r[inside][:, None]
         p = P[t[0]] + ss * (P[t[1]] - P[t[0]]) + rr * (P[t[2]] - P[t[0]])
         had = tri[iy, ix] >= 0

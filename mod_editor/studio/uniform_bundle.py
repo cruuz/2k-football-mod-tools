@@ -653,7 +653,7 @@ class TeamKitBundleService:
         _require(not os.path.lexists(requested), f"A file or folder already exists there: {requested}")
         requested.parent.mkdir(parents=True, exist_ok=True)
 
-        stage = Path(tempfile.mkdtemp(
+        stage = Path(platform_compat.temporary_folder(
             prefix=".team-kit-",
             dir=requested.parent,
         ))

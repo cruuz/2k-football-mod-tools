@@ -9,10 +9,10 @@
   "notes": "DESIGN: Chris Shula (Phillips / Staley / Morris multiple); 2025 baseline LA. Clean technique fronts (pb/v2/defense/design.py), retail 2K5 coverage scripts with native pre-snap alignment, situational formation ratings and CPU score bands fitted to the sourced 2025 coverage and blitz rates. Exact offense source required. Gameplay unwitnessed."
  },
  "base": {
-  "book_fingerprint": "31c55826f303ee3f32962672fb94b76004ff3de091aefe37dc0cc3d6a043fab2",
+  "book_fingerprint": "7bf43e78e8f1e1a8afa044ba66ea513f7bfaa6ffb833fcfbc0c67f409fd9e773",
   "donor_formation_count": 50,
   "donor_play_count": 269,
-  "donor_node_count": 2345
+  "donor_node_count": 2323
  },
  "budget": {
   "formations": 50,
@@ -1603,9 +1603,9 @@
   },
   {
    "id": "d191",
-   "custom_name": "Bear Slant",
+   "custom_name": "Bear Twist",
    "play_type": "defense",
-   "concept": "Front: Bear Slant",
+   "concept": "Front: Bear Twist",
    "donor": {
     "index": 129,
     "name": "Base",
@@ -1618,10 +1618,10 @@
    "link_formation": null,
    "link_group": null,
    "assignments": [
-    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 11, 0]]],
-    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 1, 0]]],
-    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 7, 0]]],
+    [[27, [0, 0, 0, 0, 0, 0]], [11, [1, 10, 0.2]]],
     [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 3, 0]]],
+    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 11, 0]]],
+    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 5, 0]]],
     null,
     null,
     null,

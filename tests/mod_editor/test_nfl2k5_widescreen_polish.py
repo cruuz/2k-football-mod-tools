@@ -39,7 +39,7 @@ class WriterTests(unittest.TestCase):
             patched, receipt = w.apply(self.retail, aspect)
             self.assertEqual(w.status(patched, aspect), "applied")
             self.assertEqual(w.apply(patched, aspect)[0], patched)
-            self.assertEqual(receipt["version"], 3)
+            self.assertEqual(receipt["version"], 4)
             self.assertTrue(receipt["experimental"])
             self.assertFalse(receipt["runtime_witnessed"])
             self.assertEqual(len(receipt["edits"]), 11)
@@ -86,7 +86,11 @@ class ManifestTests(unittest.TestCase):
             plan = mod_build.BuildPlan(str(source), str(target), widescreen=True,
                 name="Widescreen polish v3", notes="EXPERIMENTAL / UNWITNESSED")
             receipt = mod_build.build(plan)
-            self.assertEqual(target.read_bytes(), w.apply(retail)[0])
+            # eba400864 (12/03): every build also applies the always-on b81 text fit and, without SportsCenter news, the trade
+            # story's repair (nfl2k5_trade_story_guard); nothing else may differ.
+            from mod_editor.core import nfl2k5_b81_text_fit as b81_text_fit, nfl2k5_trade_story_guard as trade_story
+            self.assertEqual(target.read_bytes(), trade_story.apply(b81_text_fit.apply(w.apply(retail)[0])[0])[0])
+            self.assertEqual(b81_text_fit.status(target.read_bytes()), "applied")
             self.assertEqual(source.read_bytes(), retail)
             self.assertEqual(receipt["steps"][0]["widescreen"], "applied")
             self.assertEqual(mod_build.inspect(target)["widescreen"], "applied")
@@ -220,7 +224,7 @@ class RetailExecutionTests(unittest.TestCase):
                         self.execute(uc, w.REBUILD_VA, ecx=self.SRC)
                         retail = bytes(uc.mem_read(self.SRC, w.CAMERA_SIZE))
                         got = self.activate(uc)
-                        inv = w.constants(aspect)["inv_stretch"]
+                        inv = 1 / (w.world_stretch(aspect) if perspective else w.stretch(aspect))
                         self.assertAlmostEqual(struct.unpack_from("<f", got)[0],
                                                struct.unpack_from("<f", retail)[0] * inv, places=3)
                         for base in (0, 0xF0):
@@ -269,7 +273,7 @@ class RetailExecutionTests(unittest.TestCase):
                     self.execute(uc,w.SKY_LENS_HOOK_VA,stop=0x9E1CA)
                     lens = self.f(uc,self.STACK+0x14)[0]
                     full = target[0] in (0,40) and target[2] in (680,720)
-                    expected = (35/18)/w.stretch(aspect) if full else 35/18
+                    expected = (35/18)/w.world_stretch(aspect) if full else 35/18
                     self.assertAlmostEqual(lens,expected,places=6)
                     if full:
                         clip = struct.unpack_from("<I",sky,0x200)[0]
@@ -288,7 +292,7 @@ class RetailExecutionTests(unittest.TestCase):
             self.execute(uc,0x66950,ecx=self.SRC,edx=self.DST)
             self.activate(uc,source=self.SRC)
             # Visible in the added strip for both 16:9 and the narrower 16:10.
-            uc.mem_write(self.AUX,struct.pack("<4f",54,8,-100,1))
+            uc.mem_write(self.AUX,struct.pack("<4f",60,8,-100,1))
             self.execute(uc,w.PROJECT_VA,ecx=self.DST,edx=self.AUX,args=(self.POINT,))
             true_pixel = self.f(uc,self.POINT,4)
             self.consume_reciprocal(uc)

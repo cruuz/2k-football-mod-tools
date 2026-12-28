@@ -17,6 +17,7 @@ import struct
 from unicorn import UC_HOOK_CODE
 
 from mod_editor.core import nfl2k5_espn25_rosters as e
+from mod_editor.core import nfl2k5_historic_styles as hs
 from mod_editor.core import nfl2k5_roster_records as rr
 from nfl2k5_espn25_in_game import LiveCPU
 
@@ -36,6 +37,14 @@ def disc_evidence(source):
         for descriptor in context["descriptors"]:
             resources[descriptor["outer"]] = archive.read_entry(descriptor["outer"])
         identities = {entry.name_id for entry in archive.entries}
+        # The season rosters of all 75 historic teams have their own files: Quick Game asks for "HTS-" + the name.
+        by_id = {entry.name_id: entry.index for entry in archive.entries}
+        for descriptor in context["descriptors"]:
+            season = by_id.get(hs.name_id("HTS-" + descriptor["filename"]))
+            if season is not None:
+                descriptor["season_outer"] = season
+                resources[season] = archive.read_entry(season)
+        context["disc"] = source
     return resources, context, identities
 
 

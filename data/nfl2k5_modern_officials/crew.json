@@ -1,0 +1,64 @@
+{
+ "season": 2026,
+ "officials": {
+  "ref_R": {
+   "letters": "R",
+   "number": 83,
+   "name": "Shawn Hochuli"
+  },
+  "ref_U": {
+   "letters": "U",
+   "number": 110,
+   "name": "Tab Slaughter"
+  },
+  "ref_HL": {
+   "letters": "DJ",
+   "number": 106,
+   "name": "Patrick Holt"
+  },
+  "ref_LJ": {
+   "letters": "LJ",
+   "number": 101,
+   "name": "Carl Johnson"
+  },
+  "ref_FJ": {
+   "letters": "FJ",
+   "number": 72,
+   "name": "Jason Ledet"
+  },
+  "ref_SJ": {
+   "letters": "SJ",
+   "number": 73,
+   "name": "Justin Larrew"
+  },
+  "ref_BJ": {
+   "letters": "BJ",
+   "number": 82,
+   "name": "Jimmy Russell"
+  }
+ },
+ "source": "https://www.footballzebras.com/2026/08/officiating-crews-for-the-2026-season/",
+ "read": "2026-12-22",
+ "note": "Tab Slaughter works for the injured Larry Smith (102).",
+ "faces": {
+  "rface_00": "Shawn Hochuli",
+  "ef_U": "Tab Slaughter",
+  "ef_HL": "Patrick Holt",
+  "ef_LJ": "Carl Johnson",
+  "ef_FJ": "Jason Ledet",
+  "ef_SJ": "Justin Larrew",
+  "ef_BJ": "Jimmy Russell"
+ },
+ "hand_tones": {
+  "rhand_00": [
+   1047,
+   1058,
+   1263
+  ],
+  "rhand_02": [
+   1024,
+   958,
+   1275
+  ]
+ }
+}

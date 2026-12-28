@@ -117,7 +117,7 @@ class NativeChoicesTests(unittest.TestCase):
 
     def test_all_string_sites_and_seventh_consumer(self):
         im = XbeImage(self.patched)
-        self.assertEqual(len(edge.POINTER_SITES), 7)
+        self.assertEqual(len(edge.POINTER_SITES), 5)    # I24: the two badge tables keep the retail DE pointer
         for label, va, _old, new in edge.POINTER_SITES:
             self.assertEqual(im.read(va, 4), struct.pack('<I', new), label)
         for va in edge.SINGULAR_SITES:

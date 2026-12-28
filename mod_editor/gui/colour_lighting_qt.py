@@ -6,6 +6,7 @@ from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLa
                              QPushButton, QCheckBox, QComboBox, QSlider, QDoubleSpinBox,
                              QTabWidget, QStackedWidget, QScrollArea, QFrame)
 from mod_editor.core import nfl2k5_modern_color as colour
+from mod_editor.gui import option_texts
 from mod_editor.gui.ux_text import WrappingCheckBox
 
 
@@ -21,6 +22,7 @@ class _SwatchLabel(QLabel):
     def __init__(self, preferred_width: int, parent=None):
         super().__init__(parent)
         self._preferred_width = preferred_width
+        self.setProperty("ownMinimum", True)        # ux_text.fit_narrow_windows leaves it as it is
 
     def sizeHint(self):
         hint = super().sizeHint()
@@ -39,11 +41,13 @@ class ColourLightingControls(QWidget):
         self._settings = colour.default_settings()
         self.rows, self.groups, self.links = {}, {}, {}
         root = QVBoxLayout(self)
-        title = QLabel("Colour & lighting")
+        # The enclosing Build section already provides the outer margin for these controls.
+        root.setContentsMargins(0, 0, 0, 0)
+        title = QLabel("Colors & lighting")
         root.addWidget(title)
         buttons = QHBoxLayout()
         self.broadcast_button = QPushButton("Broadcast (default)")
-        self.retail_button = QPushButton("Retail")
+        self.retail_button = QPushButton("Original")
         buttons.addWidget(self.broadcast_button)
         buttons.addWidget(self.retail_button)
         buttons.addStretch()
@@ -62,7 +66,7 @@ class ColourLightingControls(QWidget):
         self.class_combo.setAccessibleName("Preview stadium class")
         self.rig_combo.setAccessibleName("Preview light condition")
         for key, ref in colour.PREVIEW_CLASSES.items():
-            self.class_combo.addItem(ref["label"], key)
+            self.class_combo.addItem(ref["label"].replace("olour", "olor"), key)
         for key, label in colour.RIG_LABELS.items():
             self.rig_combo.addItem(label, key)
         selectors.addWidget(QLabel("Stadium class"), 0, 0)
@@ -71,11 +75,11 @@ class ColourLightingControls(QWidget):
         selectors.addWidget(self.rig_combo, 1, 1)
         selectors.setColumnStretch(1, 1)
         root.addLayout(selectors)
-        self.model_note = QLabel(colour.preview()["scope"])
+        self.model_note = QLabel(option_texts.COLOR_PREVIEW_NOTE)
         self.model_note.setWordWrap(True)
         root.addWidget(self.model_note)
         strength = self._group("master")
-        strength.setToolTip("Every value the option writes is retail + (broadcast - retail) x strength. 0 is retail, 1 the full Broadcast recipe; the default is 0.5.")
+        strength.setToolTip("How strong the change is: 0 is the original game, 1 looks like a TV broadcast. The default is 0.5.")
         root.addWidget(strength)
         self.tabs = QTabWidget()
         root.addWidget(self.tabs)
@@ -88,8 +92,10 @@ class ColourLightingControls(QWidget):
         self._add_tab(detail, "Detail & tints")
         lights = QWidget()
         light_layout = QVBoxLayout(lights)
-        light_layout.addWidget(QLabel("Uses the selected condition above. Night and dome share the retail table.\n"
-                                      "Directions and light counts remain retail. Day/afternoon colour recipe also sets shadow strength."))
+        light_note = QLabel("For the kind of day chosen above. Night and dome share one setting.\n"
+                            "The lights stay where they are. The day and afternoon colors also set how dark shadows are.")
+        light_note.setWordWrap(True)        # one long line would set the width of the whole Build tab
+        light_layout.addWidget(light_note)
         self.light_stack = QStackedWidget()
         for name in colour.RIG_LABELS:
             self.light_stack.addWidget(self._group("rig_" + name))
@@ -124,35 +130,38 @@ class ColourLightingControls(QWidget):
         layout.addWidget(toggle, 0, 0, 1, 4)
         toggle.toggled.connect(lambda on, g=group: self._group_changed(g, on))
         if group in ("endzones", "outside"):
-            link = WrappingCheckBox("Link surfaces: follow field" if group == "outside" else "Follow turf colour")
+            link = WrappingCheckBox("Link surfaces: follow field" if group == "outside" else "Follow turf color")
             if group == "outside":
-                link.setToolTip("Linked outside grass follows the field target for each condition. Unlink to use your saved outside colour.")
+                link.setToolTip("Linked outside grass follows the field target for each condition. Unlink to use your saved outside color.")
             self.links[group] = link
             layout.addWidget(link, 1, 0, 1, 4)
             link.toggled.connect(lambda on, g=group: self._link_changed(g, on))
         # b779-ui3: each lever was one five-column row (label, slider, spin, prediction, target), so the
         # row alone needed about 650 px and the Build panel copied it. The label now sits above its own
         # controls: same widgets, same fonts, two lines instead of one, and the panel can be narrow.
-        layout.addWidget(QLabel("PREDICTED outside" if group == "outside" else "PREDICTED turf"), 2, 2)
-        layout.addWidget(QLabel("Field target" if group == "outside" else "Broadcast target"), 2, 3)
+        for column, text in ((2, "PREDICTED outside" if group == "outside" else "PREDICTED turf"),
+                             (3, "Field target" if group == "outside" else "Broadcast target")):
+            heading = QLabel(text)
+            heading.setWordWrap(True)       # a wide font must not hold the column, and with it the Build tab, wide
+            layout.addWidget(heading, 2, column)
         swatch_width = max(108, page.fontMetrics().horizontalAdvance("255, 255, 255") + 16)
         n = 3
         for key, spec in colour.control_specs().items():
             if spec["group"] != group:
                 continue
-            use = WrappingCheckBox(spec["label"])
+            use = WrappingCheckBox(spec["label"].replace("retail", "original").replace("olour", "olor"))
             use.setObjectName("colour_use_" + key)
-            use.setToolTip("On uses the saved value. Off uses this lever's retail value; your saved value is retained.")
+            use.setToolTip("On uses the saved value. Off uses the original game's value; your saved value is kept.")
             slider, spin = QSlider(Qt.Horizontal), QDoubleSpinBox()
             steps = round((spec["maximum"] - spec["minimum"]) / spec["step"])
             slider.setRange(0, steps)
-            slider.setMinimumWidth(100)
+            slider.setMinimumWidth(80)
             spin.setDecimals(3)
             spin.setRange(spec["minimum"], spec["maximum"])
             spin.setSingleStep(spec["step"])
             spin.setKeyboardTracking(False)
             for w in (slider, spin):
-                w.setAccessibleName(colour.GROUPS[group] + ": " + spec["label"])
+                w.setAccessibleName(colour.GROUPS[group] + ": " + spec["label"].replace("retail", "original").replace("olour", "olor"))
             prediction, target = _SwatchLabel(swatch_width), _SwatchLabel(swatch_width)
             for label in (prediction, target):
                 label.setAlignment(Qt.AlignCenter)
@@ -167,7 +176,7 @@ class ColourLightingControls(QWidget):
             spin.valueChanged.connect(lambda v, k=key: self._number_changed(k, v, False))
             n += 2
         if group == "turf":
-            note = QLabel("Map contrast scales existing green value differences, including stripes already in a colour map.\n"
+            note = QLabel("Map contrast scales existing green value differences, including stripes already in the grass picture.\n"
                           "It cannot add stripes. Material-only turf has no map contrast control.")
             note.setWordWrap(True)
             layout.addWidget(note, n, 0, 1, 4)
@@ -201,7 +210,7 @@ class ColourLightingControls(QWidget):
 
     def set_active(self, enabled):
         self.state_label.setText(("Included in this build. " if enabled else "Option is Off. These are previews of stored settings; enable the option above to build them. ") +
-                                "Changes stay with this project. To change or reset a grade already baked into a disc, use the original retail source.")
+                                "Changes stay with this project. To change or reset colors a disc already has, start from the original disc.")
 
     def _number_changed(self, key, value, from_slider):
         spec = colour.control_specs()[key]
@@ -265,4 +274,4 @@ class ColourLightingControls(QWidget):
             swatch = outside if group == "outside" else estimate
             self._swatch(row["prediction"], swatch["predicted"])
             self._swatch(row["target"], swatch["target"])
-            row["prediction"].setToolTip(swatch["scope"] + " Reference: " + swatch["source"])
+            row["prediction"].setToolTip(option_texts.COLOR_PREVIEW_NOTE)

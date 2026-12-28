@@ -10,6 +10,12 @@ from tests.nfl2k5_my_career_mode_fixture import Machine as FrontendMachine
 
 
 class Machine(FrontendMachine):
+    def leave_creator(self):
+        """Career Home's own player creator (b81) opens over the native editor: these fixtures edit the record themselves,
+        so they uncover that editor as CUSTOMIZE does. Without Career Home nothing is open."""
+        if self.top() not in (0x56F050, 0x56ED80, 0x56EBA0, 0x56C160):
+            self.call(0x6E400, ecx=self.manager)
+
     def create(self, roster, *, club=2, position=0, preseason=True):
         self.frontend(roster)
         for rng in (0xB12680, 0xE5FCA0):
@@ -21,6 +27,7 @@ class Machine(FrontendMachine):
         self.call(0x6E390, ecx=self.manager, edx=0x5015CC)
         self.select(1)
         self.select(1)
+        self.leave_creator()
         player = self.get(0xCB8B14)
         self.uc.mem_write(player + 0x35, bytes((position,)))
         self.call(0x343460)

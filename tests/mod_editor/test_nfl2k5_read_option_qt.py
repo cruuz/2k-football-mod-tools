@@ -65,7 +65,7 @@ class OptionQtTests(unittest.TestCase):
         self.assertEqual([p.option_preset.itemText(i) for i in range(3)], list(lib.OPTION_PRESETS))
         self.assertEqual([p.option_back.itemData(i) for i in range(p.option_back.count())], [9, 10])
         text = ' '.join(label.text() for label in p.option_box.findChildren(QLabel))
-        self.assertIn('EXPERIMENTAL / UNWITNESSED', text)
+        self.assertIn('Not seen in the game yet', text)
         self.assertIn('native handoff after the snap', text)
         self.assertIn('Do nothing to give', text)
         self.assertIn('press Xbox Black to pull and pitch', text)

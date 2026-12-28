@@ -13,12 +13,12 @@ import os
 from pathlib import Path
 import shutil
 import sys
-import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 for folder in (ROOT, ROOT/'tools'):
     if str(folder) not in sys.path:
         sys.path.insert(0, str(folder))
+from mod_editor.core import platform_compat
 from mod_editor.core.nfl2k5_stadium_studio import stadium_gltf_texture_slots
 from mod_editor.core.nfl2k5_stadium_texture_writer import build_unified_stadium_texture_imports
 
@@ -47,7 +47,7 @@ def compile_bundle(gltf: Path, index: Path, inventory: Path, destination: Path) 
     if os.path.lexists(destination):
         raise ValueError('Choose a new output directory.')
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='nfl2k5-texture-compile-', dir=destination.parent) as temporary:
+    with platform_compat.temporary_directory(prefix='nfl2k5-texture-compile-', dir=destination.parent) as temporary:
         root = Path(temporary).resolve()
         edits = []
         for number, (identity, payload) in enumerate(sorted(images.items())):

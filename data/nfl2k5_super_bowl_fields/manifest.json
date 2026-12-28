@@ -1,6 +1,6 @@
 {
  "schema": "nfl2k5_super_bowl_fields/v1",
- "note": "sb1: Super Bowl flank marks on the Anniversary fields (yards measured on the reference field diagrams). Marks are authored from geometry and type (tools/nfl2k5_super_bowl_marks_art.py); LXII to LXV are generic current-system marks for franchise seasons whose logo is not revealed. The user's super_bowl/<NUMERALS>.png and teams/<CODE>[_<SEASON>].png replace them at build time.",
+ "note": "sb1: Super Bowl marks on the Anniversary fields, measured on the reference field diagrams and checked against the league's broadcast of each game. Every event logo is a file of data/nfl2k5_super_bowl_logos; its SOURCES.txt says which are real and which are the mod's own designs until the NFL reveals the real logo. marks/: helmets of that season and event logos cut the way they were painted, from the same real files. A missing file stops the build.",
  "rows": [
   {
    "row": 14,
@@ -12,6 +12,24 @@
     "box_yd": [
      7.6,
      4.0
+    ]
+   },
+   "midfield_yd": [
+    7.6,
+    9.5
+   ],
+   "lines": {
+    "S20": [
+     "C8A468",
+     "BC1420"
+    ],
+    "N20": [
+     "FB4F14",
+     "181818"
+    ],
+    "50": [
+     "C8202E",
+     "2448A8"
     ]
    }
   },
@@ -26,6 +44,24 @@
      5.8,
      7.0
     ]
+   },
+   "midfield_yd": [
+    10.4,
+    11.2
+   ],
+   "lines": {
+    "S20": [
+     "1C44A8",
+     "C01820"
+    ],
+    "N20": [
+     "1C44A8",
+     "C01820"
+    ],
+    "50": [
+     "C8202E",
+     "2448A8"
+    ]
    }
   },
   {
@@ -33,16 +69,34 @@
    "event": "XXXII",
    "season": 1997,
    "flank": {
-    "kind": "team",
+    "kind": "helmet",
     "from_mid_yd": 20,
     "box_yd": [
-     7.0,
-     6.0
+     7.4,
+     7.0
     ],
     "teams": {
-     "N": "DEN",
-     "S": "GB"
+     "N": "GB",
+     "S": "DEN"
     }
+   },
+   "midfield_yd": [
+    15.3,
+    9.9
+   ],
+   "lines": {
+    "S20": [
+     "14306C",
+     "FB6414"
+    ],
+    "N20": [
+     "FFC820",
+     "1C4A24"
+    ],
+    "50": [
+     "C8202E",
+     "2448A8"
+    ]
    }
   },
   {
@@ -50,16 +104,39 @@
    "event": "XXXIV",
    "season": 1999,
    "flank": {
-    "kind": "team",
+    "kind": "helmet",
     "from_mid_yd": 20,
     "box_yd": [
-     7.0,
-     6.0
+     7.4,
+     7.0
     ],
     "teams": {
-     "N": "TEN",
-     "S": "STL"
+     "N": "STL",
+     "S": "TEN"
     }
+   },
+   "midfield_yd": [
+    11.5,
+    8.5
+   ],
+   "turf_gain": [
+    0.72,
+    1.03,
+    1.12
+   ],
+   "lines": {
+    "S20": [
+     "14285C",
+     "6CA4E0"
+    ],
+    "N20": [
+     "14285C",
+     "F4CC10"
+    ],
+    "50": [
+     "C8202E",
+     "2448A8"
+    ]
    }
   },
   {
@@ -67,16 +144,39 @@
    "event": "XXXVI",
    "season": 2001,
    "flank": {
-    "kind": "team",
+    "kind": "helmet",
     "from_mid_yd": 20,
     "box_yd": [
-     7.0,
-     6.0
+     7.4,
+     7.0
     ],
     "teams": {
-     "N": "NE",
-     "S": "STL"
+     "N": "STL",
+     "S": "NE"
     }
+   },
+   "midfield_yd": [
+    15.5,
+    9.7
+   ],
+   "turf_gain": [
+    0.62,
+    1.0,
+    1.08
+   ],
+   "lines": {
+    "S20": [
+     "203C80",
+     "B8BEC4"
+    ],
+    "N20": [
+     "203C80",
+     "C8A874"
+    ],
+    "50": [
+     "C8202E",
+     "2448A8"
+    ]
    }
   },
   {
@@ -90,7 +190,12 @@
      9.0,
      7.0
     ]
-   }
+   },
+   "midfield_yd": [
+    9.7,
+    11.7
+   ],
+   "lines": {}
   },
   {
    "row": 28,
@@ -100,10 +205,16 @@
     "kind": "event",
     "from_mid_yd": 25,
     "box_yd": [
-     9.4,
-     5.0
-    ]
-   }
+     9.6,
+     5.4
+    ],
+    "mark": "XLIII_FIELD"
+   },
+   "midfield_yd": [
+    10.2,
+    12.0
+   ],
+   "lines": {}
   },
   {
    "row": 29,
@@ -113,8 +224,23 @@
     "kind": "event",
     "from_mid_yd": 25,
     "box_yd": [
-     8.2,
+     8.0,
      9.2
+    ],
+    "mark": "XLVI_FIELD"
+   },
+   "midfield_yd": [
+    10.2,
+    12.0
+   ],
+   "lines": {
+    "S20": [
+     "C8202E",
+     "244C94"
+    ],
+    "N20": [
+     "C8202E",
+     "244C94"
     ]
    }
   },
@@ -129,7 +255,12 @@
      8.5,
      8.6
     ]
-   }
+   },
+   "midfield_yd": [
+    10.2,
+    12.0
+   ],
+   "lines": {}
   },
   {
    "row": 34,
@@ -142,6 +273,24 @@
      9.0,
      6.6
     ]
+   },
+   "midfield_yd": [
+    9.7,
+    11.7
+   ],
+   "lines": {
+    "S20": [
+     "C8202E",
+     "1C2C5C"
+    ],
+    "N20": [
+     "1C9CDC",
+     "181818"
+    ],
+    "50": [
+     "C8202E",
+     "2448A8"
+    ]
    }
   },
   {
@@ -152,10 +301,16 @@
     "kind": "event",
     "from_mid_yd": 25,
     "box_yd": [
-     12.0,
-     5.2
-    ]
-   }
+     12.4,
+     5.6
+    ],
+    "mark": "XLIV_FIELD"
+   },
+   "midfield_yd": [
+    10.2,
+    12.0
+   ],
+   "lines": {}
   },
   {
    "row": 40,
@@ -167,8 +322,14 @@
     "box_yd": [
      8.2,
      8.8
-    ]
-   }
+    ],
+    "mark": "XLVII_FIELD"
+   },
+   "midfield_yd": [
+    10.2,
+    12.0
+   ],
+   "lines": {}
   },
   {
    "row": 42,
@@ -180,8 +341,14 @@
     "box_yd": [
      9.7,
      9.4
-    ]
-   }
+    ],
+    "mark": "XLIX_FIELD"
+   },
+   "midfield_yd": [
+    10.2,
+    12.0
+   ],
+   "lines": {}
   },
   {
    "row": 45,
@@ -194,7 +361,13 @@
      9.4,
      8.2
     ]
-   }
+   },
+   "midfield_yd": [
+    10.2,
+    12.0
+   ],
+   "numbers": "block",
+   "lines": {}
   },
   {
    "row": 46,
@@ -207,7 +380,12 @@
      8.8,
      7.2
     ]
-   }
+   },
+   "midfield_yd": [
+    16.7,
+    11.5
+   ],
+   "lines": {}
   },
   {
    "row": 48,
@@ -220,7 +398,17 @@
      13.0,
      10.3
     ]
-   }
+   },
+   "midfield_yd": [
+    10.2,
+    12.9
+   ],
+   "turf_gain": [
+    0.93,
+    1.0,
+    1.12
+   ],
+   "lines": {}
   },
   {
    "row": 50,
@@ -233,230 +421,178 @@
      14.0,
      10.0
     ]
-   }
+   },
+   "midfield_yd": [
+    9.7,
+    12.0
+   ],
+   "lines": {}
   }
  ],
- "franchise_generic": [
-  "LXII",
-  "LXIII",
-  "LXIV",
-  "LXV"
- ],
  "marks": {
-  "DEN_1997": {
-   "file": "marks/DEN_1997.png",
+  "DEN_1997_HELMET": {
+   "file": "marks/DEN_1997_HELMET.png",
    "size": [
-    126,
-    79
+    256,
+    241
    ],
-   "sha256": "d248687e7a2faad73c5d9558bd929e318a9e399e433329bde9146dd6a9befbbb"
+   "sha256": "5923bef674e1fad85a0b31be4ff9598b04483b22d10b9a165aa366d2a29238e2"
   },
-  "GB_1997": {
-   "file": "marks/GB_1997.png",
+  "GB_1997_HELMET": {
+   "file": "marks/GB_1997_HELMET.png",
    "size": [
-    127,
-    86
+    256,
+    198
    ],
-   "sha256": "2982645e807266d82e96b13f98bdc6b40e277fa5c44d1841c53367370bafcd56"
+   "sha256": "f707c86f00b6b3dd738fb55a218474d04050d8c767a90df0d94eeebd532e122b"
   },
-  "LI": {
-   "file": "marks/LI.png",
+  "NE_2001_HELMET": {
+   "file": "marks/NE_2001_HELMET.png",
    "size": [
-    420,
-    512
+    256,
+    198
    ],
-   "sha256": "b5bf59acc8fe65f3125bf0bbbfa7d9b145944fd8d76eb676c86c256bff5b176c"
+   "sha256": "23f9cb5c28556a2ea426357696fa5d8d3596d5686db399a136ffb540a231c88d"
   },
-  "LII": {
-   "file": "marks/LII.png",
+  "STL_1999_HELMET": {
+   "file": "marks/STL_1999_HELMET.png",
    "size": [
-    512,
-    470
+    256,
+    241
    ],
-   "sha256": "c9eb73c100d907c0953c03811e171ca64347077e07c7659245aff44f3e03c9fb"
+   "sha256": "fe138c1b52847caa1d2a5cb8be6337de42cfde58eb7330af893ce94958014f25"
   },
-  "LIV": {
-   "file": "marks/LIV.png",
+  "STL_2001_HELMET": {
+   "file": "marks/STL_2001_HELMET.png",
    "size": [
-    512,
-    435
+    256,
+    241
    ],
-   "sha256": "5256be400e7cc799d5a9960a1e0b47b39df9d95536321c63910e0f6f55b907e8"
+   "sha256": "c688f33ca3398c9b3ebce5a69582c54647dbcb43b116591247af953e3c8b0b2d"
   },
-  "LVI": {
-   "file": "marks/LVI.png",
+  "TEN_1999_HELMET": {
+   "file": "marks/TEN_1999_HELMET.png",
    "size": [
-    512,
-    435
+    256,
+    239
    ],
-   "sha256": "52728acbf9484a94856f24d91adf5700c6cadde8b02be51b97109b2c0e25e69e"
+   "sha256": "940a41ee6f189fa10bef826e4cbde2b5ab21e5fc45e37202f49c0b753e01ca2f"
   },
-  "LVIII": {
-   "file": "marks/LVIII.png",
+  "XLIII_FIELD": {
+   "file": "marks/XLIII_FIELD.png",
    "size": [
-    512,
-    299
+    384,
+    225
    ],
-   "sha256": "a0e6d409a2869467e3dd92ec9fd70cd981f79b22129a20c45a846ee048584a8a"
+   "sha256": "6c02cd7398db7ec6e950a85af8ceb372cc63ab3707cd41af71fbd99fe76781b9"
   },
-  "LXII": {
-   "file": "marks/LXII.png",
+  "XLIV_FIELD": {
+   "file": "marks/XLIV_FIELD.png",
    "size": [
-    512,
-    350
+    384,
+    178
    ],
-   "sha256": "729504b437d6cf364322fcf9a5e0741fbc884c72bc4035faf677eb997c732afb"
+   "sha256": "98bf6ec33e7966f12724813c826a0630908b6f675913739eebf5dc66dc38ca5b"
   },
-  "LXIII": {
-   "file": "marks/LXIII.png",
+  "XLIX_FIELD": {
+   "file": "marks/XLIX_FIELD.png",
    "size": [
-    512,
-    296
+    348,
+    384
    ],
-   "sha256": "a64d7f6d2733d119ff9268f07d19daf104b4189ae1081496cd576d765dc531b0"
+   "sha256": "ffe70bc2ccbf0bc36f10d57140ff57127eb0d6f5de87e49e048e7f2238e7f4ec"
   },
-  "LXIV": {
-   "file": "marks/LXIV.png",
+  "XLVII_FIELD": {
+   "file": "marks/XLVII_FIELD.png",
    "size": [
-    512,
-    330
+    384,
+    381
    ],
-   "sha256": "5d18a2aac8f8934f06eb6cc106cf7c771585f255e828be8281057a4f96adcff9"
+   "sha256": "febb24eacef7e304b599d2b9544cf0782d47d9c49b9a21894fc912553c176110"
   },
-  "LXV": {
-   "file": "marks/LXV.png",
+  "XLVI_FIELD": {
+   "file": "marks/XLVI_FIELD.png",
    "size": [
-    512,
-    399
+    339,
+    384
    ],
-   "sha256": "470da358a0400275f3af4098a8405d5f0339dfb3b5f7e064f6c4b8187bb56f15"
+   "sha256": "453bb6bf97785973a7f115f65f06ede8cc6c837ccb461b6e08a0fa9be5d93cda"
   },
-  "NE_2001": {
-   "file": "marks/NE_2001.png",
+  "AFC_disc": {
+   "file": "marks/AFC_disc.png",
    "size": [
-    128,
-    66
+    256,
+    256
    ],
-   "sha256": "82ee314b6b2b4c998eec94ae37be57497f1d230dc8221eedbe3d27b5c46e8986"
+   "sha256": "279f178f7fb5e00e9cac109699a80000dcc6ad1ad44dc11a33050a239933cbe9"
   },
-  "STL_1999": {
-   "file": "marks/STL_1999.png",
+  "DIVISIONAL": {
+   "file": "marks/DIVISIONAL.png",
    "size": [
-    471,
-    471
+    256,
+    167
    ],
-   "sha256": "3b0660fea0325d9cbed3da05f46943b9e753809974557ecd87fec5025e467b5d"
+   "sha256": "81b87ac06f6f50196001180004798717f58cd64bcb939695d839a7a24d1b8343"
   },
-  "STL_2001": {
-   "file": "marks/STL_2001.png",
+  "FOOTBALL_1971": {
+   "file": "marks/FOOTBALL_1971.png",
    "size": [
-    471,
-    471
+    76,
+    47
    ],
-   "sha256": "47d9ac8e2bcee57db787d5efa94d09fb7189f6918abe2c51a2198f9c709c15ff"
+   "sha256": "dbcaaa800e23295862fa78de5470fc206c5cab22ef2d12b3c8389873ca1fa0ba"
   },
-  "TEN_1999": {
-   "file": "marks/TEN_1999.png",
+  "NFC_1998": {
+   "file": "marks/NFC_1998.png",
    "size": [
-    126,
-    126
+    256,
+    226
    ],
-   "sha256": "206501eb8f7a61deedb7847a17f1c159443d4d601758385d76dd4eb0bcc5506b"
+   "sha256": "9b46ef89165140d3c1dffcfc65afe46f01e328f9ba4bdba35302b62d46d940c5"
   },
-  "XLII": {
-   "file": "marks/XLII.png",
+  "NFL_2008": {
+   "file": "marks/NFL_2008.png",
    "size": [
-    512,
-    416
+    186,
+    255
    ],
-   "sha256": "f78299b90ef66188f7ed3c70c5c0a6301628d0355ef70e44bfa26f83dda6c843"
+   "sha256": "1f2fb84409ec2d5ef3dd80335f96eef0102b956e7c290b3dc4d8ff28b8cdf335"
   },
-  "XLIII": {
-   "file": "marks/XLIII.png",
+  "NFL_disc": {
+   "file": "marks/NFL_disc.png",
    "size": [
-    512,
-    261
+    256,
+    256
    ],
-   "sha256": "d67b39c541fe3d038d16aefd12964c2b705f280bb8933c8b06ecb3d496b8ce90"
+   "sha256": "5cef1e28e26b0da439aee423fbf5feeef14e806d74f0ebc0202a62bdeeb7cf0b"
   },
-  "XLIV": {
-   "file": "marks/XLIV.png",
+  "PLAYOFFS_2003": {
+   "file": "marks/PLAYOFFS_2003.png",
    "size": [
-    512,
-    148
+    256,
+    73
    ],
-   "sha256": "99cae1319db14a1279b03c05a634fee30632c1f760adf2eeefad43b76d527ad8"
+   "sha256": "541e49ff30ba7a572e9f35f8dd18ffb29f45d9fc584e7895d5371de988cbaeba"
   },
-  "XLIX": {
-   "file": "marks/XLIX.png",
+  "SF_oval_1981": {
+   "file": "marks/SF_oval_1981.png",
    "size": [
-    512,
-    488
+    256,
+    165
    ],
-   "sha256": "c8490296d22d021d0139ca8af924f334a1481e2846edaa4bc314e46576ff8ad8"
+   "sha256": "b9702d4e37e892664d8757888970f31eaa5e2ff0362688e678c15c850a7b3d80"
   },
-  "XLVI": {
-   "file": "marks/XLVI.png",
+  "WILDCARD": {
+   "file": "marks/WILDCARD.png",
    "size": [
-    512,
-    507
+    256,
+    175
    ],
-   "sha256": "72599e0d8a9beb937e35f461b09f8e6b649fda6e694691f75477aab2a098f28c"
-  },
-  "XLVII": {
-   "file": "marks/XLVII.png",
-   "size": [
-    495,
-    512
-   ],
-   "sha256": "096c2397f9ddabbe7814e636eabc43baa53615f725229ba33fd7529431c3bdbf"
-  },
-  "XXIII": {
-   "file": "marks/XXIII.png",
-   "size": [
-    512,
-    238
-   ],
-   "sha256": "34ff9f8bb1cb1553474acf258f03de0a07148d8f5c54e4fa2bdeb87f9b1dba19"
-  },
-  "XXXVIII": {
-   "file": "marks/XXXVIII.png",
-   "size": [
-    512,
-    344
-   ],
-   "sha256": "854cb6755e02baba4648c1a427a233bbe077148ac98277b7d72334d67719603b"
+   "sha256": "8cf3408accefaf4eb9c5c97de3743bafd670ce7bdcc6ba51c9b4387699777732"
   }
  },
  "host_dressing": {
   "h42": {
-   "banner_home_team": {
-    "file": "hosts/h42/banner_home_team.png",
-    "size": [
-     128,
-     128
-    ],
-    "alpha": "source",
-    "sha256": "4223c8b2cf1aeb09fb42b9d625b9758b95bc02a5264fb42a88653669e2e4449a"
-   },
-   "banner_away_team": {
-    "file": "hosts/h42/banner_away_team.png",
-    "size": [
-     128,
-     128
-    ],
-    "alpha": "source",
-    "sha256": "f6db2c7dbf79520ab0d910866e0e86e8eb01ddaa512cf663c7cb2be66484d78f"
-   },
-   "banner_home_player": {
-    "file": "hosts/h42/banner_home_player.png",
-    "size": [
-     256,
-     128
-    ],
-    "alpha": "source",
-    "sha256": "113a0a64b26bb3391ad0707612e18dac77948bba76581c8b6d922947e4b32e3b"
-   },
    "mb_wall": {
     "file": "hosts/h42/mb_wall.png",
     "size": [
@@ -464,81 +600,63 @@
      32
     ],
     "alpha": "opaque",
-    "sha256": "37cebc5538c35beba31add48fc6be8cbf707c68e78d14d7314d959bce2ccbc7d"
+    "sha256": "9d018803f3032b645b1f5fc4f33ca103dcc766fa93be6b3c183baa73b9a30e90"
    },
    "LIGHT_mb_ribbon": {
     "file": "hosts/h42/LIGHT_mb_ribbon.png",
     "size": [
-     256,
+     512,
      64
     ],
     "alpha": "opaque",
-    "sha256": "9f7b796366b70d747e6b09ac5a18131d9a24cb79a640bf1959440b222cb3742f"
+    "sha256": "57295d81888ce13fbea4fc4600cedaa4e80380e1d4d0dddd40fa992cdc5b663f"
    },
    "LIGHT_mb_halo": {
     "file": "hosts/h42/LIGHT_mb_halo.png",
     "size": [
-     256,
-     128
+     512,
+     256
     ],
     "alpha": "opaque",
-    "sha256": "177c73df8450f9f5a920ad5bd96a34adbe5db0d7efc511bc431d0ccbef548b76"
+    "sha256": "484aebd7f00dd3505f8cf067a94c1504631c94fd1d4f5f58c4ceafcdf965256d"
    },
    "LIGHT_mb_column": {
     "file": "hosts/h42/LIGHT_mb_column.png",
     "size": [
-     32,
-     128
+     64,
+     256
     ],
     "alpha": "opaque",
-    "sha256": "2c7171ac1ccb6a5751dd97d2a3fb311aad1c134088d98463b6ed2bcf251b0a28"
+    "sha256": "739b9fd03441b77c533546c76599c792a8c1f3f301f7dae7e5fbc549c600226e"
+   },
+   "LIGHT_mb_edge": {
+    "file": "hosts/h42/LIGHT_mb_edge.png",
+    "size": [
+     128,
+     64
+    ],
+    "alpha": "opaque",
+    "sha256": "dbf832ca8a25aab9e24a2c09757b24923a6b52d7c0ff3289c3cdfa4299a8d9fd"
    }
   },
   "h43": {
-   "banner_home_team": {
-    "file": "hosts/h43/banner_home_team.png",
-    "size": [
-     128,
-     128
-    ],
-    "alpha": "source",
-    "sha256": "d5c906fa284c90616e6c678935058391ec5e7b7d8b8078e86cd4a932f1929806"
-   },
-   "banner_away_team": {
-    "file": "hosts/h43/banner_away_team.png",
-    "size": [
-     128,
-     128
-    ],
-    "alpha": "source",
-    "sha256": "aa325d48b28959f18d4e8402dcb22e2df5fbe216f0167ded6dd3f9abf36f95d7"
-   },
-   "banner_home_player": {
-    "file": "hosts/h43/banner_home_player.png",
-    "size": [
-     256,
-     128
-    ],
-    "alpha": "source",
-    "sha256": "a2c38f4d04d062cf3e8ea918dbac59bee6a6f8097de23bc46ca03e9de044f82a"
-   },
    "ag_wall": {
     "file": "hosts/h43/ag_wall.png",
     "size": [
-     256,
+     512,
      32
     ],
     "alpha": "opaque",
-    "sha256": "a5696fbe19a19ffe834e6ef52158f0a6b9b6ee3fee94cf42346ae12fc42b04d0"
+    "sha256": "41aae4e3b5a0dd87cb147949e9aab7e33ee316c97a5ddecd2541862d703f172e"
    },
    "LIGHT_ag_ribbon": {
     "file": "hosts/h43/LIGHT_ag_ribbon.png",
     "size": [
-     256,
-     64
+     512,
+     32
     ],
     "alpha": "opaque",
-    "sha256": "8a84dcca2e45e288257418a06ce490493b74ef2189ff3190c7d47f5936469fc5"
+    "sha256": "849e60429d7cd74fae616b1c6e258c88045a0434cb46a24212eee90139e91ade"
    },
    "LIGHT_ag_mesh": {
     "file": "hosts/h43/LIGHT_ag_mesh.png",
@@ -547,7 +665,7 @@
      64
     ],
     "alpha": "opaque",
-    "sha256": "8a84dcca2e45e288257418a06ce490493b74ef2189ff3190c7d47f5936469fc5"
+    "sha256": "7f5d7a55e37396880447e73e7438bbfeeaa26dbb74c56943f294ff330e16d550"
    },
    "LIGHT_ag_board_panel": {
     "file": "hosts/h43/LIGHT_ag_board_panel.png",
@@ -556,7 +674,25 @@
      128
     ],
     "alpha": "opaque",
-    "sha256": "f36dccec4754d978f51e3f7a0f89b4c1c5262a19519e0eb0d4e3b5915caa1bda"
+    "sha256": "a39d9b5c19954503bf9b8acb45f1d7d57a79605405115c7858729ef87888b877"
+   },
+   "LIGHT_ag_tunnel": {
+    "file": "hosts/h43/LIGHT_ag_tunnel.png",
+    "size": [
+     128,
+     64
+    ],
+    "alpha": "boxes",
+    "sha256": "0073165d94dc34d45a20c1a14be8ad6662928928cfc6112cb3663c0df6e372f5"
+   },
+   "ag_lanai_signs": {
+    "file": "hosts/h43/ag_lanai_signs.png",
+    "size": [
+     256,
+     128
+    ],
+    "alpha": "boxes",
+    "sha256": "a8ce524cd26142a4ff2cc0ea61a1568c7f62c7ac5b0ea95e41d4e6f6476ec032"
    }
   },
   "h41": {
@@ -567,7 +703,7 @@
      128
     ],
     "alpha": "source",
-    "sha256": "a61606f33ed3ff0ae00741f5e0007b160ae3f2c499c50c922a0235c50cdb4224"
+    "sha256": "1d2e6a32b2bb3f873d8b6ee486575d024c743b04da197521c689527152937d79"
    },
    "banner_away_team": {
     "file": "hosts/h41/banner_away_team.png",
@@ -576,7 +712,7 @@
      128
     ],
     "alpha": "source",
-    "sha256": "460618bcbc119f33df223c42bb827b5dcd0293867e653710747f3aa4cd511e31"
+    "sha256": "1b1405b07bbf52c0f3c9351719f6b8fe2363064f45c50520bb91df88ea6f857e"
    },
    "banner_home_player": {
     "file": "hosts/h41/banner_home_player.png",
@@ -585,7 +721,7 @@
      128
     ],
     "alpha": "source",
-    "sha256": "64d3e6591dc1ae8fc7d6eb56b9876719595a82da726e11282f04865b0591b416"
+    "sha256": "e752e0ef7b3f3229c0d0dc6c0497fcb3d3457ff5efe3936eabc3ec71108873bd"
    },
    "wall05": {
     "file": "hosts/h41/wall05.png",
@@ -594,7 +730,7 @@
      256
     ],
     "alpha": "opaque",
-    "sha256": "0db00a156f0478bf3d96b8fcb88229a54dd3e35f62f1c3c4dd77babdc6022d7a"
+    "sha256": "921e8b0f167681cca88347ccc507f96c4c7cbb66ca12f1f1cf362fbff41fe4d5"
    },
    "exitbanner": {
     "file": "hosts/h41/exitbanner.png",
@@ -603,8 +739,1285 @@
      128
     ],
     "alpha": "opaque",
-    "sha256": "2f3d031000ced2ce7e8722792148a9e0a83d61128baa9e246c37294bf41268a6"
+    "sha256": "a7c945a35272034ac27bac9f5da8a882dc469a9d92491e725ba4914c34e5b35d"
+   },
+   "bk_wallart": {
+    "file": "hosts/h41/bk_wallart.png",
+    "size": [
+     1024,
+     128
+    ],
+    "alpha": "boxes",
+    "sha256": "f2053a724670185767e2795de7b67ac72c87e793b453070038b01d30295890c5"
+   },
+   "bk_wallcorner": {
+    "file": "hosts/h41/bk_wallcorner.png",
+    "size": [
+     16,
+     64
+    ],
+    "alpha": "opaque",
+    "sha256": "13a716eae3f19be33d1fc93710d574c1913bc28f90d8d5ce2e0993aed0c28a0f"
+   },
+   "bk_boards": {
+    "file": "hosts/h41/bk_boards.png",
+    "size": [
+     512,
+     256
+    ],
+    "alpha": "boxes",
+    "sha256": "7458d2e72fc7aed6c3ddb671dd05b13f36c39cc87d77380e39ab42ebc682bc68"
+   }
+  },
+  "h44": {
+   "banner_home_team": {
+    "file": "hosts/h44/banner_home_team.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "99eb70b8454b0ad30e39773546d0e839d55b59a7d8812918dbd8f2610c1935d8"
+   },
+   "banner_away_team": {
+    "file": "hosts/h44/banner_away_team.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "6775af8e1edc15b711a2bdedb4b9f28979503c0b6ae88718a38e1200edf04639"
+   },
+   "banner_home_player": {
+    "file": "hosts/h44/banner_home_player.png",
+    "size": [
+     256,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "862acbd734e996fc46369a4387bfc5572c484ce80c144de348a1e19b32292a7b"
+   },
+   "att_wall": {
+    "file": "hosts/h44/att_wall.png",
+    "size": [
+     256,
+     32
+    ],
+    "alpha": "opaque",
+    "sha256": "e32e87aa8aef99cf508a79d3b051ee4f5e6dea7cf3f044cb86a6e0b2f673bf1a"
+   },
+   "LIGHT_att_ribbon": {
+    "file": "hosts/h44/LIGHT_att_ribbon.png",
+    "size": [
+     512,
+     64
+    ],
+    "alpha": "opaque",
+    "sha256": "ab6a882b11cac259432f78dc167343a6b0cc751ed704e3a5b9662ac43387a393"
+   },
+   "LIGHT_att_screen": {
+    "file": "hosts/h44/LIGHT_att_screen.png",
+    "size": [
+     64,
+     64
+    ],
+    "alpha": "opaque",
+    "sha256": "c8057a78e3f7d79d6d7fb72593bd22fb019b33ba49efaa37bb3857ceedcb1610"
+   },
+   "LIGHT_att_red": {
+    "file": "hosts/h44/LIGHT_att_red.png",
+    "size": [
+     512,
+     32
+    ],
+    "alpha": "boxes",
+    "sha256": "27935e0c2f839dfc59ffd222b98a294b3efca6e9f765f88999181f530a4c1c76"
+   }
+  },
+  "h45": {
+   "banner_home_team": {
+    "file": "hosts/h45/banner_home_team.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "0fdcb23f369c2367ab079193530b64bddbdf256ef25729fd4a6e978bb9391656"
+   },
+   "banner_away_team": {
+    "file": "hosts/h45/banner_away_team.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "5eb19a0f92208d79ed9b32d90a0e996c45fa3a331134aed49d48fa8f78cd33f9"
+   },
+   "banner_home_player": {
+    "file": "hosts/h45/banner_home_player.png",
+    "size": [
+     256,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "2b3c8a571b099c143fc0e26f8ecaa2ea7ec84692226e24c4ce9e295a427e925e"
+   },
+   "hr_wall": {
+    "file": "hosts/h45/hr_wall.png",
+    "size": [
+     512,
+     64
+    ],
+    "alpha": "opaque",
+    "sha256": "76f4294875f1b63abb1d9ee378fe5b3de69ab7e66f1d02cf01c69eb4a363531c"
+   },
+   "LIGHT_hr_ribbon": {
+    "file": "hosts/h45/LIGHT_hr_ribbon.png",
+    "size": [
+     256,
+     16
+    ],
+    "alpha": "opaque",
+    "sha256": "5ad3ff7cc3d9045c27310bd24f0e6cf1cea2c4a75ea05fe70d3747d40efe62d5"
+   },
+   "hr_cover": {
+    "file": "hosts/h45/hr_cover.png",
+    "size": [
+     64,
+     32
+    ],
+    "alpha": "opaque",
+    "sha256": "91f720efedec100e1db8e59cc003b58b801f9cbea5a29aa025461dcc91cfd8e2"
+   },
+   "LIGHT_hr_board_panel": {
+    "file": "hosts/h45/LIGHT_hr_board_panel.png",
+    "size": [
+     64,
+     128
+    ],
+    "alpha": "boxes",
+    "sha256": "111dde45014cbe425287928eaeae665768ca672332bfe26e63d44dcc37efda7c"
+   }
+  },
+  "h46": {
+   "banner_home_team": {
+    "file": "hosts/h46/banner_home_team.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "1030efb21bff1825b6976b838c117642ab38bab63d061139a4ecea479b762237"
+   },
+   "banner_away_team": {
+    "file": "hosts/h46/banner_away_team.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "6e0ecbe07989e4fd1b811b980b8454c1e90d80058eaecd79f4e9fb6398725400"
+   },
+   "banner_home_player": {
+    "file": "hosts/h46/banner_home_player.png",
+    "size": [
+     256,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "f31bcde46ed81eba0429990aadd5217258683b22678ff9ef4606cd0a22afbace"
+   },
+   "sf_wall": {
+    "file": "hosts/h46/sf_wall.png",
+    "size": [
+     512,
+     16
+    ],
+    "alpha": "opaque",
+    "sha256": "b7b411bee4f0f032a07c11317f2b58cbf3b0756b62edf589802a0c06651ac300"
+   },
+   "sf_wall_front": {
+    "file": "hosts/h46/sf_wall_front.png",
+    "size": [
+     256,
+     16
+    ],
+    "alpha": "opaque",
+    "sha256": "1d65b3fed0062edf785a92c4dcf74cfb5c30329fe69509bdfe4432c8ab4bf024"
+   },
+   "LIGHT_sf_ribbon": {
+    "file": "hosts/h46/LIGHT_sf_ribbon.png",
+    "size": [
+     256,
+     16
+    ],
+    "alpha": "opaque",
+    "sha256": "1d65b3fed0062edf785a92c4dcf74cfb5c30329fe69509bdfe4432c8ab4bf024"
+   },
+   "sf_redzone": {
+    "file": "hosts/h46/sf_redzone.png",
+    "size": [
+     512,
+     64
+    ],
+    "alpha": "boxes",
+    "sha256": "082dbe89670510d1b76a4e0174a7668d797914658f5d80c274b6efbc296ed7ec"
+   },
+   "sf_beer": {
+    "file": "hosts/h46/sf_beer.png",
+    "size": [
+     512,
+     32
+    ],
+    "alpha": "boxes",
+    "sha256": "79b50f20011e635dcd17fc0989f0690b8d99fc0212490f7cf72497ea61f3173d"
+   },
+   "sf_ramp": {
+    "file": "hosts/h46/sf_ramp.png",
+    "size": [
+     256,
+     64
+    ],
+    "alpha": "opaque",
+    "sha256": "b8b48f599820ca23a880dde7ebefd96f4549fd94534750e5b40ab1a919437c6d"
+   },
+   "LIGHT_sf_north_right": {
+    "file": "hosts/h46/LIGHT_sf_north_right.png",
+    "size": [
+     64,
+     64
+    ],
+    "alpha": "opaque",
+    "sha256": "672320b139b45a7301cd65ce85af44f5e95856bed1fd0d4e9c0d7c6ab146bb38"
+   },
+   "sf_north_wall": {
+    "file": "hosts/h46/sf_north_wall.png",
+    "size": [
+     256,
+     128
+    ],
+    "alpha": "boxes",
+    "sha256": "77ce1fe143d69d97946b5dca8e0d238bd2ef66cadac4cfd6f113e42bac8120c0"
+   }
+  },
+  "h47": {
+   "banner_home_team": {
+    "file": "hosts/h47/banner_home_team.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "7447730981a27ace36fcde53120abd8573d87860e9d4c27c50d48522a1b1e46c"
+   },
+   "banner_away_team": {
+    "file": "hosts/h47/banner_away_team.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "9cc7e5dc4e10747973c98e2898b2e09f0d250d2c35539845d740c5b6d6f13694"
+   },
+   "banner_home_player": {
+    "file": "hosts/h47/banner_home_player.png",
+    "size": [
+     256,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "0d7cde990e63229e99c3616f7e3901dbcd818ca509a92412f44fb0d40aaa787b"
+   },
+   "swall3": {
+    "file": "hosts/h47/swall3.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "opaque",
+    "sha256": "797ef01f780bad8ba2b6b8394df356233fa0509d9b38c981717278888c7af010"
+   },
+   "bk_wallart": {
+    "file": "hosts/h47/bk_wallart.png",
+    "size": [
+     1024,
+     128
+    ],
+    "alpha": "boxes",
+    "sha256": "9b2538a74d09bcb2522cf85af014720b3e8c0e4d55a234ca65d4b76b99b98ee7"
+   },
+   "bk_wallcorner": {
+    "file": "hosts/h47/bk_wallcorner.png",
+    "size": [
+     16,
+     64
+    ],
+    "alpha": "opaque",
+    "sha256": "b35f5fe52a4833e8fde1620c945010dfed255404d43d18e918a95a7dbdd72b45"
+   },
+   "corp_temp_adbanner01": {
+    "file": "hosts/h47/corp_temp_adbanner01.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "boxes",
+    "sha256": "013014ce7816e0364dcc79cc4ab9cfd09cdf22ea2f69e455a9de05a5ec3ce3cc"
+   },
+   "corp_temp_adbanner02": {
+    "file": "hosts/h47/corp_temp_adbanner02.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "boxes",
+    "sha256": "58cf1c9193c0fcab8bc0ebe91cee35aa5e5eb9f492c624b50f0a15bc4cc91e0c"
+   },
+   "LIGHT_vip2": {
+    "file": "hosts/h47/LIGHT_vip2.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "boxes",
+    "sha256": "37c7a4a5a39544f83faf079409854b7cce307a713a6065aeb4de344005fa986e"
+   },
+   "lambert48": {
+    "file": "hosts/h47/lambert48.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "boxes",
+    "sha256": "554ab534f49ee365b7baf39b9e2b63248fb4037e6d6bb44aeee72b4536a9ef3d"
+   },
+   "lambert42": {
+    "file": "hosts/h47/lambert42.png",
+    "size": [
+     64,
+     64
+    ],
+    "alpha": "boxes",
+    "sha256": "e9cc144519349491ed3ddd012229640ce0a1c1938ab7244c4a12b75f06b07784"
+   },
+   "new_orleans3_lambert17": {
+    "file": "hosts/h47/new_orleans3_lambert17.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "opaque",
+    "sha256": "1e9e55bc960b322bdd4307d93074a46879b76cc33b90f7fc0b3fab3171ac5e09"
+   },
+   "new_orleans3_lambert26": {
+    "file": "hosts/h47/new_orleans3_lambert26.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "boxes",
+    "sha256": "f753cbe7e7f075900bff39640826fdd3a393d4250a8e804a206491f4738a872b"
+   },
+   "new_orleans3_lambert39": {
+    "file": "hosts/h47/new_orleans3_lambert39.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "boxes",
+    "sha256": "5707329e9331bcbf6f68f42ece936d0876ff9d2f31a46c47095b813d88376755"
+   }
+  },
+  "h49": {
+   "banner_home_team": {
+    "file": "hosts/h49/banner_home_team.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "b2d9db1455244418a4c515c585176e186fae4dd485cb9cf4e647ec92b31cf5d6"
+   },
+   "banner_away_team": {
+    "file": "hosts/h49/banner_away_team.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "bb31b66fd2540b814d5e4570d258f36b24bd9fbe148ac70b773a3a584f0c10ff"
+   },
+   "banner_home_player": {
+    "file": "hosts/h49/banner_home_player.png",
+    "size": [
+     256,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "7816f24fecb0cfabfb5e195700165ae38f0e1b76cb748e34c8452f3f832050a4"
+   },
+   "container_top__2": {
+    "file": "hosts/h49/container_top__2.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "boxes",
+    "sha256": "2ee5874e3b3a2569289cdbf72be3695a047c4e9d8fefa2019579665dd6e09d72"
+   },
+   "bk_wallart": {
+    "file": "hosts/h49/bk_wallart.png",
+    "size": [
+     1024,
+     128
+    ],
+    "alpha": "boxes",
+    "sha256": "b470603e8a5330b2e6764b6f7abcc3f97f8e9ca7d6c8907b894e87c29345c667"
+   },
+   "bk_wallcorner": {
+    "file": "hosts/h49/bk_wallcorner.png",
+    "size": [
+     16,
+     64
+    ],
+    "alpha": "opaque",
+    "sha256": "a4e91d7cdba3df22d861c98a2145457ba21a721762441e08569f99c6a7a2dcdf"
+   },
+   "corpwall2": {
+    "file": "hosts/h49/corpwall2.png",
+    "size": [
+     64,
+     64
+    ],
+    "alpha": "boxes",
+    "sha256": "3e155b97fbd7814dd4437fd05869b1eddf982ed4fe6044ad0f36f88e7a4b2920"
+   },
+   "coveshops": {
+    "file": "hosts/h49/coveshops.png",
+    "size": [
+     256,
+     256
+    ],
+    "alpha": "boxes",
+    "sha256": "7b070191d3a148ec1038c34734e002d83a1d4e8c614aa7fddbd33b2d8841754a"
+   },
+   "lambert69": {
+    "file": "hosts/h49/lambert69.png",
+    "size": [
+     64,
+     64
+    ],
+    "alpha": "boxes",
+    "sha256": "ccf0cbfb910f3dfb83e15eab83853ca1d707132d0710fec7f3af38c0ecbd36df"
+   }
+  },
+  "h40": {
+   "banner_home_team": {
+    "file": "hosts/h40/banner_home_team.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "fb16627abf4ba6a57de6f2a7e641393fa66716a46f178ff93b601408c2260c13"
+   },
+   "banner_away_team": {
+    "file": "hosts/h40/banner_away_team.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "3a7aa03e1c77181c311aeff75ab5bb19825a69a9b4028bb4db862abef4562f3d"
+   },
+   "banner_home_player": {
+    "file": "hosts/h40/banner_home_player.png",
+    "size": [
+     256,
+     128
+    ],
+    "alpha": "source",
+    "sha256": "7b9654fa9bff840ecf3492f79c0d49de4f74aee9eda876fd687dde2b558001c9"
+   },
+   "texanswall01": {
+    "file": "hosts/h40/texanswall01.png",
+    "size": [
+     256,
+     256
+    ],
+    "alpha": "opaque",
+    "sha256": "69e748b92b1b1b8557de3e80bd7f2e2069dd4d07f3de1f6af0ba7aed2731f036"
+   },
+   "bk_wallart": {
+    "file": "hosts/h40/bk_wallart.png",
+    "size": [
+     1024,
+     128
+    ],
+    "alpha": "boxes",
+    "sha256": "03b72f6f9c36e8accdfa3abfa4d996aa5e8fbba9c792c9410f35c0d6dc53a566"
+   },
+   "bk_wallcorner": {
+    "file": "hosts/h40/bk_wallcorner.png",
+    "size": [
+     16,
+     64
+    ],
+    "alpha": "opaque",
+    "sha256": "73d4eb4f90afb13bbf0d6341a1ad46aba02b3f3015a4ef6f3020fd6612617146"
+   },
+   "tunnelcover01": {
+    "file": "hosts/h40/tunnelcover01.png",
+    "size": [
+     128,
+     128
+    ],
+    "alpha": "boxes",
+    "sha256": "7901b858d09e8792573d16d15daa1d61910e17a4e4e2d0fef8cbe33548a93365"
+   },
+   "texscore01": {
+    "file": "hosts/h40/texscore01.png",
+    "size": [
+     256,
+     256
+    ],
+    "alpha": "boxes",
+    "sha256": "330ee57edaf66887e974bc748dd00dbd9f174a279a5f35a069bb70cb095425a9"
+   },
+   "texscore02": {
+    "file": "hosts/h40/texscore02.png",
+    "size": [
+     256,
+     256
+    ],
+    "alpha": "boxes",
+    "sha256": "93c21f1ef054c80c524d10b05472fe6b1c2407c63694e635d40fe14653ba8c80"
    }
   }
- }
+ },
+ "host_logos": {
+  "h42": {
+   "event": "LXII",
+   "sha256": "7b5a95034580bbfbd5449296dc5dd6fd86c637087d42dbe3de5ef49e56a1d657"
+  },
+  "h43": {
+   "event": "LXIII",
+   "sha256": "0bc0e48bf9c547becfe5ce1089d93bfc9e77700f2f00fb37a970e910bd918b50"
+  },
+  "h41": {
+   "event": "LXIV",
+   "sha256": "163ec5c9e554e295e3973054ea283679aeafd37adb866e605f25e83340cac681"
+  },
+  "h44": {
+   "event": "LXV",
+   "sha256": "db1f051d0b548f766701f8eacf0588cc5d16f92d128518b7e37052dac03c9022"
+  },
+  "h45": {
+   "event": "LXVI",
+   "sha256": "029e8ba7ca5ba83e0a775d9a389a27290c050d188271093c1397800aef48805d"
+  },
+  "h46": {
+   "event": "LXVII",
+   "sha256": "919252a74f14ffc6fabf7672b7f1d72bc8a9f98d7f5044674121d65dd4edc46a"
+  },
+  "h47": {
+   "event": "LXVIII",
+   "sha256": "40ab53fea25febb9c39b242963ab9acd49500213175a5d944e33d2e27eb66549"
+  },
+  "h49": {
+   "event": "LXIX",
+   "sha256": "2dd919210ba6827fbe2d94511084911dbc5272caac7a2d904bf7711f203a9853"
+  },
+  "h40": {
+   "event": "LXX",
+   "sha256": "51bfae5e02fdc6c678b49559483ce37c15e1bd5d8fa8d04f200154b371237b6b"
+  }
+ },
+ "moments": [
+  {
+   "row": 1,
+   "lines": {}
+  },
+  {
+   "row": 2,
+   "lines": {}
+  },
+  {
+   "row": 3,
+   "lines": {},
+   "midfield_yd": [
+    15.8,
+    5.8
+   ],
+   "spots": [
+    {
+     "mark": "FOOTBALL_1971",
+     "box_yd": [
+      2.5,
+      1.6
+     ],
+     "at": {
+      "S": [
+       11.3,
+       0
+      ],
+      "N": [
+       11.3,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "row": 4,
+   "lines": {},
+   "midfield_yd": [
+    7.2,
+    7.2
+   ]
+  },
+  {
+   "row": 5,
+   "lines": {}
+  },
+  {
+   "row": 6,
+   "lines": {
+    "S20": [
+     "D01C38",
+     "E8A0AC"
+    ],
+    "N20": [
+     "D01C38",
+     "E8A0AC"
+    ],
+    "50": [
+     "2448A8",
+     "2448A8"
+    ]
+   },
+   "midfield_yd": [
+    5.7,
+    5.0
+   ]
+  },
+  {
+   "row": 7,
+   "lines": {}
+  },
+  {
+   "row": 8,
+   "lines": {}
+  },
+  {
+   "row": 9,
+   "lines": {
+    "S20": [
+     "D01C38",
+     "E8A0AC"
+    ],
+    "N20": [
+     "D01C38",
+     "E8A0AC"
+    ],
+    "50": [
+     "FFD070",
+     "FFD070"
+    ]
+   },
+   "midfield_yd": [
+    9.5,
+    8.6
+   ],
+   "spots": [
+    {
+     "mark": "SF_oval_1981",
+     "box_yd": [
+      5.2,
+      3.3
+     ],
+     "at": {
+      "S": [
+       15,
+       -0.9
+      ],
+      "N": [
+       15,
+       -0.9
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "row": 10,
+   "lines": {}
+  },
+  {
+   "row": 11,
+   "lines": {
+    "S20": [
+     "24305C",
+     "D8502C"
+    ],
+    "N20": [
+     "D8502C",
+     "24305C"
+    ],
+    "50": [
+     "24305C",
+     "D8502C"
+    ]
+   }
+  },
+  {
+   "row": 12,
+   "lines": {}
+  },
+  {
+   "row": 13,
+   "lines": {}
+  },
+  {
+   "row": 16,
+   "lines": {}
+  },
+  {
+   "row": 17,
+   "lines": {}
+  },
+  {
+   "row": 18,
+   "lines": {
+    "S20": [
+     "1C44A8",
+     "D01C24"
+    ],
+    "N20": [
+     "1C44A8",
+     "D01C24"
+    ],
+    "50": [
+     "2448A8",
+     "2448A8"
+    ]
+   },
+   "midfield_yd": [
+    6.6,
+    5.8
+   ],
+   "midfield_at": [
+    -0.2,
+    0.1
+   ],
+   "spots": [
+    {
+     "mark": "AFC_disc",
+     "box_yd": [
+      4.6,
+      4.6
+     ],
+     "at": {
+      "S": [
+       12.7,
+       0
+      ]
+     }
+    },
+    {
+     "mark": "NFL_disc",
+     "box_yd": [
+      4.6,
+      4.6
+     ],
+     "at": {
+      "N": [
+       12.7,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "row": 19,
+   "lines": {}
+  },
+  {
+   "row": 20,
+   "lines": {
+    "S20": [
+     "1C44A8",
+     "D01C24"
+    ],
+    "N20": [
+     "1C44A8",
+     "D01C24"
+    ],
+    "50": [
+     "2448A8",
+     "2448A8"
+    ]
+   },
+   "midfield_yd": [
+    6.6,
+    5.8
+   ],
+   "midfield_at": [
+    -0.2,
+    0.1
+   ],
+   "spots": [
+    {
+     "mark": "AFC_disc",
+     "box_yd": [
+      4.6,
+      4.6
+     ],
+     "at": {
+      "S": [
+       12.7,
+       0
+      ]
+     }
+    },
+    {
+     "mark": "NFL_disc",
+     "box_yd": [
+      4.6,
+      4.6
+     ],
+     "at": {
+      "N": [
+       12.7,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "row": 24,
+   "lines": {
+    "S30": [
+     "D01C38",
+     "2448A8"
+    ],
+    "N30": [
+     "2448A8",
+     "D01C38"
+    ],
+    "50": [
+     "D01C38",
+     "2448A8"
+    ]
+   },
+   "midfield_yd": [
+    8.9,
+    8.3
+   ],
+   "midfield_at": [
+    -0.2,
+    0.3
+   ],
+   "spots": [
+    {
+     "mark": "PLAYOFFS_2003",
+     "box_yd": [
+      8.2,
+      2.4
+     ],
+     "at": {
+      "S": [
+       20,
+       0
+      ],
+      "N": [
+       20,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "row": 25,
+   "lines": {},
+   "midfield_yd": [
+    13.9,
+    9.4
+   ],
+   "spots": [
+    {
+     "mark": "PLAYOFFS_2003",
+     "box_yd": [
+      8.2,
+      2.4
+     ],
+     "at": {
+      "N": [
+       0,
+       8.1
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "row": 26,
+   "lines": {
+    "S20": [
+     "5C2490",
+     "FFE050"
+    ],
+    "N20": [
+     "FFE050",
+     "5C2490"
+    ],
+    "50": [
+     "D01C38",
+     "2C5CB8"
+    ]
+   },
+   "midfield_yd": [
+    9.6,
+    8.2
+   ],
+   "spots": [
+    {
+     "mark": "NFC_1998",
+     "box_yd": [
+      5.1,
+      4.5
+     ],
+     "at": {
+      "S": [
+       24.9,
+       -8.2
+      ],
+      "N": [
+       24.9,
+       8.2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "row": 31,
+   "lines": {
+    "S20": [
+     "E02850",
+     "2C5CB0"
+    ],
+    "N20": [
+     "E02850",
+     "2C5CB0"
+    ]
+   },
+   "midfield_yd": [
+    15.6,
+    10.2
+   ],
+   "spots": [
+    {
+     "mark": "NFL_2008",
+     "box_yd": [
+      3.2,
+      4.1
+     ],
+     "at": {
+      "S": [
+       24.9,
+       20.3
+      ],
+      "N": [
+       24.9,
+       -20.3
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "row": 32,
+   "lines": {
+    "S20": [
+     "D01C38",
+     "4878B0"
+    ],
+    "N20": [
+     "D01C38",
+     "4878B0"
+    ],
+    "50": [
+     "D01C38",
+     "4878B0"
+    ]
+   },
+   "midfield_yd": [
+    12.3,
+    8.9
+   ],
+   "midfield_at": [
+    2.5,
+    -0.8
+   ]
+  },
+  {
+   "row": 33,
+   "lines": {}
+  },
+  {
+   "row": 36,
+   "lines": {},
+   "midfield_yd": [
+    6.2,
+    8.4
+   ]
+  },
+  {
+   "row": 37,
+   "lines": {},
+   "midfield_yd": [
+    12.9,
+    5.6
+   ],
+   "spots": [
+    {
+     "mark": "WILDCARD",
+     "box_yd": [
+      6,
+      5
+     ],
+     "at": {
+      "S": [
+       24.9,
+       20.4
+      ],
+      "N": [
+       24.9,
+       -20.4
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "row": 38,
+   "lines": {},
+   "midfield_yd": [
+    15.6,
+    8.9
+   ],
+   "spots": [
+    {
+     "mark": "DIVISIONAL",
+     "box_yd": [
+      6,
+      5
+     ],
+     "at": {
+      "S": [
+       24.9,
+       20.4
+      ],
+      "N": [
+       24.9,
+       -20.4
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "row": 39,
+   "lines": {},
+   "midfield_yd": [
+    10.6,
+    6.2
+   ],
+   "spots": [
+    {
+     "mark": "DIVISIONAL",
+     "box_yd": [
+      6,
+      5
+     ],
+     "at": {
+      "S": [
+       24.9,
+       20.4
+      ],
+      "N": [
+       24.9,
+       -20.4
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "row": 41,
+   "lines": {},
+   "midfield_yd": [
+    11.9,
+    8.7
+   ],
+   "spots": [
+    {
+     "mark": "DIVISIONAL",
+     "box_yd": [
+      6,
+      5
+     ],
+     "at": {
+      "S": [
+       24.9,
+       20.4
+      ],
+      "N": [
+       24.9,
+       -20.4
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "row": 43,
+   "lines": {},
+   "midfield_yd": [
+    11.7,
+    8.9
+   ]
+  },
+  {
+   "row": 44,
+   "lines": {
+    "S25": [
+     "32146E",
+     "32146E"
+    ],
+    "N25": [
+     "32146E",
+     "32146E"
+    ]
+   },
+   "midfield_yd": [
+    14.1,
+    17.0
+   ],
+   "spots": [
+    {
+     "mark": "DIVISIONAL",
+     "box_yd": [
+      6,
+      5
+     ],
+     "at": {
+      "S": [
+       24.9,
+       20.4
+      ],
+      "N": [
+       24.9,
+       -20.4
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "row": 47,
+   "lines": {},
+   "midfield_yd": [
+    9.4,
+    6.0
+   ],
+   "spots": [
+    {
+     "mark": "DIVISIONAL",
+     "box_yd": [
+      6,
+      5
+     ],
+     "at": {
+      "S": [
+       24.9,
+       20.4
+      ],
+      "N": [
+       24.9,
+       -20.4
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "row": 49,
+   "lines": {
+    "S25": [
+     "32146E",
+     "32146E"
+    ],
+    "N25": [
+     "32146E",
+     "32146E"
+    ]
+   },
+   "midfield_yd": [
+    14.1,
+    17.0
+   ],
+   "spots": [
+    {
+     "mark": "NFL_2008",
+     "box_yd": [
+      3.0,
+      3.9
+     ],
+     "at": {
+      "S": [
+       24.9,
+       -20.3
+      ],
+      "N": [
+       24.9,
+       20.3
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "row": 51,
+   "lines": {},
+   "midfield_yd": [
+    15.8,
+    11.2
+   ],
+   "spots": [
+    {
+     "mark": "NFL_2008",
+     "box_yd": [
+      2.6,
+      3.4
+     ],
+     "at": {
+      "S": [
+       24.9,
+       20.3
+      ],
+      "N": [
+       24.9,
+       -20.3
+      ]
+     }
+    }
+   ]
+  }
+ ]
 }

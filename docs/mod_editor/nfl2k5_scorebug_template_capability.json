@@ -28,7 +28,7 @@
     ],
     "portme": [
       "Apply the v10 scorebug_folder and release asset handoff in WIRING.md.",
-      "Keep scorebug_runtime off and complete Noah's witness list in ASTRA_SCOREBUG_V10_REPORT.md."
+      "Keep scorebug_runtime off and complete the owner's witness list in ASTRA_SCOREBUG_V10_REPORT.md."
     ],
     "public_distribution": {
       "game_data": "never-bundle-retail-data",

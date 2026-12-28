@@ -234,7 +234,8 @@ class DefenseBuildOrderingTests(unittest.TestCase):
         events = []
         packs = SimpleNamespace(
             DEFENSE_SCHEMA="v2", OFFENSE_SCHEMA="v3",
-            load_pack=lambda p: SimpleNamespace(schema="v2" if p.name == "defense.2k5book" else "v1", plays=()),
+            load_pack=lambda p: SimpleNamespace(schema="v2" if Path(p).name == "defense.2k5book" else "v1",
+                                                plays=(), book=SimpleNamespace(offset_toss_flip=False)),
             apply_packs_to_image=lambda target, paths, **kw: events.append(tuple(p.name for p in paths)) or {},
         )
         pools = SimpleNamespace(status=lambda payload: "retail", apply=lambda payload, **kw: (payload, {}),
@@ -248,19 +249,33 @@ class DefenseBuildOrderingTests(unittest.TestCase):
         uniforms = SimpleNamespace(apply_to_image=lambda target: {"synthetic": True})
         modules = {"nfl2k5_playbook_pack": packs, "nfl2k5_position_pools": pools, "nfl2k5_depth_roles": roles,
                    "nfl2k5_menu_icon_orientation": SimpleNamespace(apply_to_image=lambda target: {}),
+                   # b81 sb-booth: the pregame welcome and stale booth lines run on every disc image
+                   "nfl2k5_stadium_welcome": SimpleNamespace(apply_to_image=lambda target, **kw: {"state": "not_needed"}),
+                   "nfl2k5_stale_speech": SimpleNamespace(apply_to_image=lambda target, **kw: {"state": "not_needed"}),
                    "nfl2k5_unc_bowl_uniforms": uniforms,
                    "nfl2k5_nyg_numbers": SimpleNamespace(apply_to_image=lambda target: {"state": "other_uniform"}),
-                   "nfl2k5_kit_fixes_2026": SimpleNamespace(apply_to_image=lambda target: {"state": "other_uniform"},
-                                                            apply_alternates=lambda target: {"state": "other_uniform"},
-                                                            apply_finish=lambda target: {"state": "other_uniform"},
-                                                            apply_seattle=lambda target: {"state": "other_uniform"},
-                                                            apply_overlaps=lambda target: {"state": "other_uniform"},
-                                                            apply_chiefs=lambda target: {"state": "other_uniform"},
-                                                            apply_swooshes=lambda target: {"state": "other_uniform"},
-                                                            apply_nameplates=lambda target: {"state": "other_uniform"},
-                                                            apply_sideline=lambda target: {"state": "other_uniform"}),
+                   # merge round 3: the kit passes take keep_washington (stream-redskins W4); the stand-ins accept it
+                   "nfl2k5_kit_fixes_2026": SimpleNamespace(apply_to_image=lambda target, **kw: {"state": "other_uniform"},
+                                                            apply_alternates=lambda target, **kw: {"state": "other_uniform"},
+                                                            apply_finish=lambda target, **kw: {"state": "other_uniform"},
+                                                            apply_seattle=lambda target, **kw: {"state": "other_uniform"},
+                                                            apply_overlaps=lambda target, **kw: {"state": "other_uniform"},
+                                                            apply_chiefs=lambda target, **kw: {"state": "other_uniform"},
+                                                            apply_swooshes=lambda target, **kw: {"state": "other_uniform"},
+                                                            apply_nameplates=lambda target, **kw: {"state": "other_uniform"},
+                                                            # beta 81: the helmet cleanup and the uniform pass, the last
+                                                            # two uniform writers (a stand-in disc holds none of their kits)
+                                                            apply_helmets_b81=lambda target, retail=None, **kw: {"state": "other_uniform"},
+                                                            apply_uniforms_b81=lambda target, **kw: {"state": "other_uniform"},
+                                                            apply_sideline=lambda target, **kw: {"state": "other_uniform"},
+                                                            # beta 81 R54: the far-player atlas compose rules
+                                                            apply_sideline_b81u=lambda target, **kw: {"state": "other_uniform"}),
                    "nfl2k5_nameplate_fixes_2026": SimpleNamespace(
-                       apply_to_image=lambda target, retail=None: {"state": "other_uniform"})}
+                       apply_to_image=lambda target, retail=None: {"state": "other_uniform"}),
+                   # beta 81: the 2026 jersey relief (a stand-in disc holds none of its kits)
+                   "nfl2k5_relief_2026": SimpleNamespace(
+                       art_digests=lambda target, **kw: {},
+                       apply_relief_b81u=lambda target, retail=None, progress=None, **kw: {"state": "other_uniform"})}
         tool_modules = {"nfl2k5_playbook_position_recode": recode, "nfl2k5_roster_reclassify": roster}
         with tempfile.TemporaryDirectory() as folder:
             source, target = Path(folder) / "source.iso", Path(folder) / "copy.iso"
@@ -268,7 +283,14 @@ class DefenseBuildOrderingTests(unittest.TestCase):
             plan = build.BuildPlan(str(source), str(target), position_pools=True, depth_roles=True,
                                    playbook_packs=("offense.2k5book", "defense.2k5book", "defense.2k5book"))
             # b77 E3: these packs are SimpleNamespace stand-ins; the early pack-fit check needs real packs and books.
+            # b81: following the rebuilt stadiums reads the finished copy, and this stand-in disc has none.
+            # The trade story's repair needs a real program for the same reason (test_b81_trade_story_guard has its own).
             with patch.object(build.tt, "is_disc_image", return_value=True), \
+                 patch.object(build, "_follow_stadiums", return_value=None), \
+                 patch.object(build, "_apply_moments_name_in_place"), \
+                 patch.object(build, "_apply_import_places"), \
+                 patch.object(build, "_apply_trade_story_guard"), \
+                 patch.object(build, "_apply_save_room"), \
                  patch.object(build.tt, "write_copy", return_value={}), \
                  patch.object(build, "_core_module", side_effect=modules.get), \
                  patch.object(build, "_tools_module", side_effect=tool_modules.get), \
@@ -283,7 +305,9 @@ class DefenseBuildOrderingTests(unittest.TestCase):
         self.assertEqual(events, [("defense.2k5book",), "recode", ("offense.2k5book",), "roles"])
         self.assertEqual([s["step"] for s in receipt["steps"]],
                          ["xbe", "defense_playbook_packs", "position_pools", "playbook_packs", "depth_roles",
-                          "position_pool_filters", "unc_bowl_uniforms", "nameplate_fixes_2026", "menu_icon_orientation"])
+                          "position_pool_filters", "unc_bowl_uniforms", "nameplate_fixes_2026", "menu_icon_orientation",
+                          "stadium_welcome", "stale_speech",    # b81 sb-booth: the booth steps close every disc build
+                          "run_lane"])   # b81-playbooks: only with playbooks
         self.assertFalse(receipt["steps"][1]["witnessed"])
 
 

@@ -3,11 +3,12 @@ from pathlib import Path
 import hashlib
 import itertools
 import json
-import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+
+from tests.i386_toolchain import gnu_as_elf32
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT/'tools')]
@@ -142,9 +143,11 @@ class OwnerTests(unittest.TestCase):
         self.assertLessEqual(len(patch.assembly.CODE), patch.CODE_SIZE)
         self.assertLessEqual(patch.RECORD_COUNT*patch.RECORD_SIZE,patch.DATA_SIZE)
 
-    @unittest.skipUnless(shutil.which('as') and sys.platform != 'darwin', 'GNU as absent; generated source reproducibility check unavailable')
-    def test_assembly_reproduces_and_cli_never_overwrites(self):
+    @unittest.skipUnless(gnu_as_elf32() is None, 'GNU as absent; generated source reproducibility check unavailable')
+    def test_assembly_reproduces(self):
         subprocess.run([sys.executable,str(ROOT/'tools/nfl2k5_deep_zone_assemble.py'),'--check'],check=True,capture_output=True)
+
+    def test_cli_never_overwrites(self):
         with tempfile.TemporaryDirectory() as directory:
             source=Path(directory).resolve()/'default.xbe';target=source.with_name('patched.xbe')
             source.write_bytes(self.retail)

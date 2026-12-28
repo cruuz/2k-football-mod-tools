@@ -1,53 +1,53 @@
 {
- "geometry_sha256": "3bd4a970dd27a614040c307fcca3f66e4a83fef6d008a8efa1384e4b76ef0c7a",
+ "geometry_sha256": "8f620862b01b289f2032d14fac2589bf32b1ec9d4e83b5d3da6c4c9f5ff8684a",
  "masks": {
   "12": {
-   "applied": "704df7aae4fe3be2c761f203679f2c28e5c196f66582216f12de4c0e84600f4e",
+   "applied": "0161f810014b688e02218373afa71eae9f2a49b1d3fffb99d1a6440eae437e7d",
    "retail": "fe31c3a0c5d16109157bd847ae17bddf0e7c089f1c3a60d03c214ddac20fe52d",
    "stored": 1792
   },
   "13": {
-   "applied": "c300aeeaeee92d8c2bf2b376829118d15d13391a0b844676250924cdee9ee1bd",
+   "applied": "e94946261d62817711b366e9b80eadef70994c5d4550488c9ca1a35a5240a31c",
    "retail": "522e0d6d069c8db6813e238e7d8f357e2fa71de60a0824fadc8d4906afc56135",
    "stored": 1920
   },
   "14": {
-   "applied": "c5c7882be42ea070c60b9ca3d4afb16756a4e97a3db68089bb66694c80ebd261",
+   "applied": "12cf885ecb9e47db64813199dcdc8eb12d8f058a7d4a77fe3d6deb18dbd2dc56",
    "retail": "644d0eb9a35cc0529a28972f9a050ff8b1f47943324456c641c440666045b078",
    "stored": 2000
   },
   "15": {
-   "applied": "116594e10151a0502825e523ebd5657c944dd0bb28629a8b79d077521446199c",
+   "applied": "afedf546ca475ef739dca8a7f8a327a0e3baf27ac3c8fe0a31406f3024026fe1",
    "retail": "b57f60e8b919a5533286c511cd593148376c4b5b9097a1dc3468df5b23e5a141",
    "stored": 1872
   },
   "16": {
-   "applied": "5b2754dce0eeb60875563e2c4109cea6fd6b1a3ff0e82061b7445c5955140051",
+   "applied": "03617d2ad0fe07e3e2cf75ff339973e221d7c1ada46c90a9c1f788dab1f68581",
    "retail": "a1dedadc601cce9f2c64f2eb9505676e48a22c55f29a0e78a39759affaeda6a6",
    "stored": 2000
   },
   "17": {
-   "applied": "601daaa51928e97308421e4dcd98ed155de6502f17eed989f8156539d36c632a",
+   "applied": "a939cd34447e2265cf2f9c717222a7a6b51cebbc3424d215617af14689561445",
    "retail": "370355b802124efe58d85efc37a7f1dd15dd77a15cb89d4c84246b29522722c5",
    "stored": 1808
   },
   "18": {
-   "applied": "5abb4f6e725759c8fbe88de6b98babfec013ee931160af13ebbd80669656f657",
+   "applied": "8f2ab30d42417a14160cfa5385f47aa27487f5f2abef359d57f4cb3de4372fc1",
    "retail": "5954551d1b45fce86f56d97f5e8886b0bc729e16a62793de0d0c7ca58aab192e",
    "stored": 2064
   },
   "19": {
-   "applied": "d17510568813513347390e71227b349678117b92b88064cc730447ec5d871330",
+   "applied": "52b6e5654753192f3f8446df38cd23cb7c00d5fbfcef0a2faa832249d06cf65c",
    "retail": "ad105c6acb85895ffa3547e504fe3f5afd34215a2e1ef841a75441ddb2ad7cbf",
    "stored": 2048
   },
   "20": {
-   "applied": "230f620835d21a1564f52b6c3526162d468d502ce3399430fb2285f9d55a2d73",
+   "applied": "268077d3b1a0aa5d039e8b1d29d744f3b8c8c932ac91d3bb31aa38c8b5f1c829",
    "retail": "097ae575a998dfeee9bcd2e0b4cb33d82938fab4291b33bf890ecc7ea4c09d46",
    "stored": 2048
   },
   "21": {
-   "applied": "785b02f18b0766128382f21d14bc6a3be4f9662d922c5b376279c5e555360b67",
+   "applied": "6008baef0bc8b85b7698a67d6196b7943329eaed07d9866d33cab72f7808b510",
    "retail": "a0d355295547184aa328ab3bae196dd7bc1cd19b2c36ed35e9cf3ded628e74ad",
    "stored": 2048
   },
@@ -72,7 +72,7 @@
    "stored": 2160
   },
   "26": {
-   "applied": "a5c06e01ca36ace0dd33fbd713a30a9f354f1a394c91c657ed1bbe247a48a503",
+   "applied": "5935e5f754862cf63ee52e73d4f9e1fab57c2996413764184757687a8766b02e",
    "retail": "f53b6d3670ecaba8a54e7b023bc8595ae7dcf3cd75ca322b83d7657a8a4c1692",
    "stored": 2224
   }
@@ -95,10 +95,10 @@
    "guardian_applied": "0c7d651dc40d8a8875874bf0733e7dad90dd6cb35abe035e2653cb5f36445419",
    "guardian_retail": "1d2cd3a706e430c25508b2394fa7c2a515f9d5e6cde88f995622a5b13e995e0e",
    "other": "354e8f4b76fce5f4d0e29c32c0b8cef3cc5f15c279315ca418a3a35ceb6aa32e",
-   "owned_applied": "4c14b4d0db8aab7b997774fd41ab80d821904b3b0e1ac173edfbd3cac3f82a42",
+   "owned_applied": "1aab45649f31ea2c47775cf3e53acba69eccf16538fc5853a964adab7c7afe0f",
    "owned_retail": "c3712a6250d310b5f5fc1f44762a45a06f4c2d06a8d6eece18810f913a1c7c82",
-   "span_applied": "c3ea1ee831718c9be60bf91298fb4539da3c528f103009f308ab70e438774a57",
-   "span_composed": "8217f986721e5df48ff72bff88574267bb108392a052e2bc67b9911a83adc79a",
+   "span_applied": "be8ee58e2a61c199e68f30bd0fa8f2040479f19bb1738b909187659a37f9dc28",
+   "span_composed": "1f03b1e381ef40c201a6666f894d78864b5068c3229b82056736741c0fb04f08",
    "span_guardian": "22e198aed7a04be16275d8946adee6ef36ae560020f24e003639313f919d8a8a",
    "span_retail": "4493cfafede437da6af7ddadfaa172bed3bd674a62801b73af3a99fc66315e43",
    "stored": 270336

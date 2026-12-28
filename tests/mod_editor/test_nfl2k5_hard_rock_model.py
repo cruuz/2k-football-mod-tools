@@ -39,23 +39,64 @@ class Geometry(unittest.TestCase):
         self.assertLessEqual(max(lp.z for lp in end if lp.z < 0), -62.7)
 
     def test_the_stacks_fit_inside_the_facade(self):
-        """Every rim walk ends inside the facade outline."""
+        """The last row of the 300 level and the wall behind it stand inside the facade outline."""
         from mod_editor.core import nfl2k5_sofi_model as sm
         ring = [tuple(p) for p in hr.footprint()["facade"]]
-        for lp, sec in zip(self.model.loop, self.model.secs):
-            if "rim" not in sec:
-                continue
-            x, _y, z = self.model.at(lp, sec["rim"][3], 0.0)
+        for lp, rows in zip(self.model.upper_points, self.model.upper_profiles):
+            x, _y, z = self.model.at(lp, rows[-1][0] + 0.3, 0.0)
             self.assertTrue(sm._point_in_poly(x, z, ring), (round(x, 1), round(z, 1)))
+
+    def test_the_stands_match_the_solved_pictures(self):
+        """The levels measured on the 2026-01-19 pictures (Commons, two or three solved cameras, most points within 1 m)."""
+        m = self.model
+        side = next(i for i, lp in enumerate(m.loop) if lp.nx > 0.999 and abs(lp.z) < 0.1)
+        end = next(i for i, lp in enumerate(m.loop) if lp.nz > 0.999 and abs(lp.x) < 0.1 or lp.nz > 0.999 and lp.x > 0)
+        for i, base, t2_out in ((side, "xe", 75.5), (end, "zs", 88.5)):
+            sec, d0 = m.secs[i], hr.PARAMS["loop"][base]
+            self.assertAlmostEqual(sec["lower"][-1][1], 9.6, delta=1.0)
+            self.assertAlmostEqual(sec["ribbon"][2], 11.3, delta=1.0)
+            self.assertAlmostEqual(d0 + sec["t2"][-1][0], t2_out, delta=1.2)
+            self.assertAlmostEqual(sec["t2"][-1][1], 14.1, delta=0.8)
+        q = hr.PARAMS["upper"]
+        for n, x0, rows, rise, out, top in ((0, q["side_x"], q["side_rows"], q["side_rise"], 97.5, 34.8),
+                                            (1, q["end_z"], q["end_rows"], q["end_rise"], 107.3, 34.7)):
+            self.assertAlmostEqual(x0 + 0.4 + q["tread"] * rows, out, delta=0.8)
+            self.assertAlmostEqual(q["first"] + rise * rows, top, delta=0.4)
+
+    def test_the_sections_are_the_real_ones(self):
+        """The 300 level: eleven sections a side (313 to 323), nine an end, aisles 12.35 m apart; the corners stay low."""
+        m = self.model
+        pts, _aisles, prof, deck = m.upper_rays()
+        self.assertEqual(len(hr.SIDE_AISLES) * 2, 10)
+        self.assertEqual(len(hr.END_AISLES) * 2, 8)
+        for a, b in zip(hr.SIDE_AISLES, hr.SIDE_AISLES[1:]):
+            self.assertAlmostEqual(b - a, 12.35, delta=0.15)
+        low = [rows[-1][1] for rows, d in zip(prof, deck) if not d]
+        high = [rows[-1][1] for rows, d in zip(prof, deck) if d]
+        self.assertLess(max(low), 27.0)
+        self.assertGreater(min(high), 34.0)
+
+    def test_the_round_sign_reads_right_from_the_field(self):
+        """The Hard Rock Stadium sign over each end faces the field and runs left to right; behind every sign stands its dark
+        back, so none reads backwards."""
+        m = self.model.meshes["hr_signs"]
+        front, back = m.groups["LIGHT_hr_logo"], m.groups["hr_logo_back"]        # the two over the field shine, the four outside do not
+        self.assertEqual((len(front), len(m.groups["hr_logo"]), len(back)), (2, 4, 6))
+        for strip in front:
+            P, UV = np.array([m.P[i] for i in strip]), np.array([m.UV[i] for i in strip])
+            self.assertAlmostEqual(P[:, 1].mean(), 45.2, delta=0.1)
+            to = -np.sign(P[:, 2].mean())                                # the way it faces
+            right = np.polyfit(UV[:, 0], P[:, 0], 1)[0]
+            self.assertEqual(np.sign(right), to)
 
     def test_the_canopy_covers_the_seats_and_leaves_the_field_open(self):
         """The canopy's underside stays over every rim's top; its opening holds the whole field (the canopy "does have a
         football-field-sized hole in the middle", Wikipedia); its outline covers the building; the spires stand 357 ft
         over the ground (the sheet) at the orthophoto's circles; the measured edge truss (the solved press-box pose)."""
         m, q = self.model, hr.PARAMS["canopy"]
-        for lp, sec in zip(m.loop, m.secs):
-            x, _y, z = m.at(lp, sec["rim"][0], 0.0)
-            self.assertGreater(m.roof_height(x, z), sec["rim"][2], (round(x, 1), round(z, 1)))
+        for lp, rows in zip(m.upper_points, m.upper_profiles):
+            x, _y, z = m.at(lp, rows[-1][0], 0.0)
+            self.assertGreater(m.roof_height(x, z), rows[-1][1] + 4.0, (round(x, 1), round(z, 1)))        # open sky between
         self.assertGreater(q["ox"], 24.38 + 10.0)
         self.assertGreater(q["oz"], 54.86 + 5.0)
         F = np.array(hr.footprint()["facade"])
@@ -63,7 +104,10 @@ class Geometry(unittest.TestCase):
         self.assertGreaterEqual(q["hz"], float(np.max(np.abs(F[:, 1]))))
         self.assertAlmostEqual(hr.PARAMS["masts"]["top"] / 0.3048, 357.0, delta=0.5)
         self.assertAlmostEqual(q["top"] / 0.3048, 157.0, delta=0.5)
-        self.assertTrue(36.0 < q["truss_bottom"] < 40.0 and 45.0 < q["truss_top"] < 49.0)
+        # drawn over the solved press-box and west-end pictures, the edge truss lies on the photographed one at these heights
+        self.assertTrue(45.3 < q["truss_bottom"] < 47.3 and 50.1 < q["truss_top"] < 52.1)
+        self.assertAlmostEqual(q["ox"], 41.0, delta=1.0)
+        self.assertAlmostEqual(q["oz"], 68.2, delta=1.0)
         self.assertLess(q["ox"], q["ex"]); self.assertLess(q["ex"], q["hx"])
         self.assertLess(q["oz"], q["ez"]); self.assertLess(q["ez"], q["hz"])
         c = hr.PARAMS["masts"]
@@ -81,7 +125,8 @@ class Geometry(unittest.TestCase):
         mats = {mat for m in self.model.meshes.values() for mat in m.groups}
         self.assertTrue({"hr_seat_front", "hr_seat_mid", "hr_seat_back", "crowd", "hr_roof_under", "hr_roof_top",
                          "hr_etfe", "hr_truss", "hr_arch", "hr_mast", "hr_cable", "LIGHT_hr_lights", "jumbo_tron",
-                         "LIGHT_hr_board_panel", "hr_facade", "hr_ramp", "hr_column", "hr_letters",
+                         "LIGHT_hr_board_panel", "hr_facade", "hr_ramp", "hr_column", "hr_logo", "hr_logo_back", "hr_honor",
+                         "LIGHT_hr_partners", "hr_white", "hr_cover",
                          "env_far", "env_band"} <= mats)
         self.assertTrue(mats <= set(hr.MATERIALS) | {"crowd", "jumbo_tron"}, mats - set(hr.MATERIALS))
 
@@ -124,10 +169,11 @@ class Geometry(unittest.TestCase):
             f = np.array(b["face"]); c = np.array(b["c"])
             self.assertLess(float(f @ c), 0.0)
             self.assertLess(q["bottom"] + q["h"], m.roof_height(*b["c"]))
-        for lp, sec in zip(m.loop, m.secs):
+        for lp, rows in zip(m.upper_points, m.upper_profiles):      # the corner sections run on behind the boards (the photo)
+            r = np.array(rows)
             for t, b in m.board_hits(lp):
-                if "upper" in sec:
-                    self.assertLess(sec["upper"][-1][1], b["bottom"], (round(lp.x, 1), round(lp.z, 1)))
+                seat = float(np.interp(t + q["depth"], r[:, 0], r[:, 1]))
+                self.assertLess(seat + 2.5, b["bottom"], (round(lp.x, 1), round(lp.z, 1)))
         self.assertEqual(len(m.board_frames[0]["panels"]), 2)
 
     def test_markers_positions(self):
@@ -349,16 +395,19 @@ class Composition(unittest.TestCase):
         self.assertEqual(steps, sorted(steps))
 
     def test_the_4x_pack_names_a_master_for_every_material(self):
+        from mod_editor.core import nfl2k5_espn_marks, nfl2k5_official_marks as official
+        if not nfl2k5_espn_marks.available():
+            self.skipTest("official marks pack absent")
         import nfl2k5_hard_rock_model_pack as pack
         from mod_editor.core import nfl2k5_stadium_environment as env
         for tod in "dan":
             for material in hr.MATERIALS:
                 rel = pack.master_for(material, "d", None, tod)
                 art = env.ART_DIR if material.startswith("env_") else hr.ART_DIR
-                self.assertTrue((art / rel).is_file(), (tod, material, rel))
+                self.assertTrue(official.resolve_path(art / rel).is_file(), (tod, material, rel))
         for material in (hr.GRASS_MATERIAL, hr.OUTSIDE_MATERIAL):
             rel = pack.master_for(material, "d", None)
-            self.assertTrue((hr.ART_DIR / rel).is_file(), (material, rel))
+            self.assertTrue(official.resolve_path(hr.ART_DIR / rel).is_file(), (material, rel))
             self.assertIsNone(pack.master_for(material, "s", None))
 
 
@@ -375,7 +424,10 @@ class Pins(unittest.TestCase):
             self.assertEqual((pin["offset"], pin["length"]), (start, end - start))
             self.assertEqual(hr.sha(model[start:end]), pin["model_sha256"], name)
             self.assertEqual(hr.sha(retail[name][start:end]), pin["retail_sha256"])
-            self.assertLess(info["system"] + info["video"], info["retail_system"] + info["retail_video"])
+            # b81: rebuilt from photographs, up to 133,760 decoded bytes over the 2004 scene. Measured in a running game (12/22, 128 MB, Buffalo
+            # with 399,488 bytes over): 15.6 MB of main memory free. At 64 MB test_nfl2k5_memory_budget checks the whole sum with this row.
+            self.assertLessEqual(info["system"] + info["video"],
+                                 info["retail_system"] + info["retail_video"] + 136 * 1024)
 
     def test_every_bundle_is_pinned_and_the_registry_pins_the_ends(self):
         import json
@@ -403,7 +455,9 @@ class ReleaseCatalog(unittest.TestCase):
         allow = set((ROOT / "packaging" / "release-allowlist.txt").read_text(encoding="utf-8").split())
         pngs = sorted(hr.ART_DIR.rglob("*.png"))
         manifest = json.loads((hr.ART_DIR / "art.json").read_text(encoding="utf-8"))["art"]
-        self.assertEqual(len(pngs), len(manifest))
+        from mod_editor.core import nfl2k5_official_marks as official
+        external = [p for p in official.CATALOG if p.startswith("data/nfl2k5_hard_rock_model/art/")]
+        self.assertEqual(len(pngs) + len(external), len(manifest))
         for png in pngs:
             rel = png.relative_to(ROOT).as_posix()
             row = catalog[rel]

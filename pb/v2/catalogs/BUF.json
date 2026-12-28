@@ -56,8 +56,8 @@
    "align": "uc",
    "tag": "base",
    "menu": [
-    "RB Draw",
     "RB Counter",
+    "RB Draw",
     "Y China",
     "Slip Screen Wk",
     "X Whip",
@@ -84,16 +84,16 @@
    "align": "uc",
    "tag": "base",
    "menu": [
-    "QB Draw",
-    "RB Lead Draw",
+    "Counter GT",
+    "Inside Trap",
     "X China",
     "X Sail",
     "X Double Move",
     "PA Z Post Corner Shot",
     "PA Z Deep Post",
+    "QB Draw",
+    "RB Lead Draw",
     "RB Stretch",
-    "Inside Trap",
-    "Counter GT",
     "PA Deep Post",
     "PA Post Corner Shot"
    ],
@@ -114,10 +114,10 @@
    "menu": [
     "X Choice",
     "Z Slant Flat",
-    "QB Keep",
+    "Stick",
     "End Around",
     "Bubble Screen",
-    "Stick"
+    "QB Keep"
    ],
    "cpu_situation": [
     3,
@@ -135,11 +135,11 @@
    "tag": "base",
    "menu": [
     "01 Trap",
-    "Lead Stretch",
-    "Bubble Screen",
+    "Pin Pull Sweep",
+    "Y Stick",
     "BUF Mills",
     "PA X Steep In Seam",
-    "Y Stick",
+    "Bubble Screen",
     "PA Sail",
     "RB Texas",
     "Post Wheel",
@@ -148,7 +148,7 @@
     "Slot Curls",
     "Z Out Seam",
     "PA Seam Shot",
-    "Pin Pull Sweep"
+    "Outside Zone"
    ],
    "cpu_situation": [
     0,
@@ -167,7 +167,7 @@
    "menu": [
     "Slant Wheel",
     "BUF Dagger",
-    "Pin Pull Sweep",
+    "RB Counter",
     "BUF RB Screen",
     "Y Sail",
     "Y China Out",
@@ -176,7 +176,7 @@
     "Y Stick",
     "Levels Seam",
     "PA X Steep In Seam",
-    "RB Counter",
+    "Pin Pull Sweep",
     "Z Hitch Seam",
     "RB Texas",
     "PA Y Sail",
@@ -211,15 +211,15 @@
    "align": "gun",
    "tag": "pass",
    "menu": [
-    "BUF Bubble Screen",
+    "Y Stick Nod Out",
     "Slot Y Trail",
     "RB Counter",
     "BUF RB Screen",
-    "Y Stick Nod Out",
+    "BUF Bubble Screen",
     "BUF Dagger",
     "X China Return",
-    "Pin Pull Sweep",
-    "01 Trap"
+    "01 Trap Wk",
+    "Pin Pull Sweep"
    ],
    "cpu_situation": [
     4,
@@ -282,13 +282,13 @@
    "align": "pistol",
    "tag": "base",
    "menu": [
-    "QB Power",
+    "Slot Stick",
     "Z Hitch Seam",
     "PA X Hook Corner",
     "Slot Curl Flat",
     "PA Y Stick Nod",
     "X Sail",
-    "Slot Stick",
+    "QB Power",
     "Slot Post Wheel",
     "RB Out Seam",
     "Y Trail",
@@ -310,12 +310,12 @@
    "align": "uc",
    "tag": "base",
    "menu": [
-    "RB Stretch",
     "Counter GT",
+    "Inside Trap",
     "X China",
     "PA Deep Post",
     "X Double Move",
-    "Inside Trap"
+    "RB Stretch"
    ],
    "cpu_situation": [
     2,
@@ -332,11 +332,11 @@
    "align": "uc",
    "tag": "short",
    "menu": [
-    "RB Toss",
     "RB Slam",
+    "RB Draw",
     "Y Pivot",
     "PA Corner Post",
-    "RB Draw",
+    "RB Toss",
     "PA Comeback Seam"
    ],
    "cpu_situation": [
@@ -373,11 +373,11 @@
    "align": "uc",
    "tag": "goal",
    "menu": [
-    "Tush Push",
-    "QB Sneak",
-    "PA Boot",
-    "Outside Zone Wk",
     "Inside Zone Split",
+    "Outside Zone Wk",
+    "PA Boot",
+    "QB Sneak",
+    "Tush Push",
     "PA Boot Leak"
    ],
    "cpu_situation": [
@@ -422,8 +422,8 @@
    "menu": [
     "X China Return",
     "Spacing",
-    "BUF Bubble Screen",
     "RB Zig Flat",
+    "BUF Bubble Screen",
     "QB Draw",
     "QB Power"
    ],
@@ -466,13 +466,13 @@
    "menu": [
     "Slot Stick",
     "X Fade Curl",
-    "RB Dive",
+    "RB Dive Wk",
     "X Hitch Seam",
     "Hitch Seam",
     "X Comeback Seam",
     "Slot Sail",
     "Z Double Move",
-    "RB Counter Wk"
+    "RB Counter"
    ],
    "cpu_situation": [
     4,
@@ -489,12 +489,12 @@
    "align": "pistol",
    "tag": "base",
    "menu": [
+    "Inside Trap",
     "RB Lead Draw",
-    "RB Stretch",
-    "FB Screen",
     "PA Z Deep Post",
+    "FB Screen",
     "PA Z Post Corner Shot",
-    "Inside Trap"
+    "RB Stretch"
    ],
    "cpu_situation": [
     2,
@@ -511,15 +511,15 @@
    "align": "pistol",
    "tag": "base",
    "menu": [
-    "QB Power",
-    "BUF RB Screen",
+    "Stick",
+    "Slot Stick",
     "PA Seam Shot",
     "PA Y Stick Nod",
     "Y Stick Nod Out",
     "BUF Dagger",
     "Y Sail",
-    "Stick",
-    "Slot Stick",
+    "QB Power",
+    "BUF RB Screen",
     "PA X Hook Corner",
     "Z Comeback Seam",
     "Levels Seam",
@@ -556,7 +556,7 @@
     "PA X Steep In Seam",
     "X Sail",
     "X China Return",
-    "Lead Stretch",
+    "Outside Zone",
     "Stick",
     "RB Comeback Seam",
     "Levels Seam",
@@ -588,10 +588,10 @@
    "align": "uc",
    "tag": "base",
    "menu": [
-    "RB Lead Draw",
-    "QB Draw",
-    "Z Hitch Seam",
     "PA Post Corner Shot",
+    "RB Lead Draw",
+    "Z Hitch Seam",
+    "QB Draw",
     "X Verticals",
     "X Sail"
    ],
@@ -610,8 +610,8 @@
    "align": "gun",
    "tag": "base",
    "menu": [
-    "Lead Stretch",
     "01 Trap",
+    "Outside Zone",
     "Slot Snag Seams",
     "Direct Snap Power",
     "PA Y Sail",
@@ -642,14 +642,14 @@
     "Z Dagger Whip",
     "01 Trap",
     "RB Comeback Seam",
-    "Lead Stretch",
+    "Direct Snap Power",
     "PA Y Sail",
     "RB Stick",
     "X Slip Screen",
     "Y Sail",
     "Y Stick",
     "Slot Post Wheel",
-    "Direct Snap Power",
+    "Outside Zone",
     "Z Cluster Wheel",
     "Slant Wheel",
     "PA Sail",
@@ -685,11 +685,11 @@
    "tag": "goal",
    "menu": [
     "RB Iso",
-    "RB Draw Wk",
+    "Inside Zone",
     "Y Quick Outs",
     "Y Fade Out",
-    "Inside Zone",
-    "QB Keep"
+    "QB Keep",
+    "RB Draw Wk"
    ],
    "cpu_situation": [
     3,
@@ -717,7 +717,7 @@
     "X Sail",
     "X China Return",
     "Direct Snap Power",
-    "Lead Stretch",
+    "Outside Zone",
     "Y Sail",
     "Slot Snag Seams",
     "PA Y Sail",
@@ -752,11 +752,11 @@
    "align": "gun",
    "tag": "pass",
    "menu": [
-    "BUF Bubble Screen",
+    "Post Wheel",
     "Levels Seam",
     "RB Counter",
     "RB Stick",
-    "Post Wheel",
+    "BUF Bubble Screen",
     "BUF Dagger",
     "PA Sail",
     "Slant Wheel",
@@ -798,10 +798,10 @@
    "align": "uc",
    "tag": "base",
    "menu": [
-    "Lead Stretch",
+    "01 Trap",
     "Pin Pull Sweep",
-    "X Slip Screen",
     "Slot Curls",
+    "X Slip Screen",
     "Z Cluster Wheel",
     "PA Z Bench Curl",
     "Y Stick",
@@ -818,7 +818,7 @@
     "PA Steep In Seam",
     "Slot Curl Flat",
     "Bubble Screen",
-    "01 Trap"
+    "Outside Zone"
    ],
    "cpu_situation": [
     0,
@@ -944,11 +944,11 @@
     "BUF Bubble Screen",
     "BUF Dagger",
     "Y Stick",
-    "Lead Stretch",
+    "Direct Snap Power",
     "PA Sail",
     "X China Return",
     "BUF Mills",
-    "Direct Snap Power",
+    "Outside Zone",
     "Levels Seam",
     "Slot Snag Seams",
     "RB Stick",
@@ -2421,7 +2421,6 @@
    "lane": 2,
    "formations": [
     "Singleback Doubles",
-    "Gun Trips TE",
     "Gun Tight Open",
     "Gun Wildcat",
     "Gun Tight Y Off",
@@ -2492,8 +2491,8 @@
   {
    "play": "p051",
    "play_index": 118,
-   "name": "Lead Stretch",
-   "concept": "Lead Stretch",
+   "name": "Outside Zone",
+   "concept": "Outside Zone",
    "family": "run",
    "header": "run",
    "play_type": "run",
@@ -3320,7 +3319,7 @@
   {
    "play": "p084",
    "play_index": 151,
-   "name": "RB Dive",
+   "name": "RB Dive Wk",
    "concept": "HB Dive",
    "family": "run",
    "header": "run",
@@ -3975,7 +3974,7 @@
   {
    "play": "p113",
    "play_index": 180,
-   "name": "RB Counter Wk",
+   "name": "RB Counter",
    "concept": "HB Counter",
    "family": "run",
    "header": "run",
@@ -3987,7 +3986,7 @@
    "must": "",
    "routes": [],
    "deep": false,
-   "lane": 1,
+   "lane": 3,
    "formations": [
     "Gun Spread"
    ]
@@ -4153,6 +4152,7 @@
    "deep": false,
    "lane": 2,
    "formations": [
+    "Gun Trips TE",
     "Wing T"
    ]
   },
@@ -5014,7 +5014,7 @@
    {
     "entry": 0,
     "role": "inside_run",
-    "formation": "Gun Trips TE",
+    "formation": "Gun Tight Open",
     "play": "01 Trap"
    },
    {
@@ -5031,9 +5031,9 @@
    },
    {
     "entry": 3,
-    "role": "screen",
-    "formation": "Gun Trips TE",
-    "play": "BUF Bubble Screen"
+    "role": "outside_run",
+    "formation": "Gun Tight Open",
+    "play": "Outside Zone"
    },
    {
     "entry": 4,

@@ -18,6 +18,13 @@ Only the node copy the art filter hands to the draw callback changes; the play d
 runner and every other node are untouched. The same filter serves the on-field (hold L1) art,
 where the same bounds apply.
 
+b81: the run arrow. After a handoff the filter skips the runner's path and the arrow only points at the
+meeting point. A run around the end whose meeting point lies near the center (0.8 to 2.5 yards, so that the
+handoff is not missed) was therefore drawn as a run up the middle. ``LANE_NEW`` rewrites the 67 bytes at
+0x1812A9 in place, same function, and adds one rule: a meeting point of holes 3 to 6 followed by a path of
+5 yards or more to a side (path mode 0) is drawn with the arrow to that side (hole 1 or 8). Only the
+node copy handed to the draw callback changes, as above. No space is used.
+
 Allocation: one late xbe_space code owner (after every other owner, so no address moves).
 """
 from __future__ import annotations
@@ -34,6 +41,15 @@ CODE_SIZE = 576
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16),)
 HOOK_VA = 0x181676
 RETAIL_HOOK = bytes.fromhex("6866669843")  # push 304.8f, the retail final-segment cap
+LANE_VA = 0x1812A9
+LANE_RETAIL = bytes.fromhex(
+    "c60560fcbd0000668b076625ff00663d1600567406663d1700752885db7424803b15751f6a0033d28bcbe8c85c1300d81d9c414e00"
+    "dfe0f6c4447b07c60560fcbd0001")
+# push esi; esi = 0xBDFC60 (nodes to skip) = 0; unless op 0x16/0x17 is followed by op 0x15 with mode != 1: done
+# skip = 1; mode 0 only: holes 3..6 ((hole*16 + 16) & 0x40) with |dx| >= 15 ft -> hole 1 (right) or 8 (left)
+LANE_NEW = bytes.fromhex(
+    "56be60fcbd00c606008a0724fe3c16753285db742e803b1575298a430524c03c407420fe06731c8a47070410a84074138a43072c723c1d"
+    "720ac0f80724700410884707")
 EXPERIMENTAL = True
 RUNTIME_WITNESSED = False
 
@@ -94,7 +110,8 @@ def code_bytes() -> bytes:
 
 # Retail dependencies (sha256), unchanged by every other owner (data/nfl2k5_cave_reservations.json):
 GUARDS = (
-    (0x1812A0, 982, "db8b7f839029b734f82fcc8c21bb4a7d701bc0a3897b56eb82dd122642dabce6", "art filter before the hook"),
+    (0x1812A0, 9, "d2b54f47d1c2aca1c6c00beda7462b9fed242e8cef7083ae47c09df66515a8e4", "art filter entry"),
+    (0x1812EC, 906, "b2da84441c86d9894b3fdda1c51ca94c0547c910d6b52881431d3b5337774ad5", "art filter before the hook"),
     (0x18167B, 709, "7ac23d3b05c956e19d044321d0e6d461056f6ce4e160ced5b50158dbea9470ad", "art filter after the hook"),
     (0x181940, 312, "90e97c5f411ad3de011038e81f24d819c11515ae212ab3344956a9780a3402c7", "chain drawer"),
     (0x182110, 872, "54b130152ae0908cb1661464938e4fe0d0021be536e0f15212184931536f8914", "route segment draw callback"),
@@ -126,6 +143,15 @@ def sites(code_va: int):
     return (("play art final route segment", HOOK_VA, RETAIL_HOOK, hook_bytes(code_va)),)
 
 
+LANE_SITES = (("play art run arrow", LANE_VA, LANE_RETAIL, LANE_NEW),)
+
+
+def lane_state(payload: bytes) -> str:
+    """retail / applied / foreign of the run arrow rewrite."""
+    found = XbeImage(payload).read(LANE_VA, len(LANE_RETAIL))
+    return "retail" if found == LANE_RETAIL else "applied" if found == LANE_NEW else "foreign"
+
+
 def allocation(payload: bytes) -> dict | None:
     space = _space()
     if space.status(payload) != "applied":
@@ -145,7 +171,11 @@ def _state(payload: bytes):
     space = _space()
     require(space.status(payload) != "foreign", "foreign executable geometry or digest")
     row = allocation(payload)
+    lane = lane_state(payload)
+    require(lane != "foreign", f"foreign play art run arrow at {LANE_VA:#x}")
     hook = image.read(HOOK_VA, 5)
+    # an installed step without the run arrow is a disc of an older version: applied, and apply() adds the arrow
+    require(lane == "retail" or hook != RETAIL_HOOK, "play art run arrow without its owner")
     if row is None:
         require(hook == RETAIL_HOOK, "play art hook without its allocation")
         return "retail", None
@@ -172,9 +202,15 @@ def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
     state, found = _state(payload)
     common = {"owner": OWNER, "experimental": EXPERIMENTAL, "runtime_witnessed": RUNTIME_WITNESSED,
               "owner_bytes": CODE_SIZE, "hook_va": hex(HOOK_VA)}
-    if state == "applied":
-        return payload, {**common, "already_applied": True, "changed_bytes": 0, "code_va": hex(found["va"])}
     before = payload
+    if state == "applied":
+        if lane_state(payload) == "applied":
+            return payload, {**common, "already_applied": True, "changed_bytes": 0, "code_va": hex(found["va"])}
+        result, site_receipt = rdata.apply(payload, LANE_SITES, OWNER)
+        require(status(result) == "applied", "play art run arrow postcondition failed")
+        return result, {**common, **site_receipt, "already_applied": False, "code_va": hex(found["va"]),
+                        "before_sha256": hashlib.sha256(before).hexdigest(),
+                        "after_sha256": hashlib.sha256(result).hexdigest()}
     if found is None:
         if space.status(payload) == "retail":
             payload, _ = space.apply(payload, REQUESTS, scaleout=True)
@@ -183,8 +219,8 @@ def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
         found = allocation(payload)
     require(found is not None, "reserve the play art allocation first")
     installed, code_receipt = space.install_code(payload, OWNER, code_bytes())
-    result, site_receipt = rdata.apply(installed, sites(found["va"]), OWNER)
-    require(status(result) == "applied", "play art postcondition failed")
+    result, site_receipt = rdata.apply(installed, sites(found["va"]) + LANE_SITES, OWNER)
+    require(status(result) == "applied" and lane_state(result) == "applied", "play art postcondition failed")
     changed = sum(a != b for a, b in zip(before, result)) + abs(len(result) - len(before))
     return result, {**common, **site_receipt, "already_applied": False, "code_install": code_receipt,
                     "code_va": hex(found["va"]), "changed_bytes": changed,
@@ -195,8 +231,10 @@ def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
 def reservations(payload: bytes) -> list[dict]:
     """The live span this owner writes (for overlap checks)."""
     return [dict(owner=OWNER, start=hex(HOOK_VA), end=hex(HOOK_VA + 5), size=5,
-                 basis="pinned live push 304.8 in the play-art filter; not a cave")]
+                 basis="pinned live push 304.8 in the play-art filter; not a cave"),
+            dict(owner=OWNER, start=hex(LANE_VA), end=hex(LANE_VA + len(LANE_NEW)), size=len(LANE_NEW),
+                 basis="pinned live start of the play-art filter, rewritten in place; not a cave")]
 
 
 __all__ = ["OWNER", "REQUESTS", "HOOK_VA", "RETAIL_HOOK", "CODE_SIZE", "LATERAL_LIMIT", "DEPTH_LIMIT",
-           "code_bytes", "sites", "allocation", "status", "apply", "reservations"]
+           "LANE_VA", "LANE_RETAIL", "LANE_NEW", "LANE_SITES", "lane_state", "code_bytes", "sites", "allocation", "status", "apply", "reservations"]

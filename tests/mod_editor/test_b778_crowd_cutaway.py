@@ -1,5 +1,4 @@
-"""b778 sd2: the crowd in the model stadiums (Noah's 2026-10-21 stream at Lucas Oil Stadium: "the fans are inside the
-stands, that's not right"; a player's report on 10/22: "AT&T Stadium still has glitchy fans").
+"""b778 sd2: the crowd in the model stadiums (seen 2026-10-21 at Lucas Oil Stadium and on 10/22 at AT&T Stadium: the fans stood inside the stands).
 
 * The crowd-reaction cutaway: the executable stands one of the retail close-up crowd cutscenes on the stadium scene's
   ``nosebleed`` marker (position and yaw). Every model had put that marker on an upper-deck row, so the cutscene's fans
@@ -39,11 +38,24 @@ MODELS = (("allegiant", None), ("att", None), ("everbank", None), ("gillette", N
           ("metlife", "s19"))
 #: MetLife keeps the retail Giants Stadium record (free air in front of its upper deck), yaw -90 degrees
 RETAIL_NOSEBLEED = (50.75, 19.5, 25.0)
-#: every model's vertex count before sd2 (776e4d9b4): the crowd fixes only move or take out billboards
+#: every model's vertex count before sd2 (776e4d9b4): the crowd fixes only move or take out billboards. b81
+#: stream-stadium: Mercedes-Benz 20,882 -> 24,918, all of it the skyline's towers on their OSM outlines with their tops
+#: (mb_skyline 2,376 -> 6,317) and the window's six-row glass and side walls; its bowl and crowd did not grow.
+#: U.S. Bank 22,883 -> 23,900: the measured decks, walkways and signs, and the plaza (ship, lamps, trees);
+#: 23,972 with the fans and stairs of the table terraces
 VERTICES_BEFORE = {"allegiant": 20655, "att": 18942, "everbank": 15940, "gillette": 15733, "hard_rock": 16353,
-                   "highmark": 20618, "lambeau": 14117, "levis": 17075, "lucas_oil": 22710, "mercedes_benz": 20882,
-                   "state_farm": 18506, "usbank": 22883, "sofi:s23": 24738, "sofi:s24": 24738, "metlife:s18": 22155,
+                   "highmark": 20618, "lambeau": 14117, "levis": 17075, "lucas_oil": 22710, "mercedes_benz": 24918,
+                   "state_farm": 18506, "usbank": 23972, "sofi:s23": 24738, "sofi:s24": 24738, "metlife:s18": 22155,
                    "metlife:s19": 21805}
+#: b81, second pass from photographs: Allegiant's cable net, speaker arrays and entrances, Mercedes-Benz's entrances, stairs and roof
+VERTICES_BEFORE["allegiant"], VERTICES_BEFORE["mercedes_benz"] = 21000, 25700
+#: SoFi: the roof's lattice masts, the open sides, stair rails, suites and lit entrances; its real size is in the memory table
+VERTICES_BEFORE["sofi:s23"] = VERTICES_BEFORE["sofi:s24"] = 25100
+
+#: b81 rebuilt these from 2026 photographs, so their sd2 counts say nothing about them: the budget each rebuild was packed with
+VERTICES_BEFORE.update(att=23600, everbank=23200, hard_rock=20000, levis=21000, state_farm=22000)
+#: U.S. Bank: 20 points for the strip of plaza at the west wall's foot, where the last opening shot saw the sky (late_sign_cover)
+VERTICES_BEFORE["usbank"] += 20
 
 _BUILT = {}
 
@@ -89,6 +101,31 @@ def tri_box(T, c, h):
     return ok
 
 
+def bounds(tris):
+    return tris.min(axis=1), tris.max(axis=1)
+
+
+def touches_box(tris, centre, half, limits):
+    # The three world-axis conditions of the same separating-axis test.
+    lo, hi = limits
+    candidates = ((lo - centre <= half) & (hi - centre >= -half)).all(axis=1)
+    return candidates.any() and tri_box(tris[candidates], centre, half).any()
+
+
+def overlapping_pairs(left_lo, left_hi, right_lo, right_hi):
+    # Sort billboards into spatially adjacent groups. A right-hand box that
+    # misses a group's enclosing box cannot meet any billboard in that group.
+    order = left_lo[:, 0].argsort()
+    for offset in range(0, len(order), 128):
+        left = order[offset:offset + 128]
+        lo, hi = left_lo[left], left_hi[left]
+        right = np.flatnonzero(((right_hi >= lo.min(axis=0)) & (right_lo <= hi.max(axis=0))).all(axis=1))
+        if right.size:
+            a, b = np.nonzero(((hi[:, None] >= right_lo[right]) & (lo[:, None] <= right_hi[right])).all(axis=2))
+            if a.size:
+                yield left[a], right[b]
+
+
 def to_world(local, anchor, yaw_bam=mm.CUTAWAY_YAW):
     th = math.radians(yaw_bam * 360.0 / 65536.0)
     x, y, z = local
@@ -108,7 +145,8 @@ class CutawayStandsClear(unittest.TestCase):
                 boxes = [to_world((x, y + ht / 2, z), anchor) for x, y, z in ENVELOPE["fans"]]
                 lo, hi = np.min(boxes, 0) - 2, np.max(boxes, 0) + 2
                 T = T[(T.max(1) >= lo).all(1) & (T.min(1) <= hi).all(1)]
-                clipped = [tuple(np.round(c, 2)) for c in boxes if tri_box(T, c, half).any()]
+                limits = bounds(T)
+                clipped = [tuple(np.round(c, 2)) for c in boxes if touches_box(T, c, half, limits)]
                 self.assertEqual(clipped, [], f"{name}: {len(clipped)} of {len(boxes)} cutaway fans stand in geometry "
                                               f"at the nosebleed {anchor}")
 
@@ -119,7 +157,8 @@ class CutawayStandsClear(unittest.TestCase):
                 model = built(name, venue)
                 anchor = getattr(model, "nosebleed", RETAIL_NOSEBLEED)
                 T = np.concatenate(list(triangles(model).values()))
-                bad = [c for c in ENVELOPE["cameras"] if tri_box(T, to_world(c, anchor), half).any()]
+                limits = bounds(T)
+                bad = [c for c in ENVELOPE["cameras"] if touches_box(T, to_world(c, anchor), half, limits)]
                 self.assertEqual(bad, [], f"{name}: cutscene cameras inside geometry")
 
     def test_the_cutaway_faces_the_field_from_the_plus_x_stands(self):
@@ -169,26 +208,28 @@ class CrowdBillboardsClear(unittest.TestCase):
                 s_lo, s_hi = S.min(1), S.max(1)
                 c_lo, c_hi = C.min(1), C.max(1)
                 worst = 0.0
-                for i in range(0, len(C), 256):
-                    a_lo, a_hi = c_lo[i:i + 256], c_hi[i:i + 256]
-                    ia, ib = np.nonzero((a_hi[:, None, :] >= s_lo[None]).all(2) & (a_lo[:, None, :] <= s_hi[None]).all(2))
-                    if len(ia):
-                        worst = max(worst, float(mm.triangle_cuts(C[i:i + 256][ia], S[ib]).max()))
+                for ia, ib in overlapping_pairs(c_lo, c_hi, s_lo, s_hi):
+                    worst = max(worst, float(mm.triangle_cuts(C[ia], S[ib]).max()))
                 self.assertLessEqual(worst, mm.CROWD_CUT_MIN, f"{name}: a crowd billboard cuts {worst:.2f} m into "
                                                               f"other geometry")
 
-    def test_att_deck_rails_do_not_share_the_fans_plane(self):
+    def test_att_crowd_shares_no_plane_with_the_building(self):
         """Before sd2 the Party Pass decks' glass rails and the deck crowd stood in one plane (1,267 square metres of
-        coplanar overlap): the fans flickered through the glass."""
-        from mod_editor.core import nfl2k5_att_model as att
+        coplanar overlap): the fans flickered through the glass. The rebuilt decks have no separate rail, so the check
+        covers every material of the building."""
         tris = triangles(built("att", None))
-        C, R = tris["crowd"], tris["att_rail"]
+        C = tris.pop("crowd")
         nC = np.cross(C[:, 1] - C[:, 0], C[:, 2] - C[:, 0]); nC /= np.linalg.norm(nC, axis=1, keepdims=True)
-        lo, hi = R.min(1) - 0.03, R.max(1) + 0.03
-        ia, ib = np.nonzero((C.max(1)[:, None, :] >= lo[None]).all(2) & (C.min(1)[:, None, :] <= hi[None]).all(2))
-        off = np.abs(((R[ib] - C[ia][:, None, 0]) * nC[ia][:, None, :]).sum(2)).max(1)
-        self.assertEqual(int((off < 0.03).sum()), 0)
-        self.assertGreater(att.ATT.RAIL_AHEAD, 0.0)
+        for material, R in tris.items():
+            lo, hi = R.min(1) - 0.03, R.max(1) + 0.03
+            shared = 0
+            for a in range(0, len(C), 400):
+                c, n = C[a:a + 400], nC[a:a + 400]
+                ia, ib = np.nonzero((c.max(1)[:, None, :] >= lo[None]).all(2) & (c.min(1)[:, None, :] <= hi[None]).all(2))
+                off = np.abs(((R[ib] - c[ia][:, None, 0]) * n[ia][:, None, :]).sum(2)).max(1)
+                shared += int((off < 0.03).sum())
+            with self.subTest(material=material):
+                self.assertEqual(shared, 0)
 
     def test_the_top_rows_stay_under_the_club_ledge(self):
         """The ceiling a stacked model passes keeps the lower bowl's billboards under the next tier's ledge."""

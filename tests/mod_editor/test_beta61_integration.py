@@ -67,18 +67,27 @@ class BuildIntegrationTests(unittest.TestCase):
                            'nfl2k5_scorebug_ingame':SimpleNamespace(runtime_apply_in_place=runtime),
                            'nfl2k5_unc_bowl_uniforms':SimpleNamespace(apply_to_image=lambda target: {'synthetic': True}),
                            'nfl2k5_menu_icon_orientation':SimpleNamespace(apply_to_image=lambda target: {'state': 'not_applicable', 'written': 0}),
+                           # b81 sb-booth: the pregame welcome and stale booth lines run on every disc image
+                           'nfl2k5_stadium_welcome':SimpleNamespace(apply_to_image=lambda target, **kw: {'state': 'not_needed'}),
+                           'nfl2k5_stale_speech':SimpleNamespace(apply_to_image=lambda target, **kw: {'state': 'not_needed'}),
                            'nfl2k5_menu_icon_uf3':SimpleNamespace(apply_to_image=lambda target: {'state': 'not_applicable', 'written': 0}),
                            # b772 ny1/uf1/uf2: the uniform block's pinned kit repairs; a synthetic image matches none
                            'nfl2k5_nyg_numbers':SimpleNamespace(apply_to_image=lambda target: {'state': 'retail'}),
-                           'nfl2k5_kit_fixes_2026':SimpleNamespace(apply_to_image=lambda target: {'state': 'retail'},
-                                                                   apply_alternates=lambda target: {'state': 'retail'},
-                                                                   apply_finish=lambda target: {'state': 'retail'},
-                                                                   apply_seattle=lambda target: {'state': 'retail'},
-                                                            apply_overlaps=lambda target: {'state': 'retail'},
-                                                            apply_chiefs=lambda target: {'state': 'retail'},
-                                                            apply_swooshes=lambda target: {'state': 'retail'},
-                                                            apply_nameplates=lambda target: {'state': 'retail'},
-                                                            apply_sideline=lambda target: {'state': 'retail'}),
+                           'nfl2k5_kit_fixes_2026':SimpleNamespace(apply_to_image=lambda target, **_keep: {'state': 'retail'},
+                                                                   apply_alternates=lambda target, **_keep: {'state': 'retail'},
+                                                                   apply_finish=lambda target, **_keep: {'state': 'retail'},
+                                                                   apply_seattle=lambda target, **_keep: {'state': 'retail'},
+                                                            apply_overlaps=lambda target, **_keep: {'state': 'retail'},
+                                                            apply_chiefs=lambda target, **_keep: {'state': 'retail'},
+                                                            apply_swooshes=lambda target, **_keep: {'state': 'retail'},
+                                                            apply_nameplates=lambda target, **_keep: {'state': 'retail'},
+                                                            apply_sideline=lambda target, **_keep: {'state': 'retail'},
+                                                            # b81-art/b81-uniforms: the helmet cleanup and the kit
+                                                            # textures, pinned spans a synthetic image does not hold
+                                                            apply_helmets_b81=lambda target, retail=None, **_keep: {'state': 'retail'},
+                                                            apply_uniforms_b81=lambda target, **_keep: {'state': 'retail'},
+                                                            # b81-uniforms R54: the far-player atlas compose
+                                                            apply_sideline_b81u=lambda target, **_keep: {'state': 'retail'}),
                            'nfl2k5_nameplate_fixes_2026':SimpleNamespace(apply_to_image=lambda target, retail=None: {'state': 'retail'})}
                 selected = build.BuildPlan(str(source), str(target), overwrite=True,
                                             scorebug_runtime=True, music_library='recipe.json')
@@ -86,11 +95,21 @@ class BuildIntegrationTests(unittest.TestCase):
                 # Its copy, music handoff and atomic publication remain real.
                 # b780-p3: the runtime score bar also brings the audible panel lift (reserved in this pass, installed as a
                 # late step). This synthetic image is plain text and the lift has its own tests (beta62 integration,
-                # the audible legend suite), so this ordering test keeps the lift out.
+                # the audible legend suite), so this ordering test keeps the lift out. The trade story's repair needs a real
+                # program too (test_b81_trade_story_guard). The note of the finished build reads the
+                # program back from a real disc and has its own test (test_b81_shield_everywhere).
                 with patch.object(build, '_core_module', side_effect=modules.get), patch.object(tt, 'is_disc_image', return_value=True), \
                         patch.object(build, '_audible_panel_choice', return_value=None), \
+                        patch.object(build, '_apply_uniform_art_2026', return_value=None), \
+                        patch.object(build, '_apply_roster_refusals_in_place'), \
+                        patch.object(build, '_apply_trade_value_in_place'), \
+                        patch.object(build, '_apply_moments_name_in_place'), \
+                        patch.object(build, '_apply_trade_story_guard'), \
+                        patch.object(build, '_apply_save_room'), \
+                        patch.object(build, '_apply_import_places'), \
                         patch.object(build, 'inspect', side_effect=lambda p, **k:{'path':str(p)}), \
                         patch.object(build, '_identity_note', return_value=''), \
+                        patch.object(build, '_note_finished_build'), \
                         patch.object(build, '_check_playbook_scoring', return_value={'synthetic': True}), \
                         patch('mod_editor.core.xdvdfs_compact.finish_private',
                               side_effect=lambda path, **_kwargs: {'output_bytes': Path(path).stat().st_size}), \
@@ -102,7 +121,9 @@ class BuildIntegrationTests(unittest.TestCase):
                     else:
                         receipt = build.build(selected)
                         self.assertEqual(target.read_bytes(), b'original runtime music')
-                        self.assertEqual([r['step'] for r in receipt['steps']], ['copy','scorebug_runtime','music_library','unc_bowl_uniforms','nameplate_fixes_2026','menu_icon_orientation'])
+                        self.assertEqual([r['step'] for r in receipt['steps']], ['copy','scorebug_runtime','music_library','unc_bowl_uniforms','nameplate_fixes_2026','menu_icon_orientation','stadium_welcome','stale_speech'])
+                        # every step ran: none was left out (a stale stand-in module above would be)
+                        self.assertNotIn('left_out', receipt)
                         # macOS temp paths resolve under /private/var: compare resolved paths.
                         self.assertEqual(Path(receipt['source']).resolve(), source.resolve())
                         self.assertTrue(receipt['plan']['scorebug'] and receipt['plan']['xbe_space'])

@@ -42,6 +42,16 @@ TABLE = 0x15A                    # team record: 14 (first, last) u16 pairs for s
 STYLE = 0x192                    # team record: the team's default style
 SPARE_YEARS = (2004, 2004)       # E3530 labels a pair with first == last as "%d Uniform": "2004 Uniform"
 EAGLES, EAGLES_SPARE = "21", 9   # all 15 Eagles styles are used; 9 duplicates 11 most closely (m1 census)
+# b81: team files whose own season is closest to the kit that is style 0 on the finished disc, so the file opens in style
+# 0 and is no user of the retail style 0. All of them opened in the 2004 kit or an older one, although their Anniversary
+# moments wear style 0. Each was compared with photos of its season (2026-12-23).
+MODERN_FILES = frozenset({
+    "h-03-2021-bills-9.iff", "h-03-2022-bills-9.iff", "h-07-2014-cowboys-9.iff", "h-10-2014-packers-9.iff",
+    "h-10-2015-packers-9.iff", "h-11-2009-colts-9.iff", "h-11-2022-colts-9.iff", "h-13-2019-chiefs-9.iff",
+    "h-13-2021-chiefs-9.iff", "h-13-2023-chiefs-9.iff", "h-15-2017-vikings-9.iff", "h-15-2022-vikings-9.iff",
+    "h-17-2010-saints-9.iff", "h-17-2017-saints-9.iff", "h-25-2011-49ers-9.iff", "h-25-2012-49ers-9.iff",
+    "h-25-2019-49ers-9.iff", "h-25-2023-49ers-9.iff", "h-26-2014-seahawks-9.iff"})
+
 SITU_OUTER_ID = 0x3F407CF4
 ROSTER_OUTER_ID = 0x4A37581D     # the main ROST (outer 5)
 
@@ -169,7 +179,7 @@ def census(historic_files, situ_rows):
     out = {}
     for name, raw in sorted(historic_files.items()):
         code, style = historic_style(raw)
-        if style == 0:
+        if style == 0 and name not in MODERN_FILES:
             out.setdefault(code, []).append(f"{name} style 0")
     for row, side, code, kit in situ_rows:
         if kit == 0:
@@ -270,16 +280,16 @@ def member_slot(record, cdf, name):
 
 # ------------------------------------------------------------------------------------------------ team files
 
-def with_spare(raw, spare):
+def with_spare(raw, spare, *, modern=False):
     """A historic ROST file whose spare style is valid (a free pair gets SPARE_YEARS; the Eagles' era pair 9 stays)
-    and whose style byte, if 0, is the spare."""
+    and whose style byte, if 0, is the spare (``modern``, a file of MODERN_FILES: it keeps style 0)."""
     out = bytearray(raw)
     (at, _code), = team_records(raw)[:1]
     t = 32 + at
     pair = t + TABLE + 4 * (spare - 1)
     if struct.unpack_from("<HH", out, pair) == (0, 0):
         struct.pack_into("<HH", out, pair, *SPARE_YEARS)
-    if out[t + STYLE] == 0:
+    if out[t + STYLE] == 0 and not modern:
         out[t + STYLE] = spare
     return bytes(out)
 
@@ -640,7 +650,7 @@ def compile_spares(target, source, plan):
     for name, raw in plan["historic"].items():
         code, _style = historic_style(raw)
         if code in spares:
-            new = with_spare(raw, spares[code])
+            new = with_spare(raw, spares[code], modern=name in MODERN_FILES)
             if new != raw:
                 edits[target.outer(name)] = new
     situ = bytearray(plan["situ"])
@@ -743,8 +753,10 @@ def image_status(path, source):
             if plan["eagles"] is not None:
                 spare_of[EAGLES] = plan["eagles"]
             users = set()
-            for raw in plan["historic"].values():
+            for name, raw in plan["historic"].items():
                 code, style = historic_style(raw)
+                if name in MODERN_FILES and style == 0:
+                    continue                      # its season wore the kit that is style 0 now
                 if code in styles and style in (0, spare_of.get(code, 0)):
                     users.add(code)
             for _row, _side, code, kit, _field, _filename in plan["sides"]:
@@ -772,9 +784,9 @@ def image_status(path, source):
             for kit, data in kits.items():
                 found.append((kit.startswith("21"), (target.get(kit) == data) if target.has(kit) else None))
             if not plan["affected"] and all(result is True for _e, result in found):
-                for raw in plan["historic"].values():
+                for name, raw in plan["historic"].items():
                     code, _style = historic_style(raw)
-                    if code in spares and with_spare(raw, spares[code]) != raw:
+                    if code in spares and with_spare(raw, spares[code], modern=name in MODERN_FILES) != raw:
                         return "foreign"
                 return "applied"
             # retail: style-0 users remain and no new spare exists (the Eagles' era 9 is retail art of its own;

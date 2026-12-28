@@ -173,7 +173,7 @@ class NativeLzTests(unittest.TestCase):
                 with patch.dict(os.environ, NFL2K5_DISABLE_NATIVE_LZ="1"):
                     expected = lz.compress_equipment_optimal(source, **options)
                 with patch.dict(os.environ, NFL2K5_DISABLE_NATIVE_LZ="0"), \
-                     patch.object(lz, "array", side_effect=AssertionError("native fell back")):
+                     patch.object(lz, "longest_matches", side_effect=AssertionError("native fell back")):
                     actual = lz.compress_equipment_optimal(source, **options)
                 self.assertEqual(actual, expected)
                 self.assertEqual(decompress_vc_lz(actual)[0], source)

@@ -33,35 +33,56 @@ class Geometry(unittest.TestCase):
         for m in self.model.meshes.values():
             self.assertLess(m.count(), 0xFFFF, m.name)
 
+    def _points(self, *names):
+        return np.array([p for k in names for line in self.model.decks[k]["lines"] for p in line.P], float)
+
     def test_field_wall_clears_the_sideline_props_and_the_broadcast_eye(self):
         """The wall stays outside the sideline props, and the stands under the broadcast camera's eye (x 56.5 m,
         y 16.5 m, the +x side) stay at least 3 m below it."""
-        loop = self.model.loop
-        self.assertGreaterEqual(min(abs(lp.x) for lp in loop if abs(lp.z) < 40), 39.0)
-        west = min(loop, key=lambda lp: (lp.nx - 1) ** 2 + (lp.z / 40.0) ** 2)
-        for d, y in self.model.section(west)["lower"]:
-            if abs(west.x + d - 56.5) < 1.0:
-                self.assertLess(y, 16.5 - 3.0)
+        wall = sorted((z, abs(x)) for x, z in hm.WALL_SIDE)
+        # how far out the retail sideline objects reach (s03dd.iff): the props and tarps by the benches, the folding chairs past them
+        for z, reach in ((-33.0, 37.98), (-21.6, 39.02), (0.0, 39.41), (12.4, 39.41), (24.0, 39.16), (27.8, 39.40), (33.8, 37.91)):
+            self.assertGreater(float(np.interp(z, *zip(*wall))), reach + 0.1, z)       # each pair is the farthest x with the farthest z of its prop
+        for line in self.model.decks["low_w_club"]["lines"]:
+            y = float(np.interp(56.5, line.P[:, 0], line.P[:, 1]))
+            self.assertLess(y, 16.5 - 3.0)
 
     def test_the_stacks_fit_inside_the_facade(self):
-        """Every rim walk ends inside the OpenStreetMap facade outline."""
+        """Every row of every deck, and the canopy's edge, stand inside the drum's outline."""
         from mod_editor.core import nfl2k5_sofi_model as sm
-        ring = [tuple(p) for p in hm.footprint()["facade"]]
-        for lp in self.model.loop:
-            sec = self.model.section(lp)
-            x, _y, z = self.model.at(lp, sec["rim"][3], 0.0)
-            self.assertTrue(sm._point_in_poly(x, z, ring), (round(x, 1), round(z, 1)))
+        ring = hm.outline()
+        for name in self.model.decks:
+            for x, _y, z in self._points(name):
+                self.assertTrue(sm._point_in_poly(x, z, ring), (name, round(x, 1), round(z, 1)))
+        for x, _y, z in hm.CANOPY_RING:
+            self.assertTrue(sm._point_in_poly(x, z, ring), (x, z))
+
+    def test_the_section_counts_are_the_buildings(self):
+        """Sections between aisles, counted on the 2026 photos: the hung end stand, the west lower bowl, the upper ring."""
+        c = self.model.counts
+        self.assertEqual(c["n300"], 11)
+        self.assertEqual(c["low_w"], 12)
+        self.assertEqual(sum(c[f"up{i}"] for i in range(9)), 50)
+
+    def test_the_drum(self):
+        """The outside of the September 2026 flight: some ninety bays between fins, and a sign on each of the four sides."""
+        self.assertTrue(80 <= len(self.model.fin_arcs) <= 100, len(self.model.fin_arcs))
+        signs = self.model.meshes["hm_signs"]
+        sides = set()
+        for mat in ("hm_letters_out", "hm_letters_white"):
+            for strip in signs.groups[mat]:
+                x, _y, z = np.mean([signs.P[i] for i in strip], axis=0)
+                sides.add(("W" if x > 0 else "E") if abs(x) > abs(z) else ("N" if z > 0 else "S"))
+        self.assertEqual(sides, set("NESW"))
 
     def test_the_canopy_rises_toward_the_field(self):
-        """Its inner edge is higher than the facade top on the sidelines (Wikipedia: rising toward the centre), and
-        lower at the ends than on the sidelines."""
-        q = hm.PARAMS["canopy"]
-        self.assertGreater(q["inner_y_side"], q["outer_y_side"])
-        self.assertGreater(q["inner_y_side"], q["inner_y_end"])
+        """Its inner edge is higher than the drum's wall on every side, and lower at the ends than on the sidelines."""
         edge = np.array(self.model.canopy_edge)
-        side = edge[np.abs(edge[:, 2]) < 10]
-        end = edge[np.abs(edge[:, 0]) < 10]
-        self.assertGreater(side[:, 1].min(), end[:, 1].max() - 0.5)
+        side = edge[np.abs(edge[:, 2]) < 20]
+        end = edge[np.abs(edge[:, 0]) < 20]
+        self.assertGreater(side[:, 1].min(), end[:, 1].max() + 5.0)
+        self.assertGreater(side[:, 1].min(), hm.WALL_TOP[1][-1])
+        self.assertGreater(end[:, 1].min(), hm.WALL_TOP[1][0])
 
     def test_crowd_uv_convention(self):
         for m in self.model.meshes.values():
@@ -79,20 +100,41 @@ class Geometry(unittest.TestCase):
     def test_the_boards_show_the_feed_at_their_own_aspect(self):
         """Each board maps a crop of the 640 x 448 feed picture (u 0 to 0.625, v 0 to 0.875 of the render target) at
         the board's own aspect: never stretched."""
-        q = hm.PARAMS["boards"]
-        (u0, u1), (v0, v1) = self.model.board_crop(q["width"] / q["height"])
-        self.assertGreaterEqual(u0, 0.0); self.assertLessEqual(u1, 0.625 + 1e-9)
-        self.assertGreaterEqual(v0, 0.0); self.assertLessEqual(v1, 0.875 + 1e-9)
-        self.assertAlmostEqual((u1 - u0) * 1024 / ((v1 - v0) * 512), q["width"] / q["height"], places=3)
+        for q in (hm.PARAMS["boards"]["north"], hm.PARAMS["boards"]["south"]):
+            (u0, u1), (v0, v1) = self.model.board_crop(q["width"] / q["height"])
+            self.assertGreaterEqual(u0, 0.0); self.assertLessEqual(u1, 0.625 + 1e-9)
+            self.assertGreaterEqual(v0, 0.0); self.assertLessEqual(v1, 0.875 + 1e-9)
+            self.assertAlmostEqual((u1 - u0) * 1024 / ((v1 - v0) * 512), q["width"] / q["height"], places=3)
         feeds = [strip for m in self.model.meshes.values() for strip in m.groups.get("jumbo_tron", ())]
         self.assertEqual(len(feeds), 2)
 
-    def test_the_boards_sit_in_the_upper_deck_gaps(self):
+    def test_the_boards_sit_where_the_building_has_them(self):
+        """b81 (2026 photos): the north board fills the upper ring's gap; the south board hangs under an unbroken upper ring."""
         frames = self.model.board_frames
         self.assertEqual(sorted(np.sign(f["centre"][2]) for f in frames), [-1.0, 1.0])
+        up = self._points(*[k for k in self.model.decks if k.startswith("up")])
         for f in frames:
             self.assertAlmostEqual(float(f["centre"][0]), 0.0, places=6)
             self.assertLess(float(f["centre"][1]) + f["height"], 48.0)
+            over = up[(np.abs(up[:, 0]) < 12) & (up[:, 2] * f["centre"][2] > 0)]
+            if f["centre"][2] > 0:
+                self.assertEqual(len(over), 0)
+            else:
+                self.assertGreater(len(over), 0)
+                self.assertGreater(over[:, 1].min(), float(f["centre"][1]) + f["height"])
+
+    def test_the_south_clocks_hang_in_front_of_the_club_rows_ceiling(self):
+        """The ceiling's edge crossed the digits in the running game (12/24)."""
+        for name in ("game_s", "play_s"):
+            (x, y, z), w, h = hm.CLOCKS[name]
+            for shape, mesh in self.model.meshes.items():
+                for material, strips in mesh.groups.items():
+                    for strip in strips:
+                        for t in zip(strip, strip[1:], strip[2:]):
+                            p = [mesh.P[i] for i in t]
+                            if len(set(t)) == 3 and max(q[2] for q in p) > z + .01 and min(q[2] for q in p) > z - 3 and max(q[2] for q in p) < z + 6 \
+                                    and min(q[0] for q in p) < x + w and max(q[0] for q in p) > x - w:
+                                self.assertFalse(min(q[1] for q in p) < y + h and max(q[1] for q in p) > y - h, (name, shape, material, p))
 
     def test_markers_positions(self):
         self.assertEqual(len(self.model.markers["jumbo"]), 2)
@@ -261,7 +303,10 @@ class Pins(unittest.TestCase):
             self.assertEqual((pin["offset"], pin["length"]), (start, end - start))
             self.assertEqual(hm.sha(model[start:end]), pin["model_sha256"], name)
             self.assertEqual(hm.sha(retail[name][start:end]), pin["retail_sha256"])
-            self.assertLess(info["system"] + info["video"], info["retail_system"] + info["retail_video"])
+            # b81: rebuilt from photographs, up to 233,984 decoded bytes over the 2004 scene. Measured in a running game (12/22, 128 MB, Buffalo
+            # with 399,488 bytes over): 15.6 MB of main memory free. At 64 MB test_nfl2k5_memory_budget checks the whole sum with this row.
+            self.assertLessEqual(info["system"] + info["video"],
+                                 info["retail_system"] + info["retail_video"] + 232 * 1024)
 
     def test_every_bundle_is_pinned_and_under_retail(self):
         pins = hm.model_pins()

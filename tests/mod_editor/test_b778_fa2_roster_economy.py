@@ -10,9 +10,10 @@ from __future__ import annotations
 
 import os
 import platform
-import shutil
 import sys
 from pathlib import Path
+
+from tests.mod_editor._elf32 import needs_elf32
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
@@ -26,6 +27,7 @@ from mod_editor.core import nfl2k5_franchise_economy_code as code
 from mod_editor.core import nfl2k5_practice_squad as squad
 from mod_editor.core.nfl2k5_cave_oracle import XbeImage
 from tests.nfl2k5_supersim_draft_fixture import retail_bytes, retail_roster, HAVE_UC
+from tests.franchise_economy_legacy import release_caller  # noqa: E402
 
 MENU = 0x2000000 + 0x1A0000
 
@@ -37,7 +39,7 @@ class Revision3ImageTests(unittest.TestCase):
         cls.current, cls.receipt = economy.apply(cls.retail)
 
     def test_revision_three_sites(self):
-        self.assertIn(economy.REVISION, (3, 4, 5, 6, 7))   # b779 rc1 revision 4 / b780 revision 5 / hunt1 6 keep every revision-3 site
+        self.assertIn(economy.REVISION, (3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19))   # b779 rc1 revision 4 / b780 revision 5 / hunt1 6 keep every revision-3 site; b81 to 14 (squads + economy2)
         image = XbeImage(self.current)
         self.assertEqual(image.read(economy.USER_FLOOR, 7), bytes.fromhex("80b91c01000032"))
         text = image.read(0xE891F0, 120).decode("utf-16-le").split("\0")[0]
@@ -88,7 +90,8 @@ class Revision3ImageTests(unittest.TestCase):
         out[offset:offset + len(site.patched)] = site.patched
         self.assertEqual(economy.status(bytes(out)), "foreign")
 
-    @unittest.skipUnless(platform.system() == "Linux" and shutil.which("gcc") and shutil.which("ld"),
+    @needs_elf32
+    @unittest.skipUnless(platform.system() == "Linux",
                          "the template generator needs GNU i386 tools")
     def test_template_reproduces(self):
         from tools.franchise_economy import assemble
@@ -205,6 +208,30 @@ class NativeRosterEconomyTests(unittest.TestCase):
         raw = bytes(m.uc.mem_read(star, 84))
         self.assertEqual((raw[0x24] & 15, raw[0x27] & 15), (1, 1))
         self.assertLessEqual(m.call(0xE6380, ecx=star), market + 10)
+
+
+class HurtProveIt(unittest.TestCase):
+    """b81 #49 (economy revision 12): the prove-it deal never signs a hurt man. The quarterback room's page makes the
+    native signing pass hurt men by, and the deal names its man only through the budget (his ask + 1), so it would sign
+    another man in his place; revision 11 signed him hurt (76004, 2034, week 17: the Rams re-signed hurt 1255)."""
+
+    @unittest.skipUnless(HAVE_UC, "Unicorn is required")
+    def test_a_hurt_unsigned_star_takes_no_deal(self):
+        m = machine()
+        clear_free_agent_weeks(m)
+        team = m.team_base + 500 * 5
+        star = max(roster(m, team), key=lambda p: (m.uc.mem_read(p + 0x35, 1)[0] == 0, m.call(0xE6380, ecx=p)))
+        m.call(0x2BD900, ecx=team, edx=star, args=(1, 1))
+        raw = bytearray(m.uc.mem_read(star, 84))
+        raw[0x24] &= 0xF0
+        raw[0x27] &= 0xF0
+        raw[0x25] = (raw[0x25] & 31) | 0x20                   # one week unsigned: this week's pass makes it two
+        m.uc.mem_write(star, bytes(raw))
+        m.put(star + 0x20, (m.get(star + 0x20) & 0x003FFFFF) | 0x80000000 | 3 << 22)
+        m.put(0xE576A4, 8)
+        m.call(code.SYMBOLS["economy_week"], ecx=MENU, edx=0, args=(0, 0), budget=2_000_000_000)
+        self.assertEqual(m.uc.mem_read(star + 0x25, 1)[0] >> 5, 2)
+        self.assertEqual([t for t in range(32) if star in roster(m, m.team_base + 500 * t)], [])
 
 
 def clear_free_agent_weeks(m):
@@ -342,7 +369,7 @@ class RestructureBeforeTheVeteranCutTests(unittest.TestCase):
         m.put(0xE576A4, 6)
         m.put(0xE576B4, 0)
         released = []
-        m.uc.hook_add(m.u.UC_HOOK_CODE, lambda *_: released.append((m.reg("EDX"), m.get(m.reg("ESP")))),
+        m.uc.hook_add(m.u.UC_HOOK_CODE, lambda *_: released.append((m.reg("EDX"), release_caller(m))),
                       begin=0x2BD900, end=0x2BD900)
         m.call(0x247D40, ecx=m.ARENA + 0x1A0000, budget=2_000_000_000)
         self.assertEqual(m.reg("ESP"), m.STACK + 4)
@@ -363,7 +390,24 @@ class RestructureBeforeTheVeteranCutTests(unittest.TestCase):
 @unittest.skipUnless(HAVE_UC, "Unicorn is not installed")
 class WeeklyFillPortTests(unittest.TestCase):
     """The rebuilt weekly pass signs exactly what retail 0x323870 signs when no club is short or over
-    the cap and no free agent is eligible for a prove-it deal."""
+    the cap and no free agent is eligible for a prove-it deal. Economy revision 19 adds one thing: a full club
+    with too few fit men at a position releases its lowest spare backup and signs one (SHORT_CLUBS)."""
+
+    # club: (released record, his position, fit men there before and after, signed record). Each of the three clubs of
+    # the retail roster has 2 fit defensive tackles (position 15) where revision 19 wants 3; every other club must
+    # stay exactly as retail leaves it.
+    DT = 15
+    SHORT_CLUBS = {22: (1072, 8, 2, 1, 1912), 28: (1207, 14, 6, 5, 1714), 29: (1666, 7, 4, 3, 1749)}
+
+    def fit(self, m):
+        """club -> how many healthy men it has at each position"""
+        out = {}
+        for t in range(32):
+            c = out[t] = [0] * 17
+            for p in roster(m, m.team_base + 500 * t):
+                if not (m.get(p + 0x20) & 0xBFC00000 or m.get(p + 0x24) & 0x70000000):
+                    c[m.uc.mem_read(p + 0x35, 1)[0]] += 1
+        return out
 
     def run_week(self, payload):
         from tools.franchise_economy.probe import start
@@ -377,20 +421,48 @@ class WeeklyFillPortTests(unittest.TestCase):
                 if m.uc.mem_read(p + 0x35, 1)[0] in (1, 2) and t % 3 == 0:   # open a kicker or punter slot
                     m.call(0x2BD900, ecx=team, edx=p, args=(1, 1))
                     break
+            # b81 #46a: in season the economy's K/P cover now releases a club's second healthy kicker or punter (a club
+            # carries one); the retail roster has clubs with two, so both arms start with one of each at most and the
+            # comparison stays about the fill port.
+            seen = set()
+            for p in list(roster(m, team)):
+                pos = m.uc.mem_read(p + 0x35, 1)[0]
+                if pos in (1, 2) and pos in seen:
+                    m.call(0x2BD900, ecx=team, edx=p, args=(1, 1))
+                seen.add(pos)
         clear_free_agent_weeks(m)
         m.put(0xE3C278, 100000)          # every club under the cap: the rebuilt pass has nothing else to do
         m.put(0xE576A4, 8)
         before = sum(m.uc.mem_read(m.team_base + 500 * t + 0x11C, 1)[0] for t in range(32))
+        kept = {p for t in range(32) for p in roster(m, m.team_base + 500 * t)}
+        fit = self.fit(m)
         m.call(0x323870, ecx=MENU, args=(0x3F800000, 0x3E4CCCCD), budget=2_000_000_000)
+        self.first, self.before, self.after = m.get(m.get(0xB72918) + 4), fit, self.fit(m)
         self.assertGreaterEqual(sum(m.uc.mem_read(m.team_base + 500 * t + 0x11C, 1)[0] for t in range(32)) - before, 10)
+        # b81 economy r10: a man signed this week is priced by economy_value (the market curve by rank) and given
+        # economy_years' length, where revision 2 used q^3 and the native years, so for the signings only who signed
+        # where is compared (test_b81_economy_r10 covers the prices and lengths); every other contract byte for byte.
         return {t: sorted((p, bytes(m.uc.mem_read(p + 10, 2)) + bytes((m.uc.mem_read(p + 0x24, 1)[0],)) +
-                           bytes(m.uc.mem_read(p + 0x26, 2)))
+                           bytes(m.uc.mem_read(p + 0x26, 2)) if p in kept else b"signed")
                           for p in roster(m, m.team_base + 500 * t)) for t in range(32)}
 
     def test_same_signings_as_retail(self):
         from tests.franchise_economy_legacy import legacy_image
         retail = retail_bytes()
-        self.assertEqual(self.run_week(economy.apply(retail)[0]), self.run_week(modern_depth(legacy_image(retail, 2))))
+        ours = self.run_week(economy.apply(retail)[0])
+        first, before, after = self.first, self.before, self.after
+        expected = self.run_week(modern_depth(legacy_image(retail, 2)))
+        self.assertEqual((first, before), (self.first, self.before))       # both passes start from the same clubs
+        for t, (released, position, had, left, signed) in self.SHORT_CLUBS.items():
+            with self.subTest(club=t):
+                self.assertEqual((before[t][self.DT], self.after[t][self.DT], after[t][self.DT]), (2, 2, 3))
+                self.assertEqual((before[t][position], after[t][position]), (had, left))
+            men = dict(expected[t])
+            self.assertIn(first + 84 * released, men)
+            del men[first + 84 * released]
+            men[first + 84 * signed] = b"signed"
+            expected[t] = sorted(men.items())
+        self.assertEqual(ours, expected)
 
 
 def modern_depth(payload: bytes) -> bytes:
@@ -401,8 +473,11 @@ def modern_depth(payload: bytes) -> bytes:
     from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
     from mod_editor.core.nfl2k5_cave_oracle import XbeImage
     image, out = XbeImage(payload), bytearray(payload)
-    for va, pos, value in ((pools.ROSTER_TARGETS_VA, 5, 2), (pools.ROSTER_TARGETS_VA, 6, 2),
-                           (pools.ROSTER_TARGETS_VA, 9, 3), (pools.ROSTER_MAXIMA_VA, 0, 3)):
+    cells = [(pools.ROSTER_TARGETS_VA, 5, 2), (pools.ROSTER_TARGETS_VA, 6, 2),
+             (pools.ROSTER_TARGETS_VA, 9, 3), (pools.ROSTER_MAXIMA_VA, 0, 3)]
+    if economy.REVISION >= 14:                         # b81 economy2 (LA8): HB minimum 3 (retail 2)
+        cells.append((pools.ROSTER_TARGETS_VA, 7, 3))
+    for va, pos, value in cells:
         at = image.offset(va + 4 * pos, 4)
         out[at:at + 4] = struct.pack("<I", value)
     for section in _sections(bytes(out)):

@@ -234,7 +234,7 @@ except Exception:  # the fixture is absent from an installed release tree
 
 
 class LabelStyleTests(unittest.TestCase):
-    """nl1 (Noah 2026-10-17): the old retail indicator is the default; nm1's label is kept as a choice."""
+    """nl1 (2026-10-17): the old retail indicator is the default; nm1's label is kept as a choice."""
 
     def test_styles_default_to_retail_and_select_their_native_sites(self):
         self.assertEqual(n.DEFAULT_STYLE,"retail")
@@ -285,7 +285,7 @@ class LabelStyleTests(unittest.TestCase):
 
     def test_presets_keep_the_retail_label_and_the_atlas_choice(self):
         from mod_editor.core import mod_build
-        # b776-sm1 (Noah, 2026-10-18): every preset, the SOFTDRINK ones included, installs the retail label. The
+        # b776-sm1 (2026-10-18): every preset, the SOFTDRINK ones included, installs the retail label. The
         # retail_persistent style (b775) labels only human-controlled players, so R1's show-names could not draw the
         # others; it and the scorebug style stay selectable.
         for name,values in mod_build.PRESETS.items():

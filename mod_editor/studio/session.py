@@ -1040,6 +1040,42 @@ class StudioSession:
 
         return (str(row["asset_id"]), str(row["kind"]), _json.dumps(row, sort_keys=True, default=list))
 
+    def _own_places(self, formations: Mapping[str, object], plays: Mapping[str, object]) -> dict[tuple[str, str, str], int]:
+        """(asset, "f" or "p", selector) -> rank among the ones added to that book; replacements have fixed places."""
+        places: dict[tuple[str, str, str], int] = {}
+        for kind, creates in (("f", formations), ("p", plays)):
+            added = [(r.asset_id, self._build_order_key(r.provider_edit()), key)
+                     for key, r in creates.items() if r.replace_index is None]
+            for asset in {row[0] for row in added}:
+                for rank, row in enumerate(sorted(row for row in added if row[0] == asset)):
+                    places[asset, kind, row[2]] = rank
+        return places
+
+    def _links_following(self, formations: Mapping[str, object], plays: Mapping[str, object]) -> dict[str, FormationLinkRequest]:
+        """The project's links for these creates.
+
+        An added formation or play has its place by the order of the build, so one more can move the ones before it:
+        their links move along, and links of one that leaves the project leave with it.
+        """
+        if not self._formation_links:
+            return {}
+        before = self._own_places(self._formation_creates, self._play_creates)
+        after = self._own_places(formations, plays)
+        if all(after.get(own) == rank for own, rank in before.items()):
+            return dict(self._formation_links)
+        moved = {(asset, kind, rank): after.get((asset, kind, key)) for (asset, kind, key), rank in before.items()}
+        links: dict[str, FormationLinkRequest] = {}
+        for link in self._formation_links.values():
+            book = self.playbook_inspector.load(link.asset_id)
+            places: list[int | None] = []
+            for kind, index, count in (("f", link.formation_index, len(book.formations)), ("p", link.play_index, len(book.plays))):
+                rank = moved.get((link.asset_id, kind, index - count), index - count) if index >= count else None
+                places.append(index if index < count else None if rank is None else count + rank)
+            if None not in places:
+                link = FormationLinkRequest(link.asset_id, places[0], places[1], link.group)
+                links[link.selector] = link
+        return links
+
     def staged_formation_index(self, selector: str, book_formation_count: int) -> int:
         """Index a staged formation create occupies after Build.
 
@@ -1099,18 +1135,20 @@ class StudioSession:
         # several books at once (a community pack applied to more than one team), so the
         # candidate set is filtered to the book this request touches.
         book_id = request.asset_id
+        links, links_before = self._links_following(candidate, self._play_creates), self._formation_links
         compile_formation_play_creations(
             raw,
             formation_requests=[r for r in candidate.values() if r.asset_id == book_id],
             play_requests=[r for r in self._play_creates.values() if r.asset_id == book_id],
-            link_requests=[r for r in self._formation_links.values() if r.asset_id == book_id],
+            link_requests=[r for r in links.values() if r.asset_id == book_id],
         )
-        self._formation_creates = candidate
-        self._undo_order.append(_SessionUndo("formation_create", f"Create formation from {request.donor_formation_index}", (key, previous)))
+        self._formation_creates, self._formation_links = candidate, links
+        self._undo_order.append(_SessionUndo("formation_create", f"Create formation from {request.donor_formation_index}", (key, previous, links_before)))
         try:
             self._write_manifest()
         except BaseException:
             self._undo_order.pop()
+            self._formation_links = links_before
             if previous is None:
                 self._formation_creates.pop(key, None)
             else:
@@ -1139,18 +1177,20 @@ class StudioSession:
         from mod_editor.core.nfl2k5_formation_play_writer import compile_formation_play_creations
 
         book_id = request.asset_id
+        links, links_before = self._links_following(self._formation_creates, candidate), self._formation_links
         compile_formation_play_creations(
             raw,
             formation_requests=[r for r in self._formation_creates.values() if r.asset_id == book_id],
             play_requests=[r for r in candidate.values() if r.asset_id == book_id],
-            link_requests=[r for r in self._formation_links.values() if r.asset_id == book_id],
+            link_requests=[r for r in links.values() if r.asset_id == book_id],
         )
-        self._play_creates = candidate
-        self._undo_order.append(_SessionUndo("play_create", f"Create play from {request.donor_play_index}", (key, previous)))
+        self._play_creates, self._formation_links = candidate, links
+        self._undo_order.append(_SessionUndo("play_create", f"Create play from {request.donor_play_index}", (key, previous, links_before)))
         try:
             self._write_manifest()
         except BaseException:
             self._undo_order.pop()
+            self._formation_links = links_before
             if previous is None:
                 self._play_creates.pop(key, None)
             else:
@@ -1162,12 +1202,17 @@ class StudioSession:
         previous = self._formation_creates.get(selector)
         if previous is None:
             return False
+        links_before = self._formation_links
+        self._formation_links = self._links_following(*(
+            {key: r for key, r in creates.items() if key != selector}
+            for creates in (self._formation_creates, self._play_creates)))
         del self._formation_creates[selector]
-        self._undo_order.append(_SessionUndo("formation_create", f"Revert formation {selector}", (selector, previous)))
+        self._undo_order.append(_SessionUndo("formation_create", f"Revert formation {selector}", (selector, previous, links_before)))
         try:
             self._write_manifest()
         except BaseException:
             self._undo_order.pop()
+            self._formation_links = links_before
             self._formation_creates[selector] = previous
             raise
         return True
@@ -1176,12 +1221,17 @@ class StudioSession:
         previous = self._play_creates.get(selector)
         if previous is None:
             return False
+        links_before = self._formation_links
+        self._formation_links = self._links_following(*(
+            {key: r for key, r in creates.items() if key != selector}
+            for creates in (self._formation_creates, self._play_creates)))
         del self._play_creates[selector]
-        self._undo_order.append(_SessionUndo("play_create", f"Revert play {selector}", (selector, previous)))
+        self._undo_order.append(_SessionUndo("play_create", f"Revert play {selector}", (selector, previous, links_before)))
         try:
             self._write_manifest()
         except BaseException:
             self._undo_order.pop()
+            self._formation_links = links_before
             self._play_creates[selector] = previous
             raise
         return True
@@ -1516,7 +1566,8 @@ class StudioSession:
 
     def staged_path(self, asset: Any) -> Path | None:
         """A cheap snapshot for UI preview workers, without decoding source art."""
-        edit = self._edits.get(asset.asset_id)
+        asset_id = asset if isinstance(asset, str) else asset.asset_id
+        edit = self._edits.get(asset_id)
         return edit.replacement_path if edit else None
 
     def export_asset(
@@ -2109,15 +2160,17 @@ class StudioSession:
             self._undo_order.pop()
             return record.label
         if record.source == "formation_create":
-            selector, previous = record.payload  # type: ignore[misc]
+            selector, previous, links_before = record.payload  # type: ignore[misc]
             current = self._formation_creates.get(selector)
             if previous is None:
                 self._formation_creates.pop(selector, None)
             else:
                 self._formation_creates[selector] = previous
+            links, self._formation_links = self._formation_links, links_before
             try:
                 self._write_manifest()
             except BaseException:
+                self._formation_links = links
                 if current is None:
                     self._formation_creates.pop(selector, None)
                 else:
@@ -2126,19 +2179,35 @@ class StudioSession:
             self._undo_order.pop()
             return record.label
         if record.source == "play_create":
-            selector, previous = record.payload  # type: ignore[misc]
+            selector, previous, links_before = record.payload  # type: ignore[misc]
             current = self._play_creates.get(selector)
             if previous is None:
                 self._play_creates.pop(selector, None)
             else:
                 self._play_creates[selector] = previous
+            links, self._formation_links = self._formation_links, links_before
             try:
                 self._write_manifest()
             except BaseException:
+                self._formation_links = links
                 if current is None:
                     self._play_creates.pop(selector, None)
                 else:
                     self._play_creates[selector] = current
+                raise
+            self._undo_order.pop()
+            return record.label
+        if record.source == "formation_link":
+            selector, previous = record.payload  # type: ignore[misc]
+            links, self._formation_links = self._formation_links, dict(self._formation_links)
+            if previous is None:
+                self._formation_links.pop(selector, None)
+            else:
+                self._formation_links[selector] = previous
+            try:
+                self._write_manifest()
+            except BaseException:
+                self._formation_links = links
                 raise
             self._undo_order.pop()
             return record.label

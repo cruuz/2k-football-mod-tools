@@ -45,6 +45,8 @@ GUARDS = (
     (0x178150, 0x573, 'f42d8148095a66612407439109556088b84099a2ce26fd8b961a6d4e82d85e09'),
     (0x432c0, 0x2f, '92ea290bc2112ee28246b4a9ad98ecc168a6c02a276c7b99c9cf70488f4eb14c'),
 )
+# b81: nfl2k5_start_screen_code shows the boot page 7 seconds instead of 5. The movies do not use that number.
+BOOT_PAGE_TIME = (0x4E9724, struct.pack("<f", 5.0), struct.pack("<f", 7.0))
 MOVIES = (
     (4293, 'espn_videogames.mov', 3973120, '50fa376d1a604193dd1919811d5f250a803996fe1cf2a153c4757ec5b9819611'),
     (4294, 'vc.mov', 5425152, 'ff285e3b8e643a71a332e09f667a363fa42dbd409803bb17b7d7920802cb649c'),
@@ -52,6 +54,17 @@ MOVIES = (
     (4296, 'intro.mov', 50241536, 'c5c52a954ac0b40738e37decb9c2ebccfb976d601b5db29a2f0659852744d62a'),
 )
 require = archive.require
+
+
+def _undo_wide_films(raw, va):
+    """b81: "Picture fills the whole screen" draws the films of a widescreen disc over the whole frame (nfl2k5_full_picture).
+    The player reads and plays the same movie files, so its two places count as the original ones, but only both together."""
+    from . import nfl2k5_full_picture as full
+    films = [(at - va, old, new) for label, at, old, new in full.WIDE_SITES
+             if label.startswith("film_") and va <= at and at + len(old) <= va + len(raw)]
+    if films and all(raw[at:at + len(new)] == new for at, _old, new in films):
+        for at, old, _new in films:
+            raw[at:at + len(old)] = old
 
 
 def status(payload):
@@ -66,6 +79,10 @@ def status(payload):
             for _, hook, before, _ in SITES:
                 if va <= hook and hook + len(before) <= va + size:
                     raw[hook-va:hook-va+len(before)] = before
+            at = BOOT_PAGE_TIME[0] - va
+            if 0 <= at < size and raw[at:at + 4] == BOOT_PAGE_TIME[2]:
+                raw[at:at + 4] = BOOT_PAGE_TIME[1]
+            _undo_wide_films(raw, va)
             require(hashlib.sha256(raw).hexdigest() == digest, "foreign boot movie dependency")
         return state
     except (ValueError, TypeError, KeyError, IndexError, struct.error):

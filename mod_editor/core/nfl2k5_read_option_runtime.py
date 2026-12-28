@@ -56,7 +56,7 @@ HELP_TEXT = (
     "A after snapping and press A again to pull and keep. On an RPO, press X "
     "or the named receiver button to pull and pass. These are Xbox button "
     "names; use your controller mapping. The stick waits until the decision. "
-    "The CPU reads the unblocked edge. Noah witnessed the v4 snap hook and "
+    "The CPU reads the unblocked edge. A tester saw the v4 snap hook and "
     "READ line, but these new controls and the animated exchange are unwitnessed. "
     "All presets are off."
 )
@@ -217,10 +217,16 @@ def _check_dependencies(image, checked_sites):
     va, before_hex, _kind = defensive_try.HOOKS['cpu_return']
     before = bytes.fromhex(before_hex)
     if image.read(va, len(before)) != before:
-        _require(defensive_try.status(image.data) == 'applied', 'Foreign defensive try carry neighbor')
+        _require(defensive_try.installed(image.data), 'Foreign defensive try carry neighbor')
         checked_sites.append(('defensive_try_cpu_return', va, before, None))
+    from . import nfl2k5_cpu_passer_rules as passer  # b81: its hot throw hook 0x19BB2C in the throw press 0x19BAE0
+    checked_sites += passer.normalized_sites(image.data)
+    from . import nfl2k5_field_bars_look as bars  # b82: the marks at the players draw the button icon and the HUD queue anew
+    drawn = bars.program() if bars.status(image.data) == "applied" else {}
     for va, size, digest in GUARDS:
         content = bytearray(image.read(va, size))
+        if va in drawn and len(drawn[va]) >= size:
+            continue    # that whole function byte for byte; the one we call, 0xFA0B0, still takes nothing and keeps every register
         for _name, address, before, _after in checked_sites:
             if va <= address and address + len(before) <= va + size:
                 content[address-va:address-va+len(before)] = before

@@ -1,7 +1,6 @@
 """Run blocking: blocks hold longer on running plays, rating against rating, USA retail. EXPERIMENTAL.
 
-Noah (b776 playtest, 2026-10-20): "running the football is very hard. My offensive line just does not block very
-well." The retail engaged-block code (b777-ol1 report, retail addresses):
+Running the ball was very hard, the line hardly blocked (b776 playtest, 2026-10-20). The retail engaged-block code (b777-ol1 report, retail addresses):
 
 * 0x233B50 starts an engagement; 0x2336E0 picks the paired block animation from the offense's share
   (0x233250 -> 0x232200: Strength and body weight as mass, Run Blocking against Run Coverage on a running play).
@@ -126,6 +125,10 @@ def _recognize(payload):
     rows = [r for r in space.layout(payload)["allocations"] if r["owner"] == pass_protection.OWNER]
     if rows:
         masked.extend(pass_protection.sites(rows[0]["va"]))
+    from . import nfl2k5_person_runs as person_runs
+    masked.extend(person_runs.masked_sites(payload))      # b81: likewise its calls in these routines
+    from . import nfl2k5_line_play as line_play     # b81: its charged-rusher call sits inside the start roll
+    masked.extend(line_play.installed_sites(payload))
     for va, size, digest in GUARDS:
         content = bytearray(image.read(va, size))
         for _, at, before, _ in masked:

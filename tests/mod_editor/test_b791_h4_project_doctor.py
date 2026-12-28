@@ -3,7 +3,7 @@
 Synthetic projects and bundles only (no game data): the stadium writers' per-bundle functions are replaced by small
 fakes in this process (one worker, so the fakes are seen), which proves the chain, the order, the failure and kept
 records, the report shapes and the command line. The real refits on the retail disc are proved by the deep dive on
-Coach Edwards' project (b77_session/reports/b791_h4-doctor_REPORT.md)."""
+Coach Edwards' project (b791_h4-doctor_REPORT.md)."""
 import io
 import json
 import os
@@ -110,7 +110,8 @@ class StadiumDryRun(unittest.TestCase):
                 for n, (o, d) in self.BUNDLES.items()]
         self.archive = FakeArchive({o: d for o, d in self.BUNDLES.values()})
         self.calls = []
-        for patch in (mock.patch.object(colour, "_pins", return_value={"bundles": pins}),
+        # Replace just the stadium bundles. Settings use the pinned light tables on a cold run.
+        for patch in (mock.patch.object(colour, "_pins", return_value=dict(colour._pins(), bundles=pins)),
                       mock.patch.object(colour, "_outer_image", return_value=lambda *_a, **_k: self.archive),
                       mock.patch.object(colour, "bundle_plan", return_value=[("field", 0, 4), ("tint", 4, 4)]),
                       mock.patch.object(colour, "_refit_fields", return_value={}),
@@ -310,11 +311,11 @@ class DoctorReportShape(unittest.TestCase):
 class Scrub(unittest.TestCase):
     def test_written_reports_hide_the_home_folder_in_every_spelling(self):
         from pathlib import PureWindowsPath
-        line = ('File "C:\\Users\\glenwood.edwards\\Desktop\\x.py" '
-                + json.dumps("C:\\Users\\glenwood.edwards\\y") + " C:/Users/glenwood.edwards/z")
-        with mock.patch.object(pc.Path, "home", return_value=PureWindowsPath("C:/Users/glenwood.edwards")):
+        line = ('File "C:\\Users\\user.name\\Desktop\\x.py" '
+                + json.dumps("C:\\Users\\user.name\\y") + " C:/Users/user.name/z")
+        with mock.patch.object(pc.Path, "home", return_value=PureWindowsPath("C:/Users/user.name")):
             text = pc.scrub(line)
-        self.assertNotIn("glenwood", text)
+        self.assertNotIn("user.name", text)
         self.assertEqual(text.count("~"), 3)
 
 
@@ -501,8 +502,15 @@ class CommandLine(unittest.TestCase):
 class Untested(unittest.TestCase):
     def test_the_release_gate_list_loads_and_names_its_builds(self):
         gates = pc.release_gates()
-        self.assertEqual([g["id"] for g in gates], ["basic", "advanced", "experimental", "softdrink"])
+        self.assertEqual([g["id"] for g in gates], ["basic", "advanced", "experimental", "softdrink", "softdrink_redskins_kept",
+                                                    "softdrink_trimmed_intro"])
         softdrink = next(g for g in gates if g["id"] == "softdrink")
+        # beta 81: the release recipe was also built by the Setup's own Windows Python (Wine), and its variants are gates too
+        self.assertEqual(softdrink["platforms"], ["linux", "windows"])
+        by_id = {g["id"]: g for g in gates}
+        self.assertTrue(by_id["softdrink_redskins_kept"]["options"]["keep_washington_redskins"])
+        self.assertTrue(by_id["softdrink_trimmed_intro"]["options"]["trim_intro_videos"])
+        self.assertIsNone(by_id["softdrink_trimmed_intro"]["options"]["custom_intro"])
         self.assertTrue(softdrink["options"]["modern_color"])
         self.assertFalse(softdrink["options"]["modern_arrowhead"])
         self.assertEqual(softdrink["options"]["modern_venues_2026"], {"given": True})
@@ -519,7 +527,12 @@ class Untested(unittest.TestCase):
         self.assertIn("modern_color_settings", items)
         self.assertEqual(items["modern_color_settings"]["levers"][0]["lever"], "master.strength")
         self.assertTrue(any("your own Modern colour values" in p["labels"] for p in found["pairs"]))
-        self.assertIn("Windows Python", found["platform"])
+        # beta 81's gates built the release recipe (colour, surfaces, stadiums) under the Setup's Windows Python, so no note;
+        # a gate list without such a Windows build still names the platform
+        self.assertIsNone(found["platform"])
+        linux_only = [dict(g, platforms=["linux"]) for g in pc.release_gates()]
+        with mock.patch.object(pc, "release_gates", return_value=linux_only):
+            self.assertIn("Windows Python", pc.untested_options(plan, platform="win32")["platform"])
         self.assertIsNone(pc.untested_options(plan, platform="linux")["platform"])
 
     def test_options_every_release_build_has_are_not_listed(self):
@@ -605,7 +618,7 @@ class Kits(unittest.TestCase):
         retail = kits.RetailPackages("unused")
         retail.update({"18A0": b"a", "18A8": b"b"})
         plan = types.SimpleNamespace(espn25_more_moments=True, classic_teams=False, historic_teams_quick_game=False)
-        with mock.patch.object(pc, "_feature_documents", return_value=[("Anniversary moment kits", doc)]), \
+        with mock.patch.object(pc, "_feature_documents", return_value=[("NFL Moments kits", doc)]), \
                 mock.patch.object(pc, "donors_with_edits", return_value={"18A0": b"a", "18A8": b"b"}), \
                 mock.patch.object(kits, "RetailPackages", return_value=retail), \
                 mock.patch.object(kits, "compose", compose), mock.patch.object(pc, "_repairs_change", return_value=False):

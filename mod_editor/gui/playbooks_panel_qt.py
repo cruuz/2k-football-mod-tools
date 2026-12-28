@@ -9,7 +9,7 @@ and findings text; it never persists a playbook or contributes project edits.
 
 from __future__ import annotations
 
-from mod_editor.gui.ux_text import failure_body
+from mod_editor.gui.ux_text import WrappedLabel, failure_body
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,10 +18,14 @@ from typing import Any, Callable, Iterable, Protocol, runtime_checkable
 
 from mod_editor.core.errors import ModEditorError, ValidationError
 from mod_editor.core.nfl2k5_playbook_pack import TEAM_BOOKS
+from mod_editor.core.nfl2k5_project_check import classic_button_words, classic_choice_words, club_words, own_plays_problem
 from mod_editor.gui.playbook_pack_dialog_qt import (
     BOOK_SET_EXPLAINER,
     BOOK_SET_TEAM_NAMES,
+    ask_classic,
     book_set_status_text,
+    leave_own_plays,
+    own_play_conflicts,
 )
 from mod_editor.core.nfl2k5_playbook_inspector import (
     Nfl2k5Playbook,
@@ -96,10 +100,10 @@ target at the donor's existing chain in the same stock PLAY book. Fixed size,
 the complete chain partition, all nodes, formations, names, and non-target bytes
 are preserved and the result is reparsed. Undo, Revert, Build, and retail-free
 projects are supported. This does not claim freehand waypoint semantics.</p>
-<h3 style="color:#62e6ad">Offline G1/G2 experimental exports</h3>
+<h3 style="color:#62e6ad">Exports for testing</h3>
 <p><b>Export Package-Map Copy</b> and <b>Export Link-Table Copy</b> write a
 private PLAY with formation package-map or menu link-table bytes from a donor.
-Offline-writer-proved for those bytes only; runtime G1/G2 fixes remain unproved.
+Not seen in the game yet.
 Not freehand routes; not project-staged Editable gameplay packs.</p>
 <h3 style="color:#62e6ad">What is exact now</h3>
 <p>All <b>37 PLAY books</b> are read from your private cache: 1,533 formations,
@@ -308,7 +312,7 @@ def format_formation_package_map_line(
     if "dime" in lowered:
         line += (
             "  ⚠ Dime: community G1 (ILB→OLB) — compare to Nickel map; "
-            "runtime fix unproved."
+            "not seen in the game yet."
         )
     elif "nickel" in lowered:
         line += "  Nickel reference map for G1 Dime comparisons."
@@ -334,7 +338,7 @@ _BROKEN_PLAY_RULES: tuple[tuple[str, str, str], ...] = (
         "Dime package",
         "Community: star ILB can be benched / treated as OLB in Dime. "
         "G1 offline surface: formation package map at +0x0D (see inspector). "
-        "Runtime fix unproved — no one-click pack.",
+        "There is no one-click fix yet.",
     ),
     (
         r"\bbear\b",
@@ -489,7 +493,7 @@ class PlaybooksPanelHost(Protocol):
 
 
 from PyQt5.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, pyqtSignal
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import roomy_pool, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtWidgets import (
     QAbstractItemView,
     QComboBox,
@@ -511,14 +515,14 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from mod_editor.gui.ux_text import Details
-from mod_editor.gui.task_delivery import bound
+from mod_editor.gui.ux_text import Details, FlowLayout
+from mod_editor.gui.task_delivery import bound, set_bar
 
 
 class _TaskSignals(QObject):
     result = pyqtSignal(object)
     error = pyqtSignal(str)
-    progress = pyqtSignal(str, int, int)
+    progress = pyqtSignal(str, object, object)  # disc byte counts exceed signed 32-bit Qt ints
     finished = pyqtSignal()
 
 
@@ -569,7 +573,6 @@ class PlaybooksPanel(QWidget):
         self._search_timer.timeout.connect(self._apply_filters)
         self.setObjectName("playbooksPanel")
         self._build_ui()
-        self._apply_style()
         self._connect()
         self.reset_for_source()
 
@@ -583,7 +586,7 @@ class PlaybooksPanel(QWidget):
         title = QLabel("Playbooks & Plays")
         title.setObjectName("playTitle")
         subtitle = QLabel(
-            "Every team's playbook. To make your own formation or play, use ★ Create a Play — "
+            "Every team's playbook. To make your own formation or play, use Create a Play — "
             "this page is the detailed view and the pack tools."
         )
         subtitle.setObjectName("playMuted")
@@ -597,7 +600,7 @@ class PlaybooksPanel(QWidget):
         root.addLayout(header)
 
         boundary = QLabel(
-            "Draw supported routes in ★ Create a Play. Here you can copy an existing assignment "
+            "Draw supported routes in Create a Play. Here you can copy an existing assignment "
             "or use the detailed designers."
         )
         boundary.setObjectName("playMuted")
@@ -641,7 +644,7 @@ class PlaybooksPanel(QWidget):
             "⚠ Dime = G1 ILB→OLB role map · "
             "⚠ Bear = G13 DE/RLB leftovers. "
             "G1: Use Nickel donor, then Export Package-Map / Link-Table Copy "
-            "for offline experimental PLAY bytes (runtime unproved)."
+            "for a separate PLAY file. Not seen in the game yet."
         )
         self.community_legend.setObjectName("playMuted")
         self.community_legend.setWordWrap(True)
@@ -688,7 +691,9 @@ class PlaybooksPanel(QWidget):
         detail_header.addLayout(detail_titles, 1)
         inspector_layout.addLayout(detail_header)
 
-        book_set_row = QHBoxLayout()
+        book_set_tools = QWidget()         # both button rows wrap: their captions were cut off beside each other
+        book_set_tools.setObjectName("buttonRow")
+        book_set_row = FlowLayout(book_set_tools, spacing=8, pin_parent_height=True)
         book_set_label = QLabel("Book set")
         book_set_label.setObjectName("playFieldLabel")
         self.book_set_team_label = QLabel("")
@@ -698,9 +703,6 @@ class PlaybooksPanel(QWidget):
         for button in (self.book_modern_button, self.book_classic_button):
             button.setCheckable(True)
             button.setAccessibleName(f"{button.text()} book for the selected team")
-            # the current choice must be visible at a glance, not only through the tooltip
-            button.setStyleSheet("QPushButton:checked { background: #1f7a4d; color: #ffffff; "
-                                 "border: 2px solid #6ee7c7; font-weight: 700; }")
         self.book_all_modern_button = QPushButton("All modern")
         self.book_all_classic_button = QPushButton("All classic")
         self.book_set_status = QLabel("")
@@ -709,15 +711,27 @@ class PlaybooksPanel(QWidget):
         book_set_row.addWidget(book_set_label)
         book_set_row.addWidget(self.book_modern_button)
         book_set_row.addWidget(self.book_classic_button)
-        book_set_row.addWidget(self.book_set_team_label, 1)
+        book_set_row.addWidget(self.book_set_team_label)
         book_set_row.addWidget(self.book_all_modern_button)
         book_set_row.addWidget(self.book_all_classic_button)
         book_set_row.addWidget(self.book_set_status)
-        inspector_layout.addLayout(book_set_row)
+        inspector_layout.addWidget(book_set_tools)
         book_set_note = QLabel(BOOK_SET_EXPLAINER)
         book_set_note.setObjectName("playMuted")
         book_set_note.setWordWrap(True)
         inspector_layout.addWidget(book_set_note)
+        self.own_plays_note = WrappedLabel("")
+        self.own_plays_note.setObjectName("ownPlaysNote")
+        self.own_plays_note.setAccessibleName("Own plays and the 2026 playbook")
+        self.own_plays_button = QPushButton("")
+        self.own_plays_button.setObjectName("playPrimaryButton")
+        own_plays_row = QHBoxLayout()
+        own_plays_row.addWidget(self.own_plays_note, 1)
+        own_plays_row.addWidget(self.own_plays_button)
+        inspector_layout.addLayout(own_plays_row)
+        self.own_plays_note.hide()
+        self.own_plays_button.hide()
+        self._told_conflicts: set[str] = set()
 
         formation_row = QHBoxLayout()
         formation_label = QLabel("Formation")
@@ -737,7 +751,7 @@ class PlaybooksPanel(QWidget):
             "Formation body offset +0x0D holds an 11-byte package role map "
             "(permutation of 0..10). Dime vs Nickel differ here (G1 offline "
             "surface). Read-only in this panel; offline writer is separate. "
-            "Runtime G1 fix is unproved."
+            "Not seen in the game yet."
         )
         inspector_layout.addWidget(self.package_map_label)
 
@@ -780,7 +794,9 @@ class PlaybooksPanel(QWidget):
         self.copy_route_details.content.addLayout(route_row)
         inspector_layout.addWidget(self.copy_route_details)
 
-        create_row = QHBoxLayout()
+        create_tools = QWidget()
+        create_tools.setObjectName("buttonRow")
+        create_row = FlowLayout(create_tools, spacing=8, pin_parent_height=True)
         clone_row = QHBoxLayout()
         create_label = QLabel("Create new as clone:")
         create_label.setObjectName("playFieldLabel")
@@ -818,17 +834,16 @@ class PlaybooksPanel(QWidget):
             "pull request."
         )
         create_row.addWidget(self.install_pack_button)
-        self.modern_defense_button = QPushButton("SOFTDRINK modern defense (experimental)")
-        self.modern_defense_button.setToolTip("Export the EXPERIMENTAL / UNWITNESSED defense pack for this book, then review it in Install Playbook Pack.")
+        self.modern_defense_button = QPushButton("SOFTDRINK modern defense")
+        self.modern_defense_button.setToolTip("Save the modern defense pack for this book, then look it over in Install Playbook Pack. Not seen in the game yet.")
         self.modern_defense_button.clicked.connect(self._modern_defense_pack)
         create_row.addWidget(self.modern_defense_button)
-        self.option_pack_button = QPushButton("SOFTDRINK option (experimental)")
-        self.option_pack_button.setToolTip("Review the eight MIN option replacements and their defensive test fixture. Unwitnessed in play.")
+        self.option_pack_button = QPushButton("SOFTDRINK option")
+        self.option_pack_button.setToolTip("Look over eight option plays for the Vikings book and the defense to try them against. Not seen in the game yet.")
         self.option_pack_button.clicked.connect(self._option_pack)
         create_row.addWidget(self.option_pack_button)
         create_row.addWidget(self.export_pack_button)
-        create_row.addStretch(1)
-        inspector_layout.addLayout(create_row)
+        inspector_layout.addWidget(create_tools)
         # clone / list / link tools stay reachable under one named expander (PB-06)
         self.more_tools_details = Details("More playbook tools")
         self.more_tools_details.add_text("Clone the selected formation or play into a new slot, or list a play in a "
@@ -850,7 +865,7 @@ class PlaybooksPanel(QWidget):
             "formation already lists keeps its slot: a formation lists a play once. "
             "Groups 0-2 are the three audible slots, one play each: choosing one "
             "moves the play that held it to group 3. Group-bit gameplay meaning is "
-            "unproved."
+            "not known."
         )
         name_row.addWidget(self.custom_name_edit, 1)
         self.link_group_combo = QComboBox()
@@ -869,15 +884,15 @@ class PlaybooksPanel(QWidget):
 
         # Experimental G2-class menu composition export (offline only).
         self.link_copy_banner = QLabel(
-            "⚠ Experimental offline export only — copies another formation’s "
+            "⚠ Only for testing: copies another formation’s "
             "play-link menu (aux table) onto the selected formation and writes "
             "a private PLAY file. Does not stage a project edit. Does not claim "
             "a runtime G2 (TE→WR) or G1 fix. Source ISO is never modified."
         )
         self.link_copy_banner.setObjectName("playBoundary")
         self.link_copy_banner.setWordWrap(True)
-        self.experimental_details = Details("Experimental exports")
-        self.experimental_details.add_text("Experimental export; not an in-game verified fix. These write a separate "
+        self.experimental_details = Details("Exports for testing")
+        self.experimental_details.add_text("For testing; not seen in the game yet. These write a separate "
                                            "PLAY copy or pack for offline testing.", object_name="playMuted")
         self.experimental_details.content.addWidget(self.link_copy_banner)
 
@@ -892,20 +907,20 @@ class PlaybooksPanel(QWidget):
         self.export_link_copy_button = QPushButton("Export Link-Table Copy…")
         self.export_link_copy_button.setToolTip(
             "Build a private PLAY with the selected formation’s menu replaced "
-            "by the donor’s. Offline-writer-proved bytes only; runtime unproved."
+            "by the donor’s. Not seen in the game yet."
         )
         self.export_pkgmap_copy_button = QPushButton("Export Package-Map Copy…")
         self.export_pkgmap_copy_button.setToolTip(
             "Build a private PLAY with the selected formation’s +0x0D package "
-            "map replaced by the donor’s (G1 Dime/Nickel surface). Offline only; "
-            "runtime unproved."
+            "map replaced by the donor’s (G1 Dime/Nickel surface). "
+            "Not seen in the game yet."
         )
         self.g1_nickel_donor_button = QPushButton("G1: Use Nickel donor")
         self.g1_nickel_donor_button.setObjectName("secondaryButton")
         self.g1_nickel_donor_button.setToolTip(
             "Community G1 (Dime ILB→OLB): when the selected formation looks like "
             "Dime, pick a Nickel donor for Export Package-Map Copy. Offline "
-            "bytes only — runtime G1 fix remains unproved. Stays clickable so "
+            "file only; not seen in the game yet. Stays clickable so "
             "missing Nickel/Dime names explain themselves."
         )
         self.g1_nickel_donor_button.setProperty(
@@ -917,9 +932,9 @@ class PlaybooksPanel(QWidget):
         self.export_g1_pack_button = QPushButton("Export G1 multi-Dime pack…")
         self.export_g1_pack_button.setObjectName("secondaryButton")
         self.export_g1_pack_button.setToolTip(
-            "Offline experimental: copy the Nickel package map onto every "
+            "For testing: copy the Nickel package map onto every "
             "Dime-named formation in this PLAY book. Writes a private PLAY + "
-            "honesty JSON sidecar. Runtime G1 (ILB→OLB) remains unproved. "
+            "a text file with the changes. Not seen in the game yet. "
             "Source ISO is never modified."
         )
         self.export_g1_pack_button.setProperty(
@@ -931,9 +946,9 @@ class PlaybooksPanel(QWidget):
         self.export_g2_pack_button = QPushButton("Export G2 multi-Ace pack…")
         self.export_g2_pack_button.setObjectName("secondaryButton")
         self.export_g2_pack_button.setToolTip(
-            "Offline experimental: copy the Quads play-link (menu) table onto "
+            "For testing: copy the Quads play-link (menu) table onto "
             "every Ace-named formation in this PLAY book. Writes a private PLAY "
-            "+ honesty JSON sidecar. Runtime G2 (TE→WR) remains unproved. "
+            "+ a text file with the changes. Not seen in the game yet. "
             "Source ISO is never modified."
         )
         self.export_g2_pack_button.setProperty(
@@ -1028,6 +1043,7 @@ class PlaybooksPanel(QWidget):
         self.export_button.clicked.connect(self._export_selected)
         self.book_modern_button.clicked.connect(lambda: self._set_team_book(True))
         self.book_classic_button.clicked.connect(lambda: self._set_team_book(False))
+        self.own_plays_button.clicked.connect(self._use_classic)
         self.book_all_modern_button.clicked.connect(lambda: self._set_all_books(True))
         self.book_all_classic_button.clicked.connect(lambda: self._set_all_books(False))
         self.copy_route_button.clicked.connect(self._copy_selected_route)
@@ -1108,7 +1124,7 @@ class PlaybooksPanel(QWidget):
 
         self._run(
             lambda progress: tuple(self.host.browse_playbooks("", progress)),
-            ready,
+            ready, writes=False
         )
 
     def _apply_filters(self, *_args: object) -> None:
@@ -1294,7 +1310,7 @@ class PlaybooksPanel(QWidget):
                 map_line += (
                     f"\nG1 tip: set Link/Package donor to “{nickel.name}” "
                     f"(index {nickel.index}), then Export Package-Map Copy — "
-                    "offline Nickel→Dime map bytes only; runtime ILB fix unproved."
+                    "Nickel→Dime map only; not seen in the game yet."
                 )
                 # Prefer Nickel as the experimental donor without forcing export.
                 donor_row = self.link_donor_combo.findData(nickel.index)
@@ -1516,7 +1532,7 @@ class PlaybooksPanel(QWidget):
         else:
             g1_tip = (
                 f"Set donor to “{book.formations[nickel_idx].name}” for G1 "
-                "package-map export (Dime target ← Nickel map). Runtime unproved."
+                "package-map export (Dime target ← Nickel map). Not seen in the game yet."
             )
             g1_block = ""
         self.g1_nickel_donor_button.setEnabled(True)
@@ -1622,16 +1638,16 @@ class PlaybooksPanel(QWidget):
         if can_link_export:
             link_tip = (
                 "Export a private PLAY where the selected formation’s play-link "
-                "menu is replaced by the donor’s. Offline only; runtime unproved."
+                "menu is replaced by the donor’s. Not seen in the game yet."
             )
             pkg_tip = (
                 "Export a private PLAY where the selected formation’s package map "
-                "(+0x0D) is replaced by the donor’s. G1 surface; runtime unproved."
+                "(+0x0D) is replaced by the donor’s. Not seen in the game yet."
             )
             block = ""
         elif not self.host.source_ready:
             block = (
-                "Load your NFL 2K5 XISO first. Experimental G1/G2 exports need a "
+                "Load your NFL 2K5 XISO first. These exports need a "
                 "source. Click still explains — buttons stay clickable."
             )
             link_tip = pkg_tip = block
@@ -1641,7 +1657,7 @@ class PlaybooksPanel(QWidget):
         else:
             block = (
                 "Select a book and two different formations (target + donor) to "
-                "export an experimental offline PLAY copy. Runtime G1/G2 unproved."
+                "export a separate PLAY copy. Not seen in the game yet."
             )
             link_tip = pkg_tip = block
         self.export_link_copy_button.setEnabled(True)
@@ -1668,7 +1684,7 @@ class PlaybooksPanel(QWidget):
             g1_pack_tip = (
                 "Export private PLAY where every Dime-named formation gets the "
                 "Nickel package map (+0x0D). Offline multi-formation G1 pack; "
-                "runtime ILB fix unproved. Sidecar honesty JSON is written beside it."
+                "not seen in the game yet. A text file with the changes is written beside it."
             )
             g1_pack_block = ""
         elif not self.host.source_ready:
@@ -1708,7 +1724,7 @@ class PlaybooksPanel(QWidget):
             g2_pack_tip = (
                 "Export private PLAY where every Ace-named formation gets the "
                 "Quads play-link menu table. Offline multi-formation G2 pack; "
-                "runtime TE→WR fix unproved. Sidecar honesty JSON is written beside it."
+                "not seen in the game yet. A text file with the changes is written beside it."
             )
             g2_pack_block = ""
         elif not self.host.source_ready:
@@ -1764,6 +1780,12 @@ class PlaybooksPanel(QWidget):
         self.book_modern_button.setChecked(state == "modern")
         self.book_classic_button.setChecked(state == "classic")
         self.book_set_status.setText(book_set_status_text(info))
+        clubs = own_play_conflicts(self.host)
+        self._told_conflicts &= set(clubs)
+        self.own_plays_note.setText(own_plays_problem(clubs) + " " + classic_choice_words(clubs) if clubs else "")
+        self.own_plays_button.setText(classic_button_words(clubs) if clubs else "")
+        self.own_plays_note.setVisible(bool(clubs))
+        self.own_plays_button.setVisible(bool(clubs))
         if host is None:
             reason = "Open your game disc first (top right)."
             self.book_set_team_label.setText("")
@@ -1811,6 +1833,9 @@ class PlaybooksPanel(QWidget):
         team = self._selected_team_key()
         if team is None:
             return
+        if modern and not leave_own_plays(self, self.host, (team,)):
+            self.refresh_book_set()
+            return
 
         def change(host: Any) -> None:
             chosen = set(host.project_softdrink_book_set()["modern_teams"])
@@ -1818,11 +1843,32 @@ class PlaybooksPanel(QWidget):
             host.set_softdrink_book_set(sorted(chosen))
 
         self._change_book_set(change)
+        if not modern and self.book_classic_button.isChecked():
+            clubs = club_words((team,))
+            self.progress_label.setText(f"{clubs[:1].upper() + clubs[1:]} leave the 2026 playbook for the original 2004 one.")
+
+    def _use_classic(self) -> None:
+        """The one press beside the note: the 2004 playbook for the clubs with own plays, nothing else changes."""
+        clubs = own_play_conflicts(self.host)
+        if clubs:
+            self._change_book_set(lambda host: host.use_classic_books(clubs))
+
+    def _offer_classic(self) -> None:
+        """Right after a change was saved: ask once for each club whose 2026 playbook it cannot go into."""
+        clubs = tuple(team for team in own_play_conflicts(self.host) if team not in self._told_conflicts)
+        if not clubs:
+            return
+        self._told_conflicts |= set(clubs)
+        if ask_classic(self, clubs):
+            self._change_book_set(lambda host: host.use_classic_books(clubs))
 
     def _set_all_books(self, modern: bool) -> None:
         reason = str(self.book_all_modern_button.property("disableReason") or "").strip()
         if reason:
             QMessageBox.information(self, "Open a disc first", reason)
+            return
+        if modern and not leave_own_plays(self, self.host):
+            self.refresh_book_set()
             return
         self._change_book_set(lambda host: host.set_softdrink_book_set(None if modern else []))
 
@@ -2067,6 +2113,8 @@ class PlaybooksPanel(QWidget):
         from mod_editor.gui.playbook_pack_dialog_qt import PlaybookPackInstallDialog
         from mod_editor.core.mod_build import ROOT
         PlaybookPackInstallDialog(self.host, ROOT / "data/playbooks/softdrink_option.2k5book", self).exec_()
+        self.refresh_book_set()
+        self._offer_classic()
 
     def _modern_defense_pack(self) -> None:
         from mod_editor.core import nfl2k5_playbook_pack as pk
@@ -2087,6 +2135,8 @@ class PlaybooksPanel(QWidget):
             path = pk.save_pack(pack, destination)
             dialog = PlaybookPackInstallDialog(self.host, path, self)
             dialog.exec_()
+            self.refresh_book_set()
+            self._offer_classic()
         except Exception as exc:
             QMessageBox.warning(self, "Couldn't finish that", failure_body(exc))
 
@@ -2108,6 +2158,7 @@ class PlaybooksPanel(QWidget):
         self.progress_label.setText(getattr(dialog, "result_message", "Playbook pack staged."))
         self._refresh_after_task = True
         self.refresh()
+        self._offer_classic()
 
     def _export_playbook_pack(self) -> None:
         from mod_editor.gui.playbook_pack_dialog_qt import (
@@ -2153,8 +2204,8 @@ class PlaybooksPanel(QWidget):
                 "Cannot export link-table copy yet",
                 reason
                 + "\n\nFix: load XISO → open a playbook → pick two different "
-                "formations (target + donor). Export is offline-only; runtime G2 "
-                "unproved.",
+                "formations (target + donor). The export is a separate file. "
+                "Not seen in the game yet.",
             )
             return
         book = self._selected_book()
@@ -2174,11 +2225,11 @@ class PlaybooksPanel(QWidget):
         donor_name = book.formations[int(donor_idx)].name
         answer = QMessageBox.warning(
             self,
-            "Experimental offline export only",
+            "For testing only",
             f"This will write a private PLAY file where formation "
             f"“{target_name}” gets the play-link menu from “{donor_name}”.\n\n"
             "• Not a project edit — nothing is staged for Build.\n"
-            "• Not a runtime G2 (TE→WR) or G1 fix — unproved in-game.\n"
+            "• Not seen in the game yet.\n"
             "• Your loaded source / ISO is never modified.\n\n"
             "Continue to choose a save location?",
             QMessageBox.Yes | QMessageBox.Cancel,
@@ -2193,7 +2244,7 @@ class PlaybooksPanel(QWidget):
         suggested = re.sub(r"[^A-Za-z0-9._-]+", "_", suggested)
         path, _filter = QFileDialog.getSaveFileName(
             self,
-            "Export experimental link-table PLAY",
+            "Export link-table PLAY",
             suggested,
             "PLAY resource (*.bin);;All files (*)",
         )
@@ -2202,8 +2253,8 @@ class PlaybooksPanel(QWidget):
 
         def ready(value: object) -> None:
             self.progress_label.setText(
-                f"Exported experimental menu copy → {value} "
-                f"({target_name} ← {donor_name}; runtime unproved)"
+                f"Exported menu copy → {value} "
+                f"({target_name} ← {donor_name}; not seen in the game yet)"
             )
 
         self._run(
@@ -2247,7 +2298,7 @@ class PlaybooksPanel(QWidget):
         self.progress_label.setText(
             f"G1 donor set to “{book.formations[nickel_idx].name}”. "
             "Select Dime as the formation, then Export Package-Map Copy "
-            "(offline only; runtime unproved)."
+            "(not seen in the game yet)."
         )
 
     def _export_package_map_copy(self) -> None:
@@ -2260,8 +2311,8 @@ class PlaybooksPanel(QWidget):
                 "Cannot export package-map copy yet",
                 reason
                 + "\n\nFix: load XISO → open a playbook → pick two different "
-                "formations (target + donor). G1 offline surface only; runtime "
-                "ILB fix unproved.",
+                "formations (target + donor). The export is a separate file. "
+                "Not seen in the game yet.",
             )
             return
         book = self._selected_book()
@@ -2281,10 +2332,10 @@ class PlaybooksPanel(QWidget):
         donor_name = book.formations[int(donor_idx)].name
         answer = QMessageBox.warning(
             self,
-            "Experimental offline export only",
+            "For testing only",
             f"This will write a private PLAY file where formation "
             f"“{target_name}” gets the package map (+0x0D) from “{donor_name}”.\n\n"
-            "• G1 offline surface (Dime/Nickel class) — runtime ILB fix unproved.\n"
+            "• G1 offline surface (Dime/Nickel class) — not seen in the game yet.\n"
             "• Not a project edit — nothing is staged for Build.\n"
             "• Your loaded source / ISO is never modified.\n\n"
             "Continue to choose a save location?",
@@ -2300,7 +2351,7 @@ class PlaybooksPanel(QWidget):
         suggested = re.sub(r"[^A-Za-z0-9._-]+", "_", suggested)
         path, _filter = QFileDialog.getSaveFileName(
             self,
-            "Export experimental package-map PLAY",
+            "Export package-map PLAY",
             suggested,
             "PLAY resource (*.bin);;All files (*)",
         )
@@ -2309,8 +2360,8 @@ class PlaybooksPanel(QWidget):
 
         def ready(value: object) -> None:
             self.progress_label.setText(
-                f"Exported experimental package-map copy → {value} "
-                f"({target_name} ← {donor_name}; runtime unproved)"
+                f"Exported package-map copy → {value} "
+                f"({target_name} ← {donor_name}; not seen in the game yet)"
             )
 
         self._run(
@@ -2333,7 +2384,7 @@ class PlaybooksPanel(QWidget):
                 self,
                 "Cannot export G1 multi-Dime pack yet",
                 reason
-                + "\n\nOffline package-map bytes only; runtime G1 (ILB→OLB) unproved.",
+                + "\n\nNot seen in the game yet.",
             )
             return
         book = self._selected_book()
@@ -2341,11 +2392,11 @@ class PlaybooksPanel(QWidget):
             return
         answer = QMessageBox.warning(
             self,
-            "Experimental offline G1 multi-Dime pack",
+            "G1 multi-Dime pack, for testing",
             "This writes a private PLAY where **every Dime-named formation** "
             "gets the Nickel package map (+0x0D), plus an honesty JSON sidecar.\n\n"
             "• Offline-writer-proved for map bytes only\n"
-            "• Runtime G1 (Dime ILB→OLB) remains unproved\n"
+            "• Not seen in the game yet\n"
             "• Not a project edit — nothing is staged for Build\n"
             "• Your loaded source / ISO is never modified\n\n"
             "Continue to choose a save location?",
@@ -2360,7 +2411,7 @@ class PlaybooksPanel(QWidget):
         suggested = re.sub(r"[^A-Za-z0-9._-]+", "_", suggested)
         path, _filter = QFileDialog.getSaveFileName(
             self,
-            "Export experimental G1 multi-Dime package-map PLAY",
+            "Export G1 multi-Dime package-map PLAY",
             suggested,
             "PLAY resource (*.bin);;All files (*)",
         )
@@ -2370,7 +2421,7 @@ class PlaybooksPanel(QWidget):
         def ready(value: object) -> None:
             self.progress_label.setText(
                 f"Exported G1 multi-Dime pack → {value} "
-                "(runtime unproved; honesty JSON beside PLAY)"
+                "(not seen in the game yet; a text file with the changes is beside it)"
             )
 
         self._run(
@@ -2391,7 +2442,7 @@ class PlaybooksPanel(QWidget):
                 self,
                 "Cannot export G2 multi-Ace pack yet",
                 reason
-                + "\n\nOffline play-link menu bytes only; runtime G2 (TE→WR) unproved.",
+                + "\n\nNot seen in the game yet.",
             )
             return
         book = self._selected_book()
@@ -2399,12 +2450,12 @@ class PlaybooksPanel(QWidget):
             return
         answer = QMessageBox.warning(
             self,
-            "Experimental offline G2 multi-Ace pack",
+            "G2 multi-Ace pack, for testing",
             "This writes a private PLAY where **every Ace-named formation** "
             "gets the Quads play-link (menu) table, plus an honesty JSON sidecar.\n\n"
             "• Offline-writer-proved for menu link-table bytes only\n"
             "• Package maps and play assignments are untouched\n"
-            "• Runtime G2 (Ace TE→WR) remains unproved\n"
+            "• Not seen in the game yet\n"
             "• Not a project edit — nothing is staged for Build\n"
             "• Your loaded source / ISO is never modified\n\n"
             "Continue to choose a save location?",
@@ -2419,7 +2470,7 @@ class PlaybooksPanel(QWidget):
         suggested = re.sub(r"[^A-Za-z0-9._-]+", "_", suggested)
         path, _filter = QFileDialog.getSaveFileName(
             self,
-            "Export experimental G2 multi-Ace link-table PLAY",
+            "Export G2 multi-Ace link-table PLAY",
             suggested,
             "PLAY resource (*.bin);;All files (*)",
         )
@@ -2429,7 +2480,7 @@ class PlaybooksPanel(QWidget):
         def ready(value: object) -> None:
             self.progress_label.setText(
                 f"Exported G2 multi-Ace pack → {value} "
-                "(runtime unproved; honesty JSON beside PLAY)"
+                "(not seen in the game yet; a text file with the changes is beside it)"
             )
 
         self._run(
@@ -2540,9 +2591,13 @@ class PlaybooksPanel(QWidget):
         self,
         operation: Callable[[ProgressSink], object],
         ready: Callable[[object], None],
+        *,
+        writes: bool = True,
     ) -> None:
         if self._busy:
             return
+        if writes:
+            operation = writing(self, "The playbook change", operation, self._pool)
         self._busy = True
         self.progress_bar.setRange(0, 0)
         self.progress_bar.show()
@@ -2561,85 +2616,17 @@ class PlaybooksPanel(QWidget):
             if self._refresh_after_task:
                 self._refresh_after_task = False
                 QTimer.singleShot(0, self.refresh)
+            if writes:
+                self.refresh_book_set()
+                self._offer_classic()
 
         task.signals.finished.connect(bound(self, finished))
         self._pool.start(task)
 
     def _progress(self, stage: str, completed: int, total: int) -> None:
         self.progress_label.setText(stage or "Working…")
-        if total > 0:
-            self.progress_bar.setRange(0, total)
-            self.progress_bar.setValue(max(0, min(total, completed)))
-        else:
-            self.progress_bar.setRange(0, 0)
+        set_bar(self.progress_bar, completed, total)
 
-    def _apply_style(self) -> None:
-        self.setStyleSheet(
-            """
-            QWidget#playbooksPanel {
-                background: #111823; color: #eaf0f8;
-                font-family: Inter, "Noto Sans", sans-serif; font-size: 13px;
-            }
-            QLabel#playTitle { color: #fff; font-size: 27px; font-weight: 750; }
-            QLabel#playDetailTitle { color: #fff; font-size: 20px; font-weight: 700; }
-            QLabel#playMuted, QLabel#playFieldLabel { color: #91a0b5; }
-            QLabel#playCountPill {
-                color: #7fc8ff; background: #162d46; border: 1px solid #28597d;
-                border-radius: 10px; padding: 5px 10px; font-weight: 650;
-            }
-            QLabel#playBoundary {
-                color: #ffd08a; background: #352818; border: 1px solid #79562a;
-                border-radius: 9px; padding: 10px 13px; font-weight: 700;
-            }
-            QLabel#playRawNote {
-                color: #cbd6e4; background: #172130; border: 1px solid #28384d;
-                border-radius: 8px; padding: 8px;
-            }
-            QFrame#playCard {
-                background: #151f2c; border: 1px solid #28384d; border-radius: 10px;
-            }
-            QLineEdit, QComboBox {
-                color: #eaf0f8; background: #151f2c; border: 1px solid #34475e;
-                border-radius: 7px; padding: 7px 9px; min-height: 20px;
-            }
-            QLineEdit:focus, QComboBox:focus { border-color: #4f9cf9; }
-            QTableWidget {
-                color: #dce5f1; background: #151f2c;
-                alternate-background-color: #182433; border: 1px solid #28384d;
-                gridline-color: #26364a; selection-background-color: #244f76;
-                selection-color: #fff;
-            }
-            QHeaderView::section {
-                color: #91a0b5; background: #121b27; border: none;
-                border-bottom: 1px solid #304158; padding: 7px; font-weight: 650;
-            }
-            QTabWidget::pane {
-                background: #151f2c; border: 1px solid #28384d; border-radius: 8px;
-            }
-            QTabBar::tab {
-                color: #9dabc0; background: #121b27; border: 1px solid #28384d;
-                padding: 8px 14px;
-            }
-            QTabBar::tab:selected { color: #fff; background: #1b2b3e; }
-            QTextBrowser#playFindings {
-                color: #d9e3ef; background: #151f2c; border: none; padding: 14px;
-            }
-            QPushButton {
-                color: #dce8f7; background: #233247; border: 1px solid #3a506b;
-                border-radius: 7px; padding: 8px 13px; font-weight: 600;
-            }
-            QPushButton:hover { background: #2a3d56; }
-            QPushButton:disabled { color: #68778b; background: #192330; }
-            QPushButton#playPrimaryButton {
-                color: #07131d; background: #62b9f2; border-color: #62b9f2;
-            }
-            QProgressBar {
-                background: #172130; border: 1px solid #304158;
-                border-radius: 4px; height: 7px;
-            }
-            QProgressBar::chunk { background: #62b9f2; border-radius: 3px; }
-            """
-        )
 
 
 __all__ = [

@@ -124,14 +124,28 @@ class CatchCaveEmulationTests(unittest.TestCase):
 
     def test_defender_uses_the_interception_slider_over_its_full_range(self) -> None:
         for rand in (0.05, 0.5, 0.99):
-            for slider, expected in ((0.0, float("inf")), (0.25, rand * 2), (0.5, rand), (1.0, rand / 2)):
+            for slider in (0.0, 0.25, 0.5, 1.0):
                 got, trace = _run(self.patched, rand, human_catching=9.0, cpu_catching=9.0, interception=slider,
                                   catcher_on_offense=False, offense_is_human=True)
-                if expected == float("inf"):
+                if slider == 0.0:
                     self.assertEqual(got, float("inf"))
                 else:
-                    self.assertAlmostEqual(got, expected, places=6, msg=(rand, slider))
+                    self.assertAlmostEqual(got * slider * cs.INT_ODDS, rand, places=5, msg=(rand, slider))
                 self.assertNotIn(cs.FACTOR_FN, trace)
+
+    def test_floor_and_upgrade_from_earlier_revisions(self) -> None:
+        payload = RETAIL_XBE.read_bytes()
+        off = cs._offset(payload, cs.FLOOR_VA)
+        self.assertEqual(payload[off: off + 4], cs.RETAIL_FLOOR)
+        self.assertEqual(self.patched[off: off + 4], cs.PATCHED_FLOOR)
+        for scale in (None, cs.PREVIOUS_ODDS_SCALE_VA):
+            old = bytearray(self.patched)
+            for at, data in ((cs._offset(payload, cs.CAVE_VA), cs._legacy_cave_bytes()),
+                             (cs._offset(payload, cs.KICK_GATE_VA), cs._legacy_kick_gate_bytes(scale)),
+                             (off, cs.RETAIL_FLOOR)):
+                old[at: at + len(data)] = data
+            self.assertEqual(cs.status(bytes(old)), "previous")
+            self.assertEqual(cs.apply(bytes(old))[0], self.patched)
 
     def test_odds_multiplier_matches_the_cave(self) -> None:
         for human_slider in (0.0, 0.25, 0.5, 0.75, 1.0, 2.0):
@@ -140,7 +154,7 @@ class CatchCaveEmulationTests(unittest.TestCase):
                               catcher_on_offense=True, offense_is_human=True)
                 self.assertAlmostEqual(0.4 / got, cs.odds_multiplier(human_slider, cpu_slider), places=5)
         self.assertEqual(cs.odds_multiplier(0.75, 0.25), cs.ODDS_SCALE)
-        self.assertEqual(cs.odds_multiplier(0.5, defender=True), 1.0)
+        self.assertAlmostEqual(cs.odds_multiplier(0.5, defender=True), 0.5 * cs.INT_ODDS)
 
 
 if __name__ == "__main__":

@@ -119,6 +119,9 @@ class CurveResourceTests(unittest.TestCase):
             stack.enter_context(patch.object(build, "inspect", return_value={"path": "unused", "container": "xiso"}))
             stack.enter_context(patch.object(build, "_xbe_bytes", side_effect=lambda path: b"XBE-retail"))
             stack.enter_context(patch.object(build, "_write_xbe_bytes", side_effect=lambda path, data: None))
+            stack.enter_context(patch.object(build, "_apply_moments_name_in_place"))   # reads the real program
+            stack.enter_context(patch.object(build, "_apply_import_places"))   # counts a real roster
+            stack.enter_context(patch.object(build, "_apply_small_y"))   # reads the names in a real program (test_b82_small_y)
             stack.enter_context(patch.object(build, "_check_playbook_scoring",
                                              return_value={"status": "applied", "books": 0, "faults": 0}))
             stack.enter_context(patch("mod_editor.core.nfl2k5_unc_bowl_uniforms.apply_to_image", return_value={"synthetic": True}))

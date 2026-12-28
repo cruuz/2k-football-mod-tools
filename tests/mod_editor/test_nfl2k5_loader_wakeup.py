@@ -258,7 +258,8 @@ class RetailImageTests(unittest.TestCase):
 
     def test_no_other_owner_pins_the_worker_span(self) -> None:
         import re
-        pattern = re.compile(r"\(\s*(0x[0-9a-fA-F]+)\s*,\s*(0x[0-9a-fA-F]+|\d+)\s*[,)]")
+        # b81: _call(target, site) names two addresses, not a start and a size (full picture, play call look)
+        pattern = re.compile(r"(?<!_call)\(\s*(0x[0-9a-fA-F]+)\s*,\s*(0x[0-9a-fA-F]+|\d+)\s*[,)]")
         hits = []
         for path in sorted((REPO / "mod_editor").rglob("*.py")):
             if path.name == "nfl2k5_loader_wakeup.py":

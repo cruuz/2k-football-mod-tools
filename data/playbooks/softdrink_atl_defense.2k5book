@@ -9,10 +9,10 @@
   "notes": "DESIGN: Jeff Ulbrich (Saleh / Seattle four-down); 2025 baseline ATL. Clean technique fronts (pb/v2/defense/design.py), retail 2K5 coverage scripts with native pre-snap alignment, situational formation ratings and CPU score bands fitted to the sourced 2025 coverage and blitz rates. Exact offense source required. Gameplay unwitnessed."
  },
  "base": {
-  "book_fingerprint": "25ee90398944ebfe1d6039a21fc794472e1e3e4d92c030a5a022a4b804453579",
+  "book_fingerprint": "0fe055957d4010565a7a7b7b5f44a72e16273f5ea404b30de46de9d12ef3c5ba",
   "donor_formation_count": 50,
   "donor_play_count": 268,
-  "donor_node_count": 2287
+  "donor_node_count": 2252
  },
  "budget": {
   "formations": 50,
@@ -1565,9 +1565,9 @@
   },
   {
    "id": "d182",
-   "custom_name": "Bear Slant",
+   "custom_name": "Bear Twist",
    "play_type": "defense",
-   "concept": "Front: Bear Slant",
+   "concept": "Front: Bear Twist",
    "donor": {
     "index": 0,
     "name": "Base",
@@ -1580,10 +1580,10 @@
    "link_formation": null,
    "link_group": null,
    "assignments": [
-    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 11, 0]]],
-    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 1, 0]]],
-    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 7, 0]]],
+    [[27, [0, 0, 0, 0, 0, 0]], [11, [1, 10, 0.2]]],
     [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 3, 0]]],
+    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 11, 0]]],
+    [[27, [0, 0, 0, 0, 0, 0]], [11, [2, 5, 0]]],
     null,
     null,
     null,

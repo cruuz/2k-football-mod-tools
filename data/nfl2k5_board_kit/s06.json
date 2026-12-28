@@ -1,146 +1,584 @@
 {
-  "boards": [
-    {
-      "frame": {
-        "border": 0.2,
-        "colour": [
-          20,
-          20,
-          22
-        ],
-        "depth": 0.12,
-        "material": "concreteFloor1"
-      },
-      "inset": 1.0,
-      "name": "bk_board_nw",
-      "path": [
-        [
-          20.724,
-          104.737
-        ],
-        [
-          58.576,
-          90.963
-        ]
-      ],
-      "structure": {
-        "colour": [
-          20,
-          20,
-          22
-        ],
-        "depth": 0.86,
-        "material": "concreteFloor1"
-      },
-      "width": 39.624,
-      "y": [
-        32.464,
-        43.436
-      ]
-    },
-    {
-      "frame": {
-        "border": 0.2,
-        "colour": [
-          20,
-          20,
-          22
-        ],
-        "depth": 0.12,
-        "material": "concreteFloor1"
-      },
-      "inset": 0.45,
-      "name": "bk_board_s",
-      "path": [
-        [
-          -23.6,
-          -101.6
-        ],
-        [
-          23.0,
-          -101.6
-        ]
-      ],
-      "structure": {
-        "colour": [
-          20,
-          20,
-          22
-        ],
-        "depth": 0.31,
-        "material": "concreteFloor1"
-      },
-      "width": 39.624,
-      "y": [
-        21.027,
-        32.0
-      ]
-    }
-  ],
-  "cut": [
-    {
-      "box": {
-        "x": [
-          -24.0,
-          24.0
-        ],
-        "y": [
-          20.5,
-          34.5
-        ],
-        "z": [
-          -101.5,
-          -101.0
-        ]
-      },
-      "materials": [
-        "signsA1"
-      ]
-    },
-    {
-      "box": {
-        "x": [
-          24.0,
-          50.0
-        ],
-        "y": [
-          28.5,
-          45.0
-        ],
-        "z": [
-          93.0,
-          103.0
-        ]
-      },
-      "materials": [
-        "signsA1"
-      ]
-    }
-  ],
-  "drop": [
-    {
-      "materials": [
-        "jumbo_tron"
-      ],
-      "shape": "group378"
-    }
-  ],
-  "env": null,
-  "help": "the 2015 boards, 130 x 36 ft",
-  "markers": {
-    "jumboMarkerB": "bk_board_s",
-    "jumboMarkerDShape": "bk_board_nw"
+ "art": [
+  {
+   "like": "sidelineWall",
+   "name": "bk_name",
+   "png": "s06_name.png"
   },
-  "name": "Paycor Stadium",
-  "schema": "nfl2k5_board_kit/v1",
-  "sources": [
-    "Cincinnati Bengals (bengals.com, 2015-08-13, 'Bengals will Unveil Dramatic Stadium Improvements Tomorrow Night vs. Giants'): 'The main video boards are more than twice the size of the previous boards, measuring 130-by-36 feet.' Its sideline LED boards ('stretch the entire length of the sidelines') have no published size and are not built.",
-    "Wikipedia, Paycor Stadium (fetched 2026-09-25, st/renov/CIN.txt): 'The scoreboards and ribbons were later upgraded after the 2014 off-season to larger HD models'; the new, larger videoboard of the renovation is planned from 2027, so 2026 keeps the 2015 boards.",
-    "The retail s06 cityscape (PROVED OFFLINE): its lit city (LIGHT_city1 and LIGHT_city2, up to 122 m) stands at -x and +z, where downtown lies north-east of the stadium; so +z is north and +x west (the frame of PIT and CLE).",
-    "The retail s06 scene (PROVED OFFLINE): the south board is a 24.0 x 8.2 m feed quad (group378, jumbo_tron) on a housing over the south stands (group377: its front at z -101.6 from x -23.6 to 23.0, y 22.1 to 32.2, on two legs, with sponsor panels in signsA1, the control-room windows above it from 32.2 to 34.5 m and a canopy); the north-west corner board is a 22.2 x 8.9 m feed quad in a frame box (group378) on a housing angled toward the field (group496: a 39.5 m front from (21.1, 104.6) to (58.2, 91.1), y 31.5 to 44.1, with signsA1 panels). The play clocks (group378) stay at the goal posts.",
-    "Commons 'Paul Brown Stadium interior 2017.jpg' (2017-06-16): the south board on its two legs under the control room, the Roebling bridge behind it. Commons 'Bengals Super Bowl pep rally' (2022-02-07; 51868868462 and 51870150619): the north-west corner board on its housing under a canopy, beside the west stand.",
-    "DESIGN: the south board centred on its housing (x -20.11 to 19.51), 0.45 m in front of it, its frame's top at the control-room windows' sill (32.2 m); the north-west board across its housing's whole front (39.6 m), 1.0 m in front of it (the old feed's frame box stays inside the new board's body), centred on the old feed's height (32.46 to 43.44 m). The housings' sponsor panels (signsA1: the old boards' housings, which the rule lets the kit remove) are cut. Frames and bodies are the plain retail floor concrete (concreteFloor1) at a dark grey, with no stretched texture on the backs. The team's stripe panels and the sponsor headers the photos show are not built."
-  ],
-  "team": "CIN",
-  "venue": "s06"
+  {
+   "colours": 64,
+   "like": "sidelineWall",
+   "name": "bk_wallart",
+   "png": "s06_wall.png"
+  },
+  {
+   "colours": 32,
+   "like": "sidelineWall",
+   "name": "bk_wallcorner",
+   "png": "s06_wallcorner.png"
+  },
+  {
+   "colours": 64,
+   "like": "sidelineWall",
+   "name": "bk_ledart",
+   "png": "s06_led.png"
+  }
+ ],
+ "boards": [
+  {
+   "frame": {
+    "border": 0.2,
+    "colour": [
+     20,
+     20,
+     22
+    ],
+    "depth": 0.12,
+    "material": "concreteFloor1"
+   },
+   "inset": 1.0,
+   "name": "bk_board_nw",
+   "path": [
+    [
+     20.724,
+     104.737
+    ],
+    [
+     58.576,
+     90.963
+    ]
+   ],
+   "structure": {
+    "colour": [
+     20,
+     20,
+     22
+    ],
+    "depth": 0.86,
+    "material": "concreteFloor1"
+   },
+   "width": 39.624,
+   "y": [
+    32.464,
+    43.436
+   ]
+  },
+  {
+   "frame": {
+    "border": 0.2,
+    "colour": [
+     20,
+     20,
+     22
+    ],
+    "depth": 0.12,
+    "material": "concreteFloor1"
+   },
+   "inset": 0.45,
+   "name": "bk_board_s",
+   "path": [
+    [
+     -23.6,
+     -101.6
+    ],
+    [
+     23.0,
+     -101.6
+    ]
+   ],
+   "structure": {
+    "colour": [
+     20,
+     20,
+     22
+    ],
+    "depth": 0.31,
+    "material": "concreteFloor1"
+   },
+   "width": 39.624,
+   "y": [
+    21.027,
+    32.0
+   ]
+  }
+ ],
+ "compact": {
+  "colour": 8,
+  "grid_cm": 0.5,
+  "uv": 8
+ },
+ "cut": [
+  {
+   "box": {
+    "x": [
+     -24.0,
+     24.0
+    ],
+    "y": [
+     20.5,
+     34.5
+    ],
+    "z": [
+     -101.5,
+     -101.0
+    ]
+   },
+   "materials": [
+    "signsA1"
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     24.0,
+     50.0
+    ],
+    "y": [
+     28.5,
+     45.0
+    ],
+    "z": [
+     93.0,
+     103.0
+    ]
+   },
+   "materials": [
+    "signsA1"
+   ]
+  }
+ ],
+ "drop": [
+  {
+   "materials": [
+    "jumbo_tron"
+   ],
+   "shape": "group378"
+  }
+ ],
+ "env": null,
+ "help": "the 2015 boards, 130 x 36 ft",
+ "markers": {
+  "jumboMarkerB": "bk_board_s",
+  "jumboMarkerDShape": "bk_board_nw"
+ },
+ "name": "Paycor Stadium",
+ "panels": [
+  {
+   "name": "late_sign_name",
+   "parts": [
+    {
+     "colour": [
+      232,
+      232,
+      232
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       49.013,
+       43.6,
+       94.336
+      ],
+      [
+       30.219,
+       43.6,
+       101.176
+      ],
+      [
+       30.219,
+       46.1,
+       101.176
+      ],
+      [
+       49.013,
+       46.1,
+       94.336
+      ]
+     ],
+     "toward": [
+      22.52,
+      44.85,
+      50.77
+     ],
+     "uv": [
+      0.001953125,
+      0.015625,
+      0.998046875,
+      0.984375
+     ]
+    },
+    {
+     "colour": [
+      232,
+      232,
+      232
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       30.26,
+       43.6,
+       101.289
+      ],
+      [
+       49.054,
+       43.6,
+       94.449
+      ],
+      [
+       49.054,
+       46.1,
+       94.449
+      ],
+      [
+       30.26,
+       46.1,
+       101.289
+      ]
+     ],
+     "toward": [
+      56.71,
+      44.85,
+      144.74
+     ],
+     "uv": [
+      0.001953125,
+      0.015625,
+      0.013671875,
+      0.109375
+     ]
+    }
+   ]
+  }
+ ],
+ "reduce": {
+  "clear_unused": true
+ },
+ "repaint": [
+  {
+   "material": "sidelineWall",
+   "png": "s06_sign_sidelineWall.png",
+   "snow": true
+  }
+ ],
+ "replace": [
+  {
+   "keep": [],
+   "shape": "banners_corp01"
+  },
+  {
+   "keep": [],
+   "shape": "banners_fan01"
+  }
+ ],
+ "schema": "nfl2k5_board_kit/v1",
+ "shrink": true,
+ "signs": [
+  {
+   "centre": [
+    21.079,
+    12.165,
+    80.35
+   ],
+   "colour": [
+    255,
+    255,
+    255
+   ],
+   "group": "bk_ribbon",
+   "material": "bk_ledart",
+   "size": [
+    4.626,
+    1.47
+   ],
+   "uv": [
+    0.57812,
+    0.0,
+    0.76562,
+    0.48438
+   ],
+   "yaw": 7.202
+  },
+  {
+   "centre": [
+    12.763,
+    12.165,
+    80.905
+   ],
+   "colour": [
+    255,
+    255,
+    255
+   ],
+   "group": "bk_ribbon",
+   "material": "bk_ledart",
+   "size": [
+    12.062,
+    1.47
+   ],
+   "uv": [
+    0.5,
+    0.5,
+    1.0,
+    0.98438
+   ],
+   "yaw": 2.518
+  },
+  {
+   "centre": [
+    -0.02,
+    12.165,
+    81.17
+   ],
+   "colour": [
+    255,
+    255,
+    255
+   ],
+   "group": "bk_ribbon",
+   "material": "bk_ledart",
+   "size": [
+    13.52,
+    1.47
+   ],
+   "uv": [
+    0.0,
+    0.0,
+    0.56641,
+    0.48438
+   ],
+   "yaw": 0.0
+  },
+  {
+   "centre": [
+    -12.738,
+    12.165,
+    80.945
+   ],
+   "colour": [
+    255,
+    255,
+    255
+   ],
+   "group": "bk_ribbon",
+   "material": "bk_ledart",
+   "size": [
+    11.928,
+    1.47
+   ],
+   "uv": [
+    0.0,
+    0.5,
+    0.5,
+    0.98438
+   ],
+   "yaw": -2.162
+  },
+  {
+   "centre": [
+    -20.862,
+    12.165,
+    80.386
+   ],
+   "colour": [
+    255,
+    255,
+    255
+   ],
+   "group": "bk_ribbon",
+   "material": "bk_ledart",
+   "size": [
+    4.391,
+    1.47
+   ],
+   "uv": [
+    0.57812,
+    0.0,
+    0.76562,
+    0.48438
+   ],
+   "yaw": -8.776
+  }
+ ],
+ "sources": [
+  "Cincinnati Bengals (bengals.com, 2015-08-13, 'Bengals will Unveil Dramatic Stadium Improvements Tomorrow Night vs. Giants'): 'The main video boards are more than twice the size of the previous boards, measuring 130-by-36 feet.' Its sideline LED boards ('stretch the entire length of the sidelines') have no published size and are not built.",
+  "Wikipedia, Paycor Stadium (fetched 2026-09-25, st/renov/CIN.txt): 'The scoreboards and ribbons were later upgraded after the 2014 off-season to larger HD models'; the new, larger videoboard of the renovation is planned from 2027, so 2026 keeps the 2015 boards.",
+  "The retail s06 cityscape (PROVED OFFLINE): its lit city (LIGHT_city1 and LIGHT_city2, up to 122 m) stands at -x and +z, where downtown lies north-east of the stadium; so +z is north and +x west (the frame of PIT and CLE).",
+  "The retail s06 scene (PROVED OFFLINE): the south board is a 24.0 x 8.2 m feed quad (group378, jumbo_tron) on a housing over the south stands (group377: its front at z -101.6 from x -23.6 to 23.0, y 22.1 to 32.2, on two legs, with sponsor panels in signsA1, the control-room windows above it from 32.2 to 34.5 m and a canopy); the north-west corner board is a 22.2 x 8.9 m feed quad in a frame box (group378) on a housing angled toward the field (group496: a 39.5 m front from (21.1, 104.6) to (58.2, 91.1), y 31.5 to 44.1, with signsA1 panels). The play clocks (group378) stay at the goal posts.",
+  "Commons 'Paul Brown Stadium interior 2017.jpg' (2017-06-16): the south board on its two legs under the control room, the Roebling bridge behind it. Commons 'Bengals Super Bowl pep rally' (2022-02-07; 51868868462 and 51870150619): the north-west corner board on its housing under a canopy, beside the west stand.",
+  "DESIGN: the south board centred on its housing (x -20.11 to 19.51), 0.45 m in front of it, its frame's top at the control-room windows' sill (32.2 m); the north-west board across its housing's whole front (39.6 m), 1.0 m in front of it (the old feed's frame box stays inside the new board's body), centred on the old feed's height (32.46 to 43.44 m). The housings' sponsor panels (signsA1: the old boards' housings, which the rule lets the kit remove) are cut. Frames and bodies are the plain retail floor concrete (concreteFloor1) at a dark grey, with no stretched texture on the backs. The team's stripe panels and the sponsor headers the photos show are not built.",
+  "The field wall: 2026 broadcast frames of the home games (words, places and colours), the marks from the club files",
+  "NAME SIGN: Paycor STADIUM in one line over the corner board only (2025 frame in stadiums/pics/GAP_CIN.png), both words from official/CIN/paycor_stadium.svg.",
+  "The half metre above our wall picture was the dark green 2004 wall; the broadcast frames of the 2026 home games show black up to the seats, so that strip takes the wall's black."
+ ],
+ "team": "CIN",
+ "venue": "s06",
+ "wrap": [
+  {
+   "box": {
+    "x": [
+     -34,
+     34
+    ],
+    "y": [
+     -0.3,
+     2.2
+    ],
+    "z": [
+     -90,
+     -54
+    ]
+   },
+   "facing": [
+    0,
+    -1
+   ],
+   "from": [
+    "sidelineWall"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_n",
+   "u_m": 72,
+   "v": [
+    0.504,
+    0.996
+   ],
+   "y": [
+    0,
+    1.8
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     -34,
+     34
+    ],
+    "y": [
+     -0.3,
+     2.2
+    ],
+    "z": [
+     54,
+     90
+    ]
+   },
+   "facing": [
+    0,
+    1
+   ],
+   "from": [
+    "sidelineWall"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_s",
+   "u_m": 72,
+   "v": [
+    0.504,
+    0.996
+   ],
+   "y": [
+    0,
+    1.8
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     24,
+     60
+    ],
+    "y": [
+     -0.3,
+     2.2
+    ],
+    "z": [
+     -52,
+     52
+    ]
+   },
+   "facing": [
+    1,
+    0
+   ],
+   "from": [
+    "sidelineWall"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_e",
+   "u_m": 50,
+   "v": [
+    0.004,
+    0.496
+   ],
+   "y": [
+    0,
+    1.8
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     -60,
+     -24
+    ],
+    "y": [
+     -0.3,
+     2.2
+    ],
+    "z": [
+     -52,
+     52
+    ]
+   },
+   "facing": [
+    -1,
+    0
+   ],
+   "from": [
+    "sidelineWall"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_w",
+   "u_m": 50,
+   "v": [
+    0.004,
+    0.496
+   ],
+   "y": [
+    0,
+    1.8
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     -60,
+     60
+    ],
+    "y": [
+     -0.3,
+     2.2
+    ],
+    "z": [
+     -90,
+     90
+    ]
+   },
+   "from": [
+    "sidelineWall"
+   ],
+   "material": "bk_wallcorner",
+   "name": "bk_wall_c",
+   "u_m": 4,
+   "v": [
+    0,
+    1
+   ],
+   "y": [
+    0,
+    1.8
+   ]
+  }
+ ]
 }

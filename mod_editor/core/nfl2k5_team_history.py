@@ -34,7 +34,7 @@ is exactly when the card shows a row.  Cost: 1 dword per player-season out of th
 franchise created before the patched disc was in use (the save carries its own roster copy).
 Unwitnessed in game.
 
-Consistency (2026-09-04, Noah: "make it more consistent"): the shipped CSV covers 5,042 of the
+Consistency (2026-09-04): the shipped CSV covers 5,042 of the
 5,838 rows the card can show, and beta 58 left the rest reading ``--`` -- about one row in seven,
 scattered.  A season with no CSV row is now filled with the player's **own 2004 club**, read from
 the roster's team records (each of the 32 club records begins with a NULL-terminated array of

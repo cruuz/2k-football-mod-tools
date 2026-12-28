@@ -1,9 +1,9 @@
-/* Franchise extension footer host (b780 J2): the five retail sites enter here. EXPERIMENTAL.
+/* Franchise extension footer host (b780 J2): the six retail sites enter here. EXPERIMENTAL.
    Game routines and the displaced call targets are reached through absolute addresses in eax (no relocation leaves the
    blob). xt_config is the Studio-filled table at the end of the blob (nfl2k5_franchise_footer.CONFIG_FIELDS). */
     .intel_syntax noprefix
     .text
-    .globl xt_size_hook, xt_save_hook, xt_load_hook, xt_admission, xt_franchise_hook, xt_config
+    .globl xt_size_hook, xt_save_hook, xt_load_hook, xt_admission, xt_franchise_hook, xt_config, xt_overwrite_hook
 
 /* 0x16AA26 in FUN_0016AA10 (the franchise total size): "call <front office size>", 5 bytes. The caller adds eax to
    esi (its running total) and returns. eax = the displaced target's size (front office, + the MyCareer block) + the
@@ -80,3 +80,29 @@ xt_config:
     .long 0                             /* +48 chain new franchise */
     .long 0, 0                          /* +52 the displaced admission bytes (7 + 1) */
     .long 0                             /* +60 reserved */
+
+/* 0x16BEBD in FUN_0016BE80 (every save, before it may delete the old one): "call 0x16AB70", 5 bytes. eax = the slot
+   that is written over, edi = the bytes this save writes, ebp = its type. The game reads the answer as "the old save
+   has another size" and only then compares the free blocks with what the new save needs more; with 0 it deletes the
+   old save unasked. The admission above answers 0 for every league size that can be loaded, so an older, smaller
+   league would be deleted before the new one has room. Here a league over a league that has less bytes answers 1.
+   Never for a larger old one: the game's block count has no sign, "less than before" would read as "no room".
+   Everything else keeps 0x16AB70's answer. Only eax, ecx, edx change. The section stands behind the C code, so no
+   other label moves. */
+    .section .text.room, "ax", @progbits
+xt_overwrite_hook:
+    push eax
+    mov ecx, 0x16AB70
+    call ecx
+    pop ecx
+    test eax, eax
+    jne 1f
+    cmp ebp, 9
+    jne 1f
+    lea ecx, [ecx + ecx*2]
+    cmp DWORD PTR [ecx*8 + 0xBDC1D4], 9 /* the slot's type */
+    jne 1f
+    cmp DWORD PTR [ecx*8 + 0xBDC1CC], edi /* the size of its file */
+    adc eax, 0
+1:
+    ret

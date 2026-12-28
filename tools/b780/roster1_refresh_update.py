@@ -324,7 +324,11 @@ def update(document, roster_csv, charts_csv, as_of, body=None, injuries_csv=None
             row.pop("ir_weeks", None)
             row.pop("ir_injury", None)
         if status in CLUB_STATUSES + (RESERVE_STATUS, INJURED_STATUS) and n["jersey_number"].isdigit():
-            row["fields"]["jersey"] = int(n["jersey_number"])
+            new_jersey = int(n["jersey_number"])
+            row["fields"]["jersey"] = new_jersey
+            pbp = row["fields"].get("pbp_id")
+            if isinstance(pbp, int) and rr.PBP_NUMBER_BASE <= pbp < rr.PBP_NUMBER_BASE + 100:
+                row["fields"]["pbp_id"] = rr.number_commentary_id(new_jersey)
     # membership
     legacy_free = [i for i in plan["free_agents"] if i not in by_index]          # retail free agents, no 2026 row
     active = {t: [] for t in teams}
@@ -457,12 +461,14 @@ def update(document, roster_csv, charts_csv, as_of, body=None, injuries_csv=None
                 fallback_roles.append((t, role, pick[0]))
         team["active"], team["reserves"], team["specialists"] = active[t], reserves[t], specialists
         chart_rows[t] = newest.get(t)
-    # contracts: a player newly on a club with no contract gets the placeholder; stale initializers go
-    inits = [c for c in plan["contract_initializations"] if c["index"] in owned]
+    # contracts: a player newly on a club (active, practice squad, or IR) with no contract gets the placeholder;
+    # stale initializers go
+    contract_eligible = owned | injured
+    inits = [c for c in plan["contract_initializations"] if c["index"] in contract_eligible]
     covered = {c["index"] for c in inits}
     added_inits = []
     if records is not None:
-        for index in sorted(owned - covered):
+        for index in sorted(contract_eligible - covered):
             rec = records[index].record
             row = by_index[index]
             new_record = row.get("new") and records[index].first == "****************"

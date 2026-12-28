@@ -165,7 +165,7 @@ class RetailTests(unittest.TestCase):
     @requires_real_pack("modern_metlife")
     def test_giants_midfield_quad_moves_only_its_four_corners(self):
         """b76-u5b: the s18 field's center_logo quad grows to the painted helmet's size (16.8 x 14.8 yd), the s19
-        one to the Jets' oval (15.2 x 9.26 yd); the four
+        one to the Jets' oval (painted 15.6 x 9.31 yd, quad 15.98 x 9.69 yd with the art's margin); the four
         corner positions are the only system bytes that change outside the textures, and every corner keeps its
         signs (the UVs stay) and stays inside the D_graphic_overlays sphere."""
         import struct
@@ -185,7 +185,20 @@ class RetailTests(unittest.TestCase):
         rec19, dec19 = mm._scene(data19, mm.bundle_scenes(data19)["field"])
         _e19, receipt19 = mm.paint_scene(dec19, rec19, "s19", "d", dry=None)
         corners19 = receipt19["geometry"][0]["corners_m"]
-        self.assertEqual(sorted((round(abs(x), 3), round(abs(z), 3)) for x, y, z in corners19), [(4.234, 6.949)] * 4)
+        self.assertEqual(sorted((round(abs(x), 3), round(abs(z), 3)) for x, y, z in corners19), [(4.43, 7.304)] * 4)
+
+    def test_jets_default_midfield_is_standard_green_oval(self):
+        """I34: Jets default MetLife midfield is the standard green oval with white lettering, not whiteout."""
+        import numpy as np
+        from PIL import Image
+        path = mm.DATA_DIR / "art/s19/field/center_logo.png"
+        rgba = np.asarray(Image.open(path).convert("RGBA"), dtype=np.float64)
+        opaque = rgba[..., 3] > 200
+        # Green oval interior dominates: green channel clearly exceeds red, and mean red < 135 (whiteout was ~185;
+        # b81 lifts the paint by what the game's field light takes off).
+        r_mean, g_mean, b_mean = rgba[opaque, :3].mean(axis=0)
+        self.assertLess(r_mean, 135.0, f"expected green-oval midfield, got mean RGB ({r_mean:.1f}, {g_mean:.1f}, {b_mean:.1f})")
+        self.assertGreater(g_mean - r_mean, 30.0)
 
     @requires_real_pack("modern_metlife")
     def test_stadium_system_bytes_change_only_in_collapsed_lanes_and_moved_markers(self):

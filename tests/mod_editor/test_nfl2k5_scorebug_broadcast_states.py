@@ -81,18 +81,17 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(sum(used[k] for k in sprite.ATLAS_MATERIALS), 44)
         for k, n in used.items():
             self.assertLessEqual(n, capacity[k], k)
-        self.assertEqual(sprite.probe_sizes(), (34, 329184, 329728))    # sb4 drops 20 unreachable small-set tokens (-640 B); b780 p2: +47 label tokens (+1,880 B) and 46 ball-spot cells (+40 B of palette), 2,048 B more pack
+        self.assertEqual(sprite.probe_sizes(), (35, 334464, 335872))    # b81-seamen: + the Seamen panel sbSEh0; sb4 drops 20 unreachable small-set tokens (-640 B); b780 p2: +47 label tokens (+1,880 B) and 46 ball-spot cells (+40 B of palette), 2,048 B more pack
         code, _ = owner.code_for(CODE_VA, DATA_VA)
-        self.assertEqual((owner.CODE_SIZE, owner.REVISION), (6336, 17))    # b780 p2: RX 5376 -> 5920, revision 15; b780 gc1: 16; b780 pres2: RX 6336, revision 17
-        self.assertLess(len(code.rstrip(b'\xcc')), owner.CODE_SIZE - 8)
+        self.assertEqual((owner.CODE_SIZE, owner.REVISION), (6336, 19))
+        self.assertEqual(len(code), owner.CODE_SIZE)          # padded to its named allocation
 
     def test_tokens_and_metrics(self):
         label = self.spec['glyph_sets']['label']['glyphs']
-        # sb2: down labels shrink to 24; compensate the token to preserve the ESPN mark's 100x24 box.
-        self.assertEqual(label['ESPN'], {'cell': 'espn_plate_mark', 'size': [125, 30], 'advance': 125, 'raise': -1.25})
-        self.assertEqual(label['Down']['cell'], 'label_Down')
-        self.assertEqual(label['Down']['raise'], 0)
-        self.assertAlmostEqual(label['Down']['size'][1], 22 * 30 / 23, places=2)   # token metrics use the set's 30 px design grid; the field scales them to 24
+        # b81 espn: token metrics are broadcast pixels (cap height 24 at field size 24), traced from eleven more games.
+        self.assertEqual(label['ESPN'], {'cell': 'espn_plate_mark', 'size': [106, 29], 'advance': 106.0, 'raise': 2.0})
+        self.assertEqual((label['Down']['cell'], label['Down']['raise']), ('label_Down', 1.0))
+        self.assertEqual(label['Down']['size'][1], label['1']['size'][1])
         self.assertNotIn('HT', self.spec['glyph_sets']['clock']['glyphs'])   # HALFTIME removed after lab run 2
         tab = self.spec['glyph_sets']['timeout_tab']
         self.assertEqual((tab['cap_height'], tab['glyphs']['T']['size']), (21, [172, 21]))
@@ -101,18 +100,18 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual((fields['timeout_tab']['anchor'], fields['timeout_tab']['alt_anchor'], fields['timeout_tab']['size']),
                          ([630.0, 900], [1291.0, 900], 42))
         self.assertTrue(fields['clock']['strip_minute'])
-        # b778 sb4: the clock field is 27 px and the pill is one 243 px capsule.
-        self.assertEqual(fields['clock']['box'], [906, 1006, 1014, 1034])
+        # One capsule holds all three; b81 espn draws it into the centre layer.
+        self.assertEqual(fields['clock']['box'], [903.5, 1006, 1020.5, 1035])
         self.assertEqual(fields['clock']['size'], 27)
         self.assertEqual((fields['quarter']['size'], fields['play_clock']['size']), (19, 19))
         statics = {r['name']: r for r in self.spec['static']}
         self.assertEqual(statics['red']['tint'], 'play clock cell')
-        self.assertEqual(statics['capsule']['box'], [839, 999, 1082, 1039])
-        self.assertEqual(statics['red']['box'], [1023, 999, 1082, 1039])
+        self.assertEqual(statics['centre']['box'], [820, 941, 1100, 1054])
+        self.assertEqual(statics['red']['box'], [1021, 997, 1087, 1041])
         self.assertNotIn('housing', statics)
 
     def test_cells_are_traced_masks_at_the_hud_footprint(self):
-        for name, size in (('espn_plate_mark', (33, 9)), ('label_Down', (27, 9)), ('timeout_tab', (114, 17))):
+        for name, size in (('espn_plate_mark', (71, 24)), ('label_Down', (55, 22)), ('timeout_tab', (114, 17))):
             x0, y0, x1, y1 = self.spec['cells'][name]['box']
             cell = self.image.crop((x0, y0, x1, y1))
             self.assertEqual(cell.size, size, name)
@@ -127,35 +126,35 @@ class LayoutTests(unittest.TestCase):
 
     def test_flag_yellow_and_capsule_dividers(self):
         flag = self.image.crop(tuple(self.spec['cells']['flag']['box']))
-        r, g, b, a = flag.getpixel((3, flag.height // 2))
-        self.assertTrue(abs(r - 205) <= 6 and abs(g - 198) <= 6 and b < 20, (r, g, b))
-        # b778 sb4: the still's capsule is one white pill with two 2 px gray
-        # dividers at layout x 902.5 and 1021.5, not the old 183 px pill plus
-        # a black housing and a separate play-clock box.
-        x0, y0, x1, y1 = self.spec['cells']['capsule']['box']
-        width, height = x1 - x0, y1 - y0
-        row = [self.image.getpixel((x0 + x, y0 + height // 2))[0] for x in range(width)]
-        self.assertGreaterEqual(max(row), 244)                                # white body
-        for divider in (902.5, 1021.5):
-            column = int((divider - 839) * width / 243)
-            self.assertLess(min(row[max(0, column - 1):column + 2]), 235)      # a thin gray line
-        # The red state is the pill's own right cap, so it cannot read as a second box.
+        r, g, b, a = flag.getpixel((round(flag.width * .2), flag.height // 2))
+        self.assertTrue(a == 255 and r > 180 and abs(r - g) < 25 and b < 60, (r, g, b))
+        # One white pill with two thin gray dividers at the measured x 901 and 1020, inside the centre layer.
+        x0, y0, x1, y1 = self.spec['cells']['centre']['box']
+        bx0, by0, bx1, by1 = next(r['box'] for r in self.spec['static'] if r['name'] == 'centre')
+        at = lambda x, y: self.image.getpixel((min(x1 - 1, x0 + int((x - bx0) * (x1 - x0) / (bx1 - bx0))),
+                                               y0 + int((y - by0) * (y1 - y0) / (by1 - by0))))
+        self.assertGreaterEqual(min(at(961, 1002)[:3]), 235)                  # white body
+        for divider in (901, 1020):
+            # b81 espn: in every 2026 game measured the dividers are four short ticks, at the pill's top and bottom edge only.
+            for y in (1002, 1035):
+                self.assertLess(min(at(divider + d, y)[0] for d in (-1, 0, 1, 2)), 215, (divider, y))
+                self.assertGreater(at(divider - 8, y)[0], 215, (divider, y))
+            for y in (1008, 1019, 1028):
+                self.assertGreater(min(at(divider + d, y)[0] for d in (-1, 0, 1, 2)), 235, (divider, y))
+        # The red state is the pill's own right end: nothing red outside the pill's outline.
         rx0, ry0, rx1, ry1 = self.spec['cells']['red']['box']
         red = self.image.crop((rx0, ry0, rx1, ry1))
-        self.assertEqual(red.size, (19, 16))
-        self.assertGreaterEqual(red.getpixel((red.width // 2, red.height // 2))[0], 244)
-        cap = self.image.crop((x0 + width - red.width, y0, x1, y1))
-        diff = max(abs(a - b) for a, b in zip(red.getchannel('A').getdata(), cap.getchannel('A').getdata()))
-        self.assertLessEqual(diff, 2)                                         # the same right cap as the pill
+        self.assertGreaterEqual(red.getpixel((red.width // 2, red.height // 2))[3], 250)
+        self.assertLess(red.getpixel((red.width - 1, 0))[3], 20)
+        self.assertLess(red.getpixel((red.width - 1, red.height - 1))[3], 20)
 
     def test_plate_tab_grows_out_of_the_bar_top(self):
         # b778 sb4 (Noah 10/23): the still's down-and-distance tab is attached
         # to the bar's top rail, wider at the top and tapering into the body,
         # with a white bevel over the team tint and a drop shadow under it.
         statics = {r['name']: r for r in self.spec['static']}
-        self.assertEqual(statics['plate']['box'], [828, 944, 1098, 990])
-        self.assertEqual(statics['plate_gloss']['box'], statics['plate']['box'])
-        self.assertEqual(statics['plate_gloss']['tint'], 'none')
+        self.assertEqual(statics['plate']['box'], [820, 941, 1100, 992])     # b81 espn: tab light and shape in one layer
+        self.assertEqual(statics['plate']['tint'], 'possessing team')
         for wide in (False, True):
             bar, plate = sprite.hud_box(statics['body']['box'], wide), sprite.hud_box(statics['plate']['box'], wide)
             self.assertLessEqual(plate[1] - bar[1], 2.0, wide)                 # grows out of the top rail
@@ -163,8 +162,11 @@ class LayoutTests(unittest.TestCase):
         x0, y0, x1, y1 = self.spec['cells']['plate']['box']
         alpha = self.image.crop((x0, y0, x1, y1)).getchannel('A')
         # b778 sb5: the shoulders flare out of the rail in the top rows and the lower corners round off.
-        top = [x for x in range(alpha.width) if alpha.getpixel((x, 0)) > 128]
-        bottom = [x for x in range(alpha.width) if alpha.getpixel((x, alpha.height - 3)) > 128]
+        # b81 espn: the layer starts at the bar's top edge, above the light, so the rows are taken at measured heights.
+        box = statics['plate']['box']
+        row = lambda y: [x for x in range(alpha.width) if alpha.getpixel((x, int((y - box[1]) * alpha.height / (box[3] - box[1])))) > 128]
+        top, bottom = row(950), row(982)
+        self.assertTrue(bottom)
         self.assertGreater(len(top), len(bottom) + 8)                         # wider at the top
 
     def test_receipts_name_their_sources(self):
@@ -283,9 +285,21 @@ class OwnerTests(unittest.TestCase):
         self.assertEqual(m.get(DATA_VA + TIMEOUTS), 0x0303)
         # The tab field prints its one token for the side the timers name.
         m.uc.mem_write(FIELD_VA, bytes(64)); m.put(FIELD_VA, 13)
-        m.put(self.away + 4, 1); self.update(0.0)
+        m.put(self.away + 4, 2); self.update(0.0)                             # one timeout, as the game takes them
         side = self.text()
         self.assertEqual((side, m.wide(TEXT_VA)), (1, 'T'))
+
+    def test_timeout_tab_needs_a_drop_of_exactly_one(self):
+        """b81: a side without a team object reads as 255; its first real 3 before the kickoff is no timeout."""
+        m = self.m
+        self.assertEqual((m.get(self.home + 4), m.get(self.away + 4)), (3, 3))
+        for before in (0xFFFF, 0xFF03, 0x03FF, 0x0000, 0x0202, 0x0404):
+            m.put(DATA_VA + TAB, 0); m.put(DATA_VA + TIMEOUTS, before); self.update(0.0)
+            self.assertEqual((m.get(DATA_VA + TAB), m.get(DATA_VA + TIMEOUTS)), (0, 0x0303), hex(before))
+        for left in (2, 1, 0):                                              # and every real one still shows
+            for team, side in ((self.home, 2), (self.away, 1)):
+                m.put(DATA_VA + TAB, 0); m.put(team + 4, left); self.update(0.0)
+                self.assertEqual((m.get(DATA_VA + TAB), m.get(DATA_VA + TAB_SIDE)), (bits(4.0), side))
 
     def test_text_sources(self):
         m = self.m
@@ -412,7 +426,7 @@ class NativePreviewTests(unittest.TestCase):
                 g, c = self.capture(wide, play_clock=seconds)
                 cell = self.colour(c, self.rows(wide, 'red')[0])
                 digits = {self.colour(c, q) for q in self.visible(c, wide, 'play_clock')}
-                self.assertEqual((cell, digits), (PLAY_CLOCK_RED, {0xFFFFFFFF}) if red else (0xFFFFFFFF, {0xFF171717}), seconds)
+                self.assertEqual((cell, digits), (PLAY_CLOCK_RED, {0xFFFFFFFF}) if red else (0, {0xFF1A1A1A}), seconds)
 
     def test_end_of_the_half_keeps_quarter_and_clock(self):
         # HALFTIME was removed after lab run 2 (the game hides the bar at the half); the capsule stays retail-driven.

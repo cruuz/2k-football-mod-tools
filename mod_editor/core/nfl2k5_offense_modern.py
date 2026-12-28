@@ -13,7 +13,7 @@ the same as the base engine: every chain uses grammar the retail 2004 books alre
   ``RUN_SCHEMES``) and is re-aimed for the formation's strength.
 * Pass concepts are combinations: a strong-side combo, a backside combo, a back job and a drop.  The
   generator (``pb/v2``) picks which combinations a team carries; each is a normal registered concept.
-* No pre-snap motion, no RPO, no read option.  Nothing here is a gameplay witness.
+* The plays use player-controlled motion and do not script RPOs or read options.  Nothing here is a gameplay witness.
 """
 from __future__ import annotations
 
@@ -661,7 +661,9 @@ def combo_calls(ctx: oc.FormationContext) -> list[ComboCall]:
 RUN_TEMPLATES = {'Inside Zone': {'source': 'ARZ Ace / Weak Zone Cutback',
                  'handoff': 0,
                  'take': (1, 0.0, 0.83),
-                 'path': (1, -6, 0, 0, None, 0),
+                 # b81-playbooks: the back's path is 'ARZ Ace / Strong Dive' (behind the play side guard).  The cutback's own
+                 # path (1, -6, 0) aims two yards away from the blocking; from the pistol and the shotgun it ran into it
+                 'path': (2, -1, 0, 0, 'PG', 1),
                  'ol': {'PT': [(8, 0.0, 1, 0, 'ps', 3, 3, 2)],
                         'BT': [(8, 0.0, 1, 0, 'ps', 3, 3, 2)],
                         'C': [(8, 0.0, 1, 0, 'ps', 3, 3, 2)],
@@ -674,7 +676,8 @@ RUN_TEMPLATES = {'Inside Zone': {'source': 'ARZ Ace / Weak Zone Cutback',
                             'TE2@los:ps': [(3, 0.0, 1, 0, 'st', 0, 15, 1), (4, 0.0, 0, 0, 'st', -11, 0, 1)]}},
  'Outside Zone': {'source': 'ARZ Ace / Strong Outside Zone',
                   'handoff': 0,
-                  'take': (0, 0.0, 5.83),
+                  # b81-playbooks: they meet 2.5 yards out, not 5.83 as in the original (pb/v2/handoff_point.py)
+                  'take': (0, 0.0, 2.5),
                   'path': (0, 15, -9, 2, None, 0),
                   'ol': {'BT': [(8, 0.0, 1, 0, 'bs', 3, 3, 2)],
                          'PT': [(8, 0.0, 1, 0, 'bs', 3, 3, 2)],
@@ -814,13 +817,15 @@ RUN_TEMPLATES = {'Inside Zone': {'source': 'ARZ Ace / Weak Zone Cutback',
                      'FB@off:bs': [(3, 0.0, 1, 0, 'st', 0, 15, 1)]}},
  'Sweep': {'source': 'ARZ Split Pro / Strong Sweep',
            'handoff': 0,
-           'take': (0, 0.0, 5.83),
-           'path': (2, 15, 0, 0, 'PG', 0),
-           'ol': {'BT': [(0, 0.0, 1, 0, 'bs', 3, 3, 0)],
-                  'PT': [(0, 0.0, 1, 0, 'bs', 0, 3, 0)],
-                  'C': [(5, 0.0, 0, 0, 'bs', 6, 3, 0)],
-                  'BG': [(0, 0.0, 1, 0, 'bs', 3, 3, 0)],
-                  'PG': [(2, 0.0, 0, 0, 'st', 24, 3, 1)]},
+           'take': (0, 0.0, 2.5),
+           'path': (0, 15, -9, 2, None, 0),
+           # b81-playbooks: the line and the path of Outside Zone (pb/v2/outside_runs.py); with the original's pulling guard
+           # 61% of 180 runs ended without a gain, with these 39% of 174
+           'ol': {'BT': [(8, 0.0, 1, 0, 'bs', 3, 3, 2)],
+                  'PT': [(8, 0.0, 1, 0, 'bs', 3, 3, 2)],
+                  'C': [(8, 0.0, 1, 0, 'bs', 3, 3, 2)],
+                  'BG': [(8, 0.0, 1, 0, 'bs', 3, 3, 2)],
+                  'PG': [(8, 0.0, 1, 0, 'bs', 3, 3, 2)]},
            'qb': [],
            'others': {'TE@los:ps': [(3, 0.0, 1, 0, 'st', 0, 15, 1)],
                       'WR2@off:ps': [(3, 0.0, 1, 0, 'st', 0, 15, 1)],
@@ -828,12 +833,13 @@ RUN_TEMPLATES = {'Inside Zone': {'source': 'ARZ Ace / Weak Zone Cutback',
                       'FB@back:ps': [(3, 0.0, 1, 0, 'st', 0, 15, 1), (4, 0.0, 0, 0, 'st', 27, 0, 1)]}},
  'Pin Pull Sweep': {'source': 'ATL Split Jokers / Strong Split Sweep',
                     'handoff': 0,
-                    'take': (0, 0.0, 5.83),
+                    'take': (0, 0.0, 2.5),
                     'path': (0, 30, -8, 2, None, 0),
+                    # b81-playbooks: tackle and back side guard reach (pb/v2/outside_runs.py)
                     'ol': {'BT': [(0, 0.0, 1, 0, 'bs', 3, 3, 0)],
-                           'PT': [(0, 0.0, 1, 0, 'bs', -3, 3, 0)],
+                           'PT': [(8, 0.0, 1, 0, 'bs', 3, 3, 2)],
                            'C': [(2, 0.0, 0, 0, 'st', 18, 3, 1)],
-                           'BG': [(0, 0.0, 1, 3, 'st', 3, 3, 0)],
+                           'BG': [(8, 0.0, 1, 0, 'bs', 3, 3, 2)],
                            'PG': [(2, 0.0, 0, 0, 'st', 21, 3, 1)]},
                     'qb': [],
                     'others': {'TE@los:ps': [(3, 0.0, 1, 0, 'st', 0, 15, 1)],
@@ -1035,8 +1041,8 @@ def run_design(ctx: oc.FormationContext, scheme: str, *, weak: bool = False, car
 
     ``direction`` (+1 toward +x, -1 toward -x) fixes the run side outright (``weak`` is then derived from the formation's
     strength); without it the side is the formation's run strength, flipped by ``weak``.  A shotgun or pistol toss
-    always goes to the back's own side (``toss_own_side``): the opposite option is unavailable unless
-    ``own_side_only`` is False (the playbook linter rebuilds an old, crossing toss to recognise it)."""
+    always goes to the back's own side (``toss_own_side``), and so does an inside handoff or a draw (b81-playbooks: retail
+    does it on 172 of 181): the opposite option is unavailable unless ``own_side_only`` is False (the playbook linter rebuilds an old, crossing toss to recognise it)."""
     rs = RUN_SCHEMES[scheme]
     tpl = RUN_TEMPLATES[rs.template]
     if "GUN" in rs.needs and not ctx.gun:
@@ -1078,6 +1084,9 @@ def run_design(ctx: oc.FormationContext, scheme: str, *, weak: bool = False, car
     k = tpl["handoff"]
     take_a, take_t, lat = tpl["take"] if tpl["take"] else (0, 0.0, 0.8)
     hole = oc.hole_toward(d, lat) if lat > 0.1 else lib.handoff_hole_for_x(0.0)
+    around_end = tpl["path"][0] == 0 and abs(tpl["path"][1]) >= 12        # feet: an outside run, whatever its hole
+    if own_side_only and k in (0, 4) and hole in range(3, 7) and not around_end and toss_own_side(ctx, car) not in (None, 1 if hole <= 4 else -1):
+        raise ConceptUnavailable("a shotgun inside run goes to the back's own side")
     mode, dx, dy, a, follow_role, cflag = tpl["path"]
     follow = 0
     if mode == 2:
@@ -1157,8 +1166,8 @@ _HALFBACK_WORD = re.compile(r"\bHalfback\b")
 
 
 def rb_name(name: str) -> str:
-    """Play-name spelling of the ball-carrier position (Noah 10/20: "rename halfback to running back (RB)
-    everywhere"): RB, never HB; "H-Back" is a different position and stays.  Same length, so name budgets hold."""
+    """Play-name spelling of the ball-carrier position (10/20):
+    RB, never HB; "H-Back" is a different position and stays.  Same length, so name budgets hold."""
     return _HALFBACK_WORD.sub("Running Back", _HB_WORD.sub("RB", name))
 
 
@@ -1184,7 +1193,7 @@ def tush_push(ctx: oc.FormationContext, codes=None) -> PlayDesign:
     for p in stack:
         # b777 tp1: each pusher drives straight up his own lane (the retail QB Sneak back leg, kind 3, relative,
         # shorter).  The b776 leg sent every pusher to the QB's x (absolute, kind 4): two of them aimed at the
-        # same spot inside the QB, and the pile thrashed (Noah 10/20: a few frames every 10 s, replay glitchy).
+        # same spot inside the QB, and the pile thrashed (10/20: a few frames every 10 s, replay glitchy).
         out[p.slot] = [start(3), legf(3, 0, TUSH_DRIVE_FT, turn=2, group=1)]
     for p in ctx.players:
         if out[p.slot] is None and p.kind in (WR, TE, HB, FB):

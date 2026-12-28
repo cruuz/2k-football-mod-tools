@@ -26,7 +26,7 @@
    "tag": "base",
    "menu": [
     "RB Counter",
-    "Counter GT",
+    "01 Trap Wk",
     "Z Hitch Seam",
     "Ace Yankee Post",
     "RB Bang Hitch",
@@ -54,7 +54,7 @@
    "tag": "base",
    "menu": [
     "Counter GT",
-    "RB Counter",
+    "01 Trap Wk",
     "Z Hitch Seam",
     "PA Comeback Seam",
     "Ace Yankee Post",
@@ -80,16 +80,16 @@
    "menu": [
     "Y Spacing Over",
     "X Flood",
-    "RB Stretch",
+    "RB Draw",
     "Y Flood",
     "Y Seam Hitch",
     "Titans Post Wheel",
     "Y Deep Over Out",
-    "RB Draw Wk",
+    "QB Power",
     "Z Steep In Seam",
     "X Whip",
+    "RB Stretch",
     "RB Toss",
-    "QB Power",
     "X Dagger Whip",
     "Z Deep Post",
     "Z Slant Flat",
@@ -126,9 +126,9 @@
    "menu": [
     "Z Hitch Seam",
     "Z Curl Combo",
-    "QB Keep",
-    "End Around",
     "Y Spacing Over",
+    "End Around",
+    "QB Keep",
     "Bubble Screen"
    ],
    "cpu_situation": [
@@ -176,15 +176,15 @@
    "menu": [
     "Y Seam Hitch",
     "Z Deep Post",
-    "RB Draw Wk",
+    "RB Draw",
     "Slant Seam",
     "Titans Mills",
     "Z Comeback Seam Whip",
-    "RB Toss",
     "QB Power",
+    "RB Stretch",
     "Slot Cross Dig",
     "Z Slant Flat",
-    "RB Stretch",
+    "RB Toss",
     "PA Y Cross Dig",
     "Z Bench Steep In",
     "X Spot Out Stick",
@@ -219,7 +219,7 @@
    "menu": [
     "Y Seam Hitch",
     "X Dagger Whip",
-    "RB Draw Wk",
+    "RB Draw",
     "RB Toss",
     "Titans Post Wheel",
     "RB Spacing",
@@ -242,18 +242,18 @@
    "align": "gun",
    "tag": "base",
    "menu": [
-    "RB Draw Wk",
-    "Lead Stretch",
+    "RB Draw",
+    "Outside Zone",
     "Z Comeback Seam",
     "Direct Snap Power",
-    "Direct Snap Power Wk",
+    "Inside Zone Split",
     "Slot Cross Dig",
     "Z Deep Post",
     "PA Y Cross Dig",
     "PA Z Out Seam",
     "Slot Drive",
     "Y Flood",
-    "Inside Zone Split"
+    "Direct Snap Power Wk"
    ],
    "cpu_situation": [
     4,
@@ -270,7 +270,7 @@
    "align": "pistol",
    "tag": "base",
    "menu": [
-    "RB Counter Wk",
+    "Power G",
     "Z Slant Flat",
     "Pistol Boot",
     "RB Fade Curl",
@@ -298,11 +298,11 @@
    "align": "uc",
    "tag": "base",
    "menu": [
-    "Outside Zone",
-    "Pin Pull Sweep",
-    "Slip Screen Wk",
-    "Z Deep Post Bang",
     "01 Trap Wk",
+    "Outside Zone",
+    "Z Deep Post Bang",
+    "Slip Screen Wk",
+    "Pin Pull Sweep",
     "PA Z Bench"
    ],
    "cpu_situation": [
@@ -364,11 +364,11 @@
    "align": "uc",
    "tag": "goal",
    "menu": [
+    "Inside Trap Wk",
+    "RB Lead Draw",
+    "Y Pivot",
     "Tush Push",
     "QB Sneak",
-    "Y Pivot",
-    "RB Lead Draw",
-    "Inside Trap Wk",
     "Y Fade Out"
    ],
    "cpu_situation": [
@@ -410,9 +410,9 @@
    "menu": [
     "Empty Spacing",
     "Z Deep Hooks",
-    "QB Power",
-    "X Slip Screen",
     "X Dagger Whip",
+    "X Slip Screen",
+    "QB Power",
     "Bubble Screen"
    ],
    "cpu_situation": [
@@ -454,13 +454,13 @@
    "menu": [
     "Slot Slot Fade",
     "Slot Smash",
-    "01 Trap",
+    "01 Trap Wk",
     "Slot Fade",
     "Slot Slot Fade Levels",
     "X Bang Hitch",
     "Slot Cross Dig",
     "Z Snag Post",
-    "RB Draw",
+    "RB Draw Wk",
     "Slot Spot Corner",
     "X Stick Out",
     "Z Slant Flat"
@@ -485,7 +485,7 @@
     "01 Trap",
     "Y Whip Seam",
     "Power G",
-    "Counter GT"
+    "RB Draw"
    ],
    "cpu_situation": [
     3,
@@ -502,16 +502,16 @@
    "align": "pistol",
    "tag": "base",
    "menu": [
-    "RB Counter Wk",
+    "Counter GT",
     "Crack Toss",
-    "Bubble Screen",
+    "Slant Seam",
     "Z Cluster Wheel",
     "PA Slot Levels",
     "X Deep Post Whip",
     "Pistol Boot",
     "Comeback Seam",
     "Y Seam Hitch",
-    "Slant Seam",
+    "Bubble Screen",
     "Titans Mills",
     "Titans Post Wheel",
     "Slot Drive",
@@ -548,8 +548,8 @@
    "align": "pistol",
    "tag": "base",
    "menu": [
+    "Power G",
     "Crack Toss",
-    "RB Counter Wk",
     "RB Spacing",
     "Y Deep Over Out",
     "Slant Seam",
@@ -625,8 +625,8 @@
    "align": "pistol",
    "tag": "base",
    "menu": [
-    "RB Counter Wk",
-    "Crack Toss",
+    "Counter GT",
+    "Outside Zone",
     "Y Seam Hitch",
     "Z Comeback Seam Whip",
     "X Out Seam",
@@ -645,7 +645,7 @@
     "RB Fade Curl",
     "RB Texas",
     "Y Deep Over Out",
-    "Lead Stretch"
+    "Crack Toss"
    ],
    "cpu_situation": [
     0,
@@ -664,13 +664,13 @@
    "menu": [
     "Z Snag Post",
     "Z Slant Flat",
-    "RB Draw",
+    "01 Trap Wk",
     "X Stick Out",
     "Slot Cross Dig",
     "Slot Spot Corner",
     "Slot Smash",
     "Slot Slot Fade",
-    "01 Trap",
+    "RB Draw Wk",
     "X Bang Hitch",
     "Slot Slot Fade Levels",
     "Z Dagger Seam Out"
@@ -690,14 +690,14 @@
    "align": "gun",
    "tag": "pass",
    "menu": [
-    "RB Slip Screen",
+    "RB Draw",
     "Mesh Wheel",
-    "QB Power",
-    "Z Slant Flat",
     "Y Flood",
+    "Z Slant Flat",
+    "QB Power",
     "Y Verticals",
     "Z Hitch Seam",
-    "RB Toss",
+    "RB Slip Screen",
     "X Dagger Whip",
     "Y Seam Hitch",
     "PA Z Out Seam",
@@ -705,7 +705,7 @@
     "Slant Seam",
     "Z Comeback Seam",
     "Z Deep Post",
-    "RB Draw Wk",
+    "RB Toss",
     "Z Cluster Wheel",
     "X Whip",
     "PA Y Cross Dig",
@@ -763,8 +763,8 @@
    "menu": [
     "Slot Choice",
     "Slot Sail",
-    "QB Draw",
     "Slot Choice Out",
+    "QB Draw",
     "Corner Strike",
     "Choice",
     "X Scat Post Dig",
@@ -832,17 +832,17 @@
    "align": "gun",
    "tag": "pass",
    "menu": [
-    "Y Screen",
+    "RB Draw",
     "Slot Cross Dig",
-    "QB Power",
+    "Z Slant Flat",
     "Slot Verticals",
     "Z Bench Steep In",
-    "Z Slant Flat",
+    "QB Power",
     "Z Hitch Seam",
-    "RB Stretch",
+    "Y Screen",
     "Y Flood",
     "Y Seam Hitch",
-    "RB Draw Wk",
+    "RB Stretch",
     "RB Toss",
     "Titans Mills",
     "Z Out and Up",
@@ -875,8 +875,8 @@
    "align": "uc",
    "tag": "goal",
    "menu": [
-    "Outside Zone Wk",
     "Inside Zone",
+    "Outside Zone Wk",
     "U Slant Flat",
     "Flea Flicker",
     "PA Crossers",
@@ -897,10 +897,10 @@
    "align": "uc",
    "tag": "base",
    "menu": [
-    "Crack Toss",
     "RB Counter Wk",
-    "RB Slip Screen",
+    "Crack Toss",
     "RB Texas",
+    "RB Slip Screen",
     "Slot Drive",
     "PA Y Cross Dig",
     "Slant Seam",
@@ -945,8 +945,8 @@
    "menu": [
     "Slant Seam",
     "Z Steep In Seam",
-    "Lead Stretch",
     "Inside Zone Split",
+    "Direct Snap Power Wk",
     "PA Z Out Seam",
     "Z Cluster Wheel",
     "Y Spacing Over",
@@ -955,10 +955,10 @@
     "Direct Snap Power",
     "X Spot Out Stick",
     "Bubble Screen",
-    "RB Draw Wk",
+    "RB Draw",
     "Comeback Seam",
     "Y Seam Hitch",
-    "Direct Snap Power Wk",
+    "Outside Zone",
     "Titans Post Wheel",
     "Slot Drive",
     "Z Slant Flat",
@@ -989,13 +989,13 @@
    "align": "uc",
    "tag": "base",
    "menu": [
-    "Counter GT",
+    "RB Counter Wk",
     "RB Counter",
-    "Slip Screen Wk",
+    "Z Hitch Seam",
     "Y Deep Over",
     "U Flood",
     "PA Y Y Trail",
-    "Z Hitch Seam",
+    "Slip Screen Wk",
     "X Slot Fade",
     "RB Bang Hitch",
     "PA X Sail Out",
@@ -2287,7 +2287,7 @@
    "header": "run",
    "play_type": "run",
    "personnel": "11",
-   "home": "Pistol Doubles",
+   "home": "Singleback Wing",
    "primary": null,
    "screen": null,
    "must": "",
@@ -2295,13 +2295,10 @@
    "deep": false,
    "lane": 1,
    "formations": [
-    "Pistol Doubles",
-    "Pistol Y Off Trips",
-    "Pistol Trey",
     "Singleback Wing",
-    "Pistol Doubles Y Off",
     "Singleback Doubles Tight",
-    "Singleback Bunch"
+    "Singleback Bunch",
+    "Singleback Y Trips"
    ]
   },
   {
@@ -2363,7 +2360,7 @@
   {
    "play": "p044",
    "play_index": 107,
-   "name": "RB Draw Wk",
+   "name": "RB Draw",
    "concept": "HB Draw",
    "family": "run",
    "header": "draw",
@@ -2636,10 +2633,9 @@
    "deep": false,
    "lane": 3,
    "formations": [
-    "Singleback Ace",
     "Pistol Deuce Close",
-    "Gun Wing Slot Offset",
-    "Singleback Y Trips"
+    "Pistol Y Off Trips",
+    "Pistol Doubles Y Off"
    ]
   },
   {
@@ -2771,7 +2767,6 @@
    "lane": 3,
    "formations": [
     "Singleback Ace",
-    "Pistol Deuce Close",
     "Singleback Y Trips"
    ]
   },
@@ -2799,7 +2794,7 @@
   {
    "play": "p061",
    "play_index": 124,
-   "name": "RB Draw",
+   "name": "RB Draw Wk",
    "concept": "HB Draw",
    "family": "run",
    "header": "draw",
@@ -2820,7 +2815,7 @@
   {
    "play": "p062",
    "play_index": 125,
-   "name": "01 Trap",
+   "name": "01 Trap Wk",
    "concept": "01 Trap",
    "family": "run",
    "header": "run",
@@ -2834,6 +2829,8 @@
    "deep": false,
    "lane": 2,
    "formations": [
+    "Singleback Ace",
+    "Pistol Deuce Close",
     "Gun Spread",
     "Gun Trips Open"
    ]
@@ -2943,8 +2940,8 @@
   {
    "play": "p067",
    "play_index": 130,
-   "name": "Lead Stretch",
-   "concept": "Lead Stretch",
+   "name": "Outside Zone",
+   "concept": "Outside Zone",
    "family": "run",
    "header": "run",
    "play_type": "run",
@@ -3212,7 +3209,7 @@
   {
    "play": "p078",
    "play_index": 141,
-   "name": "RB Draw Wk",
+   "name": "RB Draw",
    "concept": "HB Draw",
    "family": "run",
    "header": "draw",
@@ -3227,6 +3224,7 @@
    "lane": 2,
    "formations": [
     "Gun Wildcat",
+    "Gun Wing Slot Offset",
     "Gun Tight Slots"
    ]
   },
@@ -4556,7 +4554,9 @@
    "deep": false,
    "lane": 4,
    "formations": [
+    "Pistol Doubles",
     "Gun Wing Slot Offset",
+    "Pistol Trey",
     "Gun Deuce Close"
    ]
   },
@@ -5028,7 +5028,7 @@
     "entry": 0,
     "role": "inside_run",
     "formation": "Gun Bunch X Nasty",
-    "play": "RB Draw Wk"
+    "play": "RB Draw"
    },
    {
     "entry": 1,
@@ -5044,9 +5044,9 @@
    },
    {
     "entry": 3,
-    "role": "screen",
-    "formation": "Gun Bunch X Nasty",
-    "play": "Bubble Screen"
+    "role": "outside_run",
+    "formation": "Gun Tight Slots",
+    "play": "Outside Zone"
    },
    {
     "entry": 4,

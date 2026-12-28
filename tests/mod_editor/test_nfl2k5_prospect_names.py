@@ -592,7 +592,10 @@ class RetailXbeTests(unittest.TestCase):
 
     def test_build_upgrades_the_legacy_generator_cave(self) -> None:
         fixed, receipt = tt._apply_all(self._legacy(), None, catch_slider=False, prospect_names="modern")
-        self.assertEqual(fixed, self.patched)
+        # eba400864 (12/03): _apply_all ends with the always-on b81 text fit; nothing else may differ.
+        from mod_editor.core import nfl2k5_b81_text_fit as b81_text_fit
+        self.assertEqual(fixed, b81_text_fit.apply(self.patched)[0])
+        self.assertGreater(receipt["b81_text_fit_patch"]["changed_bytes"], 0)
         self.assertEqual(receipt["prospect_names_patch"]["upgraded_from"], "legacy_9100")
 
     @unittest.skipUnless(HAVE_UNICORN and HAVE_RETAIL, "pinned retail roster, SPCI and Unicorn required")
@@ -723,7 +726,10 @@ class RetailXbeTests(unittest.TestCase):
         b, _ = team_column.apply(b)
         b, _ = row.apply(b)
         b, _ = returner.apply(b)
-        self.assertEqual(a, b)
+        # eba400864 (12/03): _apply_all ends with the always-on b81 text fit; nothing else may differ.
+        from mod_editor.core import nfl2k5_b81_text_fit as b81_text_fit
+        self.assertEqual(a, b81_text_fit.apply(b)[0])
+        self.assertGreater(receipt["b81_text_fit_patch"]["changed_bytes"], 0)
         self.assertEqual((pn.xbe_status(a), pen.status(a)), ("applied", "applied"))
         again, receipt2 = tt._apply_all(a, None, catch_slider=False, returner_fix=True, team_column=True,
                                         position_row=True, probowl_order=True, penalties="nfl", prospect_names="modern")

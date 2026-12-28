@@ -1,6 +1,6 @@
 """Letter grades on the player progression screen's overall row (job F4b, beta 77). EXPERIMENTAL / UNWITNESSED.
 
-Noah, 2026-10-08, asked for the letter grade on the progression report's overall row as well. F4 left that screen out
+The progression report's overall row has the letter grade too (2026-10-08). F4 left that screen out
 because every row shares one ``%d`` literal.
 
 The screen (text callback ``0x365CE0``, one row per attribute index ``esi``, 0 to 26) prints three numbers per row with the

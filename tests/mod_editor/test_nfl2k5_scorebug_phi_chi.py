@@ -35,15 +35,16 @@ class DataTests(unittest.TestCase):
   rows=[teams.ENTRY.unpack_from(c.table,offset-sprite.TABLE_OFFSET+i*teams.ENTRY.size) for i in range(count)]
   for name,(wing,plate,code) in EXPECTED.items():
    identity=struct.unpack('<I',code.encode('utf-16le'))[0]
-   self.assertIn((identity,0,int('FF'+wing[1:],16),int('FF'+plate[1:],16),int('FF'+plate[1:],16)),rows)
+   on=teams.load_onair()[name]     # b81 espn: wing and tab as measured on ESPN, the sourced rim kept
+   self.assertIn((identity,0,int('FF'+on['wing'][1:],16),int('FF'+plate[1:],16),int('FF'+on['tab'][1:],16)),rows)
  def test_label_scaling_keeps_wordmark_size_and_position(self):
   s=json.loads((DATA/'layout.json').read_text());f=next(f for f in s['fields'] if f['name']=='down')
   g=s['glyph_sets']['label'];factor=f['size']/g['cap_height'];e=g['glyphs']['ESPN']
-  # b778-int2: the down anchor is 961 so the single ESPN wordmark centres on the sb4/sb5 plate (1.76 -> <1.5 HUD px).
-  self.assertEqual((f['size'],f['anchor']), (24,[961,955]))
-  self.assertEqual([v*factor for v in e['size']],[100,24])
-  self.assertEqual(f['anchor'][1]-e['raise']*factor,956)
-  self.assertEqual(sprite.probe_sizes(),(34,329184,329728))  # b780 p2: +47 label tokens and 46 ball-spot cells
+  # b81 espn: the tab, its text and the wordmark all centre on x 960, as eleven more games show; ink 958..979.
+  self.assertEqual((f['size'],f['anchor']), (24,[960,954]))
+  self.assertEqual([v*factor for v in e['size']],[106,29])
+  self.assertEqual(f['anchor'][1]-e['raise']*factor,952)
+  self.assertEqual(sprite.probe_sizes(),(35,334464,335872))  # b81-seamen: + the Seamen panel; b780 p2: +47 label tokens and 46 ball-spot cells
 
 NATIVE=(ROOT/'extracted/ESPN NFL 2K5 (USA)/default.xbe').is_file() and importlib.util.find_spec('unicorn') is not None
 @unittest.skipUnless(NATIVE,'pinned retail game and Unicorn needed')
@@ -55,7 +56,7 @@ class NativeTests(unittest.TestCase):
   g,c=self.preview.capture(dict(away='PHI',home='CHI',broadcast='monday_night',**state),wide)
   quads=self.preview.modes[wide]['compiled'].quads
   colours={q['name']:self.colour(c,q) for q in quads if not q['dynamic']}
-  uv_to_token={sprite.quantized_uv(self.preview.modes[wide]['compiled'].cells[v['cell']],self.preview.modes[wide]['compiled'].spec['atlas']):k for k,v in self.preview.modes[wide]['compiled'].spec['glyph_sets']['label']['glyphs'].items()}
+  uv_to_token={sprite.quantized_uv(self.preview.modes[wide]['compiled'].cells[v['cell']],self.preview.modes[wide]['compiled'].spec['atlas']):k for k,v in self.preview.modes[wide]['compiled'].spec['glyph_sets']['label']['glyphs'].items() if k!='and'}     # 'and' draws the ampersand
   # Aliases GOAL/Goal and uppercase/lowercase ordinals deliberately share cells.
   tokens=[]
   for q in quads:
@@ -68,10 +69,9 @@ class NativeTests(unittest.TestCase):
    for side,name in [('away','PHI'),('home','CHI')]:
     g,c,colours,tokens=self.inspect(wide,possession=side,down=1,distance=10,play_clock=6)
     try:
-     self.assertEqual(colours['away_wing'],0xFF1FB0C4);self.assertEqual(colours['home_wing'],0xFFFB6930)
-     # b778 sb5: the tab is the midpoint of the possessing team's wing and plate accent.
-     w,p=int(EXPECTED[name][0][1:],16),int(EXPECTED[name][1][1:],16)
-     self.assertEqual(colours['plate'],0xFF000000|(((w&0xFEFEFE)>>1)+((p&0xFEFEFE)>>1)))
+     on=teams.load_onair();argb=lambda c:0xFF000000|int(c[1:],16)     # b81 espn: measured on ESPN
+     self.assertEqual((colours['away_wing'],colours['home_wing']),(argb(on['PHI']['wing']),argb(on['CHI']['wing'])))
+     self.assertEqual(colours['plate'],argb(on[name]['tab']))
      from mod_editor.core import nfl2k5_scorebug_ingame as scene
      materials={m['name']:m for m in g['materials']}
      for material,expected in [('hscore_buga','sb05h0'),('zscore_buga','sb21h0')]:
@@ -95,7 +95,7 @@ class NativeTests(unittest.TestCase):
   for side in ('away','home'):
    for pc in (6,5,2,0):
     g,c,colours,tokens=self.inspect(True,possession=side,play_clock=pc)
-    try:self.assertEqual(colours['red'],0xFFDD0038 if pc<=5 else 0xFFFFFFFF,(side,pc))
+    try:self.assertEqual(colours['red'],0xFFDD0038 if pc<=5 else 0,(side,pc))
     finally:c['machine'].close()
  def test_logo_texture_descriptor_tints_read_back_from_native_chunks(self):
   # Name-padding tints and the scene table must agree even for consumers that use the fallback descriptor.

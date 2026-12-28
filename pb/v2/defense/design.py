@@ -344,6 +344,13 @@ def bear_fronts(full: bool = False) -> list[FrontCall]:
     return calls
 
 
+def shared_bear_fronts() -> list[FrontCall]:
+    """The Bear calls next to the four-down fronts in one menu.  Bear Slant is Slant Strong there, man for man, so the twist
+    takes its place."""
+    twist = next(c for c in bear_fronts(full=True) if c.name == 'Bear Twist')
+    return [FrontCall(twist.name, twist.family, twist.lanes, c.band, twist.note) if c.name == 'Bear Slant' else c for c in bear_fronts()]
+
+
 def mug_fronts() -> list[FrontCall]:
     return [
         FrontCall('Mug Wide', 'mug', {'WE': (2, 15, 0), 'SE': (2, 1, 0), 'WT': (2, 11, 0), 'ST': (2, 5, 0)}, 0,

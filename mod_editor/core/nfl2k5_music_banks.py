@@ -111,13 +111,21 @@ def read_descriptor_counts(source):
     return counts
 
 
+def _source_program(source):
+    """The executable of the disc, None without one: the default song list depends on what it holds."""
+    with archive.Disc(source) as disc:
+        return _xbe(disc) if 'default.xbe' in disc.entries else None
+
+
 def playlist_preflight(source, document=None, *, library_plan=None):
     """Validate Build choices against actual source counts plus planned changes.
 
     A plan is provisional. revalidate_playlist reads the final installed image.
     """
     from . import nfl2k5_music_playlist as playlist
-    selected = playlist.Selection() if document is None else playlist.from_options(document)
+    selected = playlist.from_options(document) if document is not None else None
+    if selected is None:
+        selected = playlist.default_selection(_source_program(source))
     counts = read_descriptor_counts(source)
     if library_plan is not None:
         require(library_plan.get('schema') == PLAN_SCHEMA, 'invalid music plan')
@@ -156,7 +164,7 @@ def _validate_playlist(disc, expected=None):
     selected = None
     if 'default.xbe' in disc.entries:
         state, selected = playlist._inspect(_xbe(disc))
-        require(state in ('retail', 'applied'), 'foreign installed music playlist')
+        require(state in ('retail', 'applied', 'previous'), 'foreign installed music playlist')
     if expected is not None:
         if isinstance(expected, dict):
             expected = playlist.from_options(expected)

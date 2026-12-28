@@ -35,8 +35,8 @@ CONTROL_BEFORE = bytes.fromhex(
     "7407b801000000eb0233c00bc8")
 SELECTOR, SELECTOR_END = 0xF9D0A, 0xF9D1B
 SELECTOR_BEFORE = bytes.fromhex("a190ffe50083e8007438480f85ac000000")
-# nl1 (Noah, 2026-10-17: "let's go back to the old player name indicator ... or at least make it way
-# smaller"): the label style is a choice, and the default is the old retail indicator.
+# nl1 (2026-10-17):
+# the label style is a choice, and the default is the old retail indicator.
 #   retail             no change: the native FONT4 name or number, shown for about two seconds after a
 #                      control change, as on the retail disc (the default).
 #   retail_persistent  the same native FONT4 text (small, mixed case), but the controlled player's last

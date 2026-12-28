@@ -27,7 +27,7 @@
     "Export is source-specific; regenerate after changing the source disc. No automatic Build preset, disc growth or executable patch."
   ],
   "portme": [
-    "Apply the protected Rosters/allowlist/runtime/registry handoff; complete Noah's played witness list."
+    "Apply the protected Rosters/allowlist/runtime/registry handoff; complete the owner's played witness list."
   ],
   "public_distribution": {
     "game_data": "never-bundle-retail-data",

@@ -152,7 +152,7 @@ identity, book, team asset, picture, alias picture, profile name; 44 bytes a row
 1,408 bytes, no relocation inside) is written per build into the installed
 kernel (`install_table`, owner seal and section digests resealed) after the
 profiles compile. Recompiling the kernel with other rows changes only those
-bytes (`.b77-scratch/b780/c2-staff/tablecheck`), so no kernel code changes. The
+bytes (`tablecheck`), so no kernel code changes. The
 recognizer accepts the kernel with any valid table (32 rows in book order, each
 a coach on that club's own asset or exactly vacant, no coach twice) and still
 refuses junk; `upgrade` carries an installed table to the current kernel. A

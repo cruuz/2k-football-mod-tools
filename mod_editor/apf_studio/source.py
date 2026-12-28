@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import errno
 import hashlib
 import json
 import os
@@ -12,6 +13,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from typing import Callable
 
 from mod_editor.core import platform_compat
@@ -39,24 +41,16 @@ EXPECTED_0A_SIZE = 1_140_850_688
 STUDIO_BUILD_SIDECAR_NAME = ".apf2k8-mod-studio-build.json"
 STUDIO_BUILD_SCHEMA = "apf2k8_mod_studio_build/v1"
 COPIED_0A_REFUSAL = (
-    "0A does not match the supported untouched APF USA revision. "
-    "This editor always loads the original extracted game and writes a "
-    "separate copied 0A. A previously modified volume cannot be opened as "
-    "source — writers pin retail entry hashes, so a second pass from a "
-    "copied 0A is unsafe.\n\n"
-    "Beta 44 already keeps every stock book in one project. Load the "
-    "original retail game, keep your edits in the project, and rebuild "
-    "into the last folder so Xenia can keep the same path."
+    "This is not the original game: its file 0A has been changed, or it belongs to another version than the USA one. "
+    "Mod Studio always starts from the original game and writes a separate copy.\n\n"
+    "Choose the ISO of your own disc or the original game folder. Keep your edits in the project and build into the last folder "
+    "again, so Xenia can keep the same path."
 )
 STUDIO_BUILT_0A_REFUSAL = (
-    "That folder is a previous APF 2K8 Mod Studio build, not the retail "
-    "source. Its .apf2k8-mod-studio-build.json says the source 0A was "
-    "retail, but this editor cannot reopen a copied 0A: writers pin retail "
-    "entry hashes and would mis-compile or refuse the next edit.\n\n"
-    "Load the original extracted game. Keep every stock book in one "
-    "project (Beta 44 multi-book). Rebuild into the last folder — the "
-    "same path Xenia already loads — and confirm replace. Close Xenia "
-    "first if that folder is open."
+    "This folder was made by APF 2K8 Mod Studio. It is a finished build, not the original game, and it can't be the start of "
+    "another one.\n\n"
+    "Choose the ISO of your own disc or the original game folder. Then open your project to go on with your edits. "
+    "Rebuild into the last folder and confirm that it may be replaced. Close Xenia first."
 )
 EXPECTED_XEX_SHA256 = "981a57143b0a665b2220f72366e1368c5374b91c77a22d93945439d51a2cd28f"
 EXPECTED_ISO_SHA256 = "c45aab61de93773dfe25adbae5749ad5adb3f3369a6c0106b2159ad603b6fe53"
@@ -80,6 +74,35 @@ EXPECTED_GAME_HASHES: dict[str, str] = {
 
 class SourceError(ValueError):
     """Raised when a selected source is not the supported APF USA revision."""
+
+
+GAME_FILES_NAMED = "0A, 0B, 1A, 1B, default.xex and the folder $SystemUpdate"
+#: What the copy out of an ISO needs beside the game itself: the browser's pictures and lists of the first visit.
+EXTRACTION_MARGIN = 256 * 1024 * 1024
+_PACKED_ENDINGS = {".zip": "ZIP archive", ".7z": "7-Zip archive", ".rar": "RAR archive", ".zar": "packed ZAR copy", ".cso": "packed CSO image",
+                   ".gz": "packed file"}
+
+
+def _missing_file(name: str, where: str = "folder") -> str:
+    if name.startswith("$SystemUpdate"):
+        return (f"This {where} holds the game, but without its folder $SystemUpdate ({name}). Some programs leave it out when they "
+                "unpack a disc. Choose the ISO of your disc instead, or unpack it again with that folder.")
+    return (f"This {where} is not a complete All-Pro Football 2K8 game: {name} is missing. Choose the ISO of your own disc, or the "
+            f"unpacked game folder that holds {GAME_FILES_NAMED}.")
+
+
+def _unreadable(path: Path) -> str:
+    return (f"Mod Studio can't open this file: {path}. Another program may be using it (a download that is still running, a virtual "
+            "drive, Xenia), or your account may not read it. Close that program, or copy the game into a folder of your own.")
+
+
+def _cut_short(name: str) -> str:
+    return f"This disc image is not complete: it ends before the end of {name}. Copy or download it again, or read your disc again."
+
+
+def _wrong_size(name: str, size: int, expected: int) -> str:
+    return (f"This is not the supported original game: {name} has the wrong size, {size:,} bytes instead of the {expected:,} of the USA "
+            "version for Xbox 360. It is another version, a modded copy, or a copy that was not finished.")
 
 
 def studio_build_sidecar_path(root: Path) -> Path:
@@ -236,11 +259,24 @@ class SourceManager:
         source_iso_sha256: str | None = None
         if selected.is_dir():
             root = selected
+            if not (root / "0A").exists():          # the folder above it: programs unpack a disc into a folder of its name
+                try:
+                    inside = [item for item in root.iterdir() if (item / "0A").is_file() and (item / "default.xex").is_file()]
+                except OSError:
+                    inside = []
+                if len(inside) == 1:
+                    root = inside[0]
         elif selected.name in EXPECTED_GAME_FILES:
             root = selected.parent
         elif selected.suffix.lower() in {".iso", ".xiso"} or selected.name.lower().endswith(
             ".xiso.iso"
         ):
+            # The table of contents takes a moment to read. Another game's disc and a drive without room were found only after
+            # the whole image had been read, and another game's disc was unpacked completely before that (beta 82).
+            _wanted, refusal = self._look_into(selected)
+            if refusal is not None and refusal[1]:
+                raise SourceError(refusal[0])
+            self._require_room()
             source_iso_sha256 = sha256_file(
                 selected, progress, stage="Checking APF disc image"
             )
@@ -254,8 +290,10 @@ class SourceManager:
             root = self._extract_iso(selected, source_iso_sha256, progress)
             extracted_from_iso = True
         else:
+            packed = _PACKED_ENDINGS.get(selected.suffix.lower())
             raise SourceError(
-                "Choose the APF game folder, its 0A file, or the original APF ISO."
+                (f"This is a {packed}. Unpack it first. Then choose" if packed else "Choose")
+                + " the APF 2K8 disc image (.iso), the unpacked game folder, or its 0A file."
             )
         return self._validate_root(
             selected,
@@ -280,15 +318,18 @@ class SourceManager:
             try:
                 item = path.lstat()
             except FileNotFoundError as exc:
-                raise SourceError(f"The selected game is missing {name}.") from exc
+                raise SourceError(_missing_file(name)) from exc
             if not stat.S_ISREG(item.st_mode) or stat.S_ISLNK(item.st_mode):
                 raise SourceError(f"{name} must be a regular, non-symlink file")
             if item.st_size != expected_size:
-                raise SourceError(
-                    f"{name} has the wrong size for the supported APF USA revision."
-                )
+                if studio_build_sidecar_path(root).is_file():       # a build with larger pictures has a longer 1B
+                    raise SourceError(STUDIO_BUILT_0A_REFUSAL)
+                raise SourceError(_wrong_size(name, item.st_size, expected_size))
         index = root / "0A"
-        digest = sha256_file(index, progress, stage="Recognizing APF game data")
+        try:
+            digest = sha256_file(index, progress, stage="Recognizing APF game data")
+        except PermissionError as exc:
+            raise SourceError(_unreadable(index)) from exc
         if digest != EXPECTED_0A_SHA256:
             # Writers compile from retail entry hashes. A studio-built 0A
             # whose sidecar still names the retail source is still unsafe to
@@ -339,12 +380,16 @@ class SourceManager:
         remaining = [name for name in EXPECTED_GAME_FILES if name != "0A"]
         for index, relative in enumerate(remaining, start=1):
             progress("Verifying every APF game file", index - 1, len(remaining))
-            hashes[relative] = sha256_file(
-                root / relative, stage=f"Checking {relative}"
-            )
+            try:
+                hashes[relative] = sha256_file(
+                    root / relative, stage=f"Checking {relative}"
+                )
+            except PermissionError as exc:
+                raise SourceError(_unreadable(root / relative)) from exc
             if hashes[relative] != EXPECTED_GAME_HASHES[relative]:
                 raise SourceError(
-                    f"{relative} does not match the supported APF USA revision"
+                    f"{relative} is not the original file of the USA version: it has the right size but other contents. It was "
+                    "modded, or it was damaged while copying. Choose the ISO of your own disc or an unchanged copy of the game folder."
                 )
         progress("Verifying every APF game file", len(remaining), len(remaining))
         if hashes != EXPECTED_GAME_HASHES:
@@ -407,15 +452,57 @@ class SourceManager:
         whole disc to get them costs several gigabytes of disk and minutes of
         wall clock that this path does not spend.
         """
+        wanted, refusal = self._look_into(source_iso)
+        if refusal is not None:
+            return refusal
         xiso = _xdvdfs_module()
-        if xiso is None:  # pragma: no cover - lean checkouts without tools/
-            return ("the XDVDFS reader is not installed", False)
+        total = sum(size for _, _, size in wanted)
+        done = 0
         try:
             descriptor = os.open(
                 source_iso, os.O_RDONLY | getattr(os, "O_BINARY", 0)
             )
-        except OSError as exc:
-            return (f"the disc image could not be opened ({exc.strerror})", False)
+        except OSError:
+            return (_unreadable(source_iso), True)
+        try:
+            for name, offset, expected_size in wanted:
+                target = staging.joinpath(*name.split("/"))
+                remaining = expected_size
+                try:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    handle = open(target, "wb")
+                    with handle:
+                        while remaining:
+                            count = min(4 << 20, remaining)
+                            try:
+                                block = xiso.pread(descriptor, count, offset)
+                            except (OSError, ValueError):
+                                return (_cut_short(name), True)
+                            handle.write(block)
+                            offset += count
+                            remaining -= count
+                            done += count
+                            progress("Extracting APF ISO into a private cache", done, total)
+                except OSError as exc:
+                    if exc.errno == errno.ENOSPC:
+                        return (self._no_room(), True)
+                    return (f"The game could not be copied out of the disc image into {self.cache_root} ({exc.strerror}).", True)
+        finally:
+            os.close(descriptor)
+        return None
+
+    def _look_into(self, source_iso: Path) -> tuple[list[tuple[str, int, int]], tuple[str, bool] | None]:
+        """The game's files in the image as (name, offset, size), or why it can't be used and whether that is final."""
+
+        xiso = _xdvdfs_module()
+        if xiso is None:  # pragma: no cover - lean checkouts without tools/
+            return [], ("the XDVDFS reader is not installed", False)
+        try:
+            descriptor = os.open(
+                source_iso, os.O_RDONLY | getattr(os, "O_BINARY", 0)
+            )
+        except OSError:
+            return [], (_unreadable(source_iso), True)
         try:
             image_size = os.fstat(descriptor).st_size
             base = xiso.locate_xdvdfs_base(
@@ -423,44 +510,74 @@ class SourceManager:
             )
             entries, _ = xiso.parse_xdvdfs(descriptor, image_size, base)
             by_name = {name.lower(): entry for name, entry in entries.items()}
-            wanted: list[tuple[str, object, int]] = []
+            wanted: list[tuple[str, int, int]] = []
             for name, expected_size in EXPECTED_GAME_FILES.items():
                 entry = by_name.get(name.lower())
                 if entry is None:
-                    return (f"the image does not contain {name}", False)
+                    return [], (_missing_file(name, "disc image"), True)
                 if entry.size != expected_size:
-                    return (f"{name} has the wrong size for the supported APF USA revision", False)
-                wanted.append((name, entry, expected_size))
-            total = sum(size for _, _, size in wanted)
-            done = 0
-            for name, entry, expected_size in wanted:
-                target = staging.joinpath(*name.split("/"))
-                target.parent.mkdir(parents=True, exist_ok=True)
-                offset = entry.byte_offset
-                remaining = expected_size
-                with open(target, "wb") as handle:
-                    while remaining:
-                        count = min(4 << 20, remaining)
-                        handle.write(xiso.pread(descriptor, count, offset))
-                        offset += count
-                        remaining -= count
-                        done += count
-                        progress("Extracting APF ISO into a private cache", done, total)
+                    return [], (_wrong_size(name, entry.size, expected_size), True)
+                if entry.byte_offset + entry.size > image_size:
+                    return [], (_cut_short(name), True)
+                wanted.append((name, entry.byte_offset, expected_size))
+            return wanted, None
         except (OSError, ValueError) as exc:
             # A positively identified non-Xbox container is a final answer.
             # Running the bundled extractor after it can only append a second,
             # vaguer failure that buries the one sentence the user needs.
-            identified = False
             try:
-                identified = (
-                    xiso.identify_non_xdvdfs_image(descriptor, image_size) is not None
-                )
+                identified = xiso.identify_non_xdvdfs_image(descriptor, image_size)
             except Exception:  # pragma: no cover - identification is advisory
-                identified = False
-            return (str(exc), identified)
+                identified = None
+            if identified:
+                return [], (identified, True)
+            text = str(exc)
+            if "extent outside image" in text or "directory exceeds image" in text:
+                return [], (_cut_short(text.rpartition(": ")[2] if ": " in text else "its table of contents"), True)
+            return [], ("no Xbox disc file system was found in it." if text.startswith("No Xbox XDVDFS") else text, False)
         finally:
             os.close(descriptor)
-        return None
+
+    def _no_room(self) -> str:
+        needed = sum(EXPECTED_GAME_FILES.values()) + EXTRACTION_MARGIN
+        return (f"There is not enough room to unpack the disc image. Mod Studio copies the game out of it once, into {self.cache_root}, "
+                f"and needs {needed / 1024**3:.1f} GB free on that drive. Make room there, or unpack the image on another drive "
+                "yourself and choose that folder.")
+
+    def _require_room(self) -> None:
+        """Before the image is read: is there room for the copy? A copy from an earlier visit needs none."""
+
+        assert self.cache_root is not None
+        self._remove_abandoned()                        # an interrupted copy may be what fills the drive
+        needed = sum(EXPECTED_GAME_FILES.values()) + EXTRACTION_MARGIN
+        if any((game / "0A").is_file() for game in (self.cache_root / "sources").glob("*/game")):
+            return
+        place = self.cache_root
+        while not place.exists() and place != place.parent:
+            place = place.parent
+        try:
+            free = shutil.disk_usage(place).free
+        except OSError:
+            return
+        if free < needed:
+            raise SourceError(self._no_room() + f" It has {free / 1024**3:.1f} GB.")
+
+    def _remove_abandoned(self) -> None:
+        """Copies that a crash or a power cut left half finished: up to 3.7 GB each, and nobody else removes them."""
+
+        assert self.cache_root is not None
+        for folder in (self.cache_root / "sources").glob("*/extracting-*"):
+            try:
+                newest = max(item.stat().st_mtime for item in (folder, *folder.rglob("*")))
+            except OSError:
+                continue
+            if time.time() - newest > 3600:             # another window may be unpacking right now
+                shutil.rmtree(folder, ignore_errors=True)
+
+    @staticmethod
+    def _no_disc(reason: str) -> str:
+        return ("This file can't be read as an Xbox 360 disc image. It is not one, or the copy is not complete. Choose the ISO of your "
+                f"own APF 2K8 disc.\n\nDetails: {reason}")
 
     def _extract_with_bundled_tool(
         self,
@@ -476,35 +593,35 @@ class SourceManager:
             else:
                 leftover.unlink()
         if self.extract_xiso is None:
-            raise SourceError(f"APF ISO extraction failed: {native_error}")
+            raise SourceError(self._no_disc(native_error))
         try:
             tool = self.extract_xiso.resolve(strict=True)
         except OSError as exc:
-            raise SourceError(
-                f"APF ISO extraction failed: {native_error}"
-            ) from exc
+            raise SourceError(self._no_disc(native_error)) from exc
         tool_mode = tool.lstat().st_mode
         if not stat.S_ISREG(tool_mode) or stat.S_ISLNK(tool_mode) or not os.access(tool, os.X_OK):
-            raise SourceError("The bundled APF ISO extractor is unavailable")
-        result = subprocess.run(
-            [str(tool), "-q", "-d", str(staging), str(source_iso)],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            check=False,
-        )
+            raise SourceError(self._no_disc(native_error))
+        try:
+            result = subprocess.run(
+                [str(tool), "-q", "-d", str(staging), str(source_iso)],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        except OSError as exc:                      # the bundled programs are for Linux and Windows: a Mac cannot start them
+            raise SourceError(self._no_disc(native_error)) from exc
         if result.returncode != 0:
             detail = (result.stderr or result.stdout).strip()
             # Report BOTH attempts. "does not appear to be a valid xbox iso
             # image" on its own sends people off to re-dump a disc that is
             # usually fine, when what actually happened is that neither reader
             # could find a filesystem where it looked.
-            raise SourceError(
-                "APF ISO extraction failed: "
-                + native_error
-                + (f"; the bundled extractor also failed: {detail[-300:]}" if detail else "")
-            )
+            raise SourceError(self._no_disc(native_error) + (f" extract-xiso: {detail[-300:]}" if detail else ""))
 
     def _extract_iso(
         self,
@@ -530,6 +647,7 @@ class SourceManager:
             else:
                 shutil.rmtree(destination)
         sources.mkdir(parents=True, exist_ok=True)
+        self._remove_abandoned()
         parent = destination.parent
         parent.mkdir(parents=True, exist_ok=True)
         staging = Path(tempfile.mkdtemp(prefix="extracting-", dir=parent))
@@ -539,7 +657,7 @@ class SourceManager:
             if native is not None:
                 native_error, definitive = native
                 if definitive:
-                    raise SourceError(f"APF ISO extraction failed: {native_error}")
+                    raise SourceError(native_error)
                 self._extract_with_bundled_tool(
                     source_iso, staging, progress, native_error
                 )

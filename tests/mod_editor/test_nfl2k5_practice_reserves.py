@@ -48,7 +48,8 @@ class PatchTests(unittest.TestCase):
         for section in ps._sections(self.patched):
             self.assertEqual(section.stored_digest, ps.section_digest(self.patched, section))
         base = fp.apply(ps.apply(self.retail)[0])[0]
-        regions = [(pr.STAGE_VA - 0x10000, pr.STAGE_VA - 0x10000 + pr.STAGE_SIZE)]
+        regions = [(pr.STAGE_VA - 0x10000, pr.STAGE_VA - 0x10000 + pr.STAGE_SIZE),
+                   (pr.TABLE_VA - 0x10000, pr.TABLE_VA - 0x10000 + len(pr.TABLE))]
         regions += [(s.header_offset + 36, s.header_offset + 56) for s in ps._sections(base)]
         self.assertTrue(all(any(a <= i < b for a, b in regions)
                             for i, (x, y) in enumerate(zip(base, self.patched)) if x != y))
@@ -56,19 +57,25 @@ class PatchTests(unittest.TestCase):
     def test_b780_modes2_the_previous_staging_reads_previous_and_upgrades_in_place(self):
         from mod_editor.core import nfl2k5_rdata_sites as rdata
         base = fp.apply(ps.apply(self.retail)[0])[0]
-        old, _ = rdata.apply(base, pr.sites(pr.PREVIOUS_LEAGUE), "revision 1")
+        old, _ = rdata.apply(base, pr.stage_sites(pr.PREVIOUS_LEAGUE, False), "revision 1")
         self.assertEqual((pr.status(old), pr.LEAGUE_FRANCHISE, pr.PREVIOUS_LEAGUE), ("previous", 2, 1))
         self.assertTrue(pr.UPGRADES_PREVIOUS)
         up, receipt = pr.apply(old)
         self.assertEqual((up, receipt["league_type"]), (self.patched, 2))
-        self.assertEqual(sum(a != b for a, b in zip(old, up) if True) - sum(
-            a != b for a, b in zip(old[:0x1000], up[:0x1000])), 1)          # one staging byte (plus the section digest)
+    def test_b81_freeze_a_disc_with_the_retail_table_loop_reads_previous_and_upgrades(self):
+        from mod_editor.core import nfl2k5_rdata_sites as rdata
+        base = fp.apply(ps.apply(self.retail)[0])[0]
+        beta80, _ = rdata.apply(base, pr.stage_sites(capped=False), "beta 80")
+        self.assertEqual(pr.status(beta80), "previous")
+        self.assertEqual(pr.apply(beta80)[0], self.patched)
+        table_only, _ = rdata.apply(base, pr.table_sites(), "partial")
+        self.assertEqual(pr.status(table_only), "foreign")
 
     def test_foreign_partial_and_truncated_input_refused(self):
         for image in (b"", self.patched[:4096]):
             self.assertEqual(pr.status(image), "foreign")
         for image in (fp.apply(ps.apply(self.retail)[0])[0], self.patched):
-            for address in (pr.STAGE_VA, pr.STAGE_VA + 100, pr.COPY_PLAYERS_VA):
+            for address in (pr.STAGE_VA, pr.STAGE_VA + 100, pr.COPY_PLAYERS_VA, pr.TABLE_VA + 5):
                 data = bytearray(image)
                 data[pr.rdata.offset_of(data, address)] ^= 0x55
                 self.assertEqual(pr.status(data), "foreign")
@@ -142,6 +149,26 @@ class ExecutionTests(unittest.TestCase):
         self.put(pr.LEAGUE_VA, pr.LEAGUE_FRANCHISE)     # b780 modes2: 2 is Franchise (1 is the Tournament)
         self.put(0xE576A4, 7)
         self.uc.mem_write(0xE421E0, bytes(160 * 4))
+
+    def test_b81_freeze_130_loaded_men_leave_the_word_after_the_table_alone(self):
+        """A save with both clubs at 53 + 12. The retail loop writes 1 over 0xBB89A4, which 0x136D40 returns as a man."""
+        import unicorn as u
+        men = [0xB30C4C + 84 * i for i in range(65)] + [0xB321A0 + 84 * i for i in range(65)]
+        for counts, hit in (((65, 65), True), ((65, 64), False)):
+            for data, wrong in ((self.retail, hit), (self.patched, False)):
+                self.uc.mem_write(0x136E00, data[0x126E00:0x126F13])
+                self.uc.ctl_remove_cache(0x136E00, 0x136F13)
+                loaded = men[:65] + men[65:65 + counts[1]]
+                for i, man in enumerate(loaded):
+                    self.put(man + 0x30, 0x2100000 + 32 * i)
+                self.uc.mem_write(0xB30980, bytes([counts[0]])); self.uc.mem_write(0xB30B74, bytes([counts[1]]))
+                self.put(0xBB89A4, 0); self.put(0xE5FF80, 0)
+                self.call(0x136E00)
+                self.assertEqual(self.word(0xBB89A4), int(wrong))
+                self.assertEqual([self.word(0x2100000 + 32 * i + 8) for i in range(len(loaded))],
+                                 [0xBB8590 + 8 * i for i in range(len(loaded))])
+                if data is self.patched:
+                    self.assertTrue(all(self.word(0xBB8594 + 8 * i) == 1 for i in range(len(loaded))))
 
     def word(self, va):
         return struct.unpack("<I", self.uc.mem_read(va, 4))[0]
@@ -241,6 +268,29 @@ class ExecutionTests(unittest.TestCase):
                 self.stage(mode, league)
                 self.assertEqual(bytes(self.uc.mem_read(pr.TEAM_COPIES[0], len(got))), got)
                 self.uc.mem_write(pr.STAGE_VA, pr.sites()[0][3])
+
+    def test_b81_freeze_two_clubs_with_53_and_12_leave_the_next_pointer_alone(self):
+        """End to end as in that save: stage both clubs, then the game's own per-man table set-up at 0x136E00."""
+        self.demote(12, fill=True)
+        for blob, broken in ((pr.RETAIL_TABLE, 1), (pr.TABLE, 0)):
+            self.uc.mem_write(pr.TABLE_VA, blob)
+            self.uc.ctl_remove_cache(0x136E00, 0x136F13)
+            self.stage(1, same_team=True)
+            self.assertEqual([self.byte(t + ps.ACTIVE_COUNT) for t in pr.TEAM_COPIES], [65, 65])
+            self.call(0x1D3060, budget=1000000)       # the per-man block pointers at +0x30
+            self.put(0xE5FF80, 0)
+            self.put(0xBB89A4, 0)
+            self.call(0x136E00)
+            self.assertEqual(self.word(0xBB89A4), broken)
+
+    def test_b81_a_count_past_65_from_a_damaged_save_is_staged_as_65(self):
+        for count in (65, 66, 255):
+            self.uc.mem_write(self.team, bytes(260))
+            for i in range(65):
+                self.put(self.team + 4 * i, self.word(self.root + 4) + 84 * i)
+            self.uc.mem_write(self.team + ps.ACTIVE_COUNT, bytes([count]))
+            self.stage(5, same_team=True)             # refuses any write outside the 2 x 65 copies
+            self.assertEqual([self.byte(t + ps.ACTIVE_COUNT) for t in pr.TEAM_COPIES], [65, 65])
 
     def test_single_reserve_empty_and_invalid_metadata_fall_back_without_source_writes(self):
         self.demote()

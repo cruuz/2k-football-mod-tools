@@ -9,7 +9,7 @@ from PyQt5.QtWidgets import QFileDialog, QGroupBox, QLabel, QMessageBox, QPushBu
 from mod_editor.core.nfl2k5_stadium_studio import Nfl2k5StadiumStudio
 
 WORKFLOW_TEXT = (
-    "EXPERIMENTAL / UNWITNESSED\n\n"
+    "Not seen in the game yet.\n\n"
     "1. Select a stadium and export its model. Keep the glTF and bin files together.\n"
     "2. Save the Blender helper below. Open it in Blender's Text Editor and run it. "
     "Use File > Import > NFL 2K5 Stadium.\n"

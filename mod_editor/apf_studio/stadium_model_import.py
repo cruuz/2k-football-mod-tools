@@ -22,9 +22,9 @@ from pathlib import Path
 import shutil
 import stat
 import struct
-import tempfile
 from typing import Any
 
+from mod_editor.core import platform_compat
 from .backend import ensure_tools_importable
 
 
@@ -445,7 +445,7 @@ def import_edited_mesh(
     recipe = copy.deepcopy(stadium_writer.RECIPE_CONSTANTS)
     recipe["target_id"] = target_id
     recipe["positions"] = [list(value) for value in positions]
-    staging = Path(tempfile.mkdtemp(prefix=f".{output.name}.", suffix=".stadium-import", dir=parent))
+    staging = Path(platform_compat.temporary_folder(prefix=f".{output.name}.", suffix=".stadium-import", dir=parent))
     artifact_dir = staging / "artifact"
     recipe_path = staging / "recipe.json"
     try:

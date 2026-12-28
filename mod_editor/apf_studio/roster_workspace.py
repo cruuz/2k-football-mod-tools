@@ -20,7 +20,6 @@ import json
 import os
 from pathlib import Path
 import stat
-import tempfile
 from typing import Iterable, Mapping, Sequence
 
 from mod_editor.core import platform_compat
@@ -546,7 +545,7 @@ def save_reserve_plan(plan: ReserveRosterPlan, destination: Path) -> Path:
     if os.path.lexists(destination):
         raise FileExistsError(destination)
     data = encode_reserve_plan(plan)
-    descriptor, temporary_name = tempfile.mkstemp(
+    descriptor, temporary_name = platform_compat.temporary_file(
         prefix=f".{destination.name}.", suffix=".tmp", dir=destination.parent
     )
     temporary = Path(temporary_name)

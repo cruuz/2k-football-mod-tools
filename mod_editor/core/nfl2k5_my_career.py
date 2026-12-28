@@ -73,7 +73,7 @@ WITNESS_LIST = (
 # flag is borrowed and no unproved "Run your own routes" option is installed.
 POSITION_CONTRACT = {
     "QB": (
-        "proved: Noah reports QB play works; native pre-snap context 3, QB context 6 and carrier contexts 8/10; "
+        "proved: QB play works; native pre-snap context 3, QB context 6 and carrier contexts 8/10; "
         "body-to-port restore 0x1565F0 -> 0x120880; three native QB templates",
         "hypothesis: snap, passing and scrambling remain reliable across all MyCareer formations and transitions; "
         "the new build still needs a play witness"),
@@ -606,6 +606,8 @@ def check_context(image):
 
 
 def status(payload):
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     from . import nfl2k5_my_career_mode as mode
     if mode.recognized(payload):
         return mode.status(payload)

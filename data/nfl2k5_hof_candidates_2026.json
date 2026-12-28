@@ -9,13 +9,13 @@
   "max_class": 5,
   "min_class": 2
  },
- "policy": "Real retirees whose last season is 2021 or later: the real committee has not judged them (its Class of 2026 is the last one in the sources). Retirees up to 2020 who were not elected stay out: the real committee passed on them, and the rule would only reproduce its false positives. A seeded player must not also exist on the game roster: anyone whose name and birth date match a roster player (data/nfl2k5_hof_roster_check_2026.json, read from the v0.8 disc) is left out and listed under removed_by_roster_check, and so is anyone the sources show on a 2026 roster (ACT, RES, DEV or EXE). A retirement whose last season is 2025 is INFERRED, not confirmed: it is marked retirement_confirmed false and named in inferred_retirements.",
+ "policy": "Real retirees whose last season is 2021 or later: the real committee has not judged them (its Class of 2026 is the last one in the sources). Retirees up to 2020 who were not elected stay out: the real committee passed on them, and the rule would only reproduce its false positives. A seeded player must not also exist on the game roster: anyone whose name and birth date match a roster player (data/nfl2k5_hof_roster_check_2026.json, read from the game roster it names) is left out and listed under removed_by_roster_check, and so is anyone the sources show on a 2026 roster (ACT, RES, DEV or EXE). A retirement whose last season is 2025 is INFERRED, not confirmed: it is marked retirement_confirmed false and named in inferred_retirements.",
  "roster_check": {
-  "image": "SOFTDRINK 2K28 v0.8 (2026-10-31).xiso.iso",
-  "resource_sha256": "526291e894e40ea92b3d5f0611b6a246d5c1ade2e7603d89b59cb24ecad6b048",
+  "image": "release_roster_128.body",
+  "resource_sha256": "6f55fc8864c07b85872cb3e65b3f972e3cce31fbab5cd120e547a2c9b45cbaf4",
   "players": 4164,
   "counts": {
-   "on_roster": 26,
+   "on_roster": 37,
    "name_only": 0,
    "other_birth_date": 1
   }
@@ -38,16 +38,6 @@
    "why_removed": "he is on the game roster (same name and birth date): he plays there, so he is not also a pending candidate"
   },
   {
-   "name": "Justin Tucker",
-   "position": "K",
-   "retired": 2024,
-   "score": 173,
-   "birth_date": "1989-11-21",
-   "retirement_confirmed": true,
-   "retirement": "confirmed: no season after 2024 in the sources",
-   "why_removed": "he is on the game roster (same name and birth date): he plays there, so he is not also a pending candidate"
-  },
-  {
    "name": "Tyreek Hill",
    "position": "WR",
    "retired": 2025,
@@ -55,6 +45,36 @@
    "birth_date": "1994-03-01",
    "retirement_confirmed": false,
    "retirement": "INFERRED, not confirmed: last played 2025 and has no 2026 roster row in the sources; check him before relying on it",
+   "why_removed": "he is on the game roster (same name and birth date): he plays there, so he is not also a pending candidate"
+  },
+  {
+   "name": "Cordarrelle Patterson",
+   "position": "WR",
+   "retired": 2024,
+   "score": 128,
+   "birth_date": "1991-03-17",
+   "retirement_confirmed": true,
+   "retirement": "confirmed: no season after 2024 in the sources",
+   "why_removed": "he is on the game roster (same name and birth date): he plays there, so he is not also a pending candidate"
+  },
+  {
+   "name": "Johnny Hekker",
+   "position": "P",
+   "retired": 2025,
+   "score": 124,
+   "birth_date": "1990-02-08",
+   "retirement_confirmed": false,
+   "retirement": "INFERRED, not confirmed: last played 2025 and has no 2026 roster row in the sources; check him before relying on it",
+   "why_removed": "he is on the game roster (same name and birth date): he plays there, so he is not also a pending candidate"
+  },
+  {
+   "name": "Cam Newton",
+   "position": "QB",
+   "retired": 2021,
+   "score": 123,
+   "birth_date": "1989-05-11",
+   "retirement_confirmed": true,
+   "retirement": "confirmed: no season after 2021 in the sources",
    "why_removed": "he is on the game roster (same name and birth date): he plays there, so he is not also a pending candidate"
   },
   {
@@ -78,14 +98,14 @@
    "why_removed": "he is on the game roster (same name and birth date): he plays there, so he is not also a pending candidate"
   }
  ],
- "count": 25,
+ "count": 23,
  "candidates": [
   {
    "name": "Tom Brady",
    "position": "QB",
    "group": "QB",
-   "club": "Buccaneers",
-   "club_index": 6,
+   "club": "Patriots",
+   "club_index": 21,
    "first_season": 2000,
    "retired": 2022,
    "eligible_class": 2028,
@@ -117,14 +137,14 @@
    "birth_date": "1977-08-03",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2022 in the sources",
-   "candidate_hex": "54c8403200000007e6077f01170389025900000017070000"
+   "candidate_hex": "54c8403200000016e6077f01170389025900000017070000"
   },
   {
    "name": "Adrian Peterson",
    "position": "HB",
    "group": "RB",
-   "club": "Seahawks",
-   "club_index": 27,
+   "club": "Vikings",
+   "club_index": 31,
    "first_season": 2007,
    "retired": 2021,
    "eligible_class": 2027,
@@ -156,14 +176,14 @@
    "birth_date": "1985-03-21",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2021 in the sources",
-   "candidate_hex": "01165ae47c0e1c1ce507f0000f03463a780031010d000000"
+   "candidate_hex": "01165ae47c0e1c20e507f0000f03463a780031010d000000"
   },
   {
    "name": "J.J. Watt",
    "position": "DE",
    "group": "DL",
-   "club": "Cardinals",
-   "club_index": 7,
+   "club": "Texans",
+   "club_index": 29,
    "first_season": 2011,
    "retired": 2022,
    "eligible_class": 2028,
@@ -195,7 +215,7 @@
    "birth_date": "1989-03-22",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2022 in the sources",
-   "candidate_hex": "ea064a0100004008e607d4000c034802e50002000d000000"
+   "candidate_hex": "ea064a010000401ee607d4000c034802e50002000d000000"
   },
   {
    "name": "Zack Martin",
@@ -279,8 +299,8 @@
    "name": "Rob Gronkowski",
    "position": "TE",
    "group": "TE",
-   "club": "Buccaneers",
-   "club_index": 6,
+   "club": "Patriots",
+   "club_index": 21,
    "first_season": 2010,
    "retired": 2021,
    "eligible_class": 2027,
@@ -312,14 +332,14 @@
    "birth_date": "1989-05-14",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2021 in the sources",
-   "candidate_hex": "f2c8e7d6bb732507e50792000c036d0246245c0009030000"
+   "candidate_hex": "f2c8e7d6bb732516e50792000c036d0246245c0009030000"
   },
   {
    "name": "Antonio Brown",
    "position": "WR",
    "group": "WR",
-   "club": "Buccaneers",
-   "club_index": 6,
+   "club": "Steelers",
+   "club_index": 28,
    "first_season": 2010,
    "retired": 2021,
    "eligible_class": 2027,
@@ -351,53 +371,14 @@
    "birth_date": "1988-07-10",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2021 in the sources",
-   "candidate_hex": "41c8771d00000c07e5078f000c03a003033053000b010000"
-  },
-  {
-   "name": "Cordarrelle Patterson",
-   "position": "WR",
-   "group": "WR",
-   "club": "Steelers",
-   "club_index": 28,
-   "first_season": 2013,
-   "retired": 2024,
-   "eligible_class": 2030,
-   "score": 128,
-   "parts": {
-    "honors": 100,
-    "games": 20,
-    "production": 5,
-    "championships": 3,
-    "milestones": 0,
-    "score": 128
-   },
-   "seasons": 12,
-   "honors": 8,
-   "super_bowls": 1,
-   "super_bowls_lost": 0,
-   "playoff_wins": 0,
-   "keys": [
-    310,
-    2875,
-    17
-   ],
-   "all_pro": 4,
-   "pro_bowl": 4,
-   "mvp": 0,
-   "opoy": 0,
-   "dpoy": 0,
-   "gsis_id": "00-0030578",
-   "birth_date": "1991-03-17",
-   "retirement_confirmed": true,
-   "retirement": "confirmed: no season after 2024 in the sources",
-   "candidate_hex": "03064a8b9ccf0d1de80780000c0336013b0b110008010000"
+   "candidate_hex": "41c8771d00000c1de5078f000c03a003033053000b010000"
   },
   {
    "name": "Ndamukong Suh",
    "position": "DT",
    "group": "DL",
-   "club": "Eagles",
-   "club_index": 13,
+   "club": "Lions",
+   "club_index": 18,
    "first_season": 2010,
    "retired": 2022,
    "eligible_class": 2028,
@@ -429,14 +410,14 @@
    "birth_date": "1987-01-06",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2022 in the sources",
-   "candidate_hex": "6e56040000003c0ee60780000d0357028f00010008010000"
+   "candidate_hex": "6e56040000003c13e60780000d0357028f00010008010000"
   },
   {
    "name": "Matt Ryan",
    "position": "QB",
    "group": "QB",
-   "club": "Colts",
-   "club_index": 10,
+   "club": "Falcons",
+   "club_index": 14,
    "first_season": 2008,
    "retired": 2022,
    "eligible_class": 2028,
@@ -468,14 +449,14 @@
    "birth_date": "1985-05-17",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2022 in the sources",
-   "candidate_hex": "4de6e0000000000be6077f000f037d013e00000007000000"
+   "candidate_hex": "4de6e0000000000fe6077f000f037d013e00000007000000"
   },
   {
    "name": "Tyrann Mathieu",
    "position": "CB",
    "group": "DB",
-   "club": "Saints",
-   "club_index": 26,
+   "club": "Cardinals",
+   "club_index": 7,
    "first_season": 2013,
    "retired": 2024,
    "eligible_class": 2030,
@@ -507,53 +488,14 @@
    "birth_date": "1992-05-13",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2024 in the sources",
-   "candidate_hex": "b4058a52a900101be8077c000c0346031600240006010000"
-  },
-  {
-   "name": "Cam Newton",
-   "position": "QB",
-   "group": "QB",
-   "club": "Panthers",
-   "club_index": 20,
-   "first_season": 2011,
-   "retired": 2021,
-   "eligible_class": 2027,
-   "score": 123,
-   "parts": {
-    "honors": 75,
-    "games": 17,
-    "production": 25,
-    "championships": 6,
-    "milestones": 0,
-    "score": 123
-   },
-   "seasons": 11,
-   "honors": 6,
-   "super_bowls": 0,
-   "super_bowls_lost": 1,
-   "playoff_wins": 3,
-   "keys": [
-    194,
-    32,
-    0
-   ],
-   "all_pro": 1,
-   "pro_bowl": 3,
-   "mvp": 1,
-   "opoy": 1,
-   "dpoy": 0,
-   "gsis_id": "00-0027939",
-   "birth_date": "1989-05-11",
-   "retirement_confirmed": true,
-   "retirement": "confirmed: no season after 2021 in the sources",
-   "candidate_hex": "c3954b9f03000015e5077b000b03c2002000000006000000"
+   "candidate_hex": "b4058a52a9001008e8077c000c0346031600240006010000"
   },
   {
    "name": "Patrick Peterson",
    "position": "CB",
    "group": "DB",
-   "club": "Steelers",
-   "club_index": 28,
+   "club": "Cardinals",
+   "club_index": 7,
    "first_season": 2011,
    "retired": 2023,
    "eligible_class": 2029,
@@ -585,14 +527,14 @@
    "birth_date": "1990-07-11",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2023 in the sources",
-   "candidate_hex": "10165ae47c0e101de70777000d038c02080024000b000000"
+   "candidate_hex": "10165ae47c0e1008e70777000d038c02080024000b000000"
   },
   {
    "name": "Richard Sherman",
    "position": "CB",
    "group": "DB",
-   "club": "Buccaneers",
-   "club_index": 6,
+   "club": "Seahawks",
+   "club_index": 27,
    "first_season": 2011,
    "retired": 2021,
    "eligible_class": 2027,
@@ -624,7 +566,7 @@
    "birth_date": "1988-03-30",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2021 in the sources",
-   "candidate_hex": "72a2225b70001007e50777000b03ed010400250008010000"
+   "candidate_hex": "72a2225b7000101ce50777000b03ed010400250008010000"
   },
   {
    "name": "Ben Roethlisberger",
@@ -669,8 +611,8 @@
    "name": "Stephon Gilmore",
    "position": "CB",
    "group": "DB",
-   "club": "Vikings",
-   "club_index": 31,
+   "club": "Bills",
+   "club_index": 3,
    "first_season": 2012,
    "retired": 2024,
    "eligible_class": 2030,
@@ -702,14 +644,14 @@
    "birth_date": "1990-09-19",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2024 in the sources",
-   "candidate_hex": "f324d69e2c001020e8076d000d0369020200200008010000"
+   "candidate_hex": "f324d69e2c001004e8076d000d0369020200200008010000"
   },
   {
    "name": "Shaquille Leonard",
    "position": "OLB",
    "group": "LB",
-   "club": "Eagles",
-   "club_index": 13,
+   "club": "Colts",
+   "club_index": 10,
    "first_season": 2018,
    "retired": 2023,
    "eligible_class": 2029,
@@ -741,14 +683,14 @@
    "birth_date": "1995-07-27",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2023 in the sources",
-   "candidate_hex": "9395e7822400280ee707670006037d0220000c0006000000"
+   "candidate_hex": "9395e7822400280be707670006037d0220000c0006000000"
   },
   {
    "name": "Andy Lee",
    "position": "P",
    "group": "P",
-   "club": "Cardinals",
-   "club_index": 7,
+   "club": "49ers",
+   "club_index": 0,
    "first_season": 2004,
    "retired": 2022,
    "eligible_class": 2028,
@@ -780,14 +722,14 @@
    "birth_date": "1982-08-11",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2022 in the sources",
-   "candidate_hex": "8195020000000808e6076000130301000300030006000000"
+   "candidate_hex": "8195020000000801e6076000130301000300030006000000"
   },
   {
    "name": "Chandler Jones",
    "position": "DE",
    "group": "DL",
-   "club": "Raiders",
-   "club_index": 22,
+   "club": "Cardinals",
+   "club_index": 7,
    "first_season": 2012,
    "retired": 2022,
    "eligible_class": 2028,
@@ -819,14 +761,14 @@
    "birth_date": "1990-02-27",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2022 in the sources",
-   "candidate_hex": "433d572600004017e60760000b03fe01e000010006010000"
+   "candidate_hex": "433d572600004008e60760000b03fe01e000010006010000"
   },
   {
    "name": "Eric Weddle",
    "position": "CB",
    "group": "DB",
-   "club": "Rams",
-   "club_index": 23,
+   "club": "Chargers",
+   "club_index": 8,
    "first_season": 2007,
    "retired": 2021,
    "eligible_class": 2027,
@@ -858,14 +800,14 @@
    "birth_date": "1985-01-04",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2021 in the sources",
-   "candidate_hex": "e516425801001018e5075e000f03990413001d0008010000"
+   "candidate_hex": "e516425801001009e5075e000f03990413001d0008010000"
   },
   {
    "name": "Julio Jones",
    "position": "WR",
    "group": "WR",
-   "club": "Eagles",
-   "club_index": 13,
+   "club": "Falcons",
+   "club_index": 14,
    "first_season": 2011,
    "retired": 2023,
    "eligible_class": 2029,
@@ -897,14 +839,14 @@
    "birth_date": "1989-02-08",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2023 in the sources",
-   "candidate_hex": "4a3d572600000c0ee7075e000d0392038735420009000000"
+   "candidate_hex": "4a3d572600000c0fe7075e000d0392038735420009000000"
   },
   {
    "name": "Marcus Peters",
    "position": "CB",
    "group": "DB",
-   "club": "Raiders",
-   "club_index": 22,
+   "club": "Chiefs",
+   "club_index": 9,
    "first_season": 2015,
    "retired": 2023,
    "eligible_class": 2029,
@@ -936,14 +878,14 @@
    "birth_date": "1993-01-09",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2023 in the sources",
-   "candidate_hex": "0d165ae404001017e7075b00090385010400210005000000"
+   "candidate_hex": "0d165ae40400100ae7075b00090385010400210005000000"
   },
   {
    "name": "Andrew Whitworth",
    "position": "T",
    "group": "OL",
-   "club": "Rams",
-   "club_index": 23,
+   "club": "Bengals",
+   "club_index": 2,
    "first_season": 2006,
    "retired": 2021,
    "eligible_class": 2027,
@@ -975,14 +917,14 @@
    "birth_date": "1981-12-12",
    "retirement_confirmed": true,
    "retirement": "confirmed: no season after 2021 in the sources",
-   "candidate_hex": "e1a244ef93143918e5075900100310000400020006010000"
+   "candidate_hex": "e1a244ef93143903e5075900100310000400020006010000"
   },
   {
    "name": "Philip Rivers",
    "position": "QB",
    "group": "QB",
-   "club": "Colts",
-   "club_index": 10,
+   "club": "Chargers",
+   "club_index": 8,
    "first_season": 2004,
    "retired": 2025,
    "eligible_class": 2031,
@@ -1014,7 +956,7 @@
    "birth_date": "1981-12-08",
    "retirement_confirmed": false,
    "retirement": "INFERRED, not confirmed: last played 2025 and has no 2026 roster row in the sources; check him before relying on it",
-   "candidate_hex": "50265be40400000be90755001603a9013f00000008000000"
+   "candidate_hex": "50265be404000009e90755001603a9013f00000008000000"
   },
   {
    "name": "Matthew Slater",

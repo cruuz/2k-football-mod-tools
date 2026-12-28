@@ -1,9 +1,13 @@
 """Execute every physical row's coach-selection trampoline with native x86."""
+import hashlib
 import json
+import os
 from pathlib import Path
 import struct
 import sys
+import types
 import unittest
+from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from mod_editor.core import nfl2k5_moment_coaches as m
 try:
@@ -52,6 +56,58 @@ class Catalog(unittest.TestCase):
             self.assertEqual(new[end:end+172],m.metadata(m.rows()[i]))
         # Period field repair and coach metadata commute: both builds see the same SITU.
         self.assertEqual(fields.repair_situ(fixed)[0],m.situation(fields.repair_situ(raw)[0]))
+
+
+RETAIL=Path(os.environ.get('NFL2K5_RETAIL_XISO',Path(__file__).resolve().parents[2]/'ESPN NFL 2K5 (USA).xiso.iso'))
+
+
+class PlainHeadset(unittest.TestCase):
+    """12/25: Belichick (c76) and Reid (c81) lose MOTOROLA later in the build; the check of a finished disc knows both files."""
+    def plan(self,on_disc,originals):
+        from mod_editor.core import nfl2k5_moment_context as context, nfl2k5_music_archive as archive
+        from mod_editor.core.nfl2k5_espn25_more_moments import name_id
+        entries=[types.SimpleNamespace(name_id=-1-i,size=4,data=b'SITU') for i in range(23)]
+        entries+=[types.SimpleNamespace(name_id=name_id(n),size=len(b),data=b) for n,b in on_disc.items()]
+        disc=mock.MagicMock(archive_entries=entries,read_entry_range=lambda e,at,n:e.data[at:at+n])
+        disc.__enter__.return_value=disc
+        with mock.patch.object(archive,'Disc',return_value=disc),mock.patch.object(m,'retail_resources',return_value=dict(originals)), \
+                mock.patch.object(m,'situation',side_effect=lambda raw,stats=None:raw),mock.patch.object(context,'stat_blocks',return_value=({},[])):
+            return m.resource_plan('disc','source')
+
+    def test_original_and_plain_headset_are_accepted_and_nothing_else(self):
+        originals={n:n.encode()*40 for n in ('c64.iff','c76.iff','c81.iff')}
+        plain={n:b'plain '+originals[n][6:] for n in ('c76.iff','c81.iff')}
+        with mock.patch.dict(m.PLAIN_HEADSET,{n:hashlib.sha256(b).hexdigest() for n,b in plain.items()}):
+            for disc in (originals,{**originals,**plain},{**originals,'c76.iff':plain['c76.iff']}):
+                writes,receipt=self.plan(disc,originals)
+                self.assertEqual((writes,receipt['status']),([],'already_applied'))
+            foreign=bytearray(plain['c76.iff']);foreign[-1]^=1
+            for name,data in (('c76.iff',bytes(foreign)),('c81.iff',plain['c76.iff']),('c76.iff',originals['c76.iff'][:-1]),
+                              ('c64.iff',b'plain '+originals['c64.iff'][6:]),('c64.iff',plain['c76.iff'])):
+                with self.subTest(name=name),self.assertRaisesRegex(ValueError,name+': foreign historical coach resource.*original game disc'):
+                    self.plan({**originals,name:data},originals)
+
+    def test_only_these_two_coaches(self):
+        self.assertEqual(sorted(m.PLAIN_HEADSET),['c76.iff','c81.iff'])
+        late={r[s]['retail_model'] for r in m.rows() for s in ('away','home')
+              if r[s]['retail_model'] is not None and int(r['date'][-4:])>2013}
+        self.assertEqual({f'c{n+60}.iff' for n in late},set(m.PLAIN_HEADSET))
+
+    @unittest.skipUnless(RETAIL.is_file(),'needs the original disc')
+    def test_the_pins_are_what_the_later_step_writes(self):
+        from mod_editor.core import nfl2k5_shield_everywhere as shield
+        from mod_editor.core.nfl2k5_historic_styles import name_id
+        document=shield.table();planes=shield.art(document);key='gear_cuthead_1';originals=m.retail_resources(RETAIL)
+        for name in m.PLAIN_HEADSET:
+            self.assertEqual(document['files'][str(name_id(name))],{'0':[key]})
+            raw=originals[name];(start,end,states),=shield._look(raw,[(0,[key])],document)
+            self.assertEqual(states,{key:'retail'})
+            _n,new,note=shield.compile_span((name,raw[start:end],[(key,document['pictures'][key],*planes[key])]))
+            done=raw[:start]+new+raw[end:]
+            self.assertEqual((len(done),note),(len(raw),''))
+            self.assertEqual(hashlib.sha256(done).hexdigest(),m.PLAIN_HEADSET[name])
+            self.assertTrue(m.known_resource(name,done,raw))
+            self.assertEqual(shield._look(done,[(0,[key])],document)[0][2],{key:'applied'})
 
 
 @unittest.skipIf(uc is None,'Unicorn is an optional development verifier')

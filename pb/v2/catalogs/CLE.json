@@ -25,8 +25,8 @@
    "align": "uc",
    "tag": "base",
    "menu": [
+    "Outside Zone Wk",
     "RB Toss Wk",
-    "Lead Stretch",
     "Z Quick Outs",
     "Y Cross Post",
     "X Corner Post",
@@ -56,8 +56,8 @@
    "align": "uc",
    "tag": "base",
    "menu": [
+    "Outside Zone Wk",
     "RB Toss Wk",
-    "Lead Stretch",
     "Z Quick Outs",
     "PA Y Verticals",
     "Y Bang Hitch Whip",
@@ -88,14 +88,14 @@
    "tag": "base",
    "menu": [
     "RB Sweep Wk",
-    "Crack Toss",
+    "RB Stretch",
     "Y Slot Fade",
     "Max Z Go Shot",
     "Y Whip Return",
     "PA Steep In Seam",
     "PA Z Dagger",
     "X Steep In Seam",
-    "RB Stretch"
+    "Crack Toss"
    ],
    "cpu_situation": [
     3,
@@ -114,10 +114,10 @@
    "menu": [
     "RB Spot Seams",
     "RB Sail Out Dagger",
-    "QB Keep",
+    "Y Drive Out Dagger",
     "End Around",
     "Max Deep Over",
-    "Y Drive Out Dagger"
+    "QB Keep"
    ],
    "cpu_situation": [
     0,
@@ -136,13 +136,13 @@
    "menu": [
     "RB Dive",
     "RB Counter",
-    "Bubble Screen",
+    "Y Whip Seam",
     "CLE Mills",
     "CLE Dagger",
     "PA Slot Y Trail",
     "PA Comeback Seam",
     "X Hook Corner",
-    "Y Whip Seam",
+    "Bubble Screen",
     "RB Sweep",
     "Z Snag",
     "Reverse",
@@ -167,7 +167,7 @@
    "menu": [
     "Z Snag",
     "CLE Dagger",
-    "RB Counter Wk",
+    "RB Counter",
     "PA X Mills Stick",
     "X Steep In Seam",
     "Max Z Post Go",
@@ -211,15 +211,15 @@
    "align": "gun",
    "tag": "pass",
    "menu": [
-    "Bubble Screen",
-    "Max Deep Over",
-    "RB Counter Wk",
     "Y Double Slants",
+    "Max Deep Over",
+    "RB Counter",
+    "Bubble Screen",
     "Y Stick",
     "Slot Spacing",
     "X Whip Return",
-    "RB Stretch Wk",
-    "Lead Stretch Wk"
+    "Counter GT",
+    "RB Stretch Wk"
    ],
    "cpu_situation": [
     4,
@@ -238,7 +238,7 @@
    "menu": [
     "Z Snag",
     "PA Y Mills",
-    "RB Counter Wk",
+    "RB Counter",
     "Z Dagger",
     "RB Stretch Wk",
     "CLE Mills",
@@ -282,17 +282,17 @@
    "align": "pistol",
    "tag": "base",
    "menu": [
+    "Inside Zone Wk",
     "Outside Zone",
-    "RB Draw",
-    "RB Slip Screen",
     "RB Out Seam Whip",
+    "RB Slip Screen",
     "Y Double Slants",
     "Z Skinny Shot",
     "PA Z Deep Post",
     "Slot Drive",
     "PA Slot Levels",
     "Slot Snag Seams",
-    "Inside Zone Wk",
+    "RB Draw",
     "Slot Zig Flat Out",
     "Y Sail Return",
     "Corner Strike",
@@ -313,14 +313,14 @@
    "align": "uc",
    "tag": "base",
    "menu": [
+    "RB Sweep Wk",
     "RB Stretch",
-    "Crack Toss",
-    "FB Screen",
+    "X Steep In Seam",
     "Y Seam Shot Bang",
     "Y Slot Fade",
-    "X Steep In Seam",
+    "FB Screen",
     "Z Go Shot",
-    "RB Sweep Wk",
+    "Crack Toss",
     "PA Z Dagger"
    ],
    "cpu_situation": [
@@ -338,11 +338,11 @@
    "align": "uc",
    "tag": "short",
    "menu": [
-    "QB Keep",
+    "RB Texas",
     "X Hitch Seam",
     "Max X Go Shot",
     "PA Dagger",
-    "RB Texas",
+    "QB Keep",
     "PA X Dagger"
    ],
    "cpu_situation": [
@@ -360,8 +360,8 @@
    "align": "uc",
    "tag": "short",
    "menu": [
-    "Inside Zone Split",
     "Guard Iso",
+    "Inside Zone Split",
     "Y Whip Out and Up",
     "Zone Toss",
     "PA Dagger",
@@ -405,7 +405,7 @@
     "Y Whip Return",
     "PA Z Fade Curl",
     "PA Steep In Seam",
-    "WB Sweep Wk",
+    "Outside Zone Wk",
     "Y Seam Shot Bang"
    ],
    "cpu_situation": [
@@ -445,12 +445,12 @@
    "align": "uc",
    "tag": "goal",
    "menu": [
-    "RB Draw",
-    "Outside Zone Wk",
-    "Y Quick Outs",
     "RB Slam",
     "RB Iso",
-    "QB Draw"
+    "Y Quick Outs",
+    "QB Draw",
+    "RB Draw",
+    "Outside Zone Wk"
    ],
    "cpu_situation": [
     4,
@@ -467,14 +467,14 @@
    "align": "gun",
    "tag": "spread",
    "menu": [
-    "RB Slip Screen",
+    "Slot Stick",
     "Slot Sail",
     "Power G",
     "Slot Post Wheel",
     "X Comeback Seam",
     "Steep In Seam",
     "X Snag Out Drag",
-    "Slot Stick",
+    "RB Slip Screen",
     "Outside Zone",
     "Slot Spacing",
     "Slot Double Slants",
@@ -495,8 +495,8 @@
    "align": "pistol",
    "tag": "base",
    "menu": [
-    "Lead Stretch Wk",
     "Inside Zone Wk",
+    "Power G",
     "Z Snag",
     "Z Skinny Shot",
     "Y Whip Seam",
@@ -504,21 +504,21 @@
     "CLE Mills",
     "PA Y Mills",
     "PA X Mills Stick",
-    "Outside Zone",
-    "RB Sweep",
+    "RB Dive",
+    "Counter GT",
     "PA X Dagger",
     "Z Comeback Seam",
-    "RB Draw",
+    "Outside Zone",
     "X Whip Return",
     "Z Dagger Spot Out",
     "PA Comeback Seam",
     "X Hook Corner",
     "CLE Dagger",
-    "RB Counter",
+    "RB Sweep",
     "Z Dagger",
     "Y Double Slants",
     "PA Slot Y Trail",
-    "RB Dive",
+    "RB Draw",
     "Corner Strike",
     "PA Z Deep Post",
     "Slot Zig Flat Out",
@@ -541,8 +541,8 @@
    "align": "pistol",
    "tag": "base",
    "menu": [
-    "RB Sweep",
-    "RB Counter",
+    "Power G",
+    "Inside Zone Wk",
     "Slot Snag Seams",
     "Z Dagger Spot Out",
     "Z Steep In Seam",
@@ -553,8 +553,8 @@
     "Z Comeback Seam",
     "Z Skinny Shot",
     "PA Y Mills",
-    "Inside Zone Wk",
     "RB Dive",
+    "RB Sweep",
     "Y Whip Seam",
     "Slot Drive",
     "PA X Dagger",
@@ -587,12 +587,12 @@
    "align": "uc",
    "tag": "short",
    "menu": [
-    "QB Keep",
+    "RB Texas",
     "Y Whip Out and Up",
     "PA U Post Go Zig",
     "PA X Dagger",
     "PA Dagger",
-    "RB Texas"
+    "QB Keep"
    ],
    "cpu_situation": [
     3,
@@ -609,8 +609,8 @@
    "align": "uc",
    "tag": "base",
    "menu": [
-    "RB Draw",
     "RB Dive",
+    "RB Counter",
     "Y Whip Seam",
     "Slot Drive",
     "Z Curl Combo",
@@ -618,22 +618,22 @@
     "PA X Dagger",
     "X Hook Corner",
     "Z Snag",
-    "Reverse",
+    "Inside Zone Wk",
     "CLE Texas",
     "PA Comeback Seam",
     "X Curl Combo",
-    "RB Counter",
+    "Power G",
     "Slot Snag Seams",
-    "Inside Zone Wk",
+    "RB Draw",
     "PA Y Mills",
     "Slot Double Move",
+    "Inside Zone Split",
     "Outside Zone",
-    "RB Sweep",
     "Z Steep In Seam",
     "CLE Dagger",
     "PA Slot Levels",
     "CLE Mills",
-    "Lead Stretch Wk",
+    "RB Sweep",
     "Z Dagger Spot Out",
     "Y Sail Return",
     "PA X Mills Stick",
@@ -657,8 +657,8 @@
    "menu": [
     "U China Out Smash",
     "PA X Corner Post",
-    "QB Power",
     "X Spot Out Outs",
+    "QB Power",
     "Y Cross Post",
     "Z Double Move",
     "Y Bang Hitch Whip",
@@ -683,10 +683,10 @@
    "align": "gun",
    "tag": "pass",
    "menu": [
-    "X Slip Screen",
+    "U Levels Curl",
     "Z Skinny Shot",
     "RB Draw Wk",
-    "U Levels Curl",
+    "X Slip Screen",
     "Y Cross Post",
     "PA Z Deep Hooks",
     "Z Quick Outs",
@@ -713,15 +713,15 @@
    "menu": [
     "Inside Zone",
     "RB Counter",
-    "RB Slip Screen Wk",
+    "RB Texas",
     "PA Slot Smash",
-    "RB Toss",
+    "01 Trap",
     "X Double Move",
     "PA Bang Hitch",
-    "RB Texas",
+    "RB Slip Screen Wk",
     "Slot Bang Hitch",
     "Slot Stick",
-    "01 Trap",
+    "RB Toss",
     "Slot Slot Fade"
    ],
    "cpu_situation": [
@@ -739,12 +739,12 @@
    "align": "uc",
    "tag": "base",
    "menu": [
+    "Outside Zone Wk",
     "RB Toss Wk",
-    "Lead Stretch",
-    "RB Slip Screen Wk",
+    "U Double Slants",
     "PA Z Deep Hooks",
     "Y Y Trail Out",
-    "U Double Slants",
+    "RB Slip Screen Wk",
     "Z Skinny Shot",
     "Y Bang Hitch Whip",
     "PA X Corner Post",
@@ -769,7 +769,7 @@
    "menu": [
     "Slot Spacing",
     "CLE Texas",
-    "RB Counter Wk",
+    "RB Counter",
     "Corner Strike",
     "PA Slot Levels",
     "Z Skinny Shot",
@@ -814,11 +814,11 @@
    "tag": "base",
    "menu": [
     "Inside Zone Wk",
-    "Outside Zone",
+    "RB Dive",
     "Y Double Slants",
     "Z Bench Bench",
     "Y Sail Return",
-    "Reverse",
+    "RB Counter",
     "PA Comeback Seam",
     "Slot Double Move",
     "PA Z Deep Post",
@@ -826,23 +826,23 @@
     "CLE Texas",
     "CLE Dagger",
     "PA Slot Y Trail",
-    "RB Sweep",
+    "Inside Trap",
     "Z Snag",
     "Drive",
     "PA Slot Levels",
     "X Hook Corner",
-    "RB Draw",
-    "RB Dive",
+    "Outside Zone",
+    "RB Sweep",
     "Z Comeback Seam",
     "X Whip Return",
     "PA X Mills Stick",
-    "RB Counter",
+    "RB Draw",
     "X Steep In Seam",
     "Corner Strike",
     "Z Steep In Seam",
     "Z Dagger Spot Out",
     "Z Curl Combo",
-    "Lead Stretch Wk"
+    "Reverse"
    ],
    "cpu_situation": [
     0,
@@ -1027,8 +1027,11 @@
    "tag": "base",
    "menu": [
     "Power G Wk",
+    "Y Whip Return",
+    "Z Go Shot",
     "RB Slip Screen",
-    "Z Go Shot"
+    "RB Sweep Wk",
+    "Y Seam Shot Bang"
    ],
    "cpu_situation": [
     1,
@@ -1416,7 +1419,8 @@
    "lane": null,
    "formations": [
     "I-Form Pro",
-    "Wing T"
+    "Wing T",
+    "Pistol Strong Y Off Close"
    ]
   },
   {
@@ -2704,8 +2708,6 @@
    "lane": 3,
    "formations": [
     "Singleback Doubles",
-    "Pistol Y Off Trips",
-    "Pistol Doubles Y Off",
     "Singleback Bunch X Nasty",
     "Singleback Doubles Tight"
    ]
@@ -2868,7 +2870,7 @@
   {
    "play": "p063",
    "play_index": 123,
-   "name": "RB Counter Wk",
+   "name": "RB Counter",
    "concept": "HB Counter",
    "family": "run",
    "header": "run",
@@ -2880,7 +2882,7 @@
    "must": "",
    "routes": [],
    "deep": false,
-   "lane": 1,
+   "lane": 3,
    "formations": [
     "Gun Doubles",
     "Gun Trips TE",
@@ -2912,7 +2914,8 @@
    "formations": [
     "I-Form Y Off Close",
     "Wing T",
-    "Singleback FB Wing"
+    "Singleback FB Wing",
+    "Pistol Strong Y Off Close"
    ]
   },
   {
@@ -2954,6 +2957,7 @@
    "deep": false,
    "lane": 2,
    "formations": [
+    "Singleback Doubles Tight",
     "Gun Y Off Trio Close",
     "Gun Wildcat",
     "Gun Tight Open"
@@ -2962,8 +2966,8 @@
   {
    "play": "p067",
    "play_index": 127,
-   "name": "Lead Stretch",
-   "concept": "Lead Stretch",
+   "name": "Outside Zone Wk",
+   "concept": "Outside Zone",
    "family": "run",
    "header": "run",
    "play_type": "run",
@@ -3054,8 +3058,8 @@
   {
    "play": "p071",
    "play_index": 131,
-   "name": "Lead Stretch Wk",
-   "concept": "Lead Stretch",
+   "name": "Counter GT",
+   "concept": "Counter GT",
    "family": "run",
    "header": "run",
    "play_type": "run",
@@ -3066,12 +3070,10 @@
    "must": "",
    "routes": [],
    "deep": false,
-   "lane": 0,
+   "lane": 1,
    "formations": [
     "Gun Trips TE",
-    "Pistol Y Off Trips",
-    "Singleback Bunch X Nasty",
-    "Singleback Doubles Tight"
+    "Pistol Y Off Trips"
    ]
   },
   {
@@ -3092,7 +3094,6 @@
    "lane": 0,
    "formations": [
     "Singleback Doubles",
-    "Singleback Bunch X Nasty",
     "Singleback Doubles Tight"
    ]
   },
@@ -3387,7 +3388,8 @@
    "lane": 0,
    "formations": [
     "I-Form Y Off Close",
-    "I-Form Pro"
+    "I-Form Pro",
+    "Pistol Strong Y Off Close"
    ]
   },
   {
@@ -3598,7 +3600,10 @@
    "deep": false,
    "lane": 4,
    "formations": [
-    "Gun Spread"
+    "Gun Spread",
+    "Pistol Y Off Trips",
+    "Pistol Doubles Y Off",
+    "Singleback Bunch X Nasty"
    ]
   },
   {
@@ -3960,7 +3965,8 @@
    "deep": false,
    "lane": 2,
    "formations": [
-    "Full House"
+    "Full House",
+    "Singleback Bunch X Nasty"
    ]
   },
   {
@@ -4751,11 +4757,11 @@
   {
    "play": "p145",
    "play_index": 223,
-   "name": "WB Sweep Wk",
-   "concept": "WB Sweep",
-   "family": "trick",
-   "header": "reverse",
-   "play_type": "reverse",
+   "name": "Outside Zone Wk",
+   "concept": "Outside Zone",
+   "family": "run",
+   "header": "run",
+   "play_type": "run",
    "personnel": "21",
    "home": "Wing T",
    "primary": null,
@@ -5296,9 +5302,9 @@
    },
    {
     "entry": 3,
-    "role": "screen",
-    "formation": "Gun Trips TE",
-    "play": "Bubble Screen"
+    "role": "outside_run",
+    "formation": "Gun Spread",
+    "play": "Outside Zone"
    },
    {
     "entry": 4,

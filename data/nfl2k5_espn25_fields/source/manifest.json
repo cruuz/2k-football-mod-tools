@@ -64,6 +64,12 @@
       "processing": "Unmodified transparent official NFL100 logo1674x770."
     },
     {
+      "file": "nfl100_liv.png",
+      "source": "nfl100.png and nfl_2008_source.png",
+      "sha256": "d8ac4c405868b10b9b241647971a1f1fda1f4917d66c1a7e72c7e7470953d602",
+      "processing": "The two official files stacked as they were painted at midfield of Super Bowl LIV."
+    },
+    {
       "file": "sb25.svg",
       "source": "https://upload.wikimedia.org/wikipedia/commons/a/ac/Super_Bowl_XXV.svg",
       "page": "https://commons.wikimedia.org/wiki/File:Super_Bowl_XXV.svg",
@@ -73,34 +79,18 @@
     {
       "file": "row03_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/1971/r1024/KC_1971%5Ediv.png",
-      "source_sha256": "eaedb6499d726c13487bf98bc2f5bf1ec91b0323530105695a2ac68bf283244b",
-      "sha256": "f3c15f0bb902d97950f48de236c30a911012d60a5fbb03f0ef9ce09a0107fe14",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        28,
-        28,
-        107,
-        458
-      ],
-      "rotation_degrees": 90,
+      "sha256": "c863938e5ae252233194ff94d764f08f284361d9fbf436d2fbd72b9331693e9a",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "1971-12-25",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row03_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/1971/r1024/KC_1971%5Ediv.png",
-      "source_sha256": "eaedb6499d726c13487bf98bc2f5bf1ec91b0323530105695a2ac68bf283244b",
-      "sha256": "aec7eafc5c01bc99a389e3b59c3098f0b045f3fb51d58ac61ddf3808e08a9e96",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        916,
-        28,
-        996,
-        458
-      ],
-      "rotation_degrees": -90,
+      "sha256": "7ed906a5ba19709d242eb77993066c39fee4a7e39317be7096de46927af01948",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "1971-12-25",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row03_center.png",
@@ -120,34 +110,18 @@
     {
       "file": "row04_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/1972/r1024/PIT_1972%5Ediv.png",
-      "source_sha256": "e7365363c6b9145261556c8a3f68eea15733a435f57caba4d924be9d8c86e4cb",
-      "sha256": "e109b337b8364015b9edc9410787e4a0a5fdb2fc19e20afb129a967dbe9087ca",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        28,
-        28,
-        107,
-        458
-      ],
-      "rotation_degrees": 90,
+      "sha256": "ec3f59ace34172a8617d911805683d27d29689aff958d88dd98eb758c26fe9a4",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "1972-12-23",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row04_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/1972/r1024/PIT_1972%5Ediv.png",
-      "source_sha256": "e7365363c6b9145261556c8a3f68eea15733a435f57caba4d924be9d8c86e4cb",
-      "sha256": "a178d41eb5db399f9846447708569a7f87c442fbcd7b7cf42757a6f860d02ca9",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        916,
-        28,
-        996,
-        458
-      ],
-      "rotation_degrees": -90,
+      "sha256": "5be9a3471a5afd4fca5ea8a5439cf5bd14ffca206321f4e998b0545ec170f24c",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "1972-12-23",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row04_center.png",
@@ -167,66 +141,34 @@
     {
       "file": "row06_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/regular-season/DAL/r1024/DAL_1979%5E1.png",
-      "source_sha256": "fe849ca59005be9ebee868a71ed0b9d0b12c0a884a488075e882d53473676dea",
-      "sha256": "a4de783fddd78f91073a7436abada3ba7051a02020c8e05912ef165b755ecf2d",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        28,
-        28,
-        107,
-        458
-      ],
-      "rotation_degrees": 90,
+      "sha256": "e3dd866a75ff9eab4052228b7dfbe5047354b8a8d11fc102ef75d79159df8ef8",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "1979-12-16",
-      "classification": "inferred regular-season period reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row06_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/regular-season/DAL/r1024/DAL_1979%5E1.png",
-      "source_sha256": "fe849ca59005be9ebee868a71ed0b9d0b12c0a884a488075e882d53473676dea",
-      "sha256": "2acc161b38279f97e1f04218ecc94a575ed9ce633e72563a6ae5afeabe133b2a",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        916,
-        28,
-        996,
-        458
-      ],
-      "rotation_degrees": -90,
+      "sha256": "5611f8a622b92cf5f76e56a34b1b042f52199bbcac1c7f2cef8a6db83f22b121",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "1979-12-16",
-      "classification": "inferred regular-season period reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row09_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/1981/r1024/SF_1981%5Econf.png",
-      "source_sha256": "144df4572257d43a86a1ef2e4c3081f53d2c4b2606665504c2d2c35e60d332a6",
-      "sha256": "778c702aaf18b98fd3663cdba1568d48f241db9d560da834eae1bd2a75440672",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        28,
-        28,
-        107,
-        458
-      ],
-      "rotation_degrees": 90,
+      "sha256": "86b2ea36efb6d03b9ee8c8c06ab9a85314e6278f948ee97dfbc53c24fe35411d",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "1982-01-10",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row09_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/1981/r1024/SF_1981%5Econf.png",
-      "source_sha256": "144df4572257d43a86a1ef2e4c3081f53d2c4b2606665504c2d2c35e60d332a6",
-      "sha256": "20dae6541e87e3d80a7cd3e8829a1608a16667dd6fd4a302fb97c83ee7dd2361",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        916,
-        28,
-        996,
-        458
-      ],
-      "rotation_degrees": -90,
+      "sha256": "12035d2642a8a83d3cd25e45bf03376e52d13ab1bf4e1f7a8b047f5f5886acd6",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "1982-01-10",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row09_center.png",
@@ -246,37 +188,21 @@
     {
       "file": "row11_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/1986/r1024/CLE_1986%5Econf.png",
-      "source_sha256": "bfda6e3acced282e793d8aceb7a728c94f0dc4d71e96be22e4bf872d90b3a4d7",
-      "sha256": "c9fa1f2b428414637d6215dca913a5db6d2ca80f7e5f49536e3241a02c57ae38",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        28,
-        28,
-        107,
-        458
-      ],
-      "rotation_degrees": 90,
+      "sha256": "4efe89b9888ad0480fb364fabd316a0b755370deeb46cccaa5dc25550566548f",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "1987-01-11",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row11_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/1986/r1024/CLE_1986%5Econf.png",
-      "source_sha256": "bfda6e3acced282e793d8aceb7a728c94f0dc4d71e96be22e4bf872d90b3a4d7",
-      "sha256": "ba9ef9f3aca98914aed5cbe829a0808405ea646412c28854132399a42c204113",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        916,
-        28,
-        996,
-        458
-      ],
-      "rotation_degrees": -90,
+      "sha256": "ce4a504bf78e88fa05d5a876b02aa9655fa34558b7b53110d0c1d84efdcde196",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "1987-01-11",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
-      "file": "row14_endzone_N.png",
+      "file": "row14_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/23/r1024/23.png",
       "source_sha256": "15f06481e35cb7627d5ec060025f914dfe6e6d7bfdf23eaf519ed22a686205ca",
       "sha256": "887a4dff5d12f3573c79f8b62f791fe838bc650f7306712340715a2002f6fe0e",
@@ -292,7 +218,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row14_endzone_S.png",
+      "file": "row14_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/23/r1024/23.png",
       "source_sha256": "15f06481e35cb7627d5ec060025f914dfe6e6d7bfdf23eaf519ed22a686205ca",
       "sha256": "dd69cc073bec1f05027b508c8cbf9c6af937f3c33f35b78a3430ddc40e148f97",
@@ -308,7 +234,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row15_endzone_N.png",
+      "file": "row15_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/25/r1024/25.png",
       "source_sha256": "1b5ae92351fd657dac65d9f7b903dcb0e98a13716a53bf71473f7542b273e99c",
       "sha256": "a7e2700cd933518560624b003da064559db86b688be21c1fa8a768440f965f86",
@@ -324,7 +250,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row15_endzone_S.png",
+      "file": "row15_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/25/r1024/25.png",
       "source_sha256": "1b5ae92351fd657dac65d9f7b903dcb0e98a13716a53bf71473f7542b273e99c",
       "sha256": "dc0f4c49783ffa62b5bfb43999a78b618af6b9c0b3734d401ea6383a3b738dc0",
@@ -342,34 +268,18 @@
     {
       "file": "row18_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/1992/r1024/BUF_1992%5Ewc.png",
-      "source_sha256": "51da093280678a8781513cd0bdfcb89c82f5f4735383b2dc50414b8e405996af",
-      "sha256": "c112679090ba3c8341ff7da3e1e2fb7e62e65a3302b1cd4f29c30d27fb53851e",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        28,
-        28,
-        107,
-        458
-      ],
-      "rotation_degrees": 90,
+      "sha256": "a2882e3d736b2cb4faf90526d18eea1deacc51a880e86aebb712d968b81319cd",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "1993-01-03",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row18_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/1992/r1024/BUF_1992%5Ewc.png",
-      "source_sha256": "51da093280678a8781513cd0bdfcb89c82f5f4735383b2dc50414b8e405996af",
-      "sha256": "634fbdfab33c53caee73ba232812c4e9ca743d11c872b544789a94c57406f703",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        916,
-        28,
-        996,
-        458
-      ],
-      "rotation_degrees": -90,
+      "sha256": "667a5a1ad15e9676efcd42b1f48943cc423ec079342bb058341b47fcb4c69f56",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "1993-01-03",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row18_center.png",
@@ -389,34 +299,18 @@
     {
       "file": "row20_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/regular-season/BUF/r1024/BUF_1994-1998%5E1.png",
-      "source_sha256": "a41bf2b7494fe7d50db8c016496a1614f78c9f3a5b5354d008abb03046c88cbd",
-      "sha256": "c112679090ba3c8341ff7da3e1e2fb7e62e65a3302b1cd4f29c30d27fb53851e",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        28,
-        28,
-        107,
-        458
-      ],
-      "rotation_degrees": 90,
+      "sha256": "a2882e3d736b2cb4faf90526d18eea1deacc51a880e86aebb712d968b81319cd",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "1997-09-21",
-      "classification": "inferred regular-season period reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row20_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/regular-season/BUF/r1024/BUF_1994-1998%5E1.png",
-      "source_sha256": "a41bf2b7494fe7d50db8c016496a1614f78c9f3a5b5354d008abb03046c88cbd",
-      "sha256": "634fbdfab33c53caee73ba232812c4e9ca743d11c872b544789a94c57406f703",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        916,
-        28,
-        996,
-        458
-      ],
-      "rotation_degrees": -90,
+      "sha256": "667a5a1ad15e9676efcd42b1f48943cc423ec079342bb058341b47fcb4c69f56",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "1997-09-21",
-      "classification": "inferred regular-season period reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row20_center.png",
@@ -434,7 +328,7 @@
       "classification": "inferred regular-season period reference / authored reconstruction, native-quad placement approximate"
     },
     {
-      "file": "row21_endzone_N.png",
+      "file": "row21_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/32/r1024/32.png",
       "source_sha256": "ca9d9303dfb6ee36f7fa24de4bd986f1b3d6b55093eed7f9feb15ab485b5e9cf",
       "sha256": "21822f04efc28392230ee99ab305747bd3e5f09a45860c5f21a3bed9c331ee21",
@@ -450,7 +344,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row21_endzone_S.png",
+      "file": "row21_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/32/r1024/32.png",
       "source_sha256": "ca9d9303dfb6ee36f7fa24de4bd986f1b3d6b55093eed7f9feb15ab485b5e9cf",
       "sha256": "84da5c9e01dad05dcb7083ee951aae63ed160c1e6c48526e11edd7fe3fa750bb",
@@ -466,7 +360,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row22_endzone_N.png",
+      "file": "row22_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/34/r1024/34.png",
       "source_sha256": "d901b087c6dfdbecf054c09e2d3ff09d05cee51d91fd60c7407fe130370cd391",
       "sha256": "4eb6c71c40a82a1f8f5d5210322217bf02ab6d8ff6c2bb90045596c24816ee37",
@@ -482,7 +376,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row22_endzone_S.png",
+      "file": "row22_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/34/r1024/34.png",
       "source_sha256": "d901b087c6dfdbecf054c09e2d3ff09d05cee51d91fd60c7407fe130370cd391",
       "sha256": "79bb6f7a6f7e16e5823e383f874ba8dc3544baba4ea539f8a012f30da4d0f0fd",
@@ -498,7 +392,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row23_endzone_N.png",
+      "file": "row23_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/36/r1024/36.png",
       "source_sha256": "0968b7010a6f5d5ddcd160b66670a4c114157afe7203599c0cff8d70659d2ca8",
       "sha256": "355ccf53e403c233f397e94a49c000216f476fc28875c865ac5ddf291e38dbb6",
@@ -514,7 +408,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row23_endzone_S.png",
+      "file": "row23_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/36/r1024/36.png",
       "source_sha256": "0968b7010a6f5d5ddcd160b66670a4c114157afe7203599c0cff8d70659d2ca8",
       "sha256": "e40eb7d509c65bb693583eda0b341634e05ed7b38513c3d5f3ed43dbac95c375",
@@ -532,34 +426,18 @@
     {
       "file": "row26_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/1998/r1024/MIN_1998%5Econf.png",
-      "source_sha256": "6de5d9fe1d803f2a4d99a4b44c236ee2d282dbd184760415ee9ccf18f00cd993",
-      "sha256": "65b0034bea84b28fe6f94d4b166015e7320249f1442992160fff12ad686c0402",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        28,
-        28,
-        107,
-        458
-      ],
-      "rotation_degrees": 90,
+      "sha256": "bb75ce3b63769003750306d5d5b9fad8db076cb66a6b6090b73c3514b6e80709",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "1999-01-17",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row26_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/1998/r1024/MIN_1998%5Econf.png",
-      "source_sha256": "6de5d9fe1d803f2a4d99a4b44c236ee2d282dbd184760415ee9ccf18f00cd993",
-      "sha256": "f51c54e5ca7a15fccbb0ec1c3b69dfa5397787246c6413ddb2bbc465daa5aeec",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        916,
-        28,
-        996,
-        458
-      ],
-      "rotation_degrees": -90,
+      "sha256": "4d185a08b61df223f3c2754564aebf2179b7c93fa8f35013920c7aaa691547b7",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "1999-01-17",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row26_center.png",
@@ -577,7 +455,7 @@
       "classification": "game-specific playoff reference / authored reconstruction, native-quad placement approximate"
     },
     {
-      "file": "row27_endzone_N.png",
+      "file": "row27_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/42/r1024/42.png",
       "source_sha256": "2f218a9d7f441f75dc08650c552c4758da5c35686cb886284ad8c3a1436117d1",
       "sha256": "a200be78183df8f5aa9e6c17df604e18106af3e5887d5d4cf5209a652c1fea6c",
@@ -593,7 +471,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row27_endzone_S.png",
+      "file": "row27_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/42/r1024/42.png",
       "source_sha256": "2f218a9d7f441f75dc08650c552c4758da5c35686cb886284ad8c3a1436117d1",
       "sha256": "25c5d80fb696442ebe0b1eb115310a757498a650d50e0289bae602f09ef7715b",
@@ -609,7 +487,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row28_endzone_N.png",
+      "file": "row28_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/43/r1024/43.png",
       "source_sha256": "c056a7e56c7d7aee3ee12aac426ad6aad45087462d1cfabf02106b42469aa567",
       "sha256": "24a23f2cd6f329346803a7df853d189b714cf493b4c7e219cf9dd44bbb381b2a",
@@ -625,7 +503,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row28_endzone_S.png",
+      "file": "row28_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/43/r1024/43.png",
       "source_sha256": "c056a7e56c7d7aee3ee12aac426ad6aad45087462d1cfabf02106b42469aa567",
       "sha256": "55c4045010eb808020dbff51edea7b6deae3fe2e7f69d9141579a1013db5dc0a",
@@ -641,7 +519,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row29_endzone_N.png",
+      "file": "row29_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/46/r1024/46.png",
       "source_sha256": "c2b4e3095863ef6014d17f6597829a2b6f56bbecda08a1cf3e73a8246895f065",
       "sha256": "01014a66dfa53906922f29425d29919ae1c1ad616a15733059f49f48f0d62e7f",
@@ -657,7 +535,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row29_endzone_S.png",
+      "file": "row29_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/46/r1024/46.png",
       "source_sha256": "c2b4e3095863ef6014d17f6597829a2b6f56bbecda08a1cf3e73a8246895f065",
       "sha256": "3373f4fd5ec434312fb8f77eff46c98421947283bb873afceeefb6cbc86cbe16",
@@ -673,7 +551,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row30_endzone_N.png",
+      "file": "row30_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/51/r1024/51.png",
       "source_sha256": "2e5bf4e18cf30e04fc9226d72a2110b982b56d3976e452695fbb10c0de8177c6",
       "sha256": "8405405495d3995a5c44ac12f75ce5bc0ea77477f248fa89f76a2848650171e7",
@@ -689,7 +567,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row30_endzone_S.png",
+      "file": "row30_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/51/r1024/51.png",
       "source_sha256": "2e5bf4e18cf30e04fc9226d72a2110b982b56d3976e452695fbb10c0de8177c6",
       "sha256": "73e68031a0ca11ed0239e4d25bb6f983718ecaf5511f861c2312e766bda78b4b",
@@ -707,34 +585,18 @@
     {
       "file": "row32_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/1999/r1024/TEN_1999%5Ewc.png",
-      "source_sha256": "14973cbeec477ad39173093d6f724191608682c16b2ae5f4597a507dd71783b8",
-      "sha256": "61a42d28f0e377978fcc7ce7c82d06ef70b067745494374fa70ce95a05f896d4",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        28,
-        28,
-        107,
-        458
-      ],
-      "rotation_degrees": 90,
+      "sha256": "7bfc13d7fa1ea34f311073effd7385e4831c1bdc277c574d5173660adbc014c6",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "2000-01-08",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row32_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/1999/r1024/TEN_1999%5Ewc.png",
-      "source_sha256": "14973cbeec477ad39173093d6f724191608682c16b2ae5f4597a507dd71783b8",
-      "sha256": "380e0e013a4f24e46a0dc560175b9f425f146073f7d09e557c21bc104795145b",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        916,
-        28,
-        996,
-        458
-      ],
-      "rotation_degrees": -90,
+      "sha256": "c9de0ade61edee5af91f58151bfcf0e566fa6ff3cfa1686b03e6d1941fc57027",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "2000-01-08",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row33_endzone_N.png",
@@ -769,7 +631,7 @@
       "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row34_endzone_N.png",
+      "file": "row34_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/38/r1024/38.png",
       "source_sha256": "27c10d2ac7347e74d2db20f533f00eab68d18b75babd935e085a714f9f95519f",
       "sha256": "b14bb4d9937ee223cbe74eb4bd1c5970a7a183bb68c4f0a0880a91a7399e5999",
@@ -785,7 +647,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row34_endzone_S.png",
+      "file": "row34_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/38/r1024/38.png",
       "source_sha256": "27c10d2ac7347e74d2db20f533f00eab68d18b75babd935e085a714f9f95519f",
       "sha256": "4093e5d072c13de93b9452aa7217b834ee79f2808eab7084bad63d372de1bceb",
@@ -801,7 +663,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row35_endzone_N.png",
+      "file": "row35_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/44/r1024/44.png",
       "source_sha256": "98f9d4bceb42550cd3afb4d2c7c50878af13d16e551f80dec6fe23d908752d86",
       "sha256": "cb0c520d40447e951262695d4de67fc20cba5d96c3abea47634c859f27a7ccb7",
@@ -817,7 +679,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row35_endzone_S.png",
+      "file": "row35_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/44/r1024/44.png",
       "source_sha256": "98f9d4bceb42550cd3afb4d2c7c50878af13d16e551f80dec6fe23d908752d86",
       "sha256": "3581dc024173ed9158a1ce5048bf27d449e0c989535d60151588aca8bfa82186",
@@ -835,69 +697,37 @@
     {
       "file": "row38_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/2011/r1024/SF_2011%5Ediv.png",
-      "source_sha256": "82f60ba7da1518bbcd1a14e82b2c7b00d4c9f13de6135b3299b8800baee09f22",
-      "sha256": "289845b1611c0a13e0cd11550da291da61e7282686fba0671cb8de16c15522d7",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        28,
-        28,
-        107,
-        458
-      ],
-      "rotation_degrees": 90,
+      "sha256": "a451f164a68acea09b6e384543a4b9afed6a899a0f6387e2221362a27e9aa22d",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "2012-01-14",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row38_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/2011/r1024/SF_2011%5Ediv.png",
-      "source_sha256": "82f60ba7da1518bbcd1a14e82b2c7b00d4c9f13de6135b3299b8800baee09f22",
-      "sha256": "c3573dc69e8079e9bd927f8aec5ef5440ccc93c2dfc396b29b1b0e76f2768969",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        916,
-        28,
-        996,
-        458
-      ],
-      "rotation_degrees": -90,
+      "sha256": "f19a451819f9bc001856ec44e322d3b6f2f8284f42e8b124d054b4b03b3ad1d5",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "2012-01-14",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row39_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/2012/r1024/DEN_2012%5Ediv.png",
-      "source_sha256": "411065a6cb5db7f44f63bb7fcc2578e301907e17246154441711b7d3646f0f8d",
-      "sha256": "f58582f43246e201bac463959c9e77d65037a7bcea07e01bcb223f8aafb3ed64",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        28,
-        28,
-        107,
-        458
-      ],
-      "rotation_degrees": 90,
+      "sha256": "7fb87c3f9a933db72a187b6e559d359647fcee89e9c43e1c014f6be7bd65932e",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "2013-01-12",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row39_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/2012/r1024/DEN_2012%5Ediv.png",
-      "source_sha256": "411065a6cb5db7f44f63bb7fcc2578e301907e17246154441711b7d3646f0f8d",
-      "sha256": "ea4eb7e856afb8c7f04c340f25d97094caf318737dcc3deb12a8b91c7124edc7",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        916,
-        28,
-        996,
-        458
-      ],
-      "rotation_degrees": -90,
+      "sha256": "7ea319b4e0773728b73e05a66a7e127fab2c17d7cfe706dc019d1778cfc472e8",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "2013-01-12",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
-      "file": "row40_endzone_N.png",
+      "file": "row40_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/47/r1024/47.png",
       "source_sha256": "8b680fe2984473fd36f52e09d5ef371eb94f4bd681ae9e693b93cea108f430d2",
       "sha256": "a651c098b6b7af3d8d0db5a002ba2a3f9b934cb321657125ca3017c51e155c6d",
@@ -913,7 +743,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row40_endzone_S.png",
+      "file": "row40_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/47/r1024/47.png",
       "source_sha256": "8b680fe2984473fd36f52e09d5ef371eb94f4bd681ae9e693b93cea108f430d2",
       "sha256": "8a614473dc7da4b2e809c6c301612d1ca0214132b22f628b7fd21029896cd049",
@@ -931,37 +761,21 @@
     {
       "file": "row41_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/2014/r1024/GB_2014%5Ediv.png",
-      "source_sha256": "16a50fecfa4186fedab520254656778d36e3d24004f9348dbaa9e924112f2883",
-      "sha256": "4c8792f87a516667c2354b8e9ef1bcf4f926d19532c9ffc80d08e52915fc5579",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        28,
-        28,
-        107,
-        458
-      ],
-      "rotation_degrees": 90,
+      "sha256": "14b9053243a8f29cf842060c7043755ff1dfc429ce7e364399deb36aa9444ea7",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "2015-01-11",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row41_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/2014/r1024/GB_2014%5Ediv.png",
-      "source_sha256": "16a50fecfa4186fedab520254656778d36e3d24004f9348dbaa9e924112f2883",
-      "sha256": "43fb0c5cff08a9b7456b5e4f6b17958e6936773692e67e7f430846bce01ed029",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        916,
-        28,
-        996,
-        458
-      ],
-      "rotation_degrees": -90,
+      "sha256": "4f606310f3c609262e1b1ef669582d1c6f14960181460a70880961672f5baec0",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "2015-01-11",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
-      "file": "row42_endzone_N.png",
+      "file": "row42_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/49/r1024/49.png",
       "source_sha256": "8f0ff282e46d5f14b94660a1c29ab57de3f5b443f7b53119d8459ab45f3332e2",
       "sha256": "098412ad8aa221c03fa2d17feba8a6efb17cf57feff85ad1439fa4ea72b9a56b",
@@ -977,7 +791,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row42_endzone_S.png",
+      "file": "row42_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/49/r1024/49.png",
       "source_sha256": "8f0ff282e46d5f14b94660a1c29ab57de3f5b443f7b53119d8459ab45f3332e2",
       "sha256": "bea9dc2c556e35af2d313e9d072b797dc683d18084c70e83f87d6bcc62202930",
@@ -995,37 +809,21 @@
     {
       "file": "row44_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/2017/r1024/MIN_2017%5Ediv.png",
-      "source_sha256": "23734f93ddc612bb302c167c90376570f8ccf94caf699dbdf688e0d8962c0bd9",
-      "sha256": "c92cdf18a8a21b3de202e3b89f32cd488dfb88708ed2adc55636cbbb413616af",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        28,
-        28,
-        107,
-        458
-      ],
-      "rotation_degrees": 90,
+      "sha256": "4e4661971cd64681949952bfb1ff57a63cdeca0cc2de3ecc20af193edb754ec1",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "2018-01-14",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row44_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/2017/r1024/MIN_2017%5Ediv.png",
-      "source_sha256": "23734f93ddc612bb302c167c90376570f8ccf94caf699dbdf688e0d8962c0bd9",
-      "sha256": "1b293c6b04937cc4636d5cec77a6d07305ecd14454d0824463da771dfa9fc3c2",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        916,
-        28,
-        996,
-        458
-      ],
-      "rotation_degrees": -90,
+      "sha256": "3038b794978db57f228201d2c605b6d6c6198491a94cc9a35974d8c4991c6cf2",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "2018-01-14",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
-      "file": "row45_endzone_N.png",
+      "file": "row45_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/52/r1024/52.png",
       "source_sha256": "c5dce0c4d62d8b12695b4f0d01c87d6eb0893060c156c491ee67b29f366c5735",
       "sha256": "627fae2596925204839560e340a51f554ebd51e67c3aaee94df0a9165004f903",
@@ -1041,7 +839,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row45_endzone_S.png",
+      "file": "row45_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/52/r1024/52.png",
       "source_sha256": "c5dce0c4d62d8b12695b4f0d01c87d6eb0893060c156c491ee67b29f366c5735",
       "sha256": "e993ec613694f9e76b4dc2bd7410d344e663639b301d62220fa581a67f81d7dd",
@@ -1057,7 +855,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row46_endzone_N.png",
+      "file": "row46_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/54/r1024/54.png",
       "source_sha256": "52cf4291431b62330e1b3235ef17cf71481bcf1f9752c9ed175e852e06cae701",
       "sha256": "da1222e48ac1ae391c83c26ca863edfe9229b4dcf60da785d0920fb163b77283",
@@ -1073,7 +871,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row46_endzone_S.png",
+      "file": "row46_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/54/r1024/54.png",
       "source_sha256": "52cf4291431b62330e1b3235ef17cf71481bcf1f9752c9ed175e852e06cae701",
       "sha256": "14b19a35816552db46fe53291fbf8ac12b7c9ca04b4b0cb01a6f7176ccd341f9",
@@ -1091,37 +889,21 @@
     {
       "file": "row47_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/2021/r1024/KC_2021%5Ediv.png",
-      "source_sha256": "ef4d204ec37b7ad7265994125a5da748356f16f63aa8665a141134ee6b18ce51",
-      "sha256": "6813b905e67e920dc0b4d145fb9dc30f5af786ca5cd6a7669f265ee2e567b4de",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        28,
-        28,
-        107,
-        458
-      ],
-      "rotation_degrees": 90,
+      "sha256": "986fe3acf9b0c33d534777a4921493332d3e1a441a6b8caf1d0182884a284e84",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "2022-01-23",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
       "file": "row47_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/playoffs/2021/r1024/KC_2021%5Ediv.png",
-      "source_sha256": "ef4d204ec37b7ad7265994125a5da748356f16f63aa8665a141134ee6b18ce51",
-      "sha256": "dba4ff0420a954a2b6c22f133ef8830f2f72d9ae389f15ef18658d40b12380aa",
-      "processing": "Crop authored field-reference end zone, rotate into native split allocation; remove bright grass fill on ordinary turf references.",
-      "crop": [
-        916,
-        28,
-        996,
-        458
-      ],
-      "rotation_degrees": -90,
+      "sha256": "98b3df7b70d0a7400bb10729fd7c30867b34799526802dc41a756e1840ce431b",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
       "game_date": "2022-01-23",
-      "classification": "game-specific playoff reference / authored reconstruction, no game-photo exactness claim"
+      "classification": "field drawing of that season"
     },
     {
-      "file": "row48_endzone_N.png",
+      "file": "row48_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/56/r1024/56.png",
       "source_sha256": "653bbe28c72ddcaf45513b5caed7f43ddf0b63ad858799f521da510e5c74f2b6",
       "sha256": "2c8d077c83bd3363a8daee06565fe409024fd0412bc3fd77afc58cd28cab4a16",
@@ -1137,7 +919,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row48_endzone_S.png",
+      "file": "row48_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/56/r1024/56.png",
       "source_sha256": "653bbe28c72ddcaf45513b5caed7f43ddf0b63ad858799f521da510e5c74f2b6",
       "sha256": "ba7f05ccb064912713b70ca999210eb0e7f9e8be360a79e5515073de8eab8ad2",
@@ -1153,7 +935,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row50_endzone_N.png",
+      "file": "row50_endzone_S.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/58/r1024/58.png",
       "source_sha256": "1ea0220838e3be279f7c6d8ae1d43d4745a6abb2797ef10de82fb26b5e038d3b",
       "sha256": "911e23977aee3d90823857449ccd7238850cab4771c26b84ef53a0289c686048",
@@ -1169,7 +951,7 @@
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
     },
     {
-      "file": "row50_endzone_S.png",
+      "file": "row50_endzone_N.png",
       "source": "https://gridiron-uniforms.com/fields/images/super-bowls/58/r1024/58.png",
       "source_sha256": "1ea0220838e3be279f7c6d8ae1d43d4745a6abb2797ef10de82fb26b5e038d3b",
       "sha256": "a947362a380a50c70925e07f7041ce6e594fe1010703cbdd38e2e5ce2db25725",
@@ -1183,6 +965,198 @@
       "rotation_degrees": -90,
       "game_date": "2024-02-11",
       "classification": "game-specific Super Bowl reference / authored reconstruction, no game-photo exactness claim"
+    },
+    {
+      "file": "row01_endzone_N.png",
+      "source": "https://www.nfl.com/photos/the-ice-bowl-green-bay-packers-vs-dallas-cowboys-09000d5d824d9f72",
+      "sha256": "143dda5dcc7bf0b83c9810dccc3f7e1e9aaaafeabb254ae43f5a64039c4f66c2",
+      "game_date": "1967-12-31",
+      "processing": "No paint: the photographs show plain grass.",
+      "classification": "checked against photographs of that day"
+    },
+    {
+      "file": "row01_endzone_S.png",
+      "source": "https://www.nfl.com/photos/the-ice-bowl-green-bay-packers-vs-dallas-cowboys-09000d5d824d9f72",
+      "sha256": "143dda5dcc7bf0b83c9810dccc3f7e1e9aaaafeabb254ae43f5a64039c4f66c2",
+      "game_date": "1967-12-31",
+      "processing": "No paint: the photographs show plain grass.",
+      "classification": "checked against photographs of that day"
+    },
+    {
+      "file": "row05_endzone_N.png",
+      "source": "https://www.raiders.com/photos/celebrating-the-50th-anniversary-of-the-sea-of-hands",
+      "sha256": "8006e7ede0a06d710215a6a232a579a73b7d1f3a40521fa074c4d07bb430500f",
+      "game_date": "1974-12-21",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "checked against photographs of that day"
+    },
+    {
+      "file": "row05_endzone_S.png",
+      "source": "https://www.raiders.com/photos/celebrating-the-50th-anniversary-of-the-sea-of-hands",
+      "sha256": "8006e7ede0a06d710215a6a232a579a73b7d1f3a40521fa074c4d07bb430500f",
+      "game_date": "1974-12-21",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "checked against photographs of that day"
+    },
+    {
+      "file": "row07_endzone_N.png",
+      "source": "https://gridiron-uniforms.com/fields/images/playoffs/1981/r1024/SF_1981%5Econf.png",
+      "sha256": "86b2ea36efb6d03b9ee8c8c06ab9a85314e6278f948ee97dfbc53c24fe35411d",
+      "game_date": "1980-12-07",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "nearest documented season"
+    },
+    {
+      "file": "row07_endzone_S.png",
+      "source": "https://gridiron-uniforms.com/fields/images/playoffs/1981/r1024/SF_1981%5Econf.png",
+      "sha256": "d5f54f8de360a0901186ad894d54d72c3b1c79f39f32e80a965c3fb3b9fc9239",
+      "game_date": "1980-12-07",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "nearest documented season"
+    },
+    {
+      "file": "row08_endzone_N.png",
+      "source": "https://www.chargers.com/photos/the-epic-in-miami-week-18-1981",
+      "sha256": "143dda5dcc7bf0b83c9810dccc3f7e1e9aaaafeabb254ae43f5a64039c4f66c2",
+      "game_date": "1982-01-02",
+      "processing": "No paint: the photographs show plain grass.",
+      "classification": "checked against photographs of that day"
+    },
+    {
+      "file": "row08_endzone_S.png",
+      "source": "https://www.chargers.com/photos/the-epic-in-miami-week-18-1981",
+      "sha256": "143dda5dcc7bf0b83c9810dccc3f7e1e9aaaafeabb254ae43f5a64039c4f66c2",
+      "game_date": "1982-01-02",
+      "processing": "No paint: the photographs show plain grass.",
+      "classification": "checked against photographs of that day"
+    },
+    {
+      "file": "row24_endzone_N.png",
+      "source": "https://gridiron-uniforms.com/fields/images/playoffs/2002/r1024/SF_2002%5Ewc.png",
+      "sha256": "80623fc0e8567dde77933cc4b67c49f2a58515cabd7a572a5231f14c77326171",
+      "game_date": "2003-01-05",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "field drawing of that season"
+    },
+    {
+      "file": "row24_endzone_S.png",
+      "source": "https://gridiron-uniforms.com/fields/images/playoffs/2002/r1024/SF_2002%5Ewc.png",
+      "sha256": "e26a76e8e17a1bbb24ba48b21ff43735b7cace78c1da0efd59197bb9fe6a50e6",
+      "game_date": "2003-01-05",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "field drawing of that season"
+    },
+    {
+      "file": "row25_endzone_N.png",
+      "source": "https://gridiron-uniforms.com/fields/images/playoffs/2003/r1024/PHI_2003%5Ediv.png",
+      "sha256": "f5bd6372664743ae7907044575b4418177aabb8e799b8709159b72d5192afc4a",
+      "game_date": "2004-01-11",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "field drawing of that season"
+    },
+    {
+      "file": "row25_endzone_S.png",
+      "source": "https://gridiron-uniforms.com/fields/images/playoffs/2003/r1024/PHI_2003%5Ediv.png",
+      "sha256": "9666ca8ddcca4e7d7a4d0225050c8789d296b4a9b1ed5f815efc880cd6050ba5",
+      "game_date": "2004-01-11",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "field drawing of that season"
+    },
+    {
+      "file": "row31_endzone_N.png",
+      "source": "https://gridiron-uniforms.com/fields/images/regular-season/BUF/r1024/BUF_2020-2022%5E1.png",
+      "sha256": "fd4a7fefe9374bc2db829a71b4ea0917cbf6a2007179d1bd6f09d7815efe1953",
+      "game_date": "2022-11-13",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "field drawing of that season"
+    },
+    {
+      "file": "row31_endzone_S.png",
+      "source": "https://gridiron-uniforms.com/fields/images/regular-season/BUF/r1024/BUF_2020-2022%5E1.png",
+      "sha256": "350c98592ee4ca2623ef4bf8be449abbc0a073da3a61c2d81b0446748b16a28f",
+      "game_date": "2022-11-13",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "field drawing of that season"
+    },
+    {
+      "file": "row36_endzone_N.png",
+      "source": "https://gridiron-uniforms.com/fields/images/regular-season/NYG/r1024/NYG_2010-2012%5E1.png",
+      "sha256": "487abe4703859a6fa66dadcbdec5ddae18b43b72332897373e01f04370e3760a",
+      "game_date": "2010-12-19",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "field drawing of that season"
+    },
+    {
+      "file": "row36_endzone_S.png",
+      "source": "https://gridiron-uniforms.com/fields/images/regular-season/NYG/r1024/NYG_2010-2012%5E1.png",
+      "sha256": "487abe4703859a6fa66dadcbdec5ddae18b43b72332897373e01f04370e3760a",
+      "game_date": "2010-12-19",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "field drawing of that season"
+    },
+    {
+      "file": "row37_endzone_N.png",
+      "source": "https://gridiron-uniforms.com/fields/images/playoffs/2010/r1024/SEA_2010%5Ewc.png",
+      "sha256": "c8cdbe4a702794bdafd923eb2571d90110b277c96b8bb97f3a573cda74b7b7fb",
+      "game_date": "2011-01-08",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "field drawing of that season"
+    },
+    {
+      "file": "row37_endzone_S.png",
+      "source": "https://gridiron-uniforms.com/fields/images/playoffs/2010/r1024/SEA_2010%5Ewc.png",
+      "sha256": "9cdc8783001d8bd3e95758afd5615171226d70931270b91160bb88dc47f582c7",
+      "game_date": "2011-01-08",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "field drawing of that season"
+    },
+    {
+      "file": "row43_endzone_N.png",
+      "source": "https://gridiron-uniforms.com/fields/images/regular-season/DET/r1024/DET_2013-2014%5E1.png",
+      "sha256": "92dab7e9bf90ecc2ea703bbeb6944f89789833aa03a4be9fb94dfa4e545d3da3",
+      "game_date": "2015-12-03",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "checked against photographs of that day"
+    },
+    {
+      "file": "row43_endzone_S.png",
+      "source": "https://gridiron-uniforms.com/fields/images/regular-season/DET/r1024/DET_2013-2014%5E1.png",
+      "sha256": "9fcc9dcdf1737516ab5ad7806d8978b7fe6be99c65c6a3628f6cd544e1d5d0bb",
+      "game_date": "2015-12-03",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "checked against photographs of that day"
+    },
+    {
+      "file": "row49_endzone_N.png",
+      "source": "https://gridiron-uniforms.com/fields/images/regular-season/MIN/r1024/MIN_2021-2022%5E1.png",
+      "sha256": "eb402ca93147538e60b80a888cf1e2b6f4fa804a2abb324d08035df87cd42623",
+      "game_date": "2022-12-17",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "field drawing of that season"
+    },
+    {
+      "file": "row49_endzone_S.png",
+      "source": "https://gridiron-uniforms.com/fields/images/regular-season/MIN/r1024/MIN_2021-2022%5E1.png",
+      "sha256": "3038b794978db57f228201d2c605b6d6c6198491a94cc9a35974d8c4991c6cf2",
+      "game_date": "2022-12-17",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "field drawing of that season"
+    },
+    {
+      "file": "row51_endzone_N.png",
+      "source": "https://gridiron-uniforms.com/fields/images/regular-season/CIN/r1024/CIN_2024-2026%5E2.png",
+      "sha256": "25e740e1c59c35285b9965d1a43ae193d7c8eb6a83977173d68a446a9a39c907",
+      "game_date": "2025-10-16",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "field drawing of that season"
+    },
+    {
+      "file": "row51_endzone_S.png",
+      "source": "https://gridiron-uniforms.com/fields/images/regular-season/CIN/r1024/CIN_2024-2026%5E2.png",
+      "sha256": "77bb1afaa4a9298cb0cbe028e65d78d1af56e15f803ba463acc0decd97a2c258",
+      "game_date": "2025-10-16",
+      "processing": "End zone at its real end of the field (N is the right end of the drawing or of the television picture).",
+      "classification": "field drawing of that season"
     }
   ]
 }

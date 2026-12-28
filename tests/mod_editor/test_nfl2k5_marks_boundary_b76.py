@@ -24,6 +24,10 @@ MODULES = {
     'modern_usbank': 'usbank_model',
     'modern_lucas_oil': 'lucas_oil_model',
     'modern_state_farm': 'state_farm_model',
+    'modern_att': 'att_model',
+    'modern_everbank': 'everbank_model',
+    'modern_hard_rock': 'hard_rock_model',
+    'modern_levis': 'levis_model',
 }
 
 
@@ -117,6 +121,32 @@ class BoundaryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "public split differs"):
                 official.rgba(ROOT / relative, self.root)
 
+    def test_tone_lifts_the_ground_in_whole_numbers_and_refuses_other_pixels(self):
+        from PIL import Image
+        import numpy as np
+        table = official.tone_table([[0, 40], [10, 55], [140, 140], [255, 255]])
+        self.assertEqual((len(table), table[0], table[10], table[140], table[255]), (256, 40, 55, 140, 255))
+        self.assertEqual(table[140:], list(range(140, 256)))
+        self.assertEqual(table, sorted(table))
+        with self.assertRaisesRegex(ValueError, "from 0 to 255"):
+            official.tone_table([[0, 40], [254, 254]])
+        name = "neutral.png"
+        Image.new("RGBA", (4, 2), (10, 140, 255, 128)).save(self.root / name)
+        sha = hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+        (self.root / "manifest.json").write_text(json.dumps({"schema": official.SCHEMA,
+            "marks": {name: {"file": name, "sha256": sha}}}))
+        curve = [[0, 40], [10, 55], [140, 140], [255, 255]]
+        row = dict(name=name, tone=[curve] * 3, rgba_sha256=hashlib.sha256(bytes((55, 140, 255, 128)) * 8).hexdigest())
+        relative = "data/neutral-tone.png"
+        with mock.patch.dict(official.CATALOG, {relative: row}, clear=True), \
+                mock.patch.dict(official.ASSETS, {name: sha}, clear=True):
+            self.assertTrue((official.rgba(ROOT / relative, self.root) == (55, 140, 255, 128)).all())
+            row["tone"] = [[[0, 41], [255, 255]]] * 3
+            with self.assertRaisesRegex(ValueError, "does not give the reviewed pixels"):
+                official.rgba(ROOT / relative, self.root)
+            del row["tone"]
+            self.assertTrue(np.array_equal(official.rgba(ROOT / relative, self.root), np.full((2, 4, 4), (10, 140, 255, 128))))
+
     def test_rams_split_reconstructs_every_original_pixel(self):
         if not self.configured_pack:
             self.skipTest("official marks pack absent")
@@ -129,9 +159,9 @@ class BoundaryTests(unittest.TestCase):
         self.assertTrue(np.array_equal(official.rgba(ROOT / relative, self.configured_pack), original))
         with Image.open(ROOT / row["public_base"]) as image:
             public = np.asarray(image.convert("RGBA"))
-        self.assertTrue((public[0:64, 112:200] == (0, 53, 148, 255)).all())
+        self.assertTrue((public[0:64, 150:213] == (69, 85, 140, 255)).all())
         original = original.copy()
-        original[0:64, 112:200] = (0, 53, 148, 255)
+        original[0:64, 150:213] = (69, 85, 140, 255)
         self.assertTrue(np.array_equal(public, original))
 
     def test_entire_boundary_is_absent_from_public_files_and_release_catalog(self):
@@ -145,7 +175,25 @@ class BoundaryTests(unittest.TestCase):
                     self.assertFalse((ROOT / relative).exists())
                 self.assertNotIn(relative, catalog)
                 self.assertNotIn(relative, allow)
-        self.assertEqual(len(official.CATALOG), 42)
+        # b81 (12/22): the marks each feature declares, the rebuilt 2026 stadiums' club, sponsor and building signs
+        # included; none of them ships as a file (the loop above)
+        import collections
+        self.assertEqual(dict(collections.Counter(row['feature'] for row in official.CATALOG.values())), {
+            'espn_marks_2026': 4,
+            'espn_wipes_boards_2026': 5,
+            'modern_allegiant': 7,
+            'modern_att': 10,
+            'modern_everbank': 4,
+            'modern_hard_rock': 8,
+            'modern_highmark': 12,
+            'modern_levis': 13,
+            'modern_lucas_oil': 14,
+            'modern_mercedes_benz': 6,
+            'modern_metlife': 12,
+            'modern_metlife_model': 9,
+            'modern_sofi': 14,
+            'modern_state_farm': 14,
+            'modern_usbank': 12})
         self.assertFalse(doc['released_blob_exceptions'])
 
 

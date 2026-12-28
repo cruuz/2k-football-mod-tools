@@ -1,0 +1,2444 @@
+{
+ "ARI": {
+  "who": "Mike LaFleur",
+  "photos": [
+   {
+    "file": "../face/crops/ARI_15.png"
+   }
+  ],
+  "eyes": [
+   96,
+   110,
+   120
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    74,
+    52,
+    38
+   ],
+   "front": 46.8,
+   "sweep": 0.25,
+   "cut": {
+    "corner": 1.8,
+    "fade": 0.45,
+    "lift": 1.3,
+    "crest": 0.2,
+    "uneven": 0.55,
+    "flat": 3.2
+   }
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.35,
+   "colour": [
+    128,
+    98,
+    78
+   ],
+   "dark": [
+    92,
+    68,
+    52
+   ]
+  },
+  "light": {
+   "full": true
+  },
+  "mouth_calm": 0.4,
+  "mouth_rest": 0.8
+ },
+ "ATL": {
+  "who": "Kevin Stefanski",
+  "photos": [
+   {
+    "file": "../face/crops/ATL_08.png"
+   }
+  ],
+  "eyes": [
+   92,
+   82,
+   70
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    54,
+    48,
+    46
+   ],
+   "front": 46.4,
+   "grey": 0.35,
+   "grey_sides": 0.8
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.6,
+   "colour": [
+    178,
+    170,
+    162
+   ],
+   "dark": [
+    96,
+    84,
+    76
+   ],
+   "line": 1.0,
+   "soft": 1.5
+  },
+  "capped": true,
+  "smooth": 0.6,
+  "over": [
+   {
+    "parts": [
+     "corners",
+     "chin",
+     "cheeks"
+    ],
+    "density": 0.8,
+    "colour": [
+     212,
+     206,
+     198
+    ],
+    "dark": [
+     98,
+     86,
+     78
+    ],
+    "tip": [
+     246,
+     243,
+     239
+    ],
+    "line": 1.0,
+    "soft": 1.6
+   },
+   {
+    "parts": [
+     "moustache"
+    ],
+    "density": 1.15,
+    "colour": [
+     118,
+     104,
+     96
+    ],
+    "dark": [
+     56,
+     46,
+     41
+    ]
+   }
+  ]
+ },
+ "BAL": {
+  "who": "Jesse Minter",
+  "photos": [
+   {
+    "file": "../face/crops/BAL_16.png",
+    "texture": false
+   },
+   {
+    "file": "../face/crops/BAL_17.png",
+    "shape": false
+   }
+  ],
+  "eyes": [
+   88,
+   66,
+   50
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    48,
+    38,
+    32
+   ],
+   "front": 46.4
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.6,
+   "colour": [
+    78,
+    62,
+    54
+   ],
+   "dark": [
+    48,
+    38,
+    34
+   ],
+   "line": 0.9
+  },
+  "capped": true,
+  "over": [
+   {
+    "parts": [
+     "moustache",
+     "corners",
+     "chin",
+     "cheeks"
+    ],
+    "density": 0.8,
+    "colour": [
+     126,
+     110,
+     100
+    ],
+    "dark": [
+     50,
+     38,
+     33
+    ],
+    "tip": [
+     190,
+     180,
+     172
+    ],
+    "line": 0.9
+   },
+   {
+    "parts": [
+     "chin"
+    ],
+    "density": 0.6,
+    "colour": [
+     176,
+     166,
+     158
+    ],
+    "dark": [
+     92,
+     78,
+     70
+    ],
+    "tip": [
+     214,
+     206,
+     200
+    ]
+   }
+  ]
+ },
+ "BUF": {
+  "who": "Joe Brady",
+  "photos": [
+   {
+    "file": "../face/crops/BUF_03.png"
+   }
+  ],
+  "eyes": [
+   110,
+   130,
+   142
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    152,
+    112,
+    76
+   ],
+   "front": 45.6
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.6,
+   "colour": [
+    168,
+    108,
+    70
+   ],
+   "dark": [
+    120,
+    74,
+    48
+   ]
+  },
+  "capped": true,
+  "mouth_even": 1.0,
+  "mouth_calm": 0.65,
+  "over": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin"
+   ],
+   "density": 0.4,
+   "colour": [
+    172,
+    108,
+    68
+   ],
+   "dark": [
+    118,
+    72,
+    46
+   ]
+  },
+  "mouth_rest": 0.95
+ },
+ "CAR": {
+  "who": "Dave Canales",
+  "photos": [
+   {
+    "file": "../face/crops/CAR_06.png"
+   }
+  ],
+  "eyes": [
+   88,
+   72,
+   56
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    23,
+    19,
+    18
+   ],
+   "front": 47.4,
+   "sweep": 0.1,
+   "cut": {
+    "corner": 0.45,
+    "fade": 0.3,
+    "lift": 1.1,
+    "uneven": 0.3,
+    "contrast": 0.55,
+    "crest": 0.2,
+    "thin": 0.8,
+    "flat": 3.0
+   }
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.38,
+   "colour": [
+    92,
+    76,
+    66
+   ],
+   "dark": [
+    56,
+    44,
+    38
+   ]
+  },
+  "light": {
+   "full": true
+  },
+  "mouth_rest": 0.8,
+  "mouth_even": 1.0,
+  "mouth_calm": 0.35,
+  "colour_keep": 0.35,
+  "over": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks"
+   ],
+   "density": 0.27,
+   "colour": [
+    86,
+    72,
+    64
+   ],
+   "dark": [
+    52,
+    41,
+    36
+   ],
+   "line": 0.3
+  },
+  "brows": {
+   "colour": [
+    44,
+    33,
+    28
+   ],
+   "amount": 0.55
+  },
+  "lines": {
+   "nose": 0.3,
+   "frown": 0.3,
+   "crow": 0.25
+  },
+  "narrow": 0.25
+ },
+ "CHI": {
+  "who": "Ben Johnson",
+  "photos": [
+   {
+    "file": "../face/crops/CHI_05.png",
+    "texture": false
+   },
+   {
+    "file": "../face/crops/CHI_00.png",
+    "shape": false,
+    "region": "lower"
+   }
+  ],
+  "eyes": [
+   104,
+   124,
+   134
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    122,
+    92,
+    64
+   ],
+   "front": 46.4
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.32,
+   "colour": [
+    158,
+    120,
+    88
+   ],
+   "dark": [
+    112,
+    82,
+    58
+   ],
+   "line": 0.9
+  },
+  "capped": true,
+  "over": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks"
+   ],
+   "density": 0.5,
+   "colour": [
+    158,
+    118,
+    86
+   ],
+   "dark": [
+    106,
+    76,
+    54
+   ],
+   "line": 0.9
+  }
+ },
+ "CIN": {
+  "who": "Zac Taylor",
+  "photos": [
+   {
+    "file": "../face/crops/CIN_00.png"
+   }
+  ],
+  "eyes": [
+   104,
+   122,
+   134
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    72,
+    54,
+    43
+   ],
+   "front": 46.4
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.34,
+   "colour": [
+    92,
+    78,
+    70
+   ],
+   "dark": [
+    62,
+    50,
+    45
+   ],
+   "line": 0.4
+  },
+  "capped": true,
+  "colour_keep": 0.3,
+  "smooth": 0.7,
+  "calm": 0.85,
+  "brows": {
+   "colour": [
+    56,
+    40,
+    32
+   ],
+   "amount": 0.9,
+   "tall": 0.46,
+   "up": -0.2
+  },
+  "lines": {
+   "nose": 0.3,
+   "bags": 0.2,
+   "red": 0.4
+  },
+  "over": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks"
+   ],
+   "density": 0.3,
+   "colour": [
+    104,
+    90,
+    82
+   ],
+   "dark": [
+    66,
+    55,
+    50
+   ],
+   "line": 0.2
+  }
+ },
+ "CLE": {
+  "who": "Todd Monken",
+  "photos": [
+   {
+    "file": "../face/crops/CLE_10.png",
+    "region": "lower"
+   },
+   {
+    "file": "../face/crops/CLE_15.png",
+    "region": "upper"
+   }
+  ],
+  "eyes": [
+   104,
+   118,
+   122
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    140,
+    122,
+    106
+   ],
+   "front": 46.4,
+   "grey": 0.3
+  },
+  "capped": true,
+  "mouth_even": 1.0,
+  "mouth_calm": 0.15,
+  "smooth": 0.2,
+  "lines": {
+   "nose": 0.6,
+   "jowl": 0.5,
+   "cheek": 0.4,
+   "bags": 0.45,
+   "crow": 0.4,
+   "frown": 0.3,
+   "red": 0.2
+  }
+ },
+ "DAL": {
+  "who": "Brian Schottenheimer",
+  "photos": [
+   {
+    "file": "../face/crops/DAL_03.png"
+   }
+  ],
+  "eyes": [
+   104,
+   122,
+   134
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    84,
+    60,
+    46
+   ],
+   "front": 46.4,
+   "grey_sides": 0.3
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.7,
+   "colour": [
+    158,
+    138,
+    126
+   ],
+   "dark": [
+    96,
+    74,
+    62
+   ],
+   "line": 0.8
+  },
+  "capped": true,
+  "mouth_calm": 0.35,
+  "over": [
+   {
+    "parts": [
+     "moustache",
+     "corners",
+     "chin",
+     "cheeks"
+    ],
+    "density": 0.85,
+    "colour": [
+     184,
+     176,
+     169
+    ],
+    "dark": [
+     94,
+     80,
+     72
+    ],
+    "tip": [
+     220,
+     215,
+     210
+    ],
+    "line": 0.8
+   }
+  ]
+ },
+ "DEN": {
+  "who": "Sean Payton",
+  "photos": [
+   {
+    "file": "../face/crops/DEN_02.png"
+   }
+  ],
+  "eyes": [
+   96,
+   108,
+   112
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    128,
+    112,
+    100
+   ],
+   "front": 46.4,
+   "grey": 0.35,
+   "grey_sides": 0.6
+  },
+  "capped": true,
+  "mouth_even": 1.0,
+  "mouth_calm": 0.7,
+  "smooth": 0.2,
+  "lines": {
+   "nose": 0.48,
+   "jowl": 0.34,
+   "cheek": 0.18,
+   "bags": 0.6,
+   "crow": 0.5,
+   "frown": 0.35,
+   "red": 0.6
+  },
+  "brows": {
+   "colour": [
+    112,
+    92,
+    78
+   ],
+   "amount": 0.4
+  }
+ },
+ "DET": {
+  "who": "Dan Campbell",
+  "photos": [
+   {
+    "file": "../face/crops/DET_07.png"
+   }
+  ],
+  "eyes": [
+   108,
+   124,
+   128
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    96,
+    72,
+    56
+   ],
+   "front": 46.4,
+   "grey": 0.35,
+   "grey_sides": 0.5
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.35,
+   "colour": [
+    150,
+    124,
+    104
+   ],
+   "dark": [
+    104,
+    80,
+    64
+   ]
+  },
+  "capped": true,
+  "over": [
+   {
+    "parts": [
+     "moustache",
+     "corners",
+     "chin"
+    ],
+    "density": 1.5,
+    "colour": [
+     196,
+     188,
+     178
+    ],
+    "dark": [
+     112,
+     98,
+     88
+    ],
+    "tip": [
+     236,
+     234,
+     230
+    ]
+   }
+  ],
+  "mouth_calm": 0.5,
+  "brow_gain": 1.6
+ },
+ "GB": {
+  "who": "Matt LaFleur",
+  "photos": [
+   {
+    "file": "../face/crops/GB_05.png"
+   }
+  ],
+  "eyes": [
+   86,
+   66,
+   52
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    38,
+    31,
+    28
+   ],
+   "front": 46.9,
+   "grey_sides": 0.12,
+   "sweep": 0.35,
+   "cut": {
+    "corner": 1.6,
+    "fade": 0.3,
+    "lift": 0.9,
+    "uneven": 0.4,
+    "flat": 3.2
+   }
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.45,
+   "colour": [
+    112,
+    96,
+    86
+   ],
+   "dark": [
+    64,
+    52,
+    46
+   ]
+  },
+  "light": {
+   "full": true
+  },
+  "over": [
+   {
+    "parts": [
+     "cheeks",
+     "chin",
+     "neck"
+    ],
+    "density": 0.34,
+    "colour": [
+     142,
+     130,
+     120
+    ],
+    "dark": [
+     82,
+     68,
+     60
+    ]
+   },
+   {
+    "parts": [
+     "moustache",
+     "corners",
+     "chin"
+    ],
+    "density": 0.62,
+    "colour": [
+     150,
+     138,
+     130
+    ],
+    "dark": [
+     72,
+     60,
+     53
+    ],
+    "tip": [
+     190,
+     182,
+     174
+    ]
+   }
+  ],
+  "mouth_calm": 0.65,
+  "colour_keep": 0.15,
+  "contrast": 0.8,
+  "mouth_even": 1.0,
+  "mouth_rest": 0.95
+ },
+ "HOU": {
+  "who": "DeMeco Ryans",
+  "photos": [
+   {
+    "file": "../face/crops/HOU_02.png"
+   }
+  ],
+  "eyes": [
+   60,
+   42,
+   32
+  ],
+  "shape_max": 2.0,
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin"
+   ],
+   "density": 0.4,
+   "colour": [
+    44,
+    32,
+    28
+   ],
+   "dark": [
+    30,
+    22,
+    20
+   ]
+  },
+  "light": {
+   "full": true
+  },
+  "over": [
+   {
+    "parts": [
+     "corners",
+     "chin"
+    ],
+    "density": 0.95,
+    "colour": [
+     40,
+     28,
+     24
+    ],
+    "dark": [
+     24,
+     17,
+     15
+    ]
+   },
+   {
+    "parts": [
+     "moustache"
+    ],
+    "density": 0.5,
+    "colour": [
+     44,
+     32,
+     28
+    ],
+    "dark": [
+     28,
+     20,
+     18
+    ]
+   }
+  ],
+  "mouth_calm": 0.45
+ },
+ "IND": {
+  "who": "Shane Steichen",
+  "photos": [
+   {
+    "file": "../face/crops/IND_08.png"
+   }
+  ],
+  "eyes": [
+   92,
+   76,
+   60
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    68,
+    50,
+    40
+   ],
+   "front": 46.4
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.3,
+   "colour": [
+    74,
+    60,
+    52
+   ],
+   "dark": [
+    46,
+    36,
+    31
+   ],
+   "line": 0.6
+  },
+  "capped": true,
+  "mouth_calm": 0.6,
+  "mouth_rest": 0.95,
+  "over": [
+   {
+    "parts": [
+     "cheeks",
+     "neck"
+    ],
+    "density": 0.22,
+    "colour": [
+     84,
+     68,
+     59
+    ],
+    "dark": [
+     52,
+     41,
+     35
+    ],
+    "line": -0.6
+   },
+   {
+    "parts": [
+     "moustache",
+     "corners",
+     "chin"
+    ],
+    "density": 0.27,
+    "colour": [
+     72,
+     58,
+     50
+    ],
+    "dark": [
+     42,
+     32,
+     28
+    ]
+   }
+  ],
+  "brows": {
+   "colour": [
+    40,
+    29,
+    24
+   ],
+   "amount": 0.9,
+   "up": -0.2
+  },
+  "lines": {
+   "nose": 0.35,
+   "bags": 0.3
+  },
+  "narrow": 0.35
+ },
+ "JAX": {
+  "who": "Liam Coen",
+  "photos": [
+   {
+    "file": "../face/crops/JAX_11.png"
+   }
+  ],
+  "eyes": [
+   106,
+   122,
+   130
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    132,
+    94,
+    68
+   ],
+   "front": 46.4
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.38,
+   "colour": [
+    204,
+    136,
+    100
+   ],
+   "dark": [
+    158,
+    98,
+    70
+   ]
+  },
+  "capped": true,
+  "mouth_even": 1.0,
+  "mouth_calm": 0.4,
+  "over": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks"
+   ],
+   "density": 0.4,
+   "colour": [
+    204,
+    136,
+    98
+   ],
+   "dark": [
+    154,
+    94,
+    66
+   ],
+   "tip": [
+    214,
+    154,
+    118
+   ],
+   "line": 0.3
+  },
+  "mouth_rest": 0.95,
+  "brows": {
+   "colour": [
+    126,
+    82,
+    60
+   ],
+   "amount": 0.5,
+   "up": -0.2
+  }
+ },
+ "KC": {
+  "who": "Andy Reid",
+  "photos": [
+   {
+    "file": "../face/crops/KC_02.png"
+   }
+  ],
+  "eyes": [
+   96,
+   108,
+   116
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    176,
+    158,
+    140
+   ],
+   "front": 46.4,
+   "grey": 0.4,
+   "grey_colour": [
+    206,
+    200,
+    192
+   ]
+  },
+  "capped": true,
+  "head": [
+   1.08,
+   1.02,
+   1.06
+  ],
+  "jowl": 0.7,
+  "over": [
+   {
+    "parts": [
+     "moustache",
+     "corners"
+    ],
+    "droop": 1.15,
+    "density": 1.5,
+    "colour": [
+     240,
+     220,
+     194
+    ],
+    "dark": [
+     204,
+     166,
+     134
+    ],
+    "tip": [
+     252,
+     246,
+     236
+    ]
+   }
+  ],
+  "walrus": {
+   "droop": 1.15,
+   "volume": 1.05
+  },
+  "brow_gain": 0.3,
+  "smooth": 0.25,
+  "lines": {
+   "nose": 0.55,
+   "bags": 0.7,
+   "crow": 0.45,
+   "frown": 0.35,
+   "red": 0.4
+  }
+ },
+ "LAC": {
+  "who": "Jim Harbaugh",
+  "photos": [
+   {
+    "file": "../face/crops/LAC_11.png"
+   }
+  ],
+  "eyes": [
+   104,
+   120,
+   128
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    96,
+    84,
+    76
+   ],
+   "front": 46.4,
+   "grey": 0.35,
+   "grey_sides": 0.5
+  },
+  "capped": true,
+  "mouth_even": 1.0,
+  "mouth_calm": 0.4,
+  "soften": [
+   [
+    2.4,
+    7.6,
+    32.5,
+    40.6,
+    0.8
+   ]
+  ],
+  "mouth_rest": 0.6
+ },
+ "LAR": {
+  "who": "Sean McVay",
+  "photos": [
+   {
+    "file": "../face/crops/LAR_03.png"
+   }
+  ],
+  "eyes": [
+   104,
+   116,
+   112
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    104,
+    76,
+    54
+   ],
+   "front": 46.7,
+   "sweep": 0.1,
+   "cut": {
+    "corner": 1.5,
+    "fade": 0.35,
+    "lift": 1.2,
+    "crest": 0.15,
+    "uneven": 0.6,
+    "flat": 3.2
+   }
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.62,
+   "colour": [
+    140,
+    102,
+    74
+   ],
+   "dark": [
+    88,
+    60,
+    44
+   ],
+   "volume": 0.15
+  },
+  "light": {
+   "full": true
+  },
+  "photo_low": 0.4,
+  "over": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks"
+   ],
+   "density": 1.25,
+   "colour": [
+    134,
+    98,
+    72
+   ],
+   "dark": [
+    84,
+    58,
+    42
+   ],
+   "tip": [
+    166,
+    128,
+    98
+   ],
+   "line": 0.7
+  }
+ },
+ "LV": {
+  "who": "Klint Kubiak",
+  "photos": [
+   {
+    "file": "../face/crops/LV_19.png"
+   }
+  ],
+  "eyes": [
+   88,
+   72,
+   58
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    62,
+    47,
+    39
+   ],
+   "front": 46.4
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.26,
+   "colour": [
+    100,
+    82,
+    72
+   ],
+   "dark": [
+    74,
+    58,
+    50
+   ]
+  },
+  "capped": true,
+  "mouth_rest": 0.95,
+  "mouth_even": 1.0,
+  "mouth_calm": 0.35,
+  "brows": {
+   "colour": [
+    64,
+    46,
+    37
+   ],
+   "amount": 0.8,
+   "up": -0.2
+  },
+  "over": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks"
+   ],
+   "density": 0.26,
+   "colour": [
+    104,
+    86,
+    76
+   ],
+   "dark": [
+    70,
+    55,
+    48
+   ],
+   "line": 0.2
+  },
+  "head": [
+   1.045,
+   0.995,
+   1.02
+  ],
+  "jowl": 0.35
+ },
+ "MIA": {
+  "who": "Jeff Hafley",
+  "photos": [
+   {
+    "file": "../face/crops/MIA_03.png"
+   }
+  ],
+  "eyes": [
+   100,
+   112,
+   112
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    94,
+    72,
+    54
+   ],
+   "front": 47.0,
+   "grey_sides": 0.35,
+   "cut": {
+    "corner": 1.3,
+    "fade": 0.35,
+    "lift": 0.5,
+    "uneven": 0.45,
+    "crest": 0.12,
+    "flat": 3.0
+   }
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.42,
+   "colour": [
+    140,
+    122,
+    110
+   ],
+   "dark": [
+    96,
+    78,
+    66
+   ]
+  },
+  "light": {
+   "full": true
+  },
+  "mouth_even": 1.0,
+  "mouth_calm": 0.6,
+  "over": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks"
+   ],
+   "density": 0.35,
+   "colour": [
+    152,
+    136,
+    124
+   ],
+   "dark": [
+    96,
+    78,
+    66
+   ],
+   "tip": [
+    178,
+    166,
+    156
+   ]
+  },
+  "mouth_rest": 0.7
+ },
+ "MIN": {
+  "who": "Kevin O'Connell",
+  "photos": [
+   {
+    "file": "../face/crops/MIN_04.png"
+   }
+  ],
+  "eyes": [
+   100,
+   110,
+   108
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    90,
+    66,
+    50
+   ],
+   "front": 46.4
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.32,
+   "colour": [
+    124,
+    96,
+    78
+   ],
+   "dark": [
+    86,
+    64,
+    52
+   ]
+  },
+  "capped": true,
+  "mouth_calm": 0.65,
+  "mouth_even": 1.0,
+  "mouth_rest": 0.95
+ },
+ "NE": {
+  "who": "Mike Vrabel",
+  "photos": [
+   {
+    "file": "../face/crops/NE_11.png"
+   }
+  ],
+  "eyes": [
+   94,
+   84,
+   70
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    46,
+    41,
+    39
+   ],
+   "front": 46.9,
+   "grey": 0.28,
+   "grey_sides": 0.85,
+   "cut": {
+    "corner": 0.35,
+    "fade": 0.25,
+    "lift": 0.6,
+    "uneven": 0.2,
+    "contrast": 0.45,
+    "thin": 0.9
+   }
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.5,
+   "colour": [
+    142,
+    130,
+    121
+   ],
+   "dark": [
+    92,
+    77,
+    68
+   ]
+  },
+  "light": {
+   "full": true
+  },
+  "mouth_even": 1.0,
+  "mouth_calm": 0.15,
+  "colour_keep": 0.45,
+  "even": 1.0,
+  "contrast": 1.0,
+  "smooth": 0.5,
+  "calm": 0.6,
+  "brow_gain": 0.6,
+  "over": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks"
+   ],
+   "density": 0.5,
+   "colour": [
+    142,
+    131,
+    122
+   ],
+   "dark": [
+    88,
+    74,
+    66
+   ],
+   "tip": [
+    176,
+    168,
+    160
+   ]
+  },
+  "narrow": 0.4
+ },
+ "NO": {
+  "who": "Kellen Moore",
+  "photos": [
+   {
+    "file": "../face/crops/NO_09.png"
+   }
+  ],
+  "eyes": [
+   96,
+   88,
+   74
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    64,
+    50,
+    42
+   ],
+   "front": 46.4
+  },
+  "capped": true,
+  "mouth_rest": 0.9,
+  "mouth_even": 1.0,
+  "mouth_calm": 0.35,
+  "brows": {
+   "colour": [
+    58,
+    42,
+    34
+   ],
+   "amount": 0.9,
+   "up": -0.3,
+   "tall": 0.44
+  },
+  "head": [
+   0.95,
+   1.025,
+   0.98
+  ]
+ },
+ "NYG": {
+  "who": "John Harbaugh",
+  "photos": [
+   {
+    "file": "../face/crops/NYG_04.png",
+    "texture": false
+   },
+   {
+    "file": "../face/crops/NYG_05.png",
+    "shape": false
+   }
+  ],
+  "eyes": [
+   86,
+   62,
+   42
+  ],
+  "shape_max": 1.5,
+  "hair": {
+   "colour": [
+    92,
+    80,
+    72
+   ],
+   "front": 46.4,
+   "grey": 0.4,
+   "grey_sides": 0.5
+  },
+  "capped": true,
+  "mouth_even": 1.0,
+  "mouth_calm": 0.9,
+  "mouth_rest": 0.95,
+  "smooth": 0.15,
+  "calm": 0.5,
+  "contrast": 1.0,
+  "lines": {
+   "nose": 0.35,
+   "jowl": 0.2,
+   "cheek": 0.4,
+   "bags": 0.3,
+   "crow": 0.55,
+   "frown": 0.4,
+   "forehead": 0.3,
+   "red": 0.48,
+   "deep": 0.35
+  },
+  "brows": {
+   "colour": [
+    70,
+    54,
+    45
+   ],
+   "amount": 0.8,
+   "up": -0.38,
+   "tall": 0.4
+  },
+  "head": [
+   0.93,
+   1.04,
+   0.99
+  ],
+  "narrow": 0.45,
+  "chin_drop": 0.6,
+  "nose_slim": 0.16
+ },
+ "NYJ": {
+  "who": "Aaron Glenn",
+  "photos": [
+   {
+    "file": "../face/crops/NYJ_08.png"
+   }
+  ],
+  "eyes": [
+   58,
+   42,
+   34
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    112,
+    106,
+    102
+   ],
+   "front": 46.8,
+   "grey": 0.6,
+   "grey_colour": [
+    176,
+    174,
+    172
+   ],
+   "cut": {
+    "corner": 0.4,
+    "fade": 0.15,
+    "contrast": 0.5,
+    "uneven": 0.45,
+    "crest": 0.1,
+    "thin": 1.1,
+    "flat": 3.0
+   },
+   "edge": 0.8
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.25,
+   "colour": [
+    110,
+    100,
+    94
+   ],
+   "dark": [
+    52,
+    40,
+    34
+   ]
+  },
+  "light": {
+   "full": true
+  },
+  "over": [
+   {
+    "parts": [
+     "moustache",
+     "corners"
+    ],
+    "density": 0.65,
+    "colour": [
+     212,
+     207,
+     201
+    ],
+    "dark": [
+     66,
+     53,
+     47
+    ]
+   },
+   {
+    "parts": [
+     "chin"
+    ],
+    "half": 1.9,
+    "density": 1.7,
+    "colour": [
+     246,
+     245,
+     242
+    ],
+    "dark": [
+     204,
+     199,
+     193
+    ],
+    "tip": [
+     255,
+     255,
+     253
+    ]
+   }
+  ],
+  "brows": {
+   "colour": [
+    42,
+    29,
+    24
+   ],
+   "amount": 0.6,
+   "tall": 0.34
+  },
+  "lines": {
+   "nose": 0.4,
+   "bags": 0.3,
+   "frown": 0.65,
+   "forehead": 0.45,
+   "width": 1.0,
+   "deep": 0.5,
+   "crow": 0.3
+  },
+  "squint": {
+   "close": 0.42,
+   "brow": 0.3
+  },
+  "tuft": 0.4
+ },
+ "PHI": {
+  "who": "Nick Sirianni",
+  "photos": [
+   {
+    "file": "../face/crops/PHI_12.png"
+   }
+  ],
+  "eyes": [
+   84,
+   70,
+   56
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    46,
+    38,
+    35
+   ],
+   "front": 46.7,
+   "grey_sides": 0.3,
+   "grey": 0.07,
+   "sweep": 0.1,
+   "cut": {
+    "corner": 1.1,
+    "fade": 0.2,
+    "lift": 0.5,
+    "uneven": 0.5,
+    "flat": 3.0
+   }
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.85,
+   "colour": [
+    80,
+    70,
+    65
+   ],
+   "dark": [
+    40,
+    34,
+    31
+   ],
+   "volume": 0.35,
+   "line": 1.0
+  },
+  "light": {
+   "full": true
+  },
+  "over": [
+   {
+    "parts": [
+     "cheeks",
+     "corners",
+     "chin"
+    ],
+    "density": 0.75,
+    "colour": [
+     126,
+     121,
+     117
+    ],
+    "dark": [
+     40,
+     34,
+     32
+    ],
+    "tip": [
+     196,
+     193,
+     190
+    ],
+    "line": 1.0
+   },
+   {
+    "parts": [
+     "moustache"
+    ],
+    "density": 0.6,
+    "colour": [
+     62,
+     50,
+     44
+    ],
+    "dark": [
+     40,
+     32,
+     28
+    ],
+    "tip": [
+     110,
+     98,
+     90
+    ]
+   }
+  ]
+ },
+ "PIT": {
+  "who": "Mike McCarthy",
+  "photos": [
+   {
+    "file": "espn/PIT_20261130_r1753782.jpg",
+    "region": "lower"
+   }
+  ],
+  "eyes": [
+   118,
+   140,
+   160
+  ],
+  "shape_max": 2.2,
+  "head": [
+   1.09,
+   1.03,
+   1.06
+  ],
+  "jowl": 0.7,
+  "light": {
+   "full": true
+  },
+  "hair": {
+   "colour": [
+    150,
+    142,
+    134
+   ],
+   "front": 46.4,
+   "sideburn": 37.0,
+   "grey": 0.45,
+   "grey_colour": [
+    206,
+    202,
+    196
+   ]
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 1.0,
+   "colour": [
+    222,
+    212,
+    198
+   ],
+   "dark": [
+    162,
+    148,
+    134
+   ],
+   "volume": 0.55,
+   "line": 2.3
+  },
+  "capped": true,
+  "over": [
+   {
+    "parts": [
+     "cheeks",
+     "corners",
+     "chin"
+    ],
+    "density": 1.15,
+    "colour": [
+     226,
+     217,
+     203
+    ],
+    "dark": [
+     162,
+     149,
+     135
+    ],
+    "tip": [
+     240,
+     235,
+     225
+    ],
+    "line": 2.3
+   },
+   {
+    "parts": [
+     "corners",
+     "chin"
+    ],
+    "density": 1.7,
+    "colour": [
+     228,
+     220,
+     207
+    ],
+    "dark": [
+     166,
+     153,
+     140
+    ],
+    "tip": [
+     241,
+     236,
+     227
+    ]
+   },
+   {
+    "parts": [
+     "moustache"
+    ],
+    "density": 1.5,
+    "colour": [
+     202,
+     188,
+     172
+    ],
+    "dark": [
+     138,
+     122,
+     108
+    ]
+   }
+  ],
+  "lines": {
+   "nose": 0.35,
+   "bags": 0.7,
+   "crow": 0.45,
+   "frown": 0.25,
+   "red": 0.2
+  }
+ },
+ "SEA": {
+  "who": "Mike Macdonald",
+  "photos": [
+   {
+    "file": "../face/crops/SEA_15.png"
+   }
+  ],
+  "eyes": [
+   84,
+   66,
+   52
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    50,
+    38,
+    34
+   ],
+   "front": 46.4
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.34,
+   "colour": [
+    88,
+    72,
+    64
+   ],
+   "dark": [
+    54,
+    43,
+    39
+   ]
+  },
+  "capped": true,
+  "mouth_calm": 0.2,
+  "mouth_rest": 0.7,
+  "brows": {
+   "colour": [
+    40,
+    29,
+    25
+   ],
+   "amount": 0.9,
+   "up": -0.2
+  },
+  "lines": {
+   "nose": 0.25,
+   "bags": 0.2
+  },
+  "over": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks"
+   ],
+   "density": 0.32,
+   "colour": [
+    88,
+    72,
+    64
+   ],
+   "dark": [
+    52,
+    42,
+    38
+   ],
+   "line": 0.2
+  }
+ },
+ "SF": {
+  "who": "Kyle Shanahan",
+  "photos": [
+   {
+    "file": "espn/SF_20260907_r1712668.jpg",
+    "region": "lower"
+   }
+  ],
+  "eyes": [
+   104,
+   94,
+   66
+  ],
+  "shape_max": 2.0,
+  "hair": {
+   "colour": [
+    64,
+    52,
+    45
+   ],
+   "front": 46.6,
+   "sideburn": 38.8,
+   "grey": 0.05,
+   "grey_sides": 0.32
+  },
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks"
+   ],
+   "density": 0.35,
+   "colour": [
+    132,
+    116,
+    106
+   ],
+   "dark": [
+    84,
+    68,
+    60
+   ]
+  },
+  "capped": true,
+  "over": [
+   {
+    "parts": [
+     "cheeks",
+     "chin",
+     "neck"
+    ],
+    "density": 0.26,
+    "colour": [
+     150,
+     140,
+     132
+    ],
+    "dark": [
+     92,
+     80,
+     72
+    ]
+   },
+   {
+    "parts": [
+     "moustache",
+     "corners",
+     "chin"
+    ],
+    "density": 0.46,
+    "colour": [
+     84,
+     68,
+     60
+    ]
+   }
+  ],
+  "smooth": 0.7,
+  "brow_gain": 0.3,
+  "calm": 0.9,
+  "colour_keep": 0.4
+ },
+ "TB": {
+  "who": "Todd Bowles",
+  "photos": [
+   {
+    "file": "../face/crops/TB_02.png"
+   }
+  ],
+  "eyes": [
+   54,
+   38,
+   30
+  ],
+  "shape_max": 2.0,
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.55,
+   "colour": [
+    124,
+    114,
+    108
+   ],
+   "dark": [
+    50,
+    38,
+    34
+   ]
+  },
+  "capped": true,
+  "over": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin"
+   ],
+   "density": 1.0,
+   "colour": [
+    172,
+    168,
+    164
+   ],
+   "dark": [
+    60,
+    48,
+    42
+   ],
+   "tip": [
+    206,
+    202,
+    198
+   ]
+  }
+ },
+ "TEN": {
+  "who": "Robert Saleh",
+  "photos": [
+   {
+    "file": "../face/crops/TEN_07.png"
+   }
+  ],
+  "eyes": [
+   74,
+   56,
+   44
+  ],
+  "shape_max": 2.0,
+  "beard": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks",
+    "neck"
+   ],
+   "density": 0.36,
+   "colour": [
+    92,
+    82,
+    76
+   ],
+   "dark": [
+    60,
+    52,
+    48
+   ]
+  },
+  "light": {
+   "full": true
+  },
+  "brow_gain": 0.1,
+  "brows": {
+   "colour": [
+    38,
+    28,
+    24
+   ],
+   "amount": 0.38
+  },
+  "lines": {
+   "nose": 0.5,
+   "bags": 0.35,
+   "crow": 0.5,
+   "frown": 0.5,
+   "forehead": 0.55
+  },
+  "over": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin",
+    "cheeks"
+   ],
+   "density": 0.36,
+   "colour": [
+    140,
+    134,
+    129
+   ],
+   "dark": [
+    66,
+    58,
+    54
+   ],
+   "tip": [
+    182,
+    177,
+    172
+   ],
+   "line": 0.4
+  }
+ },
+ "WAS": {
+  "who": "Dan Quinn",
+  "photos": [
+   {
+    "file": "../face/crops/WAS_09.png"
+   }
+  ],
+  "eyes": [
+   110,
+   126,
+   134
+  ],
+  "shape_max": 2.0,
+  "beard": {
+   "parts": [
+    "cheeks"
+   ],
+   "density": 0.25,
+   "colour": [
+    200,
+    186,
+    176
+   ],
+   "dark": [
+    160,
+    140,
+    128
+   ]
+  },
+  "capped": true,
+  "over": {
+   "parts": [
+    "moustache",
+    "corners",
+    "chin"
+   ],
+   "density": 1.6,
+   "colour": [
+    240,
+    233,
+    227
+   ],
+   "tip": [
+    252,
+    250,
+    247
+   ],
+   "dark": [
+    206,
+    194,
+    184
+   ]
+  }
+ }
+}

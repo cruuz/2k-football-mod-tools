@@ -28,6 +28,7 @@ if _here not in _sys.path:
 
 import apf_inner
 import apf_outer
+import apf_room
 import apf_texture_patch as archive_patch
 import apf_xenos_bc1_mip_layout as bc1_mips
 import nfl_dxt1
@@ -226,8 +227,7 @@ def _rebuild_entry(
 ) -> tuple[bytes, dict[str, object]]:
     if len(original_blocks) != 2 or len(original_stored) != 2:
         raise PantsTransportError("PORTME: pants IFF must have exactly two blocks")
-    target = record.files[INNER_INDEX]
-    texture_part = target.parts[1]
+    texture_part = record.files[INNER_INDEX].parts[1]
     if (texture_part.block_index, texture_part.offset, texture_part.length) != (
         1,
         0,
@@ -304,7 +304,8 @@ def _rebuild_entry(
     if any(old_tail):
         raise PantsTransportError("PORTME: pants outer allocation tail is nonzero")
     active = bytes(header) + bytes(body) + footer
-    if len(active) > entry.size:
+    placed = apf_room.place(active, entry)
+    if placed is None:
         fixed = record.header_size + len(original_stored[0]) + footer_total
         raise archive_patch.allocation_overflow(
             target=target,
@@ -313,7 +314,7 @@ def _rebuild_entry(
             budget_bytes=entry.size - fixed,
             retail_bytes=len(original_stored[1]),
         )
-    rebuilt = active + bytes(entry.size - len(active))
+    rebuilt, entry = placed
 
     memory_reader = archive_patch.BytesReader(rebuilt)
     rebuilt_record = apf_inner.parse_iff(memory_reader, entry)
@@ -564,7 +565,7 @@ def build_patch(
             "binary_patch_manifest": {
                 "physical_volume": "0A",
                 "physical_offset": entry.segments[0].pack_offset,
-                "replacement_length": entry.size,
+                "replacement_length": len(rebuilt),
                 "original_sha256": sha256(original_entry),
                 "replacement_sha256": sha256(rebuilt),
                 **archive_patch._changed_extents(original_entry, rebuilt),  # type: ignore[attr-defined]

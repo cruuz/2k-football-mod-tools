@@ -47,6 +47,7 @@ from mod_editor.core.nfl2k5_build_service import (
     Nfl2k5BuildService,
 )
 from mod_editor.core.nfl2k5_source_cache import Nfl2k5SourceCache, SourceCache
+from mod_editor.core.sources import index_healing
 from mod_editor.core.nfl2k5_universal_asset_index import (
     Nfl2k5UniversalAssetIndex,
     UniversalAssetRecord,
@@ -253,7 +254,7 @@ _GAMEPLAY_SNAPSHOT = (
 )
 _GAMEPLAY_SNAPSHOT_SIZE = 22_874
 _GAMEPLAY_SNAPSHOT_SHA256 = (
-    "e613180ecb825187aabd0ece2c70d3fc42fa01756a7920981d2c2bccbe53feb7"
+    "19ad4f892c3ddd4d534b6778dab5c6b2e4545ae5ba4832b15dd046e2f7c8116e"
 )
 _GAMEPLAY_SNAPSHOT_SCHEMA = "nfl2k5_mod_studio_gameplay_inspection/v1"
 _MENU_SNAPSHOT = _PRODUCT_ROOT / "mod_editor/data/nfl2k5_main_menu_inspection.v1.json"
@@ -611,9 +612,33 @@ def _project_open_change(before, before_hash, after, after_hash, *, cause=""):
 
 @dataclass(frozen=True)
 class ExternalBuild:
-    """A disc written outside the texture-project build (Build & Share); only the path matters to Launch."""
+    """A finished disc and its known console target for the launch screen."""
 
     output_xiso: Path
+    console_memory: int | None = None
+
+
+def launch_memory_target(result: object) -> int | None:
+    """The console memory to check before Play latest disc starts a disc Studio made.
+
+    An install or Build-tab disc carries its target (64 or 128). A ★ Rosters copy and a texture-project build do not,
+    so the disc answers for itself: when its executable carries the 128 MB memory patch it needs 128 MiB and Complex
+    4627, which beta 80 checked before every launch. A disc without that patch runs at either setting, so a 64 MB
+    edition copied through ★ Rosters is not told to switch to 128 MiB. An unreadable executable is checked as 128.
+    """
+
+    known = getattr(result, "console_memory", None)
+    if known in (64, 128):
+        return known
+    image = getattr(result, "output_xiso", None)
+    if image is None:
+        return None
+    try:
+        from mod_editor.core import mod_build, nfl2k5_k128
+        state = nfl2k5_k128.status(mod_build._xbe_bytes(Path(image)))
+    except Exception:  # noqa: BLE001 - a settings reminder must never stop the launch
+        return 128
+    return None if state == "retail" else 128
 
 
 @dataclass(frozen=True)
@@ -1125,7 +1150,7 @@ class Nfl2k5StudioFacade:
     def can_launch_xemu(self) -> bool:
         return not self.xemu_blocker
 
-    def register_external_build(self, image: Path) -> None:
+    def register_external_build(self, image: Path, *, console_memory: int | None = None) -> None:
         """Make a disc written by Build & Share the build that Launch starts.
 
         Until now only the texture-project build counted as "the latest build", so a
@@ -1137,7 +1162,7 @@ class Nfl2k5StudioFacade:
         if not image.is_file() or image.is_symlink():
             raise ValidationError(f"The built copy is not a regular file: {image}")
         with self._lock:
-            self._last_build = ExternalBuild(output_xiso=image)
+            self._last_build = ExternalBuild(output_xiso=image, console_memory=console_memory)
 
     @property
     def xemu_blocker(self) -> str:
@@ -1158,7 +1183,7 @@ class Nfl2k5StudioFacade:
             result = self._last_build
         if result is None:
             return (
-                "Build a modded XISO first — Launch starts the most recent "
+                "Build a modded XISO first: Launch starts the most recent "
                 "build, and there is not one yet in this session."
             )
         if not result.output_xiso.is_file() or result.output_xiso.is_symlink():
@@ -1354,7 +1379,9 @@ class Nfl2k5StudioFacade:
 
     def load_source(self, source_xiso: Path, progress: ProgressSink) -> object:
         try:
-            cache = self.source_cache.index(source_xiso, progress)
+            # A scorebug preview drawn before the retail disc was ever indexed leaves a folder that would make
+            # index() refuse the retail disc; for that disc it is set aside and its files put back afterwards.
+            cache = index_healing(self.source_cache, source_xiso, progress)
         except OSError as exc:
             if _is_disk_full(exc):
                 raise ValidationError(_disk_full_message(
@@ -1427,7 +1454,7 @@ class Nfl2k5StudioFacade:
             self._stadium_cache_result = stadium_result
         progress("Complete asset browser ready", 1, 1)
         return StudioOperationResult(
-            f"Game ready — {cache.resource_count:,} assets indexed from your copy."
+            f"Game ready: {cache.resource_count:,} assets indexed from your copy."
         )
 
     @property
@@ -2076,7 +2103,7 @@ class Nfl2k5StudioFacade:
             )
             if not 1 <= page.total <= 256 or len(page.assets) != page.total:
                 raise ValidationError(
-                    "Export matching audio requires 1–256 rows. Narrow the current "
+                    "Export matching audio requires 1-256 rows. Narrow the current "
                     "search, family, or status filters."
                 )
             session = self._require_session()
@@ -2788,7 +2815,7 @@ class Nfl2k5StudioFacade:
             changed = session.create_formation(request)
         progress("Formation created", 2, 2)
         return StudioOperationResult(
-            "Formation created as clone — new formation appears at end of book."
+            "Formation created as clone: new formation appears at end of book."
             if changed else "That formation clone is already staged."
         )
 
@@ -2814,7 +2841,7 @@ class Nfl2k5StudioFacade:
             changed = session.create_play(request)
         progress("Play created", 2, 2)
         return StudioOperationResult(
-            "Play created as clone — new play appears at end of book."
+            "Play created as clone: new play appears at end of book."
             if changed else "That play clone is already staged."
         )
 
@@ -2840,6 +2867,16 @@ class Nfl2k5StudioFacade:
             plays = {r.replace_index for r in session.play_creates
                      if r.asset_id == asset_id and r.replace_index is not None}
         return forms, plays
+
+    def staged_own_creates(self, asset_id: str) -> tuple[tuple[object, ...], tuple[object, ...], tuple[object, ...]]:
+        """The formations and plays this project already makes for one book, and the plays it lists in formations."""
+        with self._lock:
+            session = self._session
+            if session is None:
+                return (), (), ()
+            return (tuple(r for r in session.formation_creates if r.asset_id == asset_id),
+                    tuple(r for r in session.play_creates if r.asset_id == asset_id),
+                    tuple(r for r in session.formation_links if r.asset_id == asset_id))
 
     def stage_formation_selector(self, asset_id: str, donor_formation_index: int, custom_name: str | None,
                                  slot_positions: object, category_index: int | None,
@@ -3012,12 +3049,15 @@ class Nfl2k5StudioFacade:
         """Report bundled pairs selected for Build, without reading game data.
 
         Partial pairs in a manually edited list are reported as incomplete.
-        Generic SOFTDRINK packs are independent of this selection.
+        Generic SOFTDRINK packs are independent of this selection. The same
+        books among the editable files of SOFTDRINK 2K28 count too: they
+        carry a code in front of their name.
         """
         from mod_editor.core.mod_build import softdrink_book_paths
+        from mod_editor.core.nfl2k5_project_check import pack_file_name
 
         with self._lock:
-            names = {Path(path).name for path in
+            names = {pack_file_name(path) for path in
                      self._require_session().build_settings.get("playbook_packs", ())}
             per_team = {}
             for team in playbook_pack.TEAM_BOOKS:
@@ -3039,6 +3079,7 @@ class Nfl2k5StudioFacade:
         Only playbook_packs changes; historic_stock_books is independent.
         """
         from mod_editor.core.mod_build import softdrink_book_paths
+        from mod_editor.core.nfl2k5_project_check import pack_file_name
 
         targets = playbook_pack.TEAM_BOOKS if teams is None else teams
         selected = softdrink_book_paths(targets)  # Validate before mutating the project.
@@ -3046,10 +3087,13 @@ class Nfl2k5StudioFacade:
         with self._lock:
             session = self._require_session()
             state = session.build_settings
-            remaining = iter(map(str, selected))
+            # The editable files of SOFTDRINK 2K28 stay what they are: a player may have changed them.
+            coded = {pack_file_name(path): path for path in state.get("playbook_packs", ())
+                     if pack_file_name(path) != Path(path).name}
+            remaining = iter([coded.get(path.name, str(path)) for path in selected])
             paths = []
             for path in state.get("playbook_packs", ()):
-                if Path(path).name in managed_names:
+                if pack_file_name(path) in managed_names:
                     replacement = next(remaining, None)
                     if replacement is not None:
                         paths.append(replacement)
@@ -3059,6 +3103,83 @@ class Nfl2k5StudioFacade:
             state["playbook_packs"] = paths
             session.set_build_settings(state)
             return self.project_softdrink_book_set()
+
+    def own_play_rows(self) -> tuple[dict[str, object], ...]:
+        """The project's rows for own plays, formations, their menu places and copied routes, as Build writes them."""
+        with self._lock:
+            session = self._session
+            return () if session is None else tuple(
+                dict(row.provider_edit()) for rows in ("play_route_edits", "formation_creates", "play_creates", "formation_links")
+                for row in getattr(session, rows, ()))
+
+    def _own_play_rows(self) -> tuple[dict[str, object], ...]:
+        session = self._session
+        if session is None:
+            return ()
+        return tuple(dict(kind=kind, asset_id=row.asset_id) for kind, rows in (
+            ("play_assignment_route", "play_route_edits"), ("play_formation_create", "formation_creates"),
+            ("play_create", "play_creates"), ("play_formation_link", "formation_links"))
+            for row in getattr(session, rows, ()))
+
+    def own_play_teams(self) -> tuple[str, ...]:
+        """The clubs whose playbook this project changes with own plays, formations or copied routes."""
+        from mod_editor.core import nfl2k5_project_check as project_check
+
+        with self._lock:
+            return project_check.own_play_teams(self._own_play_rows())
+
+    def own_play_counts(self) -> dict[str, tuple[int, int, int]]:
+        """{club: (own formations, own plays, copied routes)} of this project, in the order of the books."""
+        from mod_editor.core import nfl2k5_project_check as project_check
+
+        with self._lock:
+            rows = self._own_play_rows()
+            counts = {}
+            for team in project_check.own_play_teams(rows):
+                kinds = [row["kind"] for row in rows if project_check.own_play_teams((row,)) == (team,)]
+                counts[team] = tuple(map(kinds.count, ("play_formation_create", "play_create", "play_assignment_route")))
+            return counts
+
+    def own_play_conflicts(self) -> tuple[str, ...]:
+        """The clubs with own plays that are also set to a complete 2026 playbook: Build cannot do both."""
+        from mod_editor.core import nfl2k5_project_check as project_check
+
+        with self._lock:
+            rows = self._own_play_rows()
+            if not rows:
+                return ()
+            return project_check.own_play_conflicts(self._require_session().build_settings.get("playbook_packs", ()), rows)
+
+    def use_classic_books(self, teams: Iterable[str]) -> dict[str, object]:
+        """The 2004 playbook for ``teams``; every other club keeps the playbook it has.
+
+        A complete playbook of the player's own for one of these clubs leaves the Build list too: it would refuse the
+        own plays just the same."""
+        from mod_editor.core import nfl2k5_project_check as project_check
+
+        wanted = set(teams)
+        with self._lock:
+            session = self._require_session()
+            state = session.build_settings
+            paths = list(state.get("playbook_packs", ()))
+            gone = {path for path, clubs in project_check.pinned_books(paths).items() if set(clubs) <= wanted}
+            state["playbook_packs"] = [path for path in paths if str(path) not in gone]
+            session.set_build_settings(state)
+            return self.project_softdrink_book_set()
+
+    def remove_own_plays(self, teams: Iterable[str]) -> int:
+        """Take the own plays, formations and copied routes of ``teams`` out of the project; each step can be undone."""
+        entries = playbook_pack._outer_image().BOOK_ENTRIES
+        assets = {f"nfl2k5.resource.o{entries[team]:04d}.c0000.k504c4159" for team in teams}
+        with self._lock:
+            session = self._require_session()
+            count = 0
+            for rows, revert in ((session.formation_links, session.revert_formation_link),
+                                 (session.play_creates, session.revert_play_create),
+                                 (session.formation_creates, session.revert_formation_create),
+                                 (session.play_route_edits, session.revert_play_assignment_route)):
+                count += sum(bool(revert(row.selector)) for row in rows if row.asset_id in assets)
+            return count
 
     def install_playbook_pack(
         self,
@@ -3093,7 +3214,7 @@ class Nfl2k5StudioFacade:
                 first = blocked[0] if blocked else None
                 reason = first.detail if first is not None else preview.plan.blocked[0]
                 raise ValidationError(
-                    f"{team}: “{first.name}” cannot be installed — {reason}"
+                    f"{team}: “{first.name}” cannot be installed, {reason}"
                     if first is not None else f"{team}: {reason}"
                 )
             if not preview.check.ok:
@@ -3232,7 +3353,7 @@ class Nfl2k5StudioFacade:
             self._stadium_studio = studio
             self._stadium_cache_result = result
         return StudioOperationResult(
-            f"Stadium Studio ready — {result.scene_count:,} private scenes indexed."
+            f"Stadium Studio ready: {result.scene_count:,} private scenes indexed."
         )
 
     def stadium_scenes(self, search: str, progress: ProgressSink) -> object:
@@ -3452,6 +3573,13 @@ class Nfl2k5StudioFacade:
         )
         progress("Stadium people and sideline textures ready", 1, 1)
         return result
+
+    def staged_portrait_path(self, photo: int) -> Path | None:
+        """The open project's active replacement, including reverts and undo at the same asset id."""
+        with self._read_lock():
+            if self._session is None:
+                return None
+            return self._session.staged_path(f"nfl2k5.portrait.{photo:04d}")
 
     def preview_asset(self, asset: UniformAsset, progress: ProgressSink) -> Path:
         progress(f"Preparing {asset.label}", 0, 1)
@@ -3725,7 +3853,7 @@ class Nfl2k5StudioFacade:
             identity = project_target_identity(path)
         progress("Project saved", 1, 1)
         return StudioOperationResult(
-            f"Project saved — {path.name}. No retail game data was included.",
+            f"Project saved: {path.name}. No retail game data was included.",
             path,
             identity,
         )
@@ -3999,7 +4127,9 @@ class Nfl2k5StudioFacade:
         assert_image_available(result.output_xiso)
         settings_warning = ""
         try:
-            settings_warning = xemu_settings.play_warning(xemu_settings.config_path(command))
+            settings_warning = xemu_settings.play_warning(
+                xemu_settings.config_path(command), target_mb=launch_memory_target(result)
+            )
         except (OSError, ValueError, TypeError):
             settings_warning = ""
         if settings_warning:

@@ -56,6 +56,7 @@ from mod_editor.core.apf2k8_splb_writer import (
 from mod_editor.core import apf2k8_common_compiler as common_compiler
 from mod_editor.core.errors import ValidationError
 from . import play_design_service as play_design
+from . import texture_import
 from . import coverage_service, scheme_service, field_material_service, playcalling_service
 from mod_editor.core import apf2k8_coverage_tuning as coverage
 
@@ -205,6 +206,7 @@ class ApfSession:
         self.replacements_root.mkdir(parents=True, exist_ok=False)
         self.asset_io = ApfAssetIO(source, catalog, self.cache_root)
         self._modifications: dict[str, Modification] = {}
+        self._import_notes: list[str] = []
         self._audio_annotations: dict[str, AudioCueAnnotation] = {}
         self._undo: list[_SessionSnapshot] = []
         self._localization_allocations: dict[
@@ -1648,13 +1650,13 @@ class ApfSession:
         detail masks.
         """
 
-        data, _source_digest = self._validated_png(
+        data, _source_digest = self._import_png(
             Path(supplied_png), width=512, height=512, contract="helmet_crest_design"
         )
         detail_data: bytes | None = None
         detail_digest: str | None = None
         if detail_png is not None:
-            detail_data, detail_digest = self._validated_png(
+            detail_data, detail_digest = self._import_png(
                 Path(detail_png),
                 width=512,
                 height=512,
@@ -1774,7 +1776,7 @@ class ApfSession:
             asset_id, metadata = field_art_metadata(*target_key)
         except ValueError as exc:
             raise SessionError(str(exc)) from exc
-        data, digest = self._validated_png(supplied_png, width=metadata["width"],
+        data, digest = self._import_png(supplied_png, width=metadata["width"],
                                           height=metadata["height"], contract="field_art")
         stored = self._store_replacement(asset_id, digest, data)
         modification = Modification(asset_id, FIELD_ART_EDIT_KIND, stored, digest, metadata)
@@ -1785,7 +1787,7 @@ class ApfSession:
         item = self.catalog.uniform(asset) if isinstance(asset, str) else asset
         # Preserve a verified local original before accepting an edit.
         self.asset_io.preview_uniform(item)
-        data, digest = self._validated_png(
+        data, digest = self._import_png(
             supplied_png,
             width=item.width,
             height=item.height,
@@ -1822,7 +1824,7 @@ class ApfSession:
         contract = (
             "number_normal" if str(target["codec"]) == "dxn" else "number_color"
         )
-        data, digest = self._validated_png(
+        data, digest = self._import_png(
             supplied_png,
             width=512,
             height=512,
@@ -1849,7 +1851,7 @@ class ApfSession:
 
     def replace_digital_font(self, supplied_png: Path) -> Modification:
         self.asset_io.preview_digital_font()
-        data, digest = self._validated_png(
+        data, digest = self._import_png(
             supplied_png, width=128, height=128, contract="digital_font"
         )
         asset_id = "apf:presentation:digital_font"
@@ -1883,7 +1885,7 @@ class ApfSession:
         # The original is a derived PNG in the private cache, never a project
         # payload. Preserve it before accepting the user's replacement.
         self.asset_io.preview_texture(item)
-        data, digest = self._validated_png(
+        data, digest = self._import_png(
             supplied_png, width=128, height=128, contract="draft_logo"
         )
         stored = self._store_replacement(DRAFT_LOGO_EDIT_ID, digest, data)
@@ -4235,6 +4237,27 @@ class ApfSession:
         finally:
             os.close(descriptor)
         return b"".join(chunks)
+
+    def _import_png(self, path: Path, *, width: int, height: int, contract: str) -> tuple[bytes, str]:
+        """Convert a normal picture first, then apply the unchanged strict check."""
+        path = Path(path).expanduser()
+        supplied = path.lstat()
+        if not stat.S_ISREG(supplied.st_mode) or stat.S_ISLNK(supplied.st_mode):
+            raise SessionError("Replacement must be a regular, non-symlink picture file")
+        with tempfile.TemporaryDirectory(prefix="apf-import-") as folder:
+            try:
+                ready, notes = texture_import.prepare(path, width, height, contract, Path(folder))
+            except texture_import.TextureImportError as exc:
+                raise SessionError(str(exc)) from exc
+            result = self._validated_png(ready, width=width, height=height, contract=contract)
+        self._import_notes.extend(f"{path.name}: {note}" for note in notes)
+        return result
+
+    def take_import_notes(self) -> tuple[str, ...]:
+        """What the last imports had to change, once."""
+        notes = tuple(dict.fromkeys(self._import_notes))
+        self._import_notes.clear()
+        return notes
 
     @staticmethod
     def _validated_png(

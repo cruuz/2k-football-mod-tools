@@ -95,8 +95,11 @@ class BuildPlanCoverageTests(unittest.TestCase):
             "roster_edits", "commentary", "playbook_packs", "name", "author", "notes", "official_marks_pack",
             "accelerated_clock_minimum_seconds",  # the Minimum Play Clock Time combo beside the clock check box
             "decided_clock_margin", "decided_clock_seconds", "cpu_scrambles",
+            "stock_age_policy",  # the original roster birthday choice under 2026 season and player growth
             "modern_color_settings",  # the Colour & lighting page (strength and the 55 controls) beside the modern colour check box
             "scorebug_watermark",  # the ESPN watermark combo beside the sprite scorebug check box (build_panel_qt.py:899)
+            "main_menu_film",  # b82: the folder of the main menu's film, likewise
+            "player_heads_bank", "prospect_heads_bank",  # b81 faces: the folders come with a pack or the project file, with no Build tab control
             "super_bowl_user_art",  # b773-sb2: the Your Super Bowl logos folder field beside the official marks pack
             "indicator_names_folder",  # b773-nm1: the private indicator atlas folder comes from the Studio preset or the project file, with no Build tab control
             "my_career_home",  # b775-ui1: Career Home rides with MyCareer (default on); preset/project/recipe key, no Build tab control
@@ -104,6 +107,12 @@ class BuildPlanCoverageTests(unittest.TestCase):
             "team_number_scale",  # b776-ns1: per-kit jersey number sizes are a recipe/project key only (coordinator: no Build tab control yet)
             "speed_threshold",  # b780-cv5: the Speed separation strength is a spin box (0-100) on the Build tab, not a check box
             "console_memory",  # b780-m64b: the Console memory combo (128 MB xemu / 64 MB experimental) in Make my disc
+            "sim_qb_injuries",  # b81 (d75921d84): the Simulated quarterback injuries combo (qb_injury_mode)
+            "sim_qb_injury_rate",  # b81 (d75921d84): the Base chance per eligible simulated play spin box (qb_injury_rate)
+            "sim_breakaway_stop",  # b81 scoring: one recipe value (yards to goal, default 72), no Build tab control by design
+            "qb_room",  # b81 qb34 (DESIGN_CHANGES C1): the quarterback room rules follow the Simulated injuries combo
+                        # (Realistic/Custom -> Realistic, Retail -> Retail); an explicit level is a recipe/project/CLI key only
+            "cpu_trades",  # b81 trades-all (R6): the Computer trades combo (cpu_trades_mode) beside the quarterback option
         }
         self.assertEqual(fields - bound, set(), "BuildPlan fields with no control on the Build tab")
         self.assertEqual(bound - fields, set(), "controls that name a field BuildPlan no longer has")
@@ -123,12 +132,16 @@ class BuildPlanCoverageTests(unittest.TestCase):
         panel.decided_clock_margin.setCurrentIndex(panel.decided_clock_margin.findData(25))
         panel.decided_clock_seconds.setCurrentIndex(panel.decided_clock_seconds.findData(90))
         panel.cpu_scrambles_level.setCurrentIndex(panel.cpu_scrambles_level.findData("modern"))
+        self.assertEqual(panel.stock_age_combo.currentData(), "preserve_age")
+        panel.stock_age_combo.setCurrentIndex(panel.stock_age_combo.findData("keep_birthdates"))
         plan = panel.plan()
         self.assertAlmostEqual(plan.arc, 0.40)
         self.assertEqual(plan.max_deep_yards, 75.0)
         self.assertEqual((plan.name, plan.author, plan.notes), ("My mod", "me", "first try"))
         self.assertEqual(plan.commentary[0].stream, "cutsceneaudio:3")
         self.assertEqual(plan.playbook_packs, ("/tmp/one.2k5book", "/tmp/two.2k5book"))
+        self.assertEqual(plan.stock_age_policy, "keep_birthdates")
+        self.assertEqual(panel.project_build_settings()["stock_age_policy"], "keep_birthdates")
         self.assertEqual((plan.decided_clock_margin, plan.decided_clock_seconds,
                           plan.cpu_scrambles), (25, 90, "modern"))
         self.assertIn("commentary lines (1)", panel.selected_labels())
@@ -149,7 +162,7 @@ class BuildPlanCoverageTests(unittest.TestCase):
         panel = self.panel
         self.assertFalse(mod_build.SEVEN_ON_SEVEN_RELEASED)
         self.assertTrue(panel.seven_on_seven_check.parentWidget().isHidden())
-        self.assertIn("unavailable until repaired", panel.seven_on_seven_check.text().lower())
+        self.assertIn("not available", panel.seven_on_seven_check.text().lower())
         self.assertFalse(panel.seven_on_seven_check.isChecked())
         self.assertFalse(panel.plan().seven_on_seven)
         for name in ("softdrink_basic", "softdrink_advanced", "softdrink_experimental"):
@@ -187,15 +200,11 @@ class BuildPlanCoverageTests(unittest.TestCase):
         panel.camera_check.setEnabled(True)
         panel.camera_check.setChecked(True)
         self.assertTrue(panel.build_button.isEnabled(), panel.blocker())
-        self.assertIn("Standard, Far and Broadcast cameras (experimental)", panel.selected_labels())
+        self.assertIn("Standard, Far and Broadcast cameras", panel.selected_labels())
 
     def test_every_check_box_keeps_a_short_caption(self) -> None:
         for box in self.panel.findChildren(QCheckBox):
-            if box is self.panel.coin_defer_check:
-                self.assertEqual(box.text(), mod_build.tt.coin_defer_patch.BUILD_CAPTION)
-                self.assertIn("CPU winners only", box.text())
-            else:
-                self.assertLessEqual(len(box.text()), 60, box.text())
+            self.assertLessEqual(len(box.text()), 60, box.text())
             self.assertTrue(box.text().strip(), "a nameless check box has no accessible name")
 
     def test_source_and_output_as_the_same_file_is_blocked_with_a_fix(self) -> None:

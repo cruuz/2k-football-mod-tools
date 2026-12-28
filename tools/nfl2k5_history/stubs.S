@@ -1,8 +1,8 @@
-/* Franchise history capture (b780 J3): the three retail sites enter here. EXPERIMENTAL.
+/* Franchise history capture (b780 J3): the four retail sites enter here. EXPERIMENTAL.
    Game routines and the displaced targets are reached with push/ret (every register as the site left it). */
     .intel_syntax noprefix
     .text
-    .globl history_played, history_simulated, history_close, hst_config
+    .globl history_played, history_simulated, history_close, history_preseason, hst_config
 
 /* 0x1356C8, the tail of FUN_001356C0 (a played game: the commit ran, ecx = 0): "jmp 0x73770", 5 bytes. */
 history_played:
@@ -37,6 +37,18 @@ history_close:
     push DWORD PTR [hst_config + 12]
     ret
 
+/* 0x2BF8A0 (every new preseason comes through it): "jmp 0x2BEC20", 5 bytes. The generator first, then the pair of the
+   Hall of Fame Game. */
+history_preseason:
+    push OFFSET history_pair
+    push 0x002BEC20
+    ret
+history_pair:
+    pushad
+    call hall_game
+    popad
+    ret
+
     .balign 16
 hst_config:
     .long 0x43545348                    /* +0  "HSTC" */
@@ -46,4 +58,5 @@ hst_config:
     .long 0, 5, 15, 5                   /* +16 hall bar, wait, window, class size */
     .long 0                             /* +32 flags */
     .long 0, 0, 0                       /* +36 seeds (VA), seed count, seed year */
-    .long 0, 0, 0, 0                    /* +48 reserved */
+    .long 0                             /* +48 MyCareer's own words, 0 without it */
+    .long 0, 0, 0                       /* +52 reserved */

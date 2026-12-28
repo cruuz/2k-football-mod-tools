@@ -29,7 +29,7 @@ import apf_logocache_verify as verifier  # noqa: E402
 
 
 EVIDENCE = ROOT / "tools/apf_logocache_product_evidence.v1.json"
-EVIDENCE_SHA256 = "f58aba32e3659a99e42a37fe7507ea7d5ed4ac6adcfe7b63a5c2fca0c7d791da"
+EVIDENCE_SHA256 = "8f2acd94f63e72e33b195a3bd5148bab0f9aba5dbf3a0a7defd10cefd5726670"
 FULL_VOLUME_AUTHORITY_SHA256 = (
     "abdee3de00f7492fe9d7bceec981314ceb1e2b003b7aba3ab3ffcbcab2594199"
 )

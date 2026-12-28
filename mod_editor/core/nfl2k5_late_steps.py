@@ -23,10 +23,14 @@ and worker functions are top-level.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
+import gc
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
+import subprocess
 import sys
 import zlib
 
@@ -54,6 +58,14 @@ def _available_memory() -> int | None:
             for line in Path("/proc/meminfo").read_text().splitlines():
                 if line.startswith("MemAvailable:"):
                     return int(line.split()[1]) * 1024
+        if sys.platform == "darwin":
+            stats = subprocess.run(["/usr/bin/vm_stat"], capture_output=True, text=True, timeout=3, check=True,
+                                   env={**os.environ, "LC_ALL": "C"}).stdout
+            page_size = re.search(r"page size of (\d+) bytes", stats)
+            pages = dict(re.findall(r"^Pages (free|inactive):\s*(\d+)\.\s*$", stats, re.MULTILINE))
+            if page_size and pages.keys() == {"free", "inactive"}:
+                return int(page_size[1]) * (int(pages["free"]) + int(pages["inactive"]))
+            return None
         if os.name == "nt":
             import ctypes
 
@@ -69,7 +81,7 @@ def _available_memory() -> int | None:
                 return None
             return int(status.available_physical)
         return os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
-    except (AttributeError, OSError, ValueError, IndexError):
+    except (AttributeError, OSError, ValueError, IndexError, subprocess.SubprocessError):
         return None
 
 
@@ -84,12 +96,45 @@ def configured_workers() -> int | None:
     return None
 
 
+INHERITED_SHARE = 0.1  # the part of this process's memory a forked worker still copies inside shared_memory()
+RESERVE_MB = 1024      # the system and the other programs keep this much of the free memory
+
+
+@contextmanager
+def shared_memory():
+    """Around every pool: forked workers go on sharing this process's memory instead of copying it.
+
+    A forked worker starts with this process's memory shared. Its garbage collector then writes into the head of every
+    object it inherited, and so makes its own copy of most of it: late in a full build 20 workers took 1.2 GB each,
+    where 0.55 GB was their own. gc.freeze leaves the objects of this process out of the workers' collections; with
+    2.3 GB in this process a worker's peak fell from 1,320 to 580 MB with the same output. No effect where workers start fresh."""
+    gc.freeze()
+    try:
+        yield
+    finally:
+        gc.unfreeze()
+
+
+def _inherited_memory() -> int:
+    """Bytes a forked worker inherits from this process; 0 where workers start fresh (Windows, macOS)."""
+    import multiprocessing
+    method = multiprocessing.get_start_method(allow_none=True) or multiprocessing.get_all_start_methods()[0]
+    if method != "fork":
+        return 0
+    try:
+        rows = dict(line.split(":", 1) for line in Path("/proc/self/status").read_text().splitlines() if ":" in line)
+        return sum(int(rows[name].split()[0]) * 1024 for name in ("RssAnon", "VmSwap"))
+    except (OSError, KeyError, ValueError, IndexError):
+        return 0
+
+
 def worker_count(tasks: int, step_env: str | None = None, *, per_worker_mb: int = 700,
-                 legacy: int | None = None) -> int:
+                 legacy: int | None = None, fresh: bool = False) -> int:
     """Workers for ``tasks`` independent tasks: NFL2K5_BUILD_WORKERS, else the serial switches, else cores - 1.
 
     A serial switch means one worker, or ``legacy`` workers for the two steps that already had a pool (their old
-    cap). Available memory bounds the default (``per_worker_mb`` each); Windows pools stop at 61.
+    cap). Available memory less ``RESERVE_MB`` bounds the default: ``per_worker_mb`` for each worker's own task plus
+    INHERITED_SHARE of what a forked worker inherits (``fresh``: this pool never forks); Windows pools stop at 61.
     """
     count = configured_workers()
     if count is None and serial_requested(step_env):
@@ -101,7 +146,8 @@ def worker_count(tasks: int, step_env: str | None = None, *, per_worker_mb: int 
         count = cpus - 1
         memory = _available_memory()
         if memory is not None:
-            count = min(count, memory // (per_worker_mb * 1024 ** 2))
+            each = per_worker_mb * 1024 ** 2 + (0 if fresh else int(_inherited_memory() * INHERITED_SHARE))
+            count = min(count, max(0, memory - RESERVE_MB * 1024 ** 2) // each)
     if os.name == "nt":
         count = min(count, 61)  # WaitForMultipleObjects limit of the process pool
     return max(1, min(count, tasks))
@@ -120,6 +166,60 @@ def _name_failure(exc, task):
     if isinstance(first, str) and 0 < len(first) <= 120:
         from . import build_steps
         build_steps.name_failure(exc, first)
+
+
+def _initialize_from_file(path, expected, initializer):
+    """Pool worker initializer (top level, so it pickles under spawn): the shared input comes from a private file.
+
+    Windows starts each worker by writing the pickled process object (initializer and arguments included) into a
+    pipe whose read end the parent keeps open; a worker that dies before reading it left the parent blocked in that
+    write for ever, with the pool not broken. Only this file's name and the SHA-256 of its bytes travel there now;
+    the bytes are checked before they are unpickled.
+    """
+    import hashlib
+    import pickle
+    with open(path, "rb") as stream:
+        raw = stream.read()
+    if hashlib.sha256(raw).hexdigest() != expected:
+        raise RuntimeError(f"The worker's shared input file changed after it was written, so it was not read: {path}")
+    initializer(*pickle.loads(raw))
+
+
+def _initargs_file(initargs):
+    """Write ``initargs`` to a private temporary file: (path, SHA-256 of its bytes), or None when it cannot be."""
+    import hashlib
+    import pickle
+    import tempfile
+    try:
+        raw = pickle.dumps(tuple(initargs), protocol=pickle.HIGHEST_PROTOCOL)
+    except Exception:  # noqa: BLE001 - not picklable here: the old way (the pipe) fails or works exactly as before
+        return None
+    try:
+        handle, path = tempfile.mkstemp(prefix="nfl2k5-late-initargs-", suffix=".pickle")
+    except OSError:
+        return None
+    try:
+        try:
+            stream = os.fdopen(handle, "wb")
+        except BaseException:
+            os.close(handle)
+            raise
+        with stream:
+            stream.write(raw)
+    except BaseException as exc:
+        _remove_initargs_file((path, None))
+        if not isinstance(exc, Exception):
+            raise                   # Ctrl-C and the like: no file is left behind, and the interruption goes on
+        return None                 # not written: the arguments go the old way (the pipe), as before
+    return path, hashlib.sha256(raw).hexdigest()
+
+
+def _remove_initargs_file(handoff):
+    if handoff is not None:
+        try:
+            os.unlink(handoff[0])
+        except OSError:
+            pass
 
 
 def ordered_map(function, tasks, workers: int, *, initializer=None, initargs=(), cost=None):
@@ -145,14 +245,37 @@ def ordered_map(function, tasks, workers: int, *, initializer=None, initargs=(),
                 raise
             yield result
         return
-    from collections import deque
+    with shared_memory():
+        yield from _pooled_map(function, tasks, workers, initializer, initargs, cost)
+
+
+def _start_pool(workers, initializer, initargs):
+    """(pool, handoff) for ordered_map and stream_map, the one place where the late steps make a pool; (None, None)
+    where this computer cannot have one. Workers start later, inside submit()."""
     from concurrent.futures import ProcessPoolExecutor
+    # The pool's workers read initargs from a private file, so the process object written into each worker's start
+    # pipe stays tiny whatever the caller passes (see _initialize_from_file). The in-process paths still call
+    # initializer(*initargs) directly.
+    handoff = _initargs_file(initargs) if initializer is not None and initargs else None
+    pool_initializer, pool_initargs = ((_initialize_from_file, (*handoff, initializer)) if handoff is not None
+                                       else (initializer, initargs))
+    try:
+        return ProcessPoolExecutor(max_workers=workers, initializer=pool_initializer, initargs=pool_initargs), handoff
+    except BaseException as exc:
+        _remove_initargs_file(handoff)
+        if not isinstance(exc, (OSError, ValueError, NotImplementedError)):
+            raise
+        return None, None
+
+
+def _pooled_map(function, tasks, workers, initializer, initargs, cost):
+    """ordered_map in a process pool."""
+    from collections import deque
     from concurrent.futures.process import BrokenProcessPool
     from . import nfl2k5_official_marks as official
     marks_root = official.selected_root()
-    try:
-        pool = ProcessPoolExecutor(max_workers=min(workers, len(tasks)), initializer=initializer, initargs=initargs)
-    except (OSError, ValueError, NotImplementedError):
+    pool, handoff = _start_pool(min(workers, len(tasks)), initializer, initargs)
+    if pool is None:
         if initializer is not None:
             initializer(*initargs)
         for task in tasks:
@@ -197,6 +320,8 @@ def ordered_map(function, tasks, workers: int, *, initializer=None, initargs=(),
                     raise
             if broken:
                 pool.shutdown(wait=True, cancel_futures=True)
+                _remove_initargs_file(handoff)      # no worker can start any more: the file is not needed
+                handoff = None
                 if initializer is not None:
                     initializer(*initargs)
                 for task in tasks[delivered:]:
@@ -212,9 +337,100 @@ def ordered_map(function, tasks, workers: int, *, initializer=None, initargs=(),
                 # fx1 (r2-build MINOR 2): callers take exactly one result per task and never exhaust the generator,
                 # so end the idle workers before handing over the last result, not when the caller's frame dies.
                 pool.shutdown(wait=True)
+                _remove_initargs_file(handoff)      # callers often never exhaust the generator (see above)
+                handoff = None
             yield result
     finally:
-        pool.shutdown(wait=True, cancel_futures=True)
+        try:
+            pool.shutdown(wait=True, cancel_futures=True)
+        finally:
+            _remove_initargs_file(handoff)
+
+
+def stream_map(function, tasks, workers: int, *, initializer=None, initargs=()):
+    """``ordered_map`` for tasks that are too large to hold together (whole stadium bundles).
+
+    ``tasks`` may be a generator: at most ``2 * workers`` tasks are read ahead, so a caller that writes each result
+    before it asks for the next one must not produce tasks that depend on those writes. Results come in task order; a
+    lost worker, or a pool that cannot start, finishes the remaining tasks in this process.
+    """
+    from collections import deque
+    tasks = iter(tasks)
+    window: deque = deque()
+
+    def alone(first):
+        if initializer is not None:
+            initializer(*initargs)
+        for task in first:
+            yield task
+        yield from tasks
+
+    def here(first):
+        for task in alone(first):
+            try:
+                result = function(task)
+            except BaseException as exc:
+                _name_failure(exc, task)
+                raise
+            yield result
+
+    if workers <= 1:
+        yield from here(())
+        return
+    with shared_memory():
+        yield from _pooled_stream(function, tasks, workers, initializer, initargs, window, here)
+
+
+def _pooled_stream(function, tasks, workers, initializer, initargs, window, here):
+    """stream_map in a process pool; ``here`` finishes in this process."""
+    from concurrent.futures.process import BrokenProcessPool
+    from . import nfl2k5_official_marks as official
+    marks_root = official.selected_root()
+    pool, handoff = _start_pool(workers, initializer, initargs)
+    if pool is None:
+        yield from here(())
+        return
+    exhausted = False
+    try:
+        while True:
+            held = None
+            try:
+                while not exhausted and len(window) < 2 * workers:
+                    try:
+                        held = next(tasks)
+                    except StopIteration:
+                        exhausted = True
+                        break
+                    window.append((held, pool.submit(_run_task, function, held, marks_root)))
+                    held = None
+            except (BrokenProcessPool, RuntimeError, OSError):
+                if held is None:
+                    raise                       # reading the next task failed, not the pool
+                pool.shutdown(wait=True, cancel_futures=True)
+                yield from here([task for task, _future in window] + [held])
+                return
+            if not window:
+                return
+            try:
+                result = window[0][1].result()
+            except BrokenProcessPool:
+                pool.shutdown(wait=True, cancel_futures=True)
+                yield from here([task for task, _future in window])
+                return
+            except BaseException as exc:
+                _name_failure(exc, window[0][0])
+                raise
+            window.popleft()
+            if exhausted and not window:
+                # callers take one result per task and never exhaust the generator: end the workers before the last one
+                pool.shutdown(wait=True)
+                _remove_initargs_file(handoff)
+            yield result
+    finally:
+        try:
+            pool.shutdown(wait=True, cancel_futures=True)
+        finally:
+            _remove_initargs_file(handoff)
 
 
 # -- content digests -------------------------------------------------------------------------------------------
@@ -410,6 +626,47 @@ STEP_CODE: dict[str, dict] = {
             "tools/xbe_info.py",
         ),
         data=(
+        )),
+    "real-surfaces": dict(
+        code=(
+            "mod_editor/core/errors.py",
+            "mod_editor/core/json_stream.py",
+            "mod_editor/core/model.py",
+            "mod_editor/core/nfl2k5_broadcast_greens.py",
+            "mod_editor/core/nfl2k5_build_service.py",
+            "mod_editor/core/nfl2k5_bump_strength.py",
+            "mod_editor/core/nfl2k5_cave_oracle.py",
+            "mod_editor/core/nfl2k5_compile_cache.py",
+            "mod_editor/core/nfl2k5_late_steps.py",
+            "mod_editor/core/nfl2k5_midfield_art.py",
+            "mod_editor/core/nfl2k5_models.py",
+            "mod_editor/core/nfl2k5_modern_color.py",
+            "mod_editor/core/nfl2k5_modern_metlife.py",
+            "mod_editor/core/nfl2k5_modern_surfaces.py",
+            "mod_editor/core/nfl2k5_modern_venues_2026.py",
+            "mod_editor/core/nfl2k5_official_marks.py",
+            "mod_editor/core/nfl2k5_project_fit.py",
+            "mod_editor/core/nfl2k5_real_surfaces.py",
+            "mod_editor/core/nfl2k5_scne_builder.py",
+            "mod_editor/core/nfl2k5_source_cache.py",
+            "mod_editor/core/nfl2k5_stadium_cache.py",
+            "mod_editor/core/nfl2k5_stadium_studio.py",
+            "mod_editor/core/nfl2k5_stadium_texture_writer.py",
+            "mod_editor/core/nfl2k5_stage_cache.py",
+            "mod_editor/core/platform_compat.py",
+            "mod_editor/core/sources.py",
+            "tools/nfl_outer.py",
+            "tools/nfl_scene_probe.py",
+            "tools/nfl_scne_inventory.py",
+            "tools/nfl_tset_png_import.py",
+            "tools/nfl_txtr.py",
+            "tools/nfl_uniform_color_xiso_direct_patch.py",
+            "tools/nfl_uniform_inventory.py",
+            "tools/nfl_vc_lz_fill.py",
+            "tools/xbe_info.py",
+        ),
+        data=(
+            "data/nfl2k5_real_surfaces",
         )),
     "venue-art": dict(
         code=(

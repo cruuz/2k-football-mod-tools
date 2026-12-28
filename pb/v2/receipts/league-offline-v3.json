@@ -7,50 +7,50 @@
   "ARZ": {
    "team": "ARZ",
    "ok": true,
-   "offense_pack_sha256": "7fcde0bede95064574d0542a3e7d603171930883425621578335d852471f1a41",
+   "offense_pack_sha256": "0745e6a52f2afb915201dd94fccb527cba07bb6825b50ff6721302c0e31a2d37",
    "compose": {
     "team": "ARZ",
     "source_sha256": "bfef19854973fa7edfb1df46fe0f9a86ba9569470cc2911846620d208b6dbd22",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "821f0bdb2ffa113adc66a96d530236f052edc5af989011a4c60f1fc26224d5ea",
-      "nodes": 2281,
-      "names": 8002,
+      "sha256": "cac9065f33086d7a006ddde3b4eef8d1f5f5c2dffdbbc818bea85c2f2c21b6f6",
+      "nodes": 2249,
+      "names": 7982,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "a7a01eba86ecf8bc43f3e394c4872b9b7f6920a380811855ddb44af06d092e1d",
-      "nodes": 2681,
+      "sha256": "67d6961432323e7d2952d4a81600f93039d8e9f42e487b61534ec37b47c0761e",
+      "nodes": 2649,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "10a7307ab8aa07a128dc59a36bdb45aeafcec1620bdac85630aab3b2625d06dd"
+      "sha256": "09c91aca554d522fdf47c0e54811e179464936d05add15089e3e211cccc33b8e"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "d1a7235d5a72cfba44d94f98bc9ad6bb08d43e4f38ab3ca2a4956289d185e834"
+      "sha256": "78e046fdac455abea0241d4775a22e5d9fe588ede1d196f1e3fde79b45ceafb0"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "a9f261ba5f42a651c541796b176f3e50963281d9f856a14381d4ea72d5a0de1f",
+      "sha256": "5b3a42533851d686f41f4294272dcb832240b2c8dd3ae408e50924d503b4850c",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "2a716efb96e762ff884008e26db62b39f763fa9d6c5bbfc1224f66bd7d7a9e39",
+      "sha256": "28b2fde9dd2675442b8fbce51f931c4e4bd2b095dc7790c1c0463153df64dca7",
       "changed_bytes": 9
      },
      {
       "step": "screen_timing",
-      "sha256": "2a716efb96e762ff884008e26db62b39f763fa9d6c5bbfc1224f66bd7d7a9e39",
+      "sha256": "28b2fde9dd2675442b8fbce51f931c4e4bd2b095dc7790c1c0463153df64dca7",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "2a716efb96e762ff884008e26db62b39f763fa9d6c5bbfc1224f66bd7d7a9e39"
+    "final_sha256": "28b2fde9dd2675442b8fbce51f931c4e4bd2b095dc7790c1c0463153df64dca7"
    },
    "lint": {},
    "offense_findings": [],
@@ -73,64 +73,64 @@
     "formations": 50,
     "plays": 270,
     "categories": 22,
-    "nodes": 2759,
-    "name_pool_units": 5074,
-    "strings_end": "0x12fe4"
+    "nodes": 2727,
+    "name_pool_units": 5064,
+    "strings_end": "0x12fd0"
    },
-   "final_sha256": "2a716efb96e762ff884008e26db62b39f763fa9d6c5bbfc1224f66bd7d7a9e39"
+   "final_sha256": "28b2fde9dd2675442b8fbce51f931c4e4bd2b095dc7790c1c0463153df64dca7"
   },
   "ATL": {
    "team": "ATL",
    "ok": true,
-   "offense_pack_sha256": "483f4df1609b45309208ff3f9354871ffa5bc9c9521693e8254accb00e8ff203",
+   "offense_pack_sha256": "5bc6104262ae70e679cc3c66623dcce0f722e6ba53a5e87065ff4eda83d33e78",
    "compose": {
     "team": "ATL",
     "source_sha256": "7963263b71c0a7a2de4798afa8053b59647f6773c2cf76b6f902288217bd62d5",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "818cc63565fb189914e9da228151a5dbd8fcca38c383093872645aab796da5c7",
-      "nodes": 2287,
-      "names": 7802,
+      "sha256": "64e325796873c2bd284c51dfc838bd65b021f360b8a4d0eacc7cccac7c22347e",
+      "nodes": 2252,
+      "names": 7756,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "0a5bb3c4792c20a7073172dee6a532763259cc15e71681fb1652040fbddbce0c",
-      "nodes": 2713,
+      "sha256": "084d2d27c2ff3edaec1a333647cbbe17c1f9fe65f7953db2673a2ef55d3a7ee5",
+      "nodes": 2678,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "a93f18614f802c8d1e940f607df39409ede3f5aeee07a296076e363f6eb51835"
+      "sha256": "7864cc32d725c975a88c9ceb8d38a08f03ce54008bc0ad72bed438a94a1ff9a7"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "3519976efd2410d12b12f2ca0455312e41a0e48fce83e68efdada477c298e936"
+      "sha256": "a823751b0dcc8912b4ddc2cdacf57833eb6d8d2198c63227336074129a24537e"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "e88064ce2f49565d73ddbf43187969c22e7f9cd9459a475aefe879be3b559f67",
+      "sha256": "06bc3bbd20fb876c498f9d7c85104c853523bbe2ac85a94f74e13c45ff7c5bf6",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "be210d2ffba28f37a7d6b1aab0d68dea5b12421cbcf40218b50a50cbc6f9aaa5",
+      "sha256": "141460ee68c78a034d0903d39d791c9f663be0026f40021bad096cb90fb29d98",
       "changed_bytes": 10
      },
      {
       "step": "screen_timing",
-      "sha256": "be210d2ffba28f37a7d6b1aab0d68dea5b12421cbcf40218b50a50cbc6f9aaa5",
+      "sha256": "141460ee68c78a034d0903d39d791c9f663be0026f40021bad096cb90fb29d98",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "be210d2ffba28f37a7d6b1aab0d68dea5b12421cbcf40218b50a50cbc6f9aaa5"
+    "final_sha256": "141460ee68c78a034d0903d39d791c9f663be0026f40021bad096cb90fb29d98"
    },
    "lint": {},
    "offense_findings": [],
    "formations": 50,
-   "menu_entries": 657,
+   "menu_entries": 660,
    "walks_ended": true,
    "scoring": {
     "status": "PROVED OFFLINE",
@@ -148,64 +148,64 @@
     "formations": 50,
     "plays": 270,
     "categories": 23,
-    "nodes": 2791,
-    "name_pool_units": 5025,
-    "strings_end": "0x12f82"
+    "nodes": 2756,
+    "name_pool_units": 5002,
+    "strings_end": "0x12f54"
    },
-   "final_sha256": "be210d2ffba28f37a7d6b1aab0d68dea5b12421cbcf40218b50a50cbc6f9aaa5"
+   "final_sha256": "141460ee68c78a034d0903d39d791c9f663be0026f40021bad096cb90fb29d98"
   },
   "BAL": {
    "team": "BAL",
    "ok": true,
-   "offense_pack_sha256": "f287405737f6ff8d48037a6a5209ced84af19249fef9eee39a8f04452925c70f",
+   "offense_pack_sha256": "06e85414101ac9f05ebc4f18e82f4f110cc2f91b330a721809190a0a877cfc5e",
    "compose": {
     "team": "BAL",
     "source_sha256": "56ff0239095b6b62a52b184546413691a5a59c9388f093e5f438a60715ce633a",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "e031a6458862ab17b97ede5e58b317843573d7582f4788091862acf8cfbc78ea",
-      "nodes": 2261,
-      "names": 8062,
+      "sha256": "13bed3c0ef9580956b9aa3e013ddb556f7956f8ccd3fbebc0888519049bc0735",
+      "nodes": 2258,
+      "names": 8068,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "98beed15ffc26f617181d09a48212b5bb29a56d50919427feb835fffda16dee4",
-      "nodes": 2941,
+      "sha256": "97c3d22975be3c529c76f0c5a21e142b3ab09eed23a07a17033c8fcad856621b",
+      "nodes": 2938,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "12dea878d916b45e60e4bc92a7e8c9eb2ba93fab2c8cc11065abd526cf94a37a"
+      "sha256": "759632038e6ab016db2044b9853ce7a78c56c0584adaec7a8d3e09c5b13144f1"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "615431edb4216abab9a5a88e5acda17f25ca199a34e045ff31ef390db0e18b3c"
+      "sha256": "32f71f90f91cba2c9b4877fb4110fb0e0e0bb1d91a688fc84a43cfeaed6d4e3b"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "edab58e16fa52bcd78eafdb069946674f1e29eba15f347e5c734377db912025a",
+      "sha256": "c85b119c10232685af63854b6e042890c0a1489aaf564ecb43d06726857e16ac",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "99bf43ffbdc26ece8a08dd0f4ff2ea92fa5d516d6662baaf3bee811d3272e6cb",
+      "sha256": "28831fd738fbd0964788ba5d88d11b40ceead3b24ece2f0032ea353b65a9caa8",
       "changed_bytes": 5
      },
      {
       "step": "screen_timing",
-      "sha256": "99bf43ffbdc26ece8a08dd0f4ff2ea92fa5d516d6662baaf3bee811d3272e6cb",
+      "sha256": "28831fd738fbd0964788ba5d88d11b40ceead3b24ece2f0032ea353b65a9caa8",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "99bf43ffbdc26ece8a08dd0f4ff2ea92fa5d516d6662baaf3bee811d3272e6cb"
+    "final_sha256": "28831fd738fbd0964788ba5d88d11b40ceead3b24ece2f0032ea353b65a9caa8"
    },
    "lint": {},
    "offense_findings": [],
    "formations": 50,
-   "menu_entries": 625,
+   "menu_entries": 631,
    "walks_ended": true,
    "scoring": {
     "status": "PROVED OFFLINE",
@@ -223,59 +223,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 24,
-    "nodes": 3019,
-    "name_pool_units": 5067,
-    "strings_end": "0x12fd6"
+    "nodes": 3016,
+    "name_pool_units": 5070,
+    "strings_end": "0x12fdc"
    },
-   "final_sha256": "99bf43ffbdc26ece8a08dd0f4ff2ea92fa5d516d6662baaf3bee811d3272e6cb"
+   "final_sha256": "28831fd738fbd0964788ba5d88d11b40ceead3b24ece2f0032ea353b65a9caa8"
   },
   "BUF": {
    "team": "BUF",
    "ok": true,
-   "offense_pack_sha256": "5715507b0f810e369a91056ac0a0050953b8532c30db3948b9586f243fb5dae4",
+   "offense_pack_sha256": "bf3f9eb1cd0af33db8492e570412453626fd05b26cdaa7665cac47fcb1f89540",
    "compose": {
     "team": "BUF",
     "source_sha256": "d15e31e7a83c68d411d815105938942afeb9faf03d4b9cc53be3f8a0146c6f9d",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "73b6efb4262d1859fcf7914125f34d055ef857fa739622ce2dda1c70b8ce1615",
-      "nodes": 2298,
-      "names": 7628,
+      "sha256": "ec341831faea48ab67413e6a7c50e5e06a0a283d784be7cc6a380604ef1d9ddb",
+      "nodes": 2279,
+      "names": 7580,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "e6538a28ab7a2f93890d40668507cce5ac0db837fe3559cc9899fb21df1e902f",
-      "nodes": 2817,
+      "sha256": "9de0fe34dc693053332bf1ceb1fdb92f9e8fb322ceccedba319a208eb596e4d2",
+      "nodes": 2798,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "109075669fefd632e43d10d40088881a235139e377bba897c18578bdee619713"
+      "sha256": "35516764ae0414a4dc5e7352353c1d796b5898da00cf24f88d5e3e344f5cfb34"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "e2c155e9f7262975c953072d651a8f9a2d5211b46584a5918162486ab32ba399"
+      "sha256": "ae7c53829493863f7cd12f059385acbcf146df8d3b01f1fd4869dfc8e99d9dda"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "a6795d82bf414eea34321999cf6d494a198531e9f9a26f4886d08277fd469797",
+      "sha256": "0145c678cc34f417fc22d8c8ada754c43d15056442c04b4055a455e18290ba60",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "369db822cfaf9a278268f7c0254d26714dd543f288e642e53a28ed286263283a",
+      "sha256": "edd1185e411d209c10886580f9fb41facc4f90d171dc71a14b1f2417ec969b2c",
       "changed_bytes": 9
      },
      {
       "step": "screen_timing",
-      "sha256": "369db822cfaf9a278268f7c0254d26714dd543f288e642e53a28ed286263283a",
+      "sha256": "edd1185e411d209c10886580f9fb41facc4f90d171dc71a14b1f2417ec969b2c",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "369db822cfaf9a278268f7c0254d26714dd543f288e642e53a28ed286263283a"
+    "final_sha256": "edd1185e411d209c10886580f9fb41facc4f90d171dc71a14b1f2417ec969b2c"
    },
    "lint": {},
    "offense_findings": [],
@@ -298,59 +298,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 25,
-    "nodes": 2895,
-    "name_pool_units": 5029,
-    "strings_end": "0x12f8a"
+    "nodes": 2876,
+    "name_pool_units": 5005,
+    "strings_end": "0x12f5a"
    },
-   "final_sha256": "369db822cfaf9a278268f7c0254d26714dd543f288e642e53a28ed286263283a"
+   "final_sha256": "edd1185e411d209c10886580f9fb41facc4f90d171dc71a14b1f2417ec969b2c"
   },
   "CAR": {
    "team": "CAR",
    "ok": true,
-   "offense_pack_sha256": "7c94fe06f4f6d3598f163dfce8821a8bb3b634251bbbbc6479ff153288274cda",
+   "offense_pack_sha256": "58a3b9d8d9ef4004ab2a2decfd65d1d30ec4e52e52f85c3628d2dab22328b888",
    "compose": {
     "team": "CAR",
     "source_sha256": "5fb8fc4a482fd622c4429a1db92bc87c2dc84a45c134ead72f7d7bbe51ae729a",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "c43ce21a912418847219bff9a2cc0ed62e1b88affe586532002ded8e9e00c06b",
-      "nodes": 2290,
-      "names": 8006,
+      "sha256": "2c6f47dec371ca7d2539621f0b6fd8a63f9948d4f68c3fd9b7218e1d05d2c9e1",
+      "nodes": 2252,
+      "names": 7956,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "85ecc408ddb159e4d431f003c87c5b08089cf65c88bc30218a9f012c509dfbcf",
-      "nodes": 2714,
+      "sha256": "51fcbb68cb938f61f95e0c2859a0fc3b054ac6ab293660d5691aa349bee02f61",
+      "nodes": 2676,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "0b913fd7b326cd263d53b6157d9c66ce7cc8505585c3d4db3f747f2cde8bee96"
+      "sha256": "ea24d85d41b27a123eb1e08da02c46574b9ac5f62272d707fd4a26e53eced588"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "cb41528820264a509810c335b3e4ca372900d611b0878ddd42f93a9b02a8081e"
+      "sha256": "5260d84cb48bb76356020831ece79fd93804127b9b68997977cd5c56f0690bea"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "1ec0da21db1211ec3871986474aca39efe7023bea58ba935e4760ef00c781994",
+      "sha256": "ba1992253c6567e8149f2d1995ff697ddf4e9d791ccc3614373f21d777a88975",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "d30d07294dd24b79f6a216ab7522465a50b1a30208eaa8d66c11278670667899",
+      "sha256": "904a4d7d6eb8f74f2d46975b54c6bc3ce7decff947644e52a9f17d55edfdba55",
       "changed_bytes": 10
      },
      {
       "step": "screen_timing",
-      "sha256": "d30d07294dd24b79f6a216ab7522465a50b1a30208eaa8d66c11278670667899",
+      "sha256": "904a4d7d6eb8f74f2d46975b54c6bc3ce7decff947644e52a9f17d55edfdba55",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "d30d07294dd24b79f6a216ab7522465a50b1a30208eaa8d66c11278670667899"
+    "final_sha256": "904a4d7d6eb8f74f2d46975b54c6bc3ce7decff947644e52a9f17d55edfdba55"
    },
    "lint": {},
    "offense_findings": [],
@@ -373,59 +373,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 23,
-    "nodes": 2792,
-    "name_pool_units": 5059,
-    "strings_end": "0x12fc6"
+    "nodes": 2754,
+    "name_pool_units": 5034,
+    "strings_end": "0x12f94"
    },
-   "final_sha256": "d30d07294dd24b79f6a216ab7522465a50b1a30208eaa8d66c11278670667899"
+   "final_sha256": "904a4d7d6eb8f74f2d46975b54c6bc3ce7decff947644e52a9f17d55edfdba55"
   },
   "CHI": {
    "team": "CHI",
    "ok": true,
-   "offense_pack_sha256": "ed65ec2441a2422a6948ab272511736d29a7f48cff99793af3f4e4039eaa06a0",
+   "offense_pack_sha256": "00d9c105f835d7ace3d2dbc2fcb30fd5e1496e9ee0bdf4e037640635cbf6a896",
    "compose": {
     "team": "CHI",
     "source_sha256": "deadb7395dccc2689bc325d6e93e0b585d2ddc52386ce697cafde755f224446b",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "6a6e1167bebf2f53eababf4b8f8fcd2cd051bc8383101b0ad61253d0f4f0b187",
-      "nodes": 2377,
-      "names": 7942,
+      "sha256": "2f9828a4cabe5353d0a58274828251eab4f77db27348932dd01751f3a4fa83dc",
+      "nodes": 2347,
+      "names": 7888,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "beb88bf39dea07cef6a09f6d2fefadc428ba3c1caf9a7d8ab82601956e9d6c12",
-      "nodes": 2857,
+      "sha256": "7253c0f01cac953239bee12672578cd7fa0439d430c9fc80114c55bbee5579cc",
+      "nodes": 2827,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "9e79751869f317152745826e1d2c368742dc61d069b54dd84cbbe67371cebb28"
+      "sha256": "95de07e8d17d5322fa8729d001130ecdf14802f80078b055635d42b5f02762aa"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "66a5df10628cf370e8791d557a1c99944fc05bd9eaddaddd34384fd55197f7e0"
+      "sha256": "1f47b096c04245020caa7851d0a006906001d8862c5172fa1d522c28c7849ddf"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "631c1cde54e291800c5bf07bbe4e4dd104794aceccb500770e28e1c89d6a4586",
+      "sha256": "2be589c00a1a67f95e85d18a9594a1b18d8e91bb8dd276531f307502f5126cf0",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "82947c980a134ee108b0d4f3f214ff459dfdc6a3354b8c14c2a8eba2cdd7b561",
+      "sha256": "1a2022b4ba623ef9f1b7b04d688b5d319728e4999d9f5d4198cc979c9982b489",
       "changed_bytes": 9
      },
      {
       "step": "screen_timing",
-      "sha256": "82947c980a134ee108b0d4f3f214ff459dfdc6a3354b8c14c2a8eba2cdd7b561",
+      "sha256": "1a2022b4ba623ef9f1b7b04d688b5d319728e4999d9f5d4198cc979c9982b489",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "82947c980a134ee108b0d4f3f214ff459dfdc6a3354b8c14c2a8eba2cdd7b561"
+    "final_sha256": "1a2022b4ba623ef9f1b7b04d688b5d319728e4999d9f5d4198cc979c9982b489"
    },
    "lint": {},
    "offense_findings": [],
@@ -448,59 +448,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 22,
-    "nodes": 2935,
-    "name_pool_units": 5038,
-    "strings_end": "0x12f9c"
+    "nodes": 2905,
+    "name_pool_units": 5011,
+    "strings_end": "0x12f66"
    },
-   "final_sha256": "82947c980a134ee108b0d4f3f214ff459dfdc6a3354b8c14c2a8eba2cdd7b561"
+   "final_sha256": "1a2022b4ba623ef9f1b7b04d688b5d319728e4999d9f5d4198cc979c9982b489"
   },
   "CIN": {
    "team": "CIN",
    "ok": true,
-   "offense_pack_sha256": "0b0aa3ce33f11e7c0d046f83fb519734d7fc66a8d7157e7e26f0612718a28000",
+   "offense_pack_sha256": "6bf3281d12db590bde1298427a29640e50f62e905d172558385cd37fb0bbde55",
    "compose": {
     "team": "CIN",
     "source_sha256": "858dd688901691d61d1838c85ce0dd6588130bde772f177e0d3dfdd55332d1c6",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "8a526f57dcfc88769377ed38e4639705af571d6e442d8a726ec6a743068ab979",
-      "nodes": 2364,
-      "names": 8078,
+      "sha256": "922f0a30d7bf53fbe10452011e88b80b95b433fb51332120e068a8f7766b5ed1",
+      "nodes": 2315,
+      "names": 8072,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "425d7fb4cc39e3381dc0b5614f06a2b8254064f9772d6efc92e4cd67cf0cb788",
-      "nodes": 2774,
+      "sha256": "1d4e3b31c3cf72e919d1b4803e94ecc9208ae2eebe44b04689123aebef77b862",
+      "nodes": 2725,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "64f89feabe7324b5fa8ff68061ff21c9cebdf971570329279107f38b8c8a39e1"
+      "sha256": "6554c61a5cebeb500d71a635036478200875530f5e9fdb97f6e17edfa294fccd"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "fa3aa48f7310c5d6a71326d65bdb41716522aa5a0172c123a67045ee6f858c4e"
+      "sha256": "28568cb47df0b56a5b3fb6e7b3011c9412221a5a11dabd23003bdca1e223aaa2"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "8025f3adf7f5bbbac47167d3fafdf5725fc63067864490d7ff040b6bcbc57081",
+      "sha256": "ea25d1fd6e67c75e85a61480962bf2b84de96be7ce84ec42339ea3436f9e0638",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "a5f8e647d13ba20c6fbb1a2c02e240b7d6edc322f5d11bb8aedf49f1b20257cb",
+      "sha256": "a44c830222bb6de3ffa8f1585d7fd0afd998ab423bfb5c2efd8f06b817a46b2c",
       "changed_bytes": 9
      },
      {
       "step": "screen_timing",
-      "sha256": "a5f8e647d13ba20c6fbb1a2c02e240b7d6edc322f5d11bb8aedf49f1b20257cb",
+      "sha256": "a44c830222bb6de3ffa8f1585d7fd0afd998ab423bfb5c2efd8f06b817a46b2c",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "a5f8e647d13ba20c6fbb1a2c02e240b7d6edc322f5d11bb8aedf49f1b20257cb"
+    "final_sha256": "a44c830222bb6de3ffa8f1585d7fd0afd998ab423bfb5c2efd8f06b817a46b2c"
    },
    "lint": {},
    "offense_findings": [],
@@ -523,64 +523,64 @@
     "formations": 50,
     "plays": 270,
     "categories": 22,
-    "nodes": 2852,
-    "name_pool_units": 5027,
-    "strings_end": "0x12f86"
+    "nodes": 2803,
+    "name_pool_units": 5024,
+    "strings_end": "0x12f80"
    },
-   "final_sha256": "a5f8e647d13ba20c6fbb1a2c02e240b7d6edc322f5d11bb8aedf49f1b20257cb"
+   "final_sha256": "a44c830222bb6de3ffa8f1585d7fd0afd998ab423bfb5c2efd8f06b817a46b2c"
   },
   "CLE": {
    "team": "CLE",
    "ok": true,
-   "offense_pack_sha256": "2e542859074856661df11aa065bd5b3df18bac6187770f014c4f708a96e74351",
+   "offense_pack_sha256": "ce5ecdc8950443cfdfd1dd4cc54714851118f9aaf121eb02ba8381b735fc96e5",
    "compose": {
     "team": "CLE",
     "source_sha256": "61afe904be26b3f61b92c465eb75d877116100b376d543ba800c9abf6617c2b7",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "6f3fe2f78f3811a45c58c442c6d6a0bf512f4e8ab7d59e65b0ccc3bc181e24a0",
-      "nodes": 2312,
-      "names": 7990,
+      "sha256": "81f7204459503021cafd3fa216a53670c92f5aaa9d40e59ba8cee852223d755c",
+      "nodes": 2259,
+      "names": 7880,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "80ba05d3e7ef20e016f6d01533f594d0e7cf5a4712afcd3ce9ff214cffe665c5",
-      "nodes": 2698,
+      "sha256": "0fc33ef9d588374ab4ab05e2611972db5cc350f47bf79f2dff6a00eeb7c0cc4b",
+      "nodes": 2645,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "bc2ef8d606c7be0387ed7137fe20aa2adf1dae1f0b369e44a56814bcde0f40f1"
+      "sha256": "de9bc6b33090c06b9ebdebe76aa62210763bee010a63765bcf0deaa4061448c5"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "5bcaf79acc856f61ab5e7f4ebbd1080563815009ab547788e391207a91c0761c"
+      "sha256": "e9a3008743c67e990607239ce74423d41b55971254b443035a09b3b71b838ba4"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "f0bcad5fe918b8a8238a8559310b6e90816220f0397dc93331c8291dedd81acd",
+      "sha256": "c1e1c4e2e1a2d9fced61d71735225a9e727b58eeb7597975e1080745ba0027e0",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "7772a02deb5fe1c463fea099f052fa23234dd0f3f0bd423e93a8c05ac94a5a3a",
+      "sha256": "09ab320c2d0f11ada8fad4d968b3fe15841bd36692182a55e35045fba500db44",
       "changed_bytes": 9
      },
      {
       "step": "screen_timing",
-      "sha256": "7772a02deb5fe1c463fea099f052fa23234dd0f3f0bd423e93a8c05ac94a5a3a",
+      "sha256": "09ab320c2d0f11ada8fad4d968b3fe15841bd36692182a55e35045fba500db44",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "7772a02deb5fe1c463fea099f052fa23234dd0f3f0bd423e93a8c05ac94a5a3a"
+    "final_sha256": "09ab320c2d0f11ada8fad4d968b3fe15841bd36692182a55e35045fba500db44"
    },
    "lint": {},
    "offense_findings": [],
    "formations": 50,
-   "menu_entries": 650,
+   "menu_entries": 653,
    "walks_ended": true,
    "scoring": {
     "status": "PROVED OFFLINE",
@@ -598,59 +598,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 23,
-    "nodes": 2776,
-    "name_pool_units": 5035,
-    "strings_end": "0x12f96"
+    "nodes": 2723,
+    "name_pool_units": 4980,
+    "strings_end": "0x12f28"
    },
-   "final_sha256": "7772a02deb5fe1c463fea099f052fa23234dd0f3f0bd423e93a8c05ac94a5a3a"
+   "final_sha256": "09ab320c2d0f11ada8fad4d968b3fe15841bd36692182a55e35045fba500db44"
   },
   "DAL": {
    "team": "DAL",
    "ok": true,
-   "offense_pack_sha256": "2ee7708cc5fb7c28f0c545cae638c0ffc9c0c9e0e828fb7417055b04d78a9532",
+   "offense_pack_sha256": "8667d52f443ecd3a4d008c792546b5a111d4f75165b4df246fd1013b6e4c2fea",
    "compose": {
     "team": "DAL",
     "source_sha256": "7c2200f05c210ca69a90a0215a3475a798a782abf54a2cf15b1b43997f244fab",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "eb760f5d27400330e3652c29527a496b3e3fdec646f29aff84ba4fb72999d4f1",
-      "nodes": 2321,
+      "sha256": "1b1c16f62bfbf925fd73b360e66d941e4c9dd735baea4f458eb015f34e2d3c1b",
+      "nodes": 2290,
       "names": 7606,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "11fad0d9c94ab0fad6d0081312f3a7003ce3fbd86be24419f52bd99889910bc1",
-      "nodes": 2891,
+      "sha256": "190a83cb84b81ea31367da550f67db906d09fb5a9a84ee9fc5aa76a1051c9800",
+      "nodes": 2860,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "651db12a34cf563a34577cb617b14bd158ee933d07d687702368aabdbcf7c4f1"
+      "sha256": "1da7fdbea2459ca5c4d93758824f8ec77bac1b41c9d15cce6f69356fd5682f9a"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "3eff877545af85a4710f73a615756768a3722f4f2a7209a3aa63e118b60904fd"
+      "sha256": "75daaabbe770ef69cffc0eb73da5676c934b4f24c7cb7be899c165355aa52fb5"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "48025109ffd34fcc106ca4fe91f14ef3f2b9b3c879a257fe47f9ea5e80302419",
+      "sha256": "e0b8ea363e41eca98fb08426b0391d469da9061111c370e4399a698b9a2204fb",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "e368598821facefc5d16899a967c34834a4acced66e5860d74d1d39a15ae80bd",
+      "sha256": "e6ba335b6f885911485c854444a1513ad75c76fcd395f4d7fb82626347b4daa4",
       "changed_bytes": 9
      },
      {
       "step": "screen_timing",
-      "sha256": "e368598821facefc5d16899a967c34834a4acced66e5860d74d1d39a15ae80bd",
+      "sha256": "e6ba335b6f885911485c854444a1513ad75c76fcd395f4d7fb82626347b4daa4",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "e368598821facefc5d16899a967c34834a4acced66e5860d74d1d39a15ae80bd"
+    "final_sha256": "e6ba335b6f885911485c854444a1513ad75c76fcd395f4d7fb82626347b4daa4"
    },
    "lint": {},
    "offense_findings": [],
@@ -673,59 +673,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 23,
-    "nodes": 2969,
+    "nodes": 2938,
     "name_pool_units": 5047,
     "strings_end": "0x12fae"
    },
-   "final_sha256": "e368598821facefc5d16899a967c34834a4acced66e5860d74d1d39a15ae80bd"
+   "final_sha256": "e6ba335b6f885911485c854444a1513ad75c76fcd395f4d7fb82626347b4daa4"
   },
   "DEN": {
    "team": "DEN",
    "ok": true,
-   "offense_pack_sha256": "2d66ec8f7bed99f08ce7237e14d05a8c7d7944e5c17dab2954ebbfbe685c31a5",
+   "offense_pack_sha256": "e1dece9884677bfce5c5fd552f6792d8535aa0dd46caaa45ce8f75a51248d299",
    "compose": {
     "team": "DEN",
     "source_sha256": "ce4c6da4fe76ff2a132cf1a78817e80496bfbce80e09d1618a09bbfbcdfc3d71",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "d2dd21543ac684c6b76d3d026e89827856ae54da96d1f8753fd05a9291fbc754",
-      "nodes": 2189,
-      "names": 7942,
+      "sha256": "778b80a9c0025a2d6417e824dad8f1c05ec21a526bed701e7af06b197cb6211a",
+      "nodes": 2146,
+      "names": 7868,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "4ed0d2b328e7e5eb91b43ac45df455bf5514be41faf5115e1cc826538532a8b8",
-      "nodes": 2599,
+      "sha256": "c11b6100dba8062fd7f8c5e0c2891eb412f49c946c30095f0dbcb792a46e7750",
+      "nodes": 2556,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "27c8abe6c6f8026aeba3272c0fbb717337e0e8c8b7b129027e6f56c01b93a2ee"
+      "sha256": "96e9acac9434cddc656caacb660f0e1e2ed8086d95e6c363e3d4b264bf0ab103"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "6a186f174e62e0564560dd96a23e66cc7b2be0b4082fa5600b85eea43eafbc3c"
+      "sha256": "66b888e524ba71e8a112f0ff1106c83e8aad499af3a3d5a2af69e738f837aa2d"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "e7257aa30a44b4eb180d08b1c094e9e56cfee9043cbea1ccd642641cc8c27ec1",
+      "sha256": "081f769c176940e18a6df305df1e82cf959ae8324fc67715f603bcbd893039d5",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "e4ad52551ff5bcde8886cef74929222d6d867b1ae7753a81bebd13ff754d462e",
+      "sha256": "62d5ada65d470c932dd6273e096c1957c7bc099ed788876af5593b8b0d5bbb3d",
       "changed_bytes": 10
      },
      {
       "step": "screen_timing",
-      "sha256": "e4ad52551ff5bcde8886cef74929222d6d867b1ae7753a81bebd13ff754d462e",
+      "sha256": "62d5ada65d470c932dd6273e096c1957c7bc099ed788876af5593b8b0d5bbb3d",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "e4ad52551ff5bcde8886cef74929222d6d867b1ae7753a81bebd13ff754d462e"
+    "final_sha256": "62d5ada65d470c932dd6273e096c1957c7bc099ed788876af5593b8b0d5bbb3d"
    },
    "lint": {
     "DEF_MIDDLE_MUG": 1
@@ -750,59 +750,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 23,
-    "nodes": 2677,
-    "name_pool_units": 5025,
-    "strings_end": "0x12f82"
+    "nodes": 2634,
+    "name_pool_units": 4988,
+    "strings_end": "0x12f38"
    },
-   "final_sha256": "e4ad52551ff5bcde8886cef74929222d6d867b1ae7753a81bebd13ff754d462e"
+   "final_sha256": "62d5ada65d470c932dd6273e096c1957c7bc099ed788876af5593b8b0d5bbb3d"
   },
   "DET": {
    "team": "DET",
    "ok": true,
-   "offense_pack_sha256": "c6fb9bb730b6f6870b0f83160b8e9c314c436414f808bbd1ad17968db7abdab8",
+   "offense_pack_sha256": "14ec23d85a3257e1da0c187cc6bda19ac59c26c27455ebb9984537baa3916d6d",
    "compose": {
     "team": "DET",
     "source_sha256": "4eb3f42cc5b58a8165329b266e6c28e7ae74f0277d5f2149c22c8f6dc1a3a0aa",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "70b9001de93ebc64147e3ecc55c7b51926cd7e6bdcad96d5ece0887298da344a",
-      "nodes": 2244,
-      "names": 7948,
+      "sha256": "df2ac7241c737edf6deee23d54ea3596c769bbcafbb511a4307d404cce8f2998",
+      "nodes": 2208,
+      "names": 7852,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "026944bcdb9e7fa2eed274adbe0044e09a254b1520b3887f466d38cf6fcdd619",
-      "nodes": 2666,
+      "sha256": "7b6552bc890a001d8953b53298e1492cbbec4b7207f479e2515d4151364a1b72",
+      "nodes": 2630,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "e4e73a32f793f5097f00544c74512b0ed5fea4388101c5e8633b5387bf289a96"
+      "sha256": "aa7d4202586a5c9b44037207a24b3380567996f530e82833614d181aa2ba6b00"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "85a14acdc4afa4e9cc09970141f4d9212374ef10e578b4795ce7b3e71daf93c7"
+      "sha256": "70045d6aafe7ba18129f1b800a2caabb0c554e4abe01b3528593287a422861b1"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "1c6a9ea55872dacab9778e395a457988737164066ea0e37e4a2d07ea7c3c073b",
+      "sha256": "7d2765ece9c9cb53118aa6ee9adce5691b086d3335a10e2ec131d6a683f37867",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "5c14ee5a909e5af680908394c8885eff5e5111218cc2723cc7cb87987e76cc9a",
+      "sha256": "851a35a039680a1829eb8733ac724610a6bd8c84a9ae880602dadff2b00dcb72",
       "changed_bytes": 9
      },
      {
       "step": "screen_timing",
-      "sha256": "5c14ee5a909e5af680908394c8885eff5e5111218cc2723cc7cb87987e76cc9a",
+      "sha256": "851a35a039680a1829eb8733ac724610a6bd8c84a9ae880602dadff2b00dcb72",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "5c14ee5a909e5af680908394c8885eff5e5111218cc2723cc7cb87987e76cc9a"
+    "final_sha256": "851a35a039680a1829eb8733ac724610a6bd8c84a9ae880602dadff2b00dcb72"
    },
    "lint": {},
    "offense_findings": [],
@@ -825,59 +825,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 22,
-    "nodes": 2744,
-    "name_pool_units": 5034,
-    "strings_end": "0x12f94"
+    "nodes": 2708,
+    "name_pool_units": 4986,
+    "strings_end": "0x12f34"
    },
-   "final_sha256": "5c14ee5a909e5af680908394c8885eff5e5111218cc2723cc7cb87987e76cc9a"
+   "final_sha256": "851a35a039680a1829eb8733ac724610a6bd8c84a9ae880602dadff2b00dcb72"
   },
   "GB": {
    "team": "GB",
    "ok": true,
-   "offense_pack_sha256": "942ac4fc8730ae3c90123b3c6a78df935dfa3c7211c841bbe7dc225e7c6d61a3",
+   "offense_pack_sha256": "f3a62a5cc8061f76d40758083a24c5ae7083a1141079de654f36542c1d0a533a",
    "compose": {
     "team": "GB",
     "source_sha256": "45efe7167b4a4b6cf8a521fa3a5be9c013c33911004ce7a6f193660b043bbcc3",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "c0fd8402dab197e5bba883d224b7a047e2ab71cb0e2f6e5f13db0d84e1fc68c8",
-      "nodes": 2329,
-      "names": 7850,
+      "sha256": "064471f742a9e6674e3ea91afda799112767337c5f3495446acf0a1ccf759962",
+      "nodes": 2296,
+      "names": 7808,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "92b0ede7b5e30c31106d6dd5aca89aa8b31d35892ce67980ccf17c5cc16e7202",
-      "nodes": 2739,
+      "sha256": "74e7c173395d4bd7ecce07a267cbd91ff28a3507f2bc1a72bebf73ef03929f69",
+      "nodes": 2706,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "23fd2e2ab9edf8389769969346e479ddeb1832135382facd9ad0cb70fb5f1e23"
+      "sha256": "1dde43849b70d191fab89432cf50c0c7a14ce6f8c93e21923c4d13743ad89002"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "c606b931e90db2384658e977a7eec11ae3a197650c487542a741f4cf24444c7a"
+      "sha256": "d28bf50dd36a6a580d9ba4c89e5abbfd85b98293376158edefeac704973aabd0"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "75090f8f45be139696dee63c152266a0f127e4743af9b9327d8152e1c491df32",
+      "sha256": "2d120485f61467e0da3dbcae14be68e67b2eb32d5898bcd36f0dc52228df0fa9",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "d2861c5a1561a5bbfa144b622be8c31e161720d5a32b2d1187c2bb7238fd37ec",
+      "sha256": "355fdc76140b1cd770f1601be99d5b06fd3971f8772e2003e0ebb78d92038638",
       "changed_bytes": 9
      },
      {
       "step": "screen_timing",
-      "sha256": "d2861c5a1561a5bbfa144b622be8c31e161720d5a32b2d1187c2bb7238fd37ec",
+      "sha256": "355fdc76140b1cd770f1601be99d5b06fd3971f8772e2003e0ebb78d92038638",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "d2861c5a1561a5bbfa144b622be8c31e161720d5a32b2d1187c2bb7238fd37ec"
+    "final_sha256": "355fdc76140b1cd770f1601be99d5b06fd3971f8772e2003e0ebb78d92038638"
    },
    "lint": {},
    "offense_findings": [],
@@ -900,59 +900,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 23,
-    "nodes": 2817,
-    "name_pool_units": 5047,
-    "strings_end": "0x12fae"
+    "nodes": 2784,
+    "name_pool_units": 5026,
+    "strings_end": "0x12f84"
    },
-   "final_sha256": "d2861c5a1561a5bbfa144b622be8c31e161720d5a32b2d1187c2bb7238fd37ec"
+   "final_sha256": "355fdc76140b1cd770f1601be99d5b06fd3971f8772e2003e0ebb78d92038638"
   },
   "HOU": {
    "team": "HOU",
    "ok": true,
-   "offense_pack_sha256": "eadec85530233678bd86b68d69f4ab059c43059cd7cdadab20aac6c0353902b9",
+   "offense_pack_sha256": "0e14e5384d7d100ae52b22aee18a6d502f309e245a54b7537aef0ae6f65f3ced",
    "compose": {
     "team": "HOU",
     "source_sha256": "7fc25a62457c130c6bd78a46186abbb43bb5cd19f7f331e766c53f1d1b42ba98",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "5d6c29a5ce3a7c810725316c6a7f878ae7e8599fec8b655b2bb0bcc4c3f0db88",
-      "nodes": 2297,
-      "names": 8062,
+      "sha256": "47772aa3f94fae12db8a7609651d4cb183cffaa6e94d704ab11b0c848124ab0d",
+      "nodes": 2263,
+      "names": 8024,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "c9fd94258b71a7452a671aa5eb88f8255882ae8d29a42fb3eabc42dfb0b343df",
-      "nodes": 2987,
+      "sha256": "61962f3ae6c2e081c98cce1a6d03800769e55e4adc711c9cebfdd4c144bf4973",
+      "nodes": 2953,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "024e27c96338eeb4117ad48c091d5f54b5ebbe102f0ce7859ddcfaa359949e0a"
+      "sha256": "8365f52f69b5bd6427bbc2ef85050a38b02d52fb83c2d971ebb1572570899e58"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "6465f36a3a95f67360c237df40956f77079aec545ff492c81d7b47f42913646b"
+      "sha256": "495f53261384cb742e816ea41f88a85d4ad654d7209578ce400655c3582043d1"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "2e46dc922f2682cd03ad45850049d7bc13a242c696e75b62cc607109f8c51342",
+      "sha256": "2e7ffd42bd712adb67583fbf6821c210e0f914a9e0fd2d4ca6401a4aa111ed9d",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "fad92ac361ff977eb5fc1d6d16905f05ca6774cf7841e2d892c350714a13f09b",
+      "sha256": "b2f274f4d59485b8273667ce5b2468647b87f0b698a1edd8f726a3d0be4c2eaf",
       "changed_bytes": 10
      },
      {
       "step": "screen_timing",
-      "sha256": "fad92ac361ff977eb5fc1d6d16905f05ca6774cf7841e2d892c350714a13f09b",
+      "sha256": "b2f274f4d59485b8273667ce5b2468647b87f0b698a1edd8f726a3d0be4c2eaf",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "fad92ac361ff977eb5fc1d6d16905f05ca6774cf7841e2d892c350714a13f09b"
+    "final_sha256": "b2f274f4d59485b8273667ce5b2468647b87f0b698a1edd8f726a3d0be4c2eaf"
    },
    "lint": {},
    "offense_findings": [],
@@ -975,59 +975,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 24,
-    "nodes": 3065,
-    "name_pool_units": 5025,
-    "strings_end": "0x12f82"
+    "nodes": 3031,
+    "name_pool_units": 5006,
+    "strings_end": "0x12f5c"
    },
-   "final_sha256": "fad92ac361ff977eb5fc1d6d16905f05ca6774cf7841e2d892c350714a13f09b"
+   "final_sha256": "b2f274f4d59485b8273667ce5b2468647b87f0b698a1edd8f726a3d0be4c2eaf"
   },
   "IND": {
    "team": "IND",
    "ok": true,
-   "offense_pack_sha256": "8db7799183324e094940215501cee91b36038af8f64f21bbf525d084d6f6be57",
+   "offense_pack_sha256": "719e7e7d6ddb43bc01c6afef66dabf4b703ca8d3d8da333fd11b700d6eab5107",
    "compose": {
     "team": "IND",
     "source_sha256": "6f54310741b89b4b39167d03a1f47eae34d0d16d757d061530299e2a6c383537",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "1be3c58d43d781b5b20dd0d7c4d87ab267b021f8b07b79ebff73f60718fbd6ec",
-      "nodes": 2390,
-      "names": 8042,
+      "sha256": "46f86cc1372f2a23927645ae47ffdcc6c6f532b255370f7da917af1f5ebd0185",
+      "nodes": 2340,
+      "names": 7986,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "9f70ea11230297db0763f2747760f8e15131ed05d7657d869d02ae64aa318fff",
-      "nodes": 2808,
+      "sha256": "59d3a1162f58bf7eff809b974d67f5e8b978caf9ff3ee5b3fd57c553d7d78e62",
+      "nodes": 2758,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "9a1d3d4c17452ea58a7d113da5c56075fbae612bc88d6ccf26a81898d6d54f9c"
+      "sha256": "8a6ba5bbdcf9d408e1a63b467d2512e1a494543ba979fbfc8f0a22d7a7fb14f8"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "882d0a9d6be1704061eac2a6f2bc815159b034a657e09cfbe7e446fb47d127f4"
+      "sha256": "b9d9e0bb9844837de4b5e9af72c59c509fad925a80f59d914994f712b8a2b7d8"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "c14b61f16f46a5decddf4dcada079b3bce3e8ceef5c1db926594da92df31f4b7",
+      "sha256": "73e1d9c61a349e8429e6f6d7a5b94e3a61a5b45dd5bcb385881e1fbe3654049d",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "3324f6df5c8e3b95cf49a32a41669540a1c7e7c0ca01cfe604e42b6342d0a039",
+      "sha256": "29e194c15dfc83acabdd3bd0463320eb9239b8b10a3c50a98a28e7f9e1a3fb03",
       "changed_bytes": 9
      },
      {
       "step": "screen_timing",
-      "sha256": "3324f6df5c8e3b95cf49a32a41669540a1c7e7c0ca01cfe604e42b6342d0a039",
+      "sha256": "29e194c15dfc83acabdd3bd0463320eb9239b8b10a3c50a98a28e7f9e1a3fb03",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "3324f6df5c8e3b95cf49a32a41669540a1c7e7c0ca01cfe604e42b6342d0a039"
+    "final_sha256": "29e194c15dfc83acabdd3bd0463320eb9239b8b10a3c50a98a28e7f9e1a3fb03"
    },
    "lint": {},
    "offense_findings": [],
@@ -1050,59 +1050,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 22,
-    "nodes": 2886,
-    "name_pool_units": 5074,
-    "strings_end": "0x12fe4"
+    "nodes": 2836,
+    "name_pool_units": 5046,
+    "strings_end": "0x12fac"
    },
-   "final_sha256": "3324f6df5c8e3b95cf49a32a41669540a1c7e7c0ca01cfe604e42b6342d0a039"
+   "final_sha256": "29e194c15dfc83acabdd3bd0463320eb9239b8b10a3c50a98a28e7f9e1a3fb03"
   },
   "JAX": {
    "team": "JAX",
    "ok": true,
-   "offense_pack_sha256": "38dc9d4dc0678c74d8384030759791683474c43ffe057e5a227eaa747022f122",
+   "offense_pack_sha256": "82ee7db9c17e18b2df3b2bbac160160020dfe76d03fc57fac69eab7205930054",
    "compose": {
     "team": "JAX",
     "source_sha256": "c7ed939ecacec0196d98f0b698c7a2461f2804739770d59cfe14a38e76b43e7a",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "9c63473cb8eb8d441bf7a12c7c858d5eff280183ade4419c9ef3882645717da5",
-      "nodes": 2306,
-      "names": 8054,
+      "sha256": "a3e7b6cce35c0722d4ccb6378ff6517a92d24d101e139b96dfeece8a7e0b320f",
+      "nodes": 2272,
+      "names": 8004,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "e3a18599a4acd5c7c895dec8eea42d2448b393134ac50bfead72d5d75cc63b0b",
-      "nodes": 2736,
+      "sha256": "77119fac4e53f4ae40b64397fb433421d5f78959f6c0d8335249206b8f35c9dc",
+      "nodes": 2702,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "9a5b96f429dec6f45879abc04e1736523d5f5f5f9d0cf2b2ddf2edabb29bc6ab"
+      "sha256": "e9b0dd93113945c907f85090ce35e83baef8662f48fb5ecdd9f3a7d7d545b2c6"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "2dd0e59eb5f6d3c4100cb385aaa0183b5e75149f02aa69ad78ed6748c56b3119"
+      "sha256": "a82ac865f5094276ca17d87075ce0f26fae09ce9b918b2a456ad46db82727f8b"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "966652a52d56eb081c7ad483ac06f8867db2d09f414cda782077e12de4b84c88",
+      "sha256": "6aac54dd5345ec291a5782178d729ccff25e66d9d49063ec11203c4a0ec0d954",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "c65dae871fb04bbb8d79370cf72c3afee05eb66ca64a95b11259ee4a3f1abd9e",
+      "sha256": "b19690c3b14628e040d2a0465f4b8f50160c8fe43b93682c546b2fcd66f6b9d6",
       "changed_bytes": 8
      },
      {
       "step": "screen_timing",
-      "sha256": "c65dae871fb04bbb8d79370cf72c3afee05eb66ca64a95b11259ee4a3f1abd9e",
+      "sha256": "b19690c3b14628e040d2a0465f4b8f50160c8fe43b93682c546b2fcd66f6b9d6",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "c65dae871fb04bbb8d79370cf72c3afee05eb66ca64a95b11259ee4a3f1abd9e"
+    "final_sha256": "b19690c3b14628e040d2a0465f4b8f50160c8fe43b93682c546b2fcd66f6b9d6"
    },
    "lint": {},
    "offense_findings": [],
@@ -1125,59 +1125,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 22,
-    "nodes": 2814,
-    "name_pool_units": 5052,
-    "strings_end": "0x12fb8"
+    "nodes": 2780,
+    "name_pool_units": 5027,
+    "strings_end": "0x12f86"
    },
-   "final_sha256": "c65dae871fb04bbb8d79370cf72c3afee05eb66ca64a95b11259ee4a3f1abd9e"
+   "final_sha256": "b19690c3b14628e040d2a0465f4b8f50160c8fe43b93682c546b2fcd66f6b9d6"
   },
   "KC": {
    "team": "KC",
    "ok": true,
-   "offense_pack_sha256": "73a68bfcea705bebab163689c25fbac9654ae165864d2e03c880b58f07ef895c",
+   "offense_pack_sha256": "8a04dfbc9b5a4808dd54d01f747d4861ef42fbdbcfbecb545c9f6d6efceff008",
    "compose": {
     "team": "KC",
     "source_sha256": "56935ebb3cd8915f87d5647be7a8bcd324e2a04fe6134ff10c97c1c94f55b457",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "d5034efa52eeb04f7a149474098a2fea7aa61f801f8a38f6fef483b570805eed",
-      "nodes": 2289,
-      "names": 8062,
+      "sha256": "8e70f6e6f3f4015544e607fafa43d75229a7bd4151a70172303c1326b6c137a9",
+      "nodes": 2269,
+      "names": 7980,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "0b232fceceb4fca40623b341d6ecfd8ceb42077f4b85870026c0bfeea515ef9f",
-      "nodes": 2713,
+      "sha256": "e673d566324ed1edca663dd32920c5f675977b743b8e7983f71a27697311b231",
+      "nodes": 2693,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "c7e46accf5c0bec41bf9aa6f3b1632e839fa28b2f86624413c161985ce343505"
+      "sha256": "a37e921c85dbb040d7bc857e363f31550e37a0c47cc03f8a03d89acadd5e0fcd"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "9e2513b5c1e88a2a5d78ce7963cebecc409775a2e0cc0f45fd1330ccec137443"
+      "sha256": "7275c04aa6d66a6aaebc324f96f1f785ffb15cef78096051430c297c81e8533a"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "fce7fca3c686c000d06c835ba1f917e9985f74e13820a9de8bbd271971311a1b",
+      "sha256": "5778a8b2443cd3d3eaf625a55085b3b19642b042d3df49c21e2c873cb5bf88b3",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "c16d8978be88f2512ec61ea449f6939fa13450f1aa0fb23d5abf7fc34688601e",
+      "sha256": "b95087b95ae5d91fcbdd73f1e9442d1de313259adc78c214e7757b59aed30bbe",
       "changed_bytes": 9
      },
      {
       "step": "screen_timing",
-      "sha256": "c16d8978be88f2512ec61ea449f6939fa13450f1aa0fb23d5abf7fc34688601e",
+      "sha256": "b95087b95ae5d91fcbdd73f1e9442d1de313259adc78c214e7757b59aed30bbe",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "c16d8978be88f2512ec61ea449f6939fa13450f1aa0fb23d5abf7fc34688601e"
+    "final_sha256": "b95087b95ae5d91fcbdd73f1e9442d1de313259adc78c214e7757b59aed30bbe"
    },
    "lint": {
     "DEF_MIDDLE_MUG": 1
@@ -1202,59 +1202,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 22,
-    "nodes": 2791,
-    "name_pool_units": 5067,
-    "strings_end": "0x12fd6"
+    "nodes": 2771,
+    "name_pool_units": 5026,
+    "strings_end": "0x12f84"
    },
-   "final_sha256": "c16d8978be88f2512ec61ea449f6939fa13450f1aa0fb23d5abf7fc34688601e"
+   "final_sha256": "b95087b95ae5d91fcbdd73f1e9442d1de313259adc78c214e7757b59aed30bbe"
   },
   "MIA": {
    "team": "MIA",
    "ok": true,
-   "offense_pack_sha256": "7f0d6979385e092b989b2778a8948c4bce1951ad627162fb1e8f2dd344fa1252",
+   "offense_pack_sha256": "020b587a3402122f28c8266baf7885a66932fd3b9da59ee973adebbfa7834435",
    "compose": {
     "team": "MIA",
     "source_sha256": "e3da606f907617aeea92a5fef1381bfcca485cac01d0fa664fda8afdad27b9f9",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "a5daac0f24939a75a7ab639e6100bae9bd7a86c53f80cc8771c214af8acb1eb2",
-      "nodes": 2370,
-      "names": 7698,
+      "sha256": "f0b7e35404788e8dbfc92a30760ca279e8f4c79e5da4658b5ba1522e264169e0",
+      "nodes": 2339,
+      "names": 7642,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "1810ba3d7d93b7369a3cb9bee0295fc6a4fc301b6c8ae421bd48ce6179385b7a",
-      "nodes": 2834,
+      "sha256": "bee51a5f5a0a887f5c0d87d785d8b976b522149ae86fa45ed5d7c067051f97ef",
+      "nodes": 2803,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "3676e9917566ae6720f20f1bce70261dbd9dedec3372bc5262c50b5547ae1c96"
+      "sha256": "b627a2d5b1f119f47310db9299cde695a804dd40e879ecb954adecaa3f21d2d7"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "18f44aa4003757bf7ccc9a1707e0fc8806e9ade7579309d92c18686ccf1f8c15"
+      "sha256": "559f6e443680cd2769a8fba827b3f3a82d5700f370bd46c2279fd1f407af624a"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "a7e9ffd38a001c92155e2ca79d198e66dd92f0b44651d969e08a1ec5d9f96a25",
+      "sha256": "76d5b3b40a2a38416d63c14042a6267fa8e775702ccce8edc6a829bdf6c1ad80",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "c32b0b989de126d59d9ace552fcbc40b3ce03e14f7e114f6446d15e879dc7a9c",
+      "sha256": "8dda943f2c4f3649fedb341f5b78b319348aab06864151b937cc17ff052a07cf",
       "changed_bytes": 13
      },
      {
       "step": "screen_timing",
-      "sha256": "c32b0b989de126d59d9ace552fcbc40b3ce03e14f7e114f6446d15e879dc7a9c",
+      "sha256": "8dda943f2c4f3649fedb341f5b78b319348aab06864151b937cc17ff052a07cf",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "c32b0b989de126d59d9ace552fcbc40b3ce03e14f7e114f6446d15e879dc7a9c"
+    "final_sha256": "8dda943f2c4f3649fedb341f5b78b319348aab06864151b937cc17ff052a07cf"
    },
    "lint": {},
    "offense_findings": [],
@@ -1277,59 +1277,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 23,
-    "nodes": 2912,
-    "name_pool_units": 5067,
-    "strings_end": "0x12fd6"
+    "nodes": 2881,
+    "name_pool_units": 5039,
+    "strings_end": "0x12f9e"
    },
-   "final_sha256": "c32b0b989de126d59d9ace552fcbc40b3ce03e14f7e114f6446d15e879dc7a9c"
+   "final_sha256": "8dda943f2c4f3649fedb341f5b78b319348aab06864151b937cc17ff052a07cf"
   },
   "MIN": {
    "team": "MIN",
    "ok": true,
-   "offense_pack_sha256": "e43a6a2dded05abb98531611126ca271fec3f6d89bb3d824d85eb9eefb9d7ba9",
+   "offense_pack_sha256": "b63c36ca10ee2ae729b5d4aba6bf850a9ee9a1f67d8175109aff62fa5d816335",
    "compose": {
     "team": "MIN",
     "source_sha256": "50673fd09d38f4a17057a4e79a87119ee861456dd4416b94191b1563aa60887e",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "5e83a5e54a26e21f74e88b7fab692ed5202f3c86cbb52ad8ab481f36fc383845",
-      "nodes": 2274,
+      "sha256": "dcfa9844b139dc2a0ad6e74e68c8c7cf3612cfcda04f1428390f45d0569a661c",
+      "nodes": 2239,
       "names": 7816,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "3ad68e6e20b2b68f4d876ba49ae041f37b22ab7fade0d8a57732d4b2a886aee3",
-      "nodes": 2804,
+      "sha256": "571834f177d4224661f0db454386b4cfeed8fdd93cc7cc431ac94bacce57f83e",
+      "nodes": 2769,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "9ef9ab868ca35b6f871c583f139845aab3325a9235d4cff8775d051ffe1f146f"
+      "sha256": "0518837ecac1b74862dfd27dba97646a8c932ccf3cf337cdaa97ef155895539b"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "8ffaf3f275c302535e4900d273320349bfcdda35805142adfb760b162b40f14b"
+      "sha256": "6f62eaef63bb600457fc90f0045c6fcb028ba98578bdd699608f0ee8161e1316"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "65784932f73dd4ae74dc8540818aa9f3b542189a896284cb1045dd26acc450c7",
+      "sha256": "98e9c43dae6025abed59197f6a2eec2d47a5e8ee36376c783593efeba1bd54ad",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "90b4cd99a1ed1fa993b80f40832ba165d9b42ba8d4abbdb6e18743f5a142c655",
+      "sha256": "d3a74265c13f3411a4826d12ab1a27f7d9670fbc358b80668533363733e782f1",
       "changed_bytes": 9
      },
      {
       "step": "screen_timing",
-      "sha256": "90b4cd99a1ed1fa993b80f40832ba165d9b42ba8d4abbdb6e18743f5a142c655",
+      "sha256": "d3a74265c13f3411a4826d12ab1a27f7d9670fbc358b80668533363733e782f1",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "90b4cd99a1ed1fa993b80f40832ba165d9b42ba8d4abbdb6e18743f5a142c655"
+    "final_sha256": "d3a74265c13f3411a4826d12ab1a27f7d9670fbc358b80668533363733e782f1"
    },
    "lint": {
     "DEF_MIDDLE_MUG": 1
@@ -1354,59 +1354,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 25,
-    "nodes": 2882,
+    "nodes": 2847,
     "name_pool_units": 5069,
     "strings_end": "0x12fda"
    },
-   "final_sha256": "90b4cd99a1ed1fa993b80f40832ba165d9b42ba8d4abbdb6e18743f5a142c655"
+   "final_sha256": "d3a74265c13f3411a4826d12ab1a27f7d9670fbc358b80668533363733e782f1"
   },
   "NE": {
    "team": "NE",
    "ok": true,
-   "offense_pack_sha256": "f1ecc7b0194f8bf46f2b051749db63c64c40a5002f71b554cf1130c4f8ebf3de",
+   "offense_pack_sha256": "2fb38c1504f3d7d798a00ea67ce59d94c1cdf1ece22eb190283a69124f18a8da",
    "compose": {
     "team": "NE",
     "source_sha256": "c49392010deb41a8ec757affc62aa1bfb801f752a7c49a85b1f55e120bd87510",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "15dc41c588ef57508a9626571e4f234fba7f1a486a4d3610380657409ac2dcb6",
-      "nodes": 2216,
+      "sha256": "45ce23adde9e57b9d97a65ee85a23c81bc944b5c72ada304981476a3df80345d",
+      "nodes": 2206,
       "names": 6980,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "7cdece534d575d177f6027e49d737a38486caf491b0f1459433744c9371a8907",
-      "nodes": 3215,
+      "sha256": "4e2ebcad9afa64cb635d834dfd9b02324b78507da2c7720e916f1d82c954eab2",
+      "nodes": 3205,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "170fe27fa62a225aa782674ff69d84e557a65f524d4d200e4b1b2d2481333013"
+      "sha256": "d34cf9d686937107ee0198213363e917ea7d97a00fba8dcc744373368673b39a"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "03bcdd31f34da12a341cdaee77a4fce4e030eda569016d5d7d5da276ea5404c0"
+      "sha256": "df57ffd031913106ed166ac9650fe4a51c6c2e9e655fe25e283bfb8dca3377e7"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "a9dd577eb1a9f0be7402e5d829ce55ad466e4514439aa933433a9680483d09b7",
+      "sha256": "e7961b883f109b743ac44ac73ac73468cc253277297b838aedbbc4089110f548",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "a2509ed63536ca2b01b86a21337e1400a81f04a61515af20266e97abd1891ef7",
+      "sha256": "add3596e6c5e711cd874eae1601443ed209d773fa3e2385e66e1ab22d5b73a02",
       "changed_bytes": 10
      },
      {
       "step": "screen_timing",
-      "sha256": "a2509ed63536ca2b01b86a21337e1400a81f04a61515af20266e97abd1891ef7",
+      "sha256": "add3596e6c5e711cd874eae1601443ed209d773fa3e2385e66e1ab22d5b73a02",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "a2509ed63536ca2b01b86a21337e1400a81f04a61515af20266e97abd1891ef7"
+    "final_sha256": "add3596e6c5e711cd874eae1601443ed209d773fa3e2385e66e1ab22d5b73a02"
    },
    "lint": {},
    "offense_findings": [],
@@ -1429,59 +1429,59 @@
     "formations": 50,
     "plays": 268,
     "categories": 25,
-    "nodes": 3293,
+    "nodes": 3283,
     "name_pool_units": 4765,
     "strings_end": "0x12d7a"
    },
-   "final_sha256": "a2509ed63536ca2b01b86a21337e1400a81f04a61515af20266e97abd1891ef7"
+   "final_sha256": "add3596e6c5e711cd874eae1601443ed209d773fa3e2385e66e1ab22d5b73a02"
   },
   "NO": {
    "team": "NO",
    "ok": true,
-   "offense_pack_sha256": "88491a93b143c3f7e5a00dd953754651606800c0deef5d3f85340cb9befb92e0",
+   "offense_pack_sha256": "0bd188a5ea7182ed2afcc81915130e4719163bd3c1504eeb224c208e053e6d7f",
    "compose": {
     "team": "NO",
     "source_sha256": "e246947ab221107032e1e7ee385c528960efc1a92271673d4761f28d275a4f94",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "05e4f75c45d7d45547e32c3270df93c33ba7765d6ee920fb5e3bbfcaab529b3b",
-      "nodes": 2276,
-      "names": 7914,
+      "sha256": "f4c3822b471686a9996da7fab992544b74b19a05832fbc0aa23afa180ee373c7",
+      "nodes": 2254,
+      "names": 7856,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "33d9fba09f1bec7e875bca025705578ece9ee47a639a35764eaf2ec4bfb0a764",
-      "nodes": 2706,
+      "sha256": "5be3af5aadc95c00309a2afc4ec71dda98e29941ecb415dfe6cb7dd689c036cf",
+      "nodes": 2684,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "aac5e101a0977b2e9f4754c2d4e263874bd8c0deba668913f4a8d73c557ec397"
+      "sha256": "398821249d068df3d7b9e59bf5d11fe5da5d8020eb0b456db6d5c4a43e3dfefa"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "79ecbec9ae5405ab1360a9702f482f7f2f98d0c4aa34742e348a5d5d199cc09f"
+      "sha256": "6225f9b59ffee98f29712595d3eb4f053957a93e8ec9f81e217d7c35cf4adb64"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "0ec3f3ab86218dffd7bf2ae70cf5ef65bc6cb75e1b79631d1f8e351f1738414e",
+      "sha256": "ef2a8912884472b14f3c464a2a3bc255f45ba7d505c8aa19fc94c224b1228c69",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "21276c52b9755a4f9c0e6ef93094f279b70dc8bee0fc0a58024890f4666d0e0d",
+      "sha256": "e6bf9fb176e1a628b21d9d6628dfa61fb93733f7a8bfef66b47e44e813aa8526",
       "changed_bytes": 8
      },
      {
       "step": "screen_timing",
-      "sha256": "21276c52b9755a4f9c0e6ef93094f279b70dc8bee0fc0a58024890f4666d0e0d",
+      "sha256": "e6bf9fb176e1a628b21d9d6628dfa61fb93733f7a8bfef66b47e44e813aa8526",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "21276c52b9755a4f9c0e6ef93094f279b70dc8bee0fc0a58024890f4666d0e0d"
+    "final_sha256": "e6bf9fb176e1a628b21d9d6628dfa61fb93733f7a8bfef66b47e44e813aa8526"
    },
    "lint": {},
    "offense_findings": [],
@@ -1504,59 +1504,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 22,
-    "nodes": 2784,
-    "name_pool_units": 5031,
-    "strings_end": "0x12f8e"
+    "nodes": 2762,
+    "name_pool_units": 5002,
+    "strings_end": "0x12f54"
    },
-   "final_sha256": "21276c52b9755a4f9c0e6ef93094f279b70dc8bee0fc0a58024890f4666d0e0d"
+   "final_sha256": "e6bf9fb176e1a628b21d9d6628dfa61fb93733f7a8bfef66b47e44e813aa8526"
   },
   "NYG": {
    "team": "NYG",
    "ok": true,
-   "offense_pack_sha256": "f1eb221c536724ce9fc6cecb13110f968760f5d6562a913648f90f58852d7910",
+   "offense_pack_sha256": "50e9b7c3f39bcf130188892e3e24cf3f6d1b639d657a9210778035586b298059",
    "compose": {
     "team": "NYG",
     "source_sha256": "113a15c75d6a99ba0918f90174990323e84252a796a6941a56342165f9f1f9b6",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "339d0b23da5ecff4d3f73917c5a6c5a855cd48173587f8c0da5d8d2223278cd5",
-      "nodes": 2349,
-      "names": 7944,
+      "sha256": "33fc46f0503f96321911d6ce4983e0a2707079185c0084f529d7da5d4b7863ce",
+      "nodes": 2333,
+      "names": 7912,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "4a156618707ec68b66439a557d629fac752e665c0061b64041bfed685038850a",
-      "nodes": 2811,
+      "sha256": "4046cbe18c2b1f3feec696dc0ecbab97b391f8f0c32cad3352c2f3256ef80bff",
+      "nodes": 2795,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "6d1f5d0d6b1591981b9fdc92b1bcb4f0f75ae0d74772a472efcfc1a78bb3ae8d"
+      "sha256": "e32250a086b40561483ecdf8fab5352105414f45c61dad7d9e49cd3daaf53417"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "5dfb340a810a3661cef56137bc441d38ff9a19936ee23b33f54564a294469e6b"
+      "sha256": "4af4bc8d4473623feb1b2bfb13720809caf2626a6a49814f636251f83aa2f29c"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "02b681eb138c76e15ac1d208185df16eb1e702d8add067a5e0e3483e7c5df98f",
+      "sha256": "156ad623c124653d7d0b6c01d7ce42b0281aeae1f3f1534d90947503f6d65e5b",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "40088026399ad8db90064907115a306ada95b23fe8f9c0db7cf5576a98aad038",
+      "sha256": "505a749587388697813bda53896af64dfd618d1cdf19915593600db7e0443c2d",
       "changed_bytes": 9
      },
      {
       "step": "screen_timing",
-      "sha256": "40088026399ad8db90064907115a306ada95b23fe8f9c0db7cf5576a98aad038",
+      "sha256": "505a749587388697813bda53896af64dfd618d1cdf19915593600db7e0443c2d",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "40088026399ad8db90064907115a306ada95b23fe8f9c0db7cf5576a98aad038"
+    "final_sha256": "505a749587388697813bda53896af64dfd618d1cdf19915593600db7e0443c2d"
    },
    "lint": {},
    "offense_findings": [],
@@ -1579,59 +1579,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 23,
-    "nodes": 2889,
-    "name_pool_units": 5054,
-    "strings_end": "0x12fbc"
+    "nodes": 2873,
+    "name_pool_units": 5038,
+    "strings_end": "0x12f9c"
    },
-   "final_sha256": "40088026399ad8db90064907115a306ada95b23fe8f9c0db7cf5576a98aad038"
+   "final_sha256": "505a749587388697813bda53896af64dfd618d1cdf19915593600db7e0443c2d"
   },
   "NYJ": {
    "team": "NYJ",
    "ok": true,
-   "offense_pack_sha256": "0a132df48ccea3d083776358cfbf8f2f0db89c8174cdf98c7fc7adc65e582a83",
+   "offense_pack_sha256": "981bb92c32aedee69055b8d411c1f579239c00d01f8beb154f771a28299f9646",
    "compose": {
     "team": "NYJ",
     "source_sha256": "0f523411813ae945dfc49e9ba5419fc659615072bd281e5191fcf8c9a73e6932",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "87acd8940166732b09da52d3146507afeadd776046c247d20a33ce30c40df6b0",
-      "nodes": 2282,
-      "names": 7676,
+      "sha256": "af3b247787716af63ac41e35b4ca48daee2e83e39fc4cfa618152b302afff52d",
+      "nodes": 2252,
+      "names": 7664,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "f007a93cd9dd3041cd6e55cdcc4f4661065e777c7e97d4e7fcbca566f29b90b5",
-      "nodes": 2868,
+      "sha256": "713d21e0243c0250253728a940313a5452fe8e9d0957654990cb07e1cd4dbbf7",
+      "nodes": 2838,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "94864940d5e9f2c973716b808422774baa73e3a6cba6348e94f26a9e1ae4d9cf"
+      "sha256": "1b032a90a8f09ef58f18f1e67321242cc8730fa255d2807a094250a30d2c5c00"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "1bc069d4952e90db8d5f188026a562a3524a10bbea10c739851fb0d27c1ef2ba"
+      "sha256": "d50eabbf780b562f1da423e3f9e63f522c2307fe15bf36540ac1e448112ba21f"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "da35cbacbbd8977e0cb33b69af4d8e204711b63a8e70d77c1a20aa3b4f40f8e0",
+      "sha256": "d24b1ecbe05036cc4477d69b0a1e51f2ad2314ed1dbcf6340753be6def805117",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "a35320a2c5019119a6eccf9d26cdfcf2495e283356cfc6665d6eb54ca18a0158",
+      "sha256": "47a2116489f59a79cb23f7c9faed4c072aee7916924035a86672041f12080589",
       "changed_bytes": 9
      },
      {
       "step": "screen_timing",
-      "sha256": "a35320a2c5019119a6eccf9d26cdfcf2495e283356cfc6665d6eb54ca18a0158",
+      "sha256": "47a2116489f59a79cb23f7c9faed4c072aee7916924035a86672041f12080589",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "a35320a2c5019119a6eccf9d26cdfcf2495e283356cfc6665d6eb54ca18a0158"
+    "final_sha256": "47a2116489f59a79cb23f7c9faed4c072aee7916924035a86672041f12080589"
    },
    "lint": {},
    "offense_findings": [],
@@ -1654,59 +1654,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 24,
-    "nodes": 2946,
-    "name_pool_units": 5037,
-    "strings_end": "0x12f9a"
+    "nodes": 2916,
+    "name_pool_units": 5031,
+    "strings_end": "0x12f8e"
    },
-   "final_sha256": "a35320a2c5019119a6eccf9d26cdfcf2495e283356cfc6665d6eb54ca18a0158"
+   "final_sha256": "47a2116489f59a79cb23f7c9faed4c072aee7916924035a86672041f12080589"
   },
   "OAK": {
    "team": "OAK",
    "ok": true,
-   "offense_pack_sha256": "5d9734db906aaceb9da8f31461f8d1a9bafffd37ce357d39646bd37461a3e8b8",
+   "offense_pack_sha256": "348dd53b9dcbeb6e5c5602ea7706832dce6d00947833f1951b442d1be4f93f3b",
    "compose": {
     "team": "OAK",
     "source_sha256": "73955c2e2e7c63f9aea3ae744eaf250db3c34cc54e0bf884d3a977481ae23577",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "1c52d7c02f8ec9aa70eee166746444c208c4d4b1b8429e5a8a1bfe90db2acfcd",
-      "nodes": 2300,
-      "names": 8262,
+      "sha256": "ba9013b4b898215917bbe61b95d153810c72118f95f5771589758217957e5c1d",
+      "nodes": 2266,
+      "names": 8238,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "56cc7e15066be17d5b6e9bce4ef98fd6e0b0404f98b8b85969b369f543967d8f",
-      "nodes": 2880,
+      "sha256": "6784c3b741089501ab7bb485c6c5f5a661cb415494215e42df5e3f3c276a917e",
+      "nodes": 2846,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "73c5822348c451cbfef81f89ef58a3484e838253cbae0f1d8f94db01e979a70f"
+      "sha256": "6126a70df9c090442718032eb38eae1feb34ee2b53b500caf49e248336de0771"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "872fc5f3a57b1fa7c700c97e41fd7041836fdedc12a3c315c58efaebae07ff18"
+      "sha256": "b413fbb4bfe1281b17332ef32551fb93f39923781e9d2b2bf7d0de4e9a188303"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "7adecb8c99c5aa613767585036312ee2dd5c062252ec931c31fed33d4f0a6900",
+      "sha256": "8fff0959aafb2f4c92f5d60cbf58e376fcdcb6e7ee4632fcd84ebfd7a329aa9f",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "4069a1c809fba44392983429625d8c73dd388fd9e4d346adf6426597975e9434",
+      "sha256": "68e3cdcade85c46bae681e10a66406b316f3726beffdff668033fd786b277f01",
       "changed_bytes": 9
      },
      {
       "step": "screen_timing",
-      "sha256": "4069a1c809fba44392983429625d8c73dd388fd9e4d346adf6426597975e9434",
+      "sha256": "68e3cdcade85c46bae681e10a66406b316f3726beffdff668033fd786b277f01",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "4069a1c809fba44392983429625d8c73dd388fd9e4d346adf6426597975e9434"
+    "final_sha256": "68e3cdcade85c46bae681e10a66406b316f3726beffdff668033fd786b277f01"
    },
    "lint": {},
    "offense_findings": [],
@@ -1729,59 +1729,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 24,
-    "nodes": 2958,
-    "name_pool_units": 5048,
-    "strings_end": "0x12fb0"
+    "nodes": 2924,
+    "name_pool_units": 5036,
+    "strings_end": "0x12f98"
    },
-   "final_sha256": "4069a1c809fba44392983429625d8c73dd388fd9e4d346adf6426597975e9434"
+   "final_sha256": "68e3cdcade85c46bae681e10a66406b316f3726beffdff668033fd786b277f01"
   },
   "PHI": {
    "team": "PHI",
    "ok": true,
-   "offense_pack_sha256": "e1dbc31b487aae8fda4fac862c89513a068878476727d1a921057a7c304b1602",
+   "offense_pack_sha256": "9d29374f702b0d0f185a7023a137d8816298136faf3c2b9e7972e7f3e636328b",
    "compose": {
     "team": "PHI",
     "source_sha256": "1b5bed4b207e8e39d6b1e2c8c23951576b5f7126d55ea5db2876b3b824427d1f",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "b8ec9b84b20e77ce45f892739bc9ad15d1e5867dc7e92632b602c0b3ab82241c",
-      "nodes": 2324,
-      "names": 7822,
+      "sha256": "783be2789d197fd45d50143c67c3e847b34891bea972f174071bcc2dd7811a2e",
+      "nodes": 2300,
+      "names": 7766,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "f46f34314380515197a3b774fe9969a35cc769a1e069fc85c3228a653745ea07",
-      "nodes": 2754,
+      "sha256": "1c4eb9d80cd99d2fa213bf37d5509cca5d2d8031c76944212e27a1aeaf8500d7",
+      "nodes": 2730,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "0ea363edc65a8999ab8372986fd8215d27382fd82ea501f2abaa242376afdaad"
+      "sha256": "3bbf05955960e708ca1d20ffb8fa4fcb20f078fb7241e22bda31eaa84fea648c"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "eac3d4451bd6e9e69e0350be8bd4f39caae5af9a9b4fcb3222cdb204a5c2e6d2"
+      "sha256": "faf6dcabd932e208ba6e10edd3f69a1822b5645804eb8ea7f2b77ca8a6b4ff52"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "7b868aa1381048c61a15d4273a2054d516984894aeb8fdf91866bfdf8cab6a27",
+      "sha256": "db8a241bb1f2113760415efe2cb8c3d714e48c04f584c50f327c8d622d6a87b7",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "d84979322371e690c41b59e14c432202da60465f97e3618d62007a90b88eabd6",
+      "sha256": "0d1fae51bcebd4f23f97c134e29961f7b20b0c13691bce1eade04b3fd82b4edf",
       "changed_bytes": 9
      },
      {
       "step": "screen_timing",
-      "sha256": "d84979322371e690c41b59e14c432202da60465f97e3618d62007a90b88eabd6",
+      "sha256": "0d1fae51bcebd4f23f97c134e29961f7b20b0c13691bce1eade04b3fd82b4edf",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "d84979322371e690c41b59e14c432202da60465f97e3618d62007a90b88eabd6"
+    "final_sha256": "0d1fae51bcebd4f23f97c134e29961f7b20b0c13691bce1eade04b3fd82b4edf"
    },
    "lint": {},
    "offense_findings": [],
@@ -1804,59 +1804,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 22,
-    "nodes": 2832,
-    "name_pool_units": 5038,
-    "strings_end": "0x12f9c"
+    "nodes": 2808,
+    "name_pool_units": 5010,
+    "strings_end": "0x12f64"
    },
-   "final_sha256": "d84979322371e690c41b59e14c432202da60465f97e3618d62007a90b88eabd6"
+   "final_sha256": "0d1fae51bcebd4f23f97c134e29961f7b20b0c13691bce1eade04b3fd82b4edf"
   },
   "PIT": {
    "team": "PIT",
    "ok": true,
-   "offense_pack_sha256": "2506e3808d827a2aafd3bb5c2d46bd862c60ad5994eb1f8480e8adf26fceaeba",
+   "offense_pack_sha256": "ddc37b19fe797be26265236747b7c500364d95707affaaa47ef283c5c06f53d7",
    "compose": {
     "team": "PIT",
     "source_sha256": "9f27b57168c04210d44368748d0699cbfd9e727405cdc5d62426cac9013409dd",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "d68fe6cb002f63ed647d0edc911884aa81b14db9f98610d043a96da7176d7686",
-      "nodes": 2379,
-      "names": 7712,
+      "sha256": "7e5fd24b84dd217bf91c44b98570233d92b09e84bd039db067352d8b6c0e13aa",
+      "nodes": 2374,
+      "names": 7734,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "2a07a98e2eb922850c08a52926aad8f4b07c36f825d52dfa4e19aac25a2ce630",
-      "nodes": 3220,
+      "sha256": "898782ee99c380768aad8d5d49c1568416bcbd408daad34deaea2c2b51fe6cb2",
+      "nodes": 3215,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "47777e928507f1a4abfb3cbf8c854ab07f00ba93b806223053ffc1fb388a2dd9"
+      "sha256": "b012b3b44e6808093be5c28be65cc1beb509f1f8a7b60ee23bb3194bbd780b8f"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "0eb7303b4f7a71cab0a63e0060f1dd27254cbdb406f7d16c59facb2060e14b40"
+      "sha256": "29f8f8beb7f5164f81f1c28f034e808628369fd8f029810b725951766e2bea6e"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "cf522bfc14f25a77ef6f3560809a816f8485a24f4a13aacd384842ad711b498b",
+      "sha256": "7ffcaa331856c5947440685176714548f4290242ff85e048a9f7269dee7dbf70",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "be4260594fa5695f974db78b1b69653770bf865cade25b6b7a6cf97b0563301c",
+      "sha256": "53bf25b6916999c63ad8c8550ea01993bca821f9b2e5d2fcdc20457c89d654cb",
       "changed_bytes": 11
      },
      {
       "step": "screen_timing",
-      "sha256": "be4260594fa5695f974db78b1b69653770bf865cade25b6b7a6cf97b0563301c",
+      "sha256": "53bf25b6916999c63ad8c8550ea01993bca821f9b2e5d2fcdc20457c89d654cb",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "be4260594fa5695f974db78b1b69653770bf865cade25b6b7a6cf97b0563301c"
+    "final_sha256": "53bf25b6916999c63ad8c8550ea01993bca821f9b2e5d2fcdc20457c89d654cb"
    },
    "lint": {},
    "offense_findings": [],
@@ -1879,59 +1879,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 23,
-    "nodes": 3298,
-    "name_pool_units": 5036,
-    "strings_end": "0x12f98"
+    "nodes": 3293,
+    "name_pool_units": 5047,
+    "strings_end": "0x12fae"
    },
-   "final_sha256": "be4260594fa5695f974db78b1b69653770bf865cade25b6b7a6cf97b0563301c"
+   "final_sha256": "53bf25b6916999c63ad8c8550ea01993bca821f9b2e5d2fcdc20457c89d654cb"
   },
   "SD": {
    "team": "SD",
    "ok": true,
-   "offense_pack_sha256": "fe6b5290103578407954a6e4d77c020eae91e09dccb06af4aad7a2132940502e",
+   "offense_pack_sha256": "a36e9d7dfd55bfb111917412a27a29d5b30d4e01d444c66a072b91253831f872",
    "compose": {
     "team": "SD",
     "source_sha256": "7e6ddb8d36ab3451e2aa80d110903d8a726ec5efdb68e3e2dc9462599144a0c0",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "e60a23c08786bc7cb7cba70476fc8a64c53cca0f10cd4c958dd2cfba2003ee78",
-      "nodes": 2421,
-      "names": 7702,
+      "sha256": "cf4fed29dba85a7785a6e6123e83bbb2efb11e067f25c5b0edc542ff98d2dd6f",
+      "nodes": 2367,
+      "names": 7592,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "48fd54c214c4d7779bd8282db38187552c610a9ae3999bf18c85a2e3f01decb4",
-      "nodes": 3258,
+      "sha256": "01227c1b925975f391f30e9d8bed5fb052ef79f507162f577e6bc8429b11a20d",
+      "nodes": 3204,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "702703f0b2b95f84415b77c3b8e135796314d5e3c22bb81a6b437cc969fe904f"
+      "sha256": "d54e8bd8d3515bf25b8610b073b7700e52a40a40928db812d441fede23082486"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "176ab950e3167017ac4dc7085aa9874cc9895d8e5248d931a73c258f03402ec2"
+      "sha256": "f1ba12b1612e5d3a2f548d59d5e6dad67f34a96a1fd1e3be9f66802db5de0218"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "ba4cc63c5fbcc0e9977d2ad83c47215a7184ddc7a4809dcc7aecbd7ddfa1613b",
+      "sha256": "1f4d845c857c9ef9372554a9bbab549870ecb38943bc23fc6cc92f30d604e5d2",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "94df5e82dd5b0a695487a590d7e2eebe244a5ffea286ebe6270af390f06869a6",
+      "sha256": "59cbf53ac4d138bd5ff65d44da8abafa87fb3e0fc5e9dd4d879a010ef04d76d5",
       "changed_bytes": 9
      },
      {
       "step": "screen_timing",
-      "sha256": "94df5e82dd5b0a695487a590d7e2eebe244a5ffea286ebe6270af390f06869a6",
+      "sha256": "59cbf53ac4d138bd5ff65d44da8abafa87fb3e0fc5e9dd4d879a010ef04d76d5",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "94df5e82dd5b0a695487a590d7e2eebe244a5ffea286ebe6270af390f06869a6"
+    "final_sha256": "59cbf53ac4d138bd5ff65d44da8abafa87fb3e0fc5e9dd4d879a010ef04d76d5"
    },
    "lint": {},
    "offense_findings": [],
@@ -1954,59 +1954,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 23,
-    "nodes": 3336,
-    "name_pool_units": 5084,
-    "strings_end": "0x12ff8"
+    "nodes": 3282,
+    "name_pool_units": 5029,
+    "strings_end": "0x12f8a"
    },
-   "final_sha256": "94df5e82dd5b0a695487a590d7e2eebe244a5ffea286ebe6270af390f06869a6"
+   "final_sha256": "59cbf53ac4d138bd5ff65d44da8abafa87fb3e0fc5e9dd4d879a010ef04d76d5"
   },
   "SEA": {
    "team": "SEA",
    "ok": true,
-   "offense_pack_sha256": "9e9b4745bef4b996f394e217d2e5ec32daf9f58227bda4ee56d95303b17f7f59",
+   "offense_pack_sha256": "6786940fb8d2af52803bef6ffa098cb195199ce0ce26af0dc12094b6f6e093f2",
    "compose": {
     "team": "SEA",
     "source_sha256": "4d5ff26d6102d943aa0bee61a7f452c8570f28c0bf9db879db60de0dbd791506",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "f5fdfdd27bc4d2928e3145652409e720f9f284613eef3836f71e0792333b210e",
-      "nodes": 2282,
-      "names": 7998,
+      "sha256": "76e52a9f8b634ec5eaebade515a0dd6a9022fc9a3a83fb708e502b323aea4770",
+      "nodes": 2231,
+      "names": 7934,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "bb695f5ab0dd8e467544a17d5b13ec79e7307738ce316f4eba83848fb9a9e8ee",
-      "nodes": 2716,
+      "sha256": "837a8ab1434342008d0a579adc7b74529a5fa44648868fd72373d74b81c7ba2a",
+      "nodes": 2665,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "07343b98e4cb077eb7dbcf1738a1c347561d1e9466a43381ec002c1207465690"
+      "sha256": "e1448862e987643210438b764083b52721bc2101a7d67c2f0a431fe2a05e295d"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "18f22fcea266ec52587324b743b9d04ec896743a5f93dde8ab3b5ec06ce07f46"
+      "sha256": "e51d3e85335b824e0552a6d2f2ed962465de60ad954e33949e4735f5dac03abf"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "fd039dcbac76c60416c8580fb6365e5cd691b810e751870bd7f9d806eb493b41",
+      "sha256": "94204c774848f0d4574c4c2ddaa2796b5c34c586b2a80526c572f67b2b7fab55",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "4cd908c7597f8504246d3e15031f99f3a8fe6a88bc3d0b786fef35fd562e3136",
+      "sha256": "22276ca1e11e6668527f7dd62a13deb7a1c26ab60ae418e4110dbc4b6e2eb299",
       "changed_bytes": 10
      },
      {
       "step": "screen_timing",
-      "sha256": "4cd908c7597f8504246d3e15031f99f3a8fe6a88bc3d0b786fef35fd562e3136",
+      "sha256": "22276ca1e11e6668527f7dd62a13deb7a1c26ab60ae418e4110dbc4b6e2eb299",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "4cd908c7597f8504246d3e15031f99f3a8fe6a88bc3d0b786fef35fd562e3136"
+    "final_sha256": "22276ca1e11e6668527f7dd62a13deb7a1c26ab60ae418e4110dbc4b6e2eb299"
    },
    "lint": {},
    "offense_findings": [],
@@ -2029,64 +2029,64 @@
     "formations": 50,
     "plays": 270,
     "categories": 23,
-    "nodes": 2794,
-    "name_pool_units": 5039,
-    "strings_end": "0x12f9e"
+    "nodes": 2743,
+    "name_pool_units": 5007,
+    "strings_end": "0x12f5e"
    },
-   "final_sha256": "4cd908c7597f8504246d3e15031f99f3a8fe6a88bc3d0b786fef35fd562e3136"
+   "final_sha256": "22276ca1e11e6668527f7dd62a13deb7a1c26ab60ae418e4110dbc4b6e2eb299"
   },
   "SF": {
    "team": "SF",
    "ok": true,
-   "offense_pack_sha256": "7d78726dabc8c76c1dfc807ae3ea86ebc364551357b1c9d2f160fe94c9743212",
+   "offense_pack_sha256": "2a87abec4360e09f2413674c857ca2977597b29e6e91a4d18c493394713970f4",
    "compose": {
     "team": "SF",
     "source_sha256": "a1bb2195e1df901230e8d79885bdb448eb19b6ca90976c2a3fd673bcf74f6ec6",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "339bd03ac86bd5a43e61fe2182b486efa69384b1775c79a130cac23df91fdd5d",
-      "nodes": 2285,
-      "names": 7898,
+      "sha256": "9b42439b89cbf9ec6d9b4ff8fa3b9b61825f90dd8da1be7191e7c3a3b34e6dd3",
+      "nodes": 2243,
+      "names": 7872,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "4f876033520e1b619c04a078e64241df013e149f9bf352e6f306362f9200aa06",
-      "nodes": 2719,
+      "sha256": "9c7b8697d27a7ceae28613d9bea8d4fdc6efeba633f632096f095a4309ce1cd9",
+      "nodes": 2677,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "2e58855f7053cbedb59ffd2fb3d9327ea5482d1e84bd7afff7849b6c09f169a6"
+      "sha256": "de4ea9f0a424329568cfbc78e35b8f4660e96ac6fe7b9391b0cc28b32246def4"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "950414a026a2a1ca753589a0a976a937f7925a491d3c4f93c3fed375e117013c"
+      "sha256": "a5c0687db73b62b7883be58a4972bc67e05615ee5312e36f745dbafea7f216de"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "d5ba3529170710464be7bf1fd1e9e1baf80603c67ecbfcc42d16dc122e77e32f",
+      "sha256": "4fb9af8acda748285ae61702cccae572869454d8aa1239a7d5a568d8e845d2f5",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "6421b760b0a2c991e57e5b36de466ef277b9a94d4a7845fc4c537f9cc0408ea6",
+      "sha256": "449c8f273b8074bd3e59ad04c6125f0b31c0506084b8b17b2506c4e5f18449b2",
       "changed_bytes": 12
      },
      {
       "step": "screen_timing",
-      "sha256": "6421b760b0a2c991e57e5b36de466ef277b9a94d4a7845fc4c537f9cc0408ea6",
+      "sha256": "449c8f273b8074bd3e59ad04c6125f0b31c0506084b8b17b2506c4e5f18449b2",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "6421b760b0a2c991e57e5b36de466ef277b9a94d4a7845fc4c537f9cc0408ea6"
+    "final_sha256": "449c8f273b8074bd3e59ad04c6125f0b31c0506084b8b17b2506c4e5f18449b2"
    },
    "lint": {},
    "offense_findings": [],
    "formations": 50,
-   "menu_entries": 636,
+   "menu_entries": 639,
    "walks_ended": true,
    "scoring": {
     "status": "PROVED OFFLINE",
@@ -2104,59 +2104,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 23,
-    "nodes": 2797,
-    "name_pool_units": 5061,
-    "strings_end": "0x12fca"
+    "nodes": 2755,
+    "name_pool_units": 5048,
+    "strings_end": "0x12fb0"
    },
-   "final_sha256": "6421b760b0a2c991e57e5b36de466ef277b9a94d4a7845fc4c537f9cc0408ea6"
+   "final_sha256": "449c8f273b8074bd3e59ad04c6125f0b31c0506084b8b17b2506c4e5f18449b2"
   },
   "STL": {
    "team": "STL",
    "ok": true,
-   "offense_pack_sha256": "9e31f8fbfb650f00ec0bdabb62bef37fcb536c535cf2a09041c4c13ee0483c27",
+   "offense_pack_sha256": "989899a606c11dd17d3cbc85872bb3ad01bc13b4290efa8a2837373f8d206356",
    "compose": {
     "team": "STL",
     "source_sha256": "dc4745657752e75205dc4d163e7c95b6aa7db28e6fb565af5f77d6d8a07b984a",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "820b905a2e95db5aa6a7d68d8040f7317290531719bce6bf1305638efff6b4ae",
-      "nodes": 2345,
-      "names": 7988,
+      "sha256": "e358fd1b658f0e10e32dc89ce29b07242664bd18de188337b92745ca915ffa31",
+      "nodes": 2323,
+      "names": 7954,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "2855e17e269659db87added6e7b8b40b6c14e6320312bc5bf5fa041f5a5f9b89",
-      "nodes": 2781,
+      "sha256": "65ab26c2bc6a1699576c09ac11dcc825afc347e7ca7a4ddd370f43cb05db26bc",
+      "nodes": 2759,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "76facbd3e19cbf0bf79d06dbb7f023b99e7dc9af6cb78dd6b9361b4a923b026f"
+      "sha256": "73669e4fa3295f67e6884e6cdab72dcbd19382b6e5bb1e8c81cbab9d90cd9fe6"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "d9c3eeafcba44876edc2bc692c846e0b747cc570a8f4b01800fb2d114aa42732"
+      "sha256": "85adb1de399b734240c85bc39609da82688fbd1ba4b157fd452f8b409a956bff"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "cc5fcd45e1dda4a995c2bb709a7aa15cdf21be6526bd7d0c72453407504959c0",
+      "sha256": "e8d6a927b24188bb4eff4005484c413c8c5c8ac33c2fd4448302ae9b0b8453f8",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "93cb0b7de13041ee36a3e08fb5482e3a52e7baed8df85a5db753d5861000b02f",
+      "sha256": "58dad84a8982767060aa13008c5735b39ab464a6ba5dec7b62ef69ba1a6238e2",
       "changed_bytes": 9
      },
      {
       "step": "screen_timing",
-      "sha256": "93cb0b7de13041ee36a3e08fb5482e3a52e7baed8df85a5db753d5861000b02f",
+      "sha256": "58dad84a8982767060aa13008c5735b39ab464a6ba5dec7b62ef69ba1a6238e2",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "93cb0b7de13041ee36a3e08fb5482e3a52e7baed8df85a5db753d5861000b02f"
+    "final_sha256": "58dad84a8982767060aa13008c5735b39ab464a6ba5dec7b62ef69ba1a6238e2"
    },
    "lint": {},
    "offense_findings": [],
@@ -2179,66 +2179,66 @@
     "formations": 50,
     "plays": 270,
     "categories": 23,
-    "nodes": 2859,
-    "name_pool_units": 5050,
-    "strings_end": "0x12fb4"
+    "nodes": 2837,
+    "name_pool_units": 5033,
+    "strings_end": "0x12f92"
    },
-   "final_sha256": "93cb0b7de13041ee36a3e08fb5482e3a52e7baed8df85a5db753d5861000b02f"
+   "final_sha256": "58dad84a8982767060aa13008c5735b39ab464a6ba5dec7b62ef69ba1a6238e2"
   },
   "TB": {
    "team": "TB",
    "ok": true,
-   "offense_pack_sha256": "4ec44c12a7000d9d632f36ed433b2b59fc00b5a70867eafb6b0ea66b13c8074c",
+   "offense_pack_sha256": "3ce8cc0a9cd73bfd31ccc8814583c1d52dde014559bd28c179a343b27f2c4608",
    "compose": {
     "team": "TB",
     "source_sha256": "baa2902b92cc67bbdc60bdc8d8ef9167ed51160a7b6904b7365b81b992757f2e",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "6fc7666804614d2ee60d710051325fea93a4d7afd697b509e9f65ded14ee830c",
-      "nodes": 2232,
-      "names": 7904,
+      "sha256": "eecf5493289b8d74d8eb508f17f94abb5fa0938f67f4d1624f987c98d931b956",
+      "nodes": 2207,
+      "names": 7902,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "81c57df1d46cc74b3b89b265e31c9b91fb26fccb4af0c7888e4cfb9812dcd5f6",
-      "nodes": 2712,
+      "sha256": "4f45d4cd1af01ca9a0b65d0d9aafbc3bf848ad0182017068709f81e0f24b7499",
+      "nodes": 2687,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "997a3bb0e1cd29fc00e47174f9a5949f1fd2f9902404fc15ecd683e198ba9b03"
+      "sha256": "7b8f99d31c890c7674c16d0376d870458cf362a24aaac742ae1962e06e230238"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "88c575ab0d537f50221094d7456a5e2c385bf304f934772ecaffcf4d616f7cbd"
+      "sha256": "ac6e4adee6437e6a8e71cc68cc049795c55e6947f8db41b1e224128a47bc36ca"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "ee10d2264fc3f098242d4e5e47a0ecac7028c6ea5e6e84db81c88765a4009719",
+      "sha256": "6137b4e0581fdabde65335d4e5c8cb8e005a688c34444acdfcc09f6741f35420",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "70d7e2f609138ba051b08ee03ea20d8116a66484704f3e122ded177e73ea3b2e",
+      "sha256": "97432fb6e11bdbeddecea71b2656e3cafb5fc58e29ef102a892b692272137da7",
       "changed_bytes": 6
      },
      {
       "step": "screen_timing",
-      "sha256": "70d7e2f609138ba051b08ee03ea20d8116a66484704f3e122ded177e73ea3b2e",
+      "sha256": "97432fb6e11bdbeddecea71b2656e3cafb5fc58e29ef102a892b692272137da7",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "70d7e2f609138ba051b08ee03ea20d8116a66484704f3e122ded177e73ea3b2e"
+    "final_sha256": "97432fb6e11bdbeddecea71b2656e3cafb5fc58e29ef102a892b692272137da7"
    },
    "lint": {
     "DEF_MIDDLE_MUG": 1
    },
    "offense_findings": [],
    "formations": 50,
-   "menu_entries": 657,
+   "menu_entries": 660,
    "walks_ended": true,
    "scoring": {
     "status": "PROVED OFFLINE",
@@ -2247,7 +2247,7 @@
    "coach_ai": {
     "ok": true,
     "pools": 20,
-    "max_play_index": 254
+    "max_play_index": 255
    },
    "short_page_formations": [],
    "duplicate_link_formations": [],
@@ -2256,59 +2256,59 @@
     "formations": 50,
     "plays": 270,
     "categories": 23,
-    "nodes": 2790,
-    "name_pool_units": 5048,
-    "strings_end": "0x12fb0"
+    "nodes": 2765,
+    "name_pool_units": 5047,
+    "strings_end": "0x12fae"
    },
-   "final_sha256": "70d7e2f609138ba051b08ee03ea20d8116a66484704f3e122ded177e73ea3b2e"
+   "final_sha256": "97432fb6e11bdbeddecea71b2656e3cafb5fc58e29ef102a892b692272137da7"
   },
   "TEN": {
    "team": "TEN",
    "ok": true,
-   "offense_pack_sha256": "c7d34d1b24a68d61cbbc1ffda1d9c7911070ec65f3f525ccbd78b22f06b5b71c",
+   "offense_pack_sha256": "4aa8173b39a693e3aae61a2b243d053db540b2ebae8b783f45b40686667f5496",
    "compose": {
     "team": "TEN",
     "source_sha256": "c5b13aa07d03d0da6b78a2b117e3e46792bacc213a0cb7016ca8e1478f062141",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "f2a20c15f38b2a9b15f40de9b86263bba5d7e28378d64455a2fa55bace506d06",
-      "nodes": 2300,
-      "names": 7706,
+      "sha256": "d5bc88401572975380b286bf02f854ac2c387b748ea3fa398ece1cb5531479e2",
+      "nodes": 2285,
+      "names": 7680,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "7a8dea0036ef811cf8730307ac2b1eaad28450a4671e5c89f4cfe17ed498367e",
-      "nodes": 2866,
+      "sha256": "0947cbb19a9b375ecb9241ac1bb2ab7ef6a3e7825b706a73e43cbb4cd957f28a",
+      "nodes": 2851,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "688dd695f748af30daf9f21300d9cf586f2234ea77641119abe9d4b9b404ead8"
+      "sha256": "f55ce1efa47bcea5ad923f409a999642d755e8cfb6e469c3311cf7d944d0cc39"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "a642d503689354c1cb7be7e81ca3e13e8e2aaf002ec6e3e5fc82a903f9d81535"
+      "sha256": "4fe7bdeb950281b4153f9c8e47a546e10f60284842c6c22cd13213e95fa30ca0"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "432781d80306ebe86a19fda2d51fe70617875bcdf7156aaad7341558062b6d80",
+      "sha256": "8fd1827ba13283280d3ae6f34e17b84c80670a36025a050016216bb1f0245315",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "9cfdcb7000135cda0b0576233e55e0e3acc376f661e458bc1200989bc3530775",
+      "sha256": "f36c710c8d5ea12fa9ea93615e3dc1f63d8493fdd891208f13ca576693f8ac02",
       "changed_bytes": 6
      },
      {
       "step": "screen_timing",
-      "sha256": "9cfdcb7000135cda0b0576233e55e0e3acc376f661e458bc1200989bc3530775",
+      "sha256": "f36c710c8d5ea12fa9ea93615e3dc1f63d8493fdd891208f13ca576693f8ac02",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "9cfdcb7000135cda0b0576233e55e0e3acc376f661e458bc1200989bc3530775"
+    "final_sha256": "f36c710c8d5ea12fa9ea93615e3dc1f63d8493fdd891208f13ca576693f8ac02"
    },
    "lint": {},
    "offense_findings": [],
@@ -2331,66 +2331,66 @@
     "formations": 50,
     "plays": 270,
     "categories": 23,
-    "nodes": 2944,
-    "name_pool_units": 5029,
-    "strings_end": "0x12f8a"
+    "nodes": 2929,
+    "name_pool_units": 5016,
+    "strings_end": "0x12f70"
    },
-   "final_sha256": "9cfdcb7000135cda0b0576233e55e0e3acc376f661e458bc1200989bc3530775"
+   "final_sha256": "f36c710c8d5ea12fa9ea93615e3dc1f63d8493fdd891208f13ca576693f8ac02"
   },
   "WAS": {
    "team": "WAS",
    "ok": true,
-   "offense_pack_sha256": "9685fb207521df0f6a209c92b66f6e107f7497a6ae588fd2496ea4ee10d26008",
+   "offense_pack_sha256": "ae07f30c5fb98f779a2a29e080724e05181eea2719b44985c059dc1c9ffc36b5",
    "compose": {
     "team": "WAS",
     "source_sha256": "7f4c96bb44c330cfeb733cdcd1d9f0b2342c876b6c342c83da88bab7dbc2e881",
     "steps": [
      {
       "step": "complete_offense",
-      "sha256": "14ecccd26d52a22171514478b673cb1faf977916d141f2bb778c406b1aa23010",
-      "nodes": 2268,
-      "names": 7776,
+      "sha256": "40fb3eadccf91954d255f2454a34a328b790776d5911388a91ec565e2082301c",
+      "nodes": 2243,
+      "names": 7750,
       "native_scoring": 0
      },
      {
       "step": "defense",
-      "sha256": "5af28c89548343e9969f6c731169b487f0b23d7585512a356217e52e7bc185cc",
-      "nodes": 2710,
+      "sha256": "91ba65b85c4193a545017e910ef4cc05bfdbe08860a11e420d2797c1df1d5c9a",
+      "nodes": 2685,
       "native_scoring": 0
      },
      {
       "step": "position_pools",
-      "sha256": "b3b07e32889e075641f49abef0b9f47cc576c3846ebdf753c41092c38045cebd"
+      "sha256": "e705ff01b9abd769be94de64edcfa567137c5fe6d08cf8797e7449785fab76c6"
      },
      {
       "step": "kickoff_alignment",
-      "sha256": "e7ddd01e3e3c7dfd0ad31e2ad5c7e73ca6b1583894be572f39113e091bb1d3cd"
+      "sha256": "581bed1babd385b5c3539e9c6d14b1d65341d75949dc5ef0ea065bfb0f1d5dbb"
      },
      {
       "step": "kickoff_returns",
-      "sha256": "7a69c793c5e059c88d24db409ab670d861fa0b9706103137083d2ae4ce5d0178",
+      "sha256": "f8d330a2a1b262629ac32e9cb92352b3fde0b10b426f311209f837a87f0e6df3",
       "status": "applied"
      },
      {
       "step": "depth_roles",
-      "sha256": "95197551f315f5667a968f1dabfd4f06e4e4e0494a71660f2fd2ecbdfe8b3320",
+      "sha256": "06c31b9076a13634c91181d05e052dd3f6da8dd0b511efc279d92c2057afe167",
       "changed_bytes": 8
      },
      {
       "step": "screen_timing",
-      "sha256": "95197551f315f5667a968f1dabfd4f06e4e4e0494a71660f2fd2ecbdfe8b3320",
+      "sha256": "06c31b9076a13634c91181d05e052dd3f6da8dd0b511efc279d92c2057afe167",
       "status": "applied",
       "already_applied": true
      }
     ],
-    "final_sha256": "95197551f315f5667a968f1dabfd4f06e4e4e0494a71660f2fd2ecbdfe8b3320"
+    "final_sha256": "06c31b9076a13634c91181d05e052dd3f6da8dd0b511efc279d92c2057afe167"
    },
    "lint": {
     "DEF_MIDDLE_MUG": 1
    },
    "offense_findings": [],
    "formations": 50,
-   "menu_entries": 580,
+   "menu_entries": 583,
    "walks_ended": true,
    "scoring": {
     "status": "PROVED OFFLINE",
@@ -2408,11 +2408,11 @@
     "formations": 50,
     "plays": 270,
     "categories": 23,
-    "nodes": 2788,
-    "name_pool_units": 5072,
-    "strings_end": "0x12fe0"
+    "nodes": 2763,
+    "name_pool_units": 5059,
+    "strings_end": "0x12fc6"
    },
-   "final_sha256": "95197551f315f5667a968f1dabfd4f06e4e4e0494a71660f2fd2ecbdfe8b3320"
+   "final_sha256": "06c31b9076a13634c91181d05e052dd3f6da8dd0b511efc279d92c2057afe167"
   }
  }
 }

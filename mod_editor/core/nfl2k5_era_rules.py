@@ -20,7 +20,7 @@ from .nfl2k5_cave_oracle import XbeImage
 from .nfl2k5_draft_ai import _Asm
 
 OWNER = "nfl2k5_era_rules"
-BUILD_CAPTION = UI_LABEL = "Anniversary rules by season"
+BUILD_CAPTION = UI_LABEL = "NFL Moments: rules by season"
 CODE_SIZE, DATA_SIZE, RO_SIZE = 2048, 16, 2176
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16), (OWNER, "data", DATA_SIZE, 16),
             (OWNER, "read_only", RO_SIZE, 16))
@@ -422,7 +422,10 @@ def _prerequisites(payload, neighbors=True):
     pins = manifest["retail_sites"]
     if neighbors:
         for module in (gate, kr, ot, dt):
-            require(module.status(payload) == "applied", f"era rules require installed {module.__name__}")
+            # b81 ot-crash review D1: the overtime owner's earlier revision ("previous") keeps every label era rules wrap
+            # b81: so does the defensive try owner's beta 80 revision
+            require(module.installed(payload) if module in (ot, dt) else module.status(payload) == "applied",
+                    f"era rules require installed {module.__name__}")
         settings = ot.read_settings(payload)
         require(settings["both_possessions"] and settings["postseason_no_ties"], "era OT requires complete modern OT base")
         for module in (coin, clock):
@@ -447,6 +450,8 @@ def _prerequisites(payload, neighbors=True):
 
 
 def status(payload, neighbors=True):
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     try:
         base = underlying_view(payload)
         if base == payload:

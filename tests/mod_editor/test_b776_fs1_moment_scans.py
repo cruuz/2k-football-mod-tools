@@ -1,7 +1,7 @@
 """b776-fs1: retail face scans for the Anniversary moments and the classic teams (Noah 10/18: "Eli's actual face scan").
 
 Retail-free: the pair table against the shipped face catalog, the roster-side data, the person matching.
-Retail-backed (skips without the user's retail game): every pair's relocated spans build and fit, the digest of all 202
+Retail-backed (skips without the user's retail game): every pair's relocated spans build and fit, the digest of all 215
 spans, and the 35 retail-moment rosters' head decisions on the real resources. Offline evidence only.
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ from mod_editor.core import nfl2k5_roster_appearance_transfer as at  # noqa: E40
 from mod_editor.core import nfl2k5_roster_records as rr  # noqa: E402
 from test_nfl2k5_espn25_rosters import RETAIL  # noqa: E402
 
-PLAN_DIGEST = "44e5a0c941d3a9dd593bba091ce1f7de76b1b5f6a610309dad6cd734a241db56"   # sha256 over every (selector, bytes)
+PLAN_DIGEST = "c0aa3777c565ffa2d1f850136f9420168a1d427ee946d92ecea2f575be541db3"   # sha256 over every (selector, bytes)
 
 
 def retail_available():
@@ -37,7 +37,7 @@ class DataTests(unittest.TestCase):
         cls.catalog = at._catalog()
 
     def test_the_table_is_complete_and_eli_has_a_new_id(self):
-        self.assertEqual(len(self.scans), 39)
+        self.assertEqual(len(self.scans), 46)
         by = {s["name"]: s for s in self.scans}
         self.assertEqual(by["Eli Manning"]["retail"], 6504)
         self.assertNotEqual(by["Eli Manning"]["slot"], 6504)
@@ -46,6 +46,13 @@ class DataTests(unittest.TestCase):
 
     def test_every_pair_is_valid_against_the_shipped_face_catalog(self):
         for s in self.scans:
+            if s["shape"] == "portrait":            # a photograph only: neither id has a live head
+                with self.subTest(name=s["name"]):
+                    self.assertEqual(ms.families(s), [])
+                    for face in (s["retail"], s["slot"]):
+                        self.assertIn(ms.selector(face, "portrait"), self.catalog)
+                        self.assertNotIn(ms.selector(face, "f"), self.catalog)
+                continue
             with self.subTest(name=s["name"]):
                 for face in (s["retail"], s["slot"]):
                     for family in ("f", "h", "n", "s", "portrait"):
@@ -152,7 +159,7 @@ class BuildWiringTests(unittest.TestCase):
 class RetailTests(unittest.TestCase):
     def test_every_pair_builds_fits_and_is_pinned(self):
         writes = ms.plan(RETAIL, RETAIL, photos=frozenset())          # force every pair, as the preflight does
-        self.assertEqual(len(writes), 39 * 4 + 23 * 2)
+        self.assertEqual(len(writes), 41 * 4 + 23 * 2 + 5)
         digest = hashlib.sha256()
         for selector, _offset, expected, current in writes:
             digest.update(selector.encode() + expected)

@@ -1,8 +1,7 @@
 """Moment face scans: a retired player's own retail face for the Anniversary moments and the classic teams.
 EXPERIMENTAL / UNWITNESSED.
 
-Job fs1 (Noah, 2026-10-18, watching the b775 test disc): "Eli Manning MVP. We should use Eli's actual face scan if we
-still have it, for any player that actually has their face scan in the game."
+Job fs1 (2026-10-18): every player whose face scan is in the game wears it, Eli Manning as Super Bowl MVP first.
 
 How a head is chosen (PROVED OFFLINE, reports/assets/nfl2k5_live_face_texture_compatibility.json): the roster record's
 +0x06 word is both the live-head id (``f####`` face, ``h####`` alternate face, ``n####`` neck and skull in
@@ -24,7 +23,9 @@ Reed, so the 2004 scan has to live in another id. This option copies it there:
   byte for byte, into the target's fixed stored allocation (the same fixed-span rebuild the 2026 faces use). A pair
   is only listed when the renamed stream fits;
 - the head shape ``s`` (both copies) is copied only when the two spans have the same size (mode ``copied``);
-  otherwise the target keeps its own shape (mode ``kept``), as every 2026 face already does.
+  otherwise the target keeps its own shape (mode ``kept``), as every 2026 face already does;
+- a player who had a photograph but no face scan in 2004 (mode ``portrait``: neither id has a live head) gets his
+  portrait only, and his head in the game stays the generic one for his skin, as in the retail game.
 
 Nothing is allocated, no archive entry grows, no retail byte is shipped: the source is the user's own retail game.
 The roster side (which id each player gets) lives in nfl2k5_espn25_more_moments.compile_team and
@@ -35,6 +36,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+from contextlib import contextmanager
 import struct
 import sys
 
@@ -44,12 +46,12 @@ SCHEMA = "nfl2k5_moment_scans/v1"
 OWNER = "nfl2k5_moment_scans"
 REQUESTS = ()
 EVIDENCE = "EXPERIMENTAL / UNWITNESSED"
-UI_LABEL = "Anniversary and classic teams: retail face scans"
+UI_LABEL = "NFL Moments and classic teams: retail face scans"
 HELP_TEXT = (
-    "EXPERIMENTAL / UNWITNESSED. With the Anniversary moments or the classic teams on, players who had a face scan "
+    "EXPERIMENTAL / UNWITNESSED. With the NFL Moments or the classic teams on, players who had a face scan "
     "in the retail game keep it even when the 2026 roster reused their retail head: the retail head, neck and "
     "portrait are copied into an unused head id and the moment rosters point there. Needs the retail game.")
-SHAPE_MODES = ("copied", "kept")
+SHAPE_MODES = ("copied", "kept", "portrait")
 NOPHOTO_BASE = 7100               # retail's no-photo range: no portrait, no live face, the generic head by skin
 # The only fields a relocated resource changes: its own name, then (h, n) the compressed stream that holds it.
 NAME_AT = 64                      # resource name, UTF-16LE, in the 32 byte wrapper + 32 byte name offset (f, s, portrait)
@@ -113,7 +115,10 @@ def _catalog():
 
 
 def families(row):
-    """Selector families copied for one pair: f h n, the shape pair when copied, and the portrait."""
+    """Selector families of the live head copied for one pair: f h n and the shape pair when copied; none in mode
+    ``portrait``. The portrait itself is copied for every pair (_pair_families)."""
+    if row["shape"] == "portrait":
+        return []
     out = ["f", "h", "n"]
     if row["shape"] == "copied":
         out += ["s", "s_global"]
@@ -132,7 +137,32 @@ def _patch_name(raw, old, new):
     return raw[:NAME_AT] + b + raw[NAME_AT + len(b):]
 
 
+_RELOCATED: dict | None = None        # while apply_to_image runs: finished spans by everything they are made from
+
+
+@contextmanager
+def _remembering():
+    """apply_to_image asks for every span three times (state, plan, final check); each is packed once. The final check
+    still reads every span back from the disc and compares it."""
+    global _RELOCATED
+    outer, _RELOCATED = _RELOCATED, {}
+    try:
+        yield
+    finally:
+        _RELOCATED = outer
+
+
 def relocated_span(catalog, family, face_id, slot, source_raw, target_raw):
+    """``_relocated_span``, packed once per pair of retail and target bytes inside one apply_to_image."""
+    if _RELOCATED is None:
+        return _relocated_span(catalog, family, face_id, slot, source_raw, target_raw)
+    key = (family, face_id, slot, sha(source_raw), sha(target_raw))
+    if key not in _RELOCATED:
+        _RELOCATED[key] = _relocated_span(catalog, family, face_id, slot, source_raw, target_raw)
+    return _RELOCATED[key]
+
+
+def _relocated_span(catalog, family, face_id, slot, source_raw, target_raw):
     """The bytes the target slot must hold: the source resource renamed to the target id.
 
     source_raw / target_raw are the full spans (catalog span_size) read from the retail game and the build copy.
@@ -182,6 +212,8 @@ def _pair_families(catalog, row):
     so a stale post-play portrait of the target's former owner can never stay)."""
     require(selector(row["retail"], "portrait") in catalog and selector(row["slot"], "portrait") in catalog,
             f"{row['name']}: the retail game has no portrait for {row['retail']:04d} or {row['slot']:04d}")
+    require((row["shape"] == "portrait") == (selector(row["retail"], "f") not in catalog)
+            == (selector(row["slot"], "f") not in catalog), f"{row['name']}: a live head on one side only")
     return families(row) + ["portrait"]
 
 
@@ -199,8 +231,9 @@ def active_pairs(scans, catalog, src, s_shapes, dst, d_shapes, photos):
         if row["slot"] not in photos:
             out.append(row)
             continue
-        _, a, _ = _read(src, s_shapes, catalog, row["retail"], "f")
-        _, b, _ = _read(dst, d_shapes, catalog, row["retail"], "f")
+        family = "portrait" if row["shape"] == "portrait" else "f"
+        _, a, _ = _read(src, s_shapes, catalog, row["retail"], family)
+        _, b, _ = _read(dst, d_shapes, catalog, row["retail"], family)
         require(a == b, f"{row['name']}: the main roster uses head id {row['slot']:04d} and his retail head "
                         f"{row['retail']:04d} was overwritten, so his scan has nowhere to go")
     return out
@@ -272,6 +305,11 @@ def check_roster(main_photos, scans=None):
 
 def apply_to_image(path, source, scans=None):
     """Copy the scans into their unused ids on the build copy ``path`` (never on a user's original)."""
+    with _remembering():
+        return _apply_to_image(path, source, scans)
+
+
+def _apply_to_image(path, source, scans):
     from . import nfl2k5_roster_records as rr
     scans = load() if scans is None else scans
     state = image_status(path, source, scans)

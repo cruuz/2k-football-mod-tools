@@ -9,7 +9,6 @@ every match is at most its distance. No decoded byte or sibling changes.
 
 from __future__ import annotations
 
-from array import array
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
@@ -58,7 +57,8 @@ TOOLS = Path(__file__).resolve().parents[2] / "tools"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
-from nfl_txtr import TxtrError, decompress_vc_lz
+from nfl_txtr import TxtrError, _walk, decompress_vc_lz, longest_matches, pack_tokens
+from nfl_vc_lz_fill import cheapest_costs
 
 
 class EquipmentSearchTimeout(TxtrError):
@@ -107,6 +107,27 @@ def minimum_equipment_size(count: int, offset_bits: int = 10) -> int:
     """
     length = (1 << (16 - offset_bits)) + 2
     return 9 + (17 * count + 8 * length - 1) // (8 * length)
+
+
+def _charged_comparisons(source, longest, distances, maximum_distance, maximum_length):
+    """Candidates the nearest-first search visits per offset: all in the window, or those up to a full match."""
+    import numpy as np
+    count = len(source)
+    charged = np.zeros(count, dtype=np.int64)
+    if count < 4:
+        return charged
+    wide = np.frombuffer(source, dtype=np.uint8).astype(np.int64)
+    bits = count.bit_length()
+    keys = ((wide[:-2] << 16 | wide[1:-1] << 8 | wide[2:]) << bits) | np.arange(count - 2, dtype=np.int64)
+    keys.sort()
+    position = keys & ((1 << bits) - 1)
+    rank = np.empty(count, dtype=np.int64)
+    rank[position] = np.arange(count - 2)
+    first = np.searchsorted(keys, keys - np.minimum(position, maximum_distance), side="left")
+    charged[position] = np.arange(count - 2) - first
+    full = np.flatnonzero((longest >= 3) & (longest == np.minimum(maximum_length, count - np.arange(count))))
+    charged[full] = rank[full] - rank[full - distances[full]]
+    return charged
 
 
 def compress_equipment_optimal(source: bytes, *, stream_tag: int, offset_bits: int,
@@ -170,107 +191,38 @@ def compress_equipment_optimal(source: bytes, *, stream_tag: int, offset_bits: i
     count = len(source)
     maximum_distance = (1 << offset_bits) - 1
     maximum_length = (1 << (16 - offset_bits)) + 2
-    # Exact three-byte hash chains, bounded by the distance window. Ranks let
-    # a C-level full-match search skip a run of candidates while charging the
-    # SAME number of comparisons as beta 69's nearest-first traversal.
-    previous = array("i", [-1]) * count
-    ranks = array("I", [0]) * count
-    heads: dict[bytes, int] = {}
-    window_counts = {}
-    within = array("I", [0]) * count
-    for position in range(count - 2):
-        if position % 256 == 0:
-            check_time()
-        key = source[position:position + 3]
-        within[position] = window_counts.get(key, 0)
-        window_counts[key] = within[position] + 1
-        prior = heads.get(key, -1)
-        previous[position] = prior
-        ranks[position] = ranks[prior] + 1 if prior >= 0 else 0
-        heads[key] = position
-        expired = position - maximum_distance
-        if expired >= 0:
-            old_key = source[expired:expired + 3]
-            window_counts[old_key] -= 1
-            if not window_counts[old_key]:
-                del window_counts[old_key]
-            if heads.get(old_key) == expired:
-                del heads[old_key]
-
-    distances = array("H", [0]) * count
-    costs = array("I", [0]) * (count + 1)
-    choices = array("B", [1]) * count
-    comparisons = 0
-    for position in range(count - 1, -1, -1):
-        if position % 256 == 0:
-            check_time()
-        best, distance = 2, 0
-        upper = min(maximum_length, count - position)
-        prior = previous[position]
-        cutoff = position - maximum_distance
-        prefix = source[position:position + 3]
-        full_match = (source.rfind(source[position:position + upper], max(0, cutoff), position)
-                      if upper >= 3 else -1)
-        if full_match >= 0:
-            comparisons += ranks[position] - ranks[full_match]
-            best, distance = upper, position - full_match
-            prior = -1
-        elif upper >= 3:
-            # No full-length match exists, so the original nearest-first scan
-            # visits every three-byte candidate. C substring searches find the
-            # same longest match and nearest tie without walking that chain.
-            comparisons += within[position]
-            low, high = 2, upper
-            fragment = source[position:position + upper]
-            while low + 1 < high:
-                middle = (low + high) // 2
-                match_at = source.rfind(fragment[:middle], max(0, cutoff), position)
-                if match_at >= 0:
-                    low, distance = middle, position - match_at
-                else:
-                    high = middle
-            best = low
-        if comparisons > max_candidate_comparisons:
-            raise TxtrError("Equipment compression search limit exceeded; simplify the image")
-        cost, choice = 9 + costs[position + 1], 1
-        if best >= 3:
-            distances[position] = distance
-            # array slicing/min/index execute the short range search in C.
-            # index retains the first length, and literals retain equal costs.
-            following = costs[position + 3:position + best + 1]
-            cheapest = min(following)
-            if 17 + cheapest < cost:
-                cost, choice = 17 + cheapest, 3 + following.index(cheapest)
-        costs[position], choices[position] = cost, choice
-        if position and position % 256 == 0:
-            # A token crossing this boundary ends before position + max_length.
-            # Relax the preceding bytes to unlimited maximum-length matches;
-            # allow ANY such crossing end. This is a lower bound, not a guess
-            # based on entropy or on a previous palette's compressed size.
-            lower_bits = (17 * position // maximum_length
-                          + min(costs[position:min(count + 1, position + maximum_length)]))
-            lower_bytes = 9 + (lower_bits + 7) // 8
-            if lower_bytes > max_encoded_size:
-                raise EquipmentSizeOverflow(lower_bytes, max_encoded_size, exact=False)
+    import numpy as np
+    # Whole-array search (nfl_txtr): longest earlier match of every offset, nearest among equals. The comparisons
+    # charged are those of beta 69's nearest-first traversal from the last offset to the first.
+    longest, distances = longest_matches(source, maximum_distance, maximum_length, heartbeat=check_time)
+    check_time()
+    comparisons = np.cumsum(_charged_comparisons(source, longest, distances, maximum_distance, maximum_length)[::-1])[::-1]
+    choices, costs = cheapest_costs(longest, check_time)
+    check_time()
+    # Where the backward search would have stopped first: at the comparison bound, or at a 256-byte boundary whose
+    # lower bound is too long already.
+    stop = int(np.searchsorted(-comparisons, -max_candidate_comparisons, side="left")) - 1
+    # A token crossing a boundary ends before position + max_length. Relax the preceding bytes to unlimited
+    # maximum-length matches; allow ANY such crossing end. This is a lower bound, not a guess based on entropy or
+    # on a previous palette's compressed size.
+    for position in range((count - 1) // 256 * 256, 0, -256):
+        if position <= stop:
+            break
+        lower_bits = (17 * position // maximum_length
+                      + min(costs[position:min(count + 1, position + maximum_length)]))
+        lower_bytes = 9 + (lower_bits + 7) // 8
+        if lower_bytes > max_encoded_size:
+            raise EquipmentSizeOverflow(lower_bytes, max_encoded_size, exact=False)
+    if stop >= 0:
+        raise TxtrError("Equipment compression search limit exceeded; simplify the image")
     required = 9 + (costs[0] + 7) // 8
     if required > max_encoded_size:
         raise EquipmentSizeOverflow(required, max_encoded_size, exact=True)
-    encoded = bytearray(struct.pack("<IIB", count, stream_tag, offset_bits))
-    position = 0
-    while position < count:
-        check_time()
-        flag_position = len(encoded)
-        encoded.append(0)
-        for bit in range(8):
-            if position == count:
-                break
-            length = choices[position]
-            if length == 1:
-                encoded.append(source[position])
-            else:
-                encoded[flag_position] |= 1 << bit
-                encoded.extend(struct.pack("<H", distances[position] | ((length - 3) << offset_bits)))
-            position += length
+    visited = np.array(_walk(choices), dtype=np.int64)
+    lengths = np.array(choices, dtype=np.int64)[visited]
+    lengths[lengths == 1] = 0
+    encoded = pack_tokens(count, stream_tag, offset_bits, np.frombuffer(source, dtype=np.uint8), visited, lengths,
+                          distances[visited])
     result = bytes(encoded)
     decoded, info = decompress_vc_lz(result, count)
     check_time()

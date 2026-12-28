@@ -143,50 +143,33 @@ def evidence_records(original, body, source, extent):
         gate_results = [vm.run(ps.GATE_VA, ecx=e) for e in entities]
         material_before = bytes(vm.uc.mem_read(vm.u32(ps.MATERIAL_VA), 128))
         vm.frame()
-        strips = []
-        for row in vm.strips:
-            vertices = row['vertices']
-            areas = [((b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0])) / 2 * (-1 if i%2 else 1)
-                     for i in range(len(vertices)-2) for a, b, c in [vertices[i:i+3]]]
-            strips.append({'primitive': row['primitive'], 'vertex_count': len(row['vertices']),
-                           'entity': hex(row['entity']),
-                           'world_mode': row['world_mode'], 'transform': row['transform'],
-                           'material_alignment': row['material_address'] % 16,
-                           'closed': row['vertices'][:2] == row['vertices'][-2:],
-                           'signed_triangle_areas': areas,
-                           'filled_triangles': sum(a != 0 for a in areas),
-                           'degenerate_triangles': sum(a == 0 for a in areas),
-                           'surface_area': sum(abs(a) for a in areas),
-                           'inner_vertices_are_center': all(
-                               (v[0], v[2]) == vm.centers[entities.index(row['entity'])]
-                               for v in vertices[1::2]),
-                           'colors': [hex(c) for c in sorted({v[3] for v in row['vertices']})],
-                           'diffuse': hex(struct.unpack_from('<I', row['material'], 0x18)[0]),
-                           'texture': hex(struct.unpack_from('<I', row['material'], 0x30)[0]),
-                           'culling_bits': hex(struct.unpack_from('<I', row['material'], 0x60)[0] & 0x0F000000),
-                           'vertices': row['vertices']})
+        draws = [{'primitive': row['primitive'], 'vertex_count': len(row['vertices']), 'push_bytes': row['push_bytes'],
+                  'world_mode': row['world_mode'], 'transform': row['transform'],
+                  'material_alignment': row['material_address'] % 16,
+                  'diffuse': hex(struct.unpack_from('<I', row['material'], 0x18)[0]),
+                  'texture': hex(struct.unpack_from('<I', row['material'], 0x30)[0]),
+                  'culling_and_depth_write_bits': hex(struct.unpack_from('<I', row['material'], 0x60)[0] & 0x0F100000),
+                  'stars': [{'entity': hex(star['entity']), 'pass': star['pass'], 'vertices': star['vertices']}
+                            for star in row['stars']]} for row in vm.strips]
         results[label] = {'status': ps.status(payload), 'xbe_sha256': hashlib.sha256(payload).hexdigest(),
                           'settings': ps.read_settings(payload),
                           'section_digests_valid': all(payload[s.header_offset+36:s.header_offset+56] ==
                                                        section_digest(payload, s) for s in _sections(payload)),
                           'runtime_tag_bytes': tag_bytes, 'gate_results': gate_results,
                           'controller_count': vm.u32(ps.STAR_COUNT_VA)&255,
-                          'retail_models': vm.models, 'star_strips': strips,
+                          'retail_models': vm.models, 'star_draws': draws,
                           'shared_material_unchanged': material_before == bytes(vm.uc.mem_read(vm.u32(ps.MATERIAL_VA), 128))}
-    submitted = results['fixed']['star_strips']
-    if [row['diffuse'] for row in submitted] != ['0xffffffff', '0xffffc040']*len(selected):
-        raise AssertionError('a tagged runtime record failed to submit its white-rim/gold star pair')
-    if any(row['vertex_count'] != 22 or not row['closed'] for row in submitted):
-        raise AssertionError('a star strip is incomplete')
-    if [row['entity'] for row in submitted] != [hex(e) for e in entities[:len(selected)] for _ in range(2)]:
-        raise AssertionError('each tagged entity must draw exactly one pair; untagged entities must draw nothing')
-    if any(row['filled_triangles'] != 10 or row['degenerate_triangles'] != 10
-           or not row['inner_vertices_are_center'] or any(a > 0 for a in row['signed_triangle_areas'])
-           for row in submitted):
-        raise AssertionError('the filled star does not form a consistently wound complete centre fan')
-    if any(row['primitive'] != 6 or row['texture'] != '0x0' or row['culling_bits'] != '0x0'
-           or row['world_mode'] != 1 or row['transform'] != 0 or row['material_alignment'] != 0
-           for row in submitted):
+    submitted = results['fixed']['star_draws']
+    if len(submitted) != 1:
+        raise AssertionError('the stars of a frame must be one draw')
+    draw = submitted[0]
+    if [(s['entity'], s['pass']) for s in draw['stars']] != [(hex(e), p) for p in (0, 1) for e in entities[:len(selected)]]:
+        raise AssertionError('each tagged entity must draw one glow and one star; untagged entities must draw nothing')
+    if any(len(s['vertices']) != (200 if s['pass'] else 20) for s in draw['stars']):
+        raise AssertionError('a star is incomplete')
+    if (draw['primitive'] != 8 or draw['diffuse'] != '0xffffffff' or draw['texture'] != '0x0'
+            or draw['culling_and_depth_write_bits'] != '0x0' or draw['world_mode'] != 1 or draw['transform'] != 0
+            or draw['material_alignment'] != 0):
         raise AssertionError('star material or world-space primitive changed')
     if not results['fixed']['section_digests_valid']:
         raise AssertionError('a patched section digest is invalid')
@@ -194,7 +177,7 @@ def evidence_records(original, body, source, extent):
         raise AssertionError('the shared controller material changed')
     if results['fixed']['retail_models'] != results['source']['retail_models']:
         raise AssertionError('ordinary controller model submissions changed')
-    result = {'schema': 'nfl2k5-star-draw-proof/v3', 'source': source,
+    result = {'schema': 'nfl2k5-star-draw-proof/v4', 'source': source,
               'xbe_extent': [extent[0], extent[1]],
               'tagged_players': [{'pool': p.pool, 'index': p.index, 'name': p.display, 'offset': hex(p.offset)} for p in players],
               'lineup': [{'name': p.display, 'tagged': p.tagged, 'entity': hex(e)} for p, e in zip(lineup, entities)],
@@ -230,8 +213,5 @@ if __name__ == '__main__':
     print(json.dumps({'source_status': result['execution']['source']['status'],
                       'fixed_status': result['execution']['fixed']['status'],
                       'players': [p['name'] for p in result['tagged_players']],
-                      'gold_stars': sum(row['diffuse'] == '0xffffc040'
-                                           for row in result['execution']['fixed']['star_strips']),
-                      'white_rims': sum(row['diffuse'] == '0xffffffff'
-                                               for row in result['execution']['fixed']['star_strips']),
+                      'stars': sum(star['pass'] for draw in result['execution']['fixed']['star_draws'] for star in draw['stars']),
                       'proof': str(args.json), 'copy': result.get('copy')}, indent=2))

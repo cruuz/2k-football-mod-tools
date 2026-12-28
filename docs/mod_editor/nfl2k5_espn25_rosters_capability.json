@@ -28,7 +28,7 @@
   ],
   "portme": [
     "The existing Build option is wired; keep it off in every preset and retain the image/layout compatibility checks.",
-    "Noah must load each of the 25 moments and check on-field and pause-menu identities, numbers, formations and gameplay."
+    "the owner must load each of the 25 moments and check on-field and pause-menu identities, numbers, formations and gameplay."
   ],
   "public_distribution": {
     "game_data": "never-bundle-retail-data",

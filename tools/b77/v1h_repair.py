@@ -29,7 +29,33 @@ V06_SHA256 = "f67e6fc1cb76c9ea1f1ad504e4a6491ff126483d66a9da8ddb92950bbaf740ba"
 # 19,247 changed bytes, all 70 other reservations unchanged, seals and directory intact, idempotent.
 # b780-int re-pin 2 (after mc1 290936cd1 / a4b2f2d13, the MyCareer fixes and the MyPlayer star setting): the same
 # derivation, 69 spans, 19,342 changed bytes, every postcondition holding.
-REPAIRED_SHA256 = "2b22a68bb8c6173f50276c67800fc0f4dc8ae34a22aa6b1688e74d10a0414da8"
+# The integrated beta 81 Settings footer leaves 31 padding bytes. The exact outputs
+# of the earlier beta 80 and beta 81 tools can also upgrade from their recognized templates.
+# b81 re-pin 2 (12/12, at 8595b30ac): beta 81's stream UI text fixes changed the MyCareer owner on purpose (a5398030c
+# and the merge 346522a08: Super Sim score order, career HUD line, menu team, Upgrades table with a compact cap mask,
+# and the new save-label hook), so c06b264e went stale. The same derivation: 71 spans, 19,349 changed bytes, nothing
+# outside the scope, all 70 other reservations unchanged, seals and directory intact, idempotent; the cap mask frees
+# 124 bytes, so the code padding is 155. The 11/18 output c06b264e rebuilds to the same executable.
+# 12/24: the MyCareer owner of the closed release head leaves 28 bytes (output 8b17ace9).
+# 12/26: MyCareer with First Person Football and the last fixes leaves 37 bytes (output b0aafc57).
+# 12/27: his first place in the depth chart and Sim to Next Appearance leave 35 bytes (output 7286c33e).
+# 12/27: MyPlayer sees the kick meter (output 058219a2).
+# 12/27: his own kick meter after Supersim, 33 bytes left (output 6b6314f0).
+# 12/27: the save list says MyCareer (output b984be64).
+# 12/28: a drafted player plays his first preseason, 18 bytes left (output abaa2903).
+PREVIOUS_V06_REPAIRS = frozenset((
+    "b984be644c580dcff0f91b91e5da8285bfd0b66f4018874ead38eded7bc863f0",
+    "6b6314f04893c2dd879d971b0875be1a11300f3cd821e5eb69e6855c54d297f5",
+    "058219a24c2a30035b428dd281d3f1a5cb51f0fec5c8d1e5f8aa87a8ac97b9bf",
+    "7286c33e8d34cd93e98e2663a32a4aaac02b7bc090aed1f2bd45df3d22dda776",
+    "b0aafc5737c9b6a623615485eb9d0e097dbc4a08b35f3c951dcb0431d3d62967",
+    "8b17ace964f737d1819cc4831b5f71cebbb68d67ddf69edbb244440d996328f7",
+    "22ca4130e81205af5089f769c617c029587c5739904b64a4d7316fe45229dd32",
+    "2b22a68bb8c6173f50276c67800fc0f4dc8ae34a22aa6b1688e74d10a0414da8",
+    "3271e27fd949b940b277646a1889929598b67824023aeb3da27ab1a4e2979546",
+    "c06b264e2b1a08bfa468e219e2657bed4c836b4e73c156cb870d3dbc0754ca4d",
+))
+REPAIRED_SHA256 = "abaa2903340e1c1d79751f2c32cc139a645a23015633f9a32c56c9a35e450c41"
 
 
 def repair(payload: bytes, *, reference: bytes | None = None) -> tuple[bytes, dict]:
@@ -46,10 +72,10 @@ def repair(payload: bytes, *, reference: bytes | None = None) -> tuple[bytes, di
         private += [(ref_image.offset(va, len(after)), len(after))
                     for _name, va, _before, after in mode.sites(
                         ref_code["va"], ref_state["va"], season_birth_dates=True)]
-        if not any(all(payload[at:at + size] == candidate[at:at + size]
+        if digest not in PREVIOUS_V06_REPAIRS and not any(all(payload[at:at + size] == candidate[at:at + size]
                        for at, size in private) for candidate in (reference, canonical)):
             raise ValueError("mixed or foreign MyCareer code or hooks in stacked input")
-    elif digest not in (V06_SHA256, REPAIRED_SHA256):
+    elif digest not in (V06_SHA256, REPAIRED_SHA256) and digest not in PREVIOUS_V06_REPAIRS:
         raise ValueError(f"unrecognized v0.6 executable: {digest}")
     if space.status(payload) != "applied":
         raise ValueError("invalid allocator seals")

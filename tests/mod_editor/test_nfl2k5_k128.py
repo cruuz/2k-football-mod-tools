@@ -25,6 +25,8 @@ import sys
 import tempfile
 import unittest
 
+from tests.i386_toolchain import gnu_as_elf32
+
 REPO = Path(__file__).resolve().parents[2]
 for entry in (REPO, REPO / "tests"):
     if str(entry) not in sys.path:
@@ -141,7 +143,7 @@ class ShapeTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(head).hexdigest(), "15e8007ca0ee56594ca9014627156763b0e48fa86a56825920b3a08ebe57fd30")
         self.assertEqual(head[-10:], bytes.fromhex("813d0c0210fd00000008"), "ends at cmp [NV_PFB_CSTATUS], 128 MB")
 
-    @unittest.skipUnless(sys.platform.startswith("linux") and shutil.which("as") and shutil.which("objcopy"),
+    @unittest.skipUnless(sys.platform.startswith("linux") and gnu_as_elf32() is None and shutil.which("objcopy"),
                          "GNU binutils (as, objcopy) on Linux assemble the stop-screen source")
     def test_the_128_mb_entry_blob_is_the_assembled_source_of_record(self) -> None:
         """tools/k128/require_guard.S is the source of the pinned REQUIRE_CODE bytes (the comment in the file says how)."""
@@ -487,6 +489,40 @@ class ModelKernelTests(unittest.TestCase):
         self._run(uc, CODE_VA + k128.REQUIRE_OFFSET, k128.RETAIL_ENTRY, as_call=False)
         self.assertEqual((self.state["alloc"], self._d(uc, 0xFD600800)), ([], 0x0123F000))
 
+    def _other_machine(self, *, reported, **kwargs):
+        """b81 xbased: _require_machine plus the kernel's own MmQueryStatistics (ordinal 181, stdcall, one pointer)."""
+        uc = self._require_machine(flags=k128.OPT_K128 | k128.OPT_REQUIRE | k128.OPT_EARLY, **kwargs)
+        uc.mem_write(0x004E3D10, struct.pack("<I", 0x8001F100))
+        # mov eax,[esp+4]; cmp dword [eax],0x24; jne out; mov dword [eax+4],reported; out: ret 4
+        uc.mem_write(0x8001F100, bytes.fromhex("8b442404" "833824" "7507" "c74004") + struct.pack("<I", reported)
+                     + bytes.fromhex("c20400"))
+        return uc
+
+    def test_another_kernel_that_manages_128_mb_itself_starts_the_game_with_k128_asleep(self) -> None:
+        uc = self._other_machine(build=5838, reported=0x8000)
+        self._run(uc, CODE_VA + k128.OTHER_KERNEL_OFFSET, k128.RETAIL_ENTRY, as_call=False)
+        self.assertEqual((self._d(uc, 0x8003B2D4), self._d(uc, 0xC0300840), self._d(uc, 0x80030000)), (0x4000, 0, 0))
+        self.assertEqual((self.state["alloc"], self._d(uc, 0xFD600800)), ([], 0x0123F000))
+
+    def test_the_4627_kernel_and_64_mb_go_on_to_the_unchanged_128_mb_entry(self) -> None:
+        entry = CODE_VA + k128.OTHER_KERNEL_OFFSET
+        for label, kwargs in (("4627", dict(build=4627, reported=0x4000)), ("4627, any count", dict(build=4627, reported=0x8000)),
+                              ("5838 at 64 MB", dict(build=5838, reported=0x4000))):
+            with self.subTest(label):
+                uc = self._other_machine(**kwargs)
+                self._run(uc, entry, CODE_VA + k128.REQUIRE_OFFSET, as_call=False)
+                self.assertEqual((self._d(uc, 0x8003B2D4), self.state["alloc"]), (0x4000, []))
+        uc = self._other_machine(build=4627, reported=0x4000)
+        self._run(uc, entry, k128.RETAIL_ENTRY, as_call=False)
+        self.assertEqual((self._d(uc, 0x8003B2D4), self._d(uc, 0x80030000)), (0x8000, 0x4010))
+
+    def test_any_address_becomes_the_last_byte_below_64_mb(self) -> None:
+        uc = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_32)
+        uc.mem_map(0x20000, 0x1000); uc.mem_write(k128.ANY_ADDRESS_VA, k128.BELOW_64_MB)
+        uc.reg_write(x86_const.UC_X86_REG_EAX, 0xFFFFFFFF); uc.reg_write(x86_const.UC_X86_REG_EDX, 0x1234)
+        uc.emu_start(k128.ANY_ADDRESS_VA, k128.ANY_ADDRESS_VA + 5)
+        self.assertEqual((uc.reg_read(x86_const.UC_X86_REG_EDX), uc.reg_read(x86_const.UC_X86_REG_EAX)), (0, 0x03FFFFFF))
+
     def test_a_quick_reboot_count_left_at_0x8000_is_accepted_again(self) -> None:
         uc = self._machine(pages=0x8000)
         self._run(uc, CODE_VA, k128.RETAIL_ENTRY, as_call=False)
@@ -557,12 +593,14 @@ class BuildWiringTests(unittest.TestCase):
         self.assertFalse(self._plan().k128_early)
         self.assertTrue(self._plan(k128_memory=True).wants_xbe_patch())
 
-    def test_every_preset_keeps_both_off(self) -> None:
+    def test_only_the_standard_experimental_simulator_enables_128_mb_memory(self) -> None:
         for name in mod_build.PRESETS:
             plan = mod_build.apply_preset(self._plan(), name)
-            self.assertFalse(plan.k128_memory, name)
-            self.assertFalse(plan.k128_roster_heap, name)
-            self.assertFalse(plan.k128_early, name)
+            self.assertEqual(plan.k128_memory, name == "softdrink_experimental", name)
+            # b81 relrev M4: with it, the early form and the roster heap, as the standard release recipe has them (the late
+            # form alone is the setup Check my project warns about: the pregame intro loops at retail-model stadiums)
+            self.assertEqual(plan.k128_roster_heap, plan.k128_memory, name)
+            self.assertEqual(plan.k128_early, plan.k128_memory, name)
 
     def test_they_are_saved_build_settings_and_allocator_keys(self) -> None:
         from mod_editor.core import nfl2k5_build_settings as settings
@@ -586,7 +624,13 @@ class BuildWiringTests(unittest.TestCase):
         self.assertTrue(mod_build.availability()["k128_roster_heap"])
         from mod_editor.gui import beta62_options as rows
         self.assertIn("k128_memory", rows.KEYS)
-        self.assertEqual(rows.CHILDREN["k128_memory"], ("k128_roster_heap", "k128_early"))
+        from mod_editor.core import nfl2k5_menu_areas as menus
+        kids = rows.CHILDREN["k128_memory"]
+        self.assertEqual(kids[:2], ("k128_roster_heap", "k128_early"))
+        # b82: the menus and the three pieces over the field that came with them start with the 128 MB memory, so unticking it
+        # unticks each of them, and nothing else
+        self.assertEqual(sorted(kids[2:]), sorted(("menu_look", "field_message_look", "player_marker_look", "audible_panel_look",
+                                                    *(area.key for area in menus.AREAS))))
         self.assertTrue(mod_build.availability()["k128_early"])
 
     def test_the_owner_is_in_the_dormant_union_and_moves_no_other_owner(self) -> None:
@@ -694,12 +738,16 @@ class RetailTests(unittest.TestCase):
         hooked[at:at + 10] = k128.hook2_bytes(k128.allocations(bytes(hooked))["code"]["va"])
         self.assertEqual(k128.status(bytes(hooked)), "foreign")
 
-    def test_the_128_mb_entry_installs_at_0x200_and_reads_back(self) -> None:
+    def test_the_128_mb_entry_installs_and_reads_back(self) -> None:
         for early in (False, True):
             with self.subTest(early=early):
                 patched, receipt = k128.apply(self.retail, roster_heap=True, early=early, require=True)
                 code_va = int(receipt["code_va"], 16)
-                self.assertEqual(k128.decode_entry(patched), code_va + k128.REQUIRE_OFFSET)
+                self.assertEqual(k128.decode_entry(patched), code_va + k128.OTHER_KERNEL_OFFSET)
+                # b81 xbased: only the 128 MB edition drops the 64 MB mark and asks for memory below 64 MB
+                self.assertEqual((self._init_flags(self.retail), self._init_flags(patched)), (5, 1))
+                from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+                self.assertEqual(XbeImage(patched).read(k128.ANY_ADDRESS_VA, 5), k128.BELOW_64_MB)
                 self.assertEqual(k128.read_settings(patched)["require_128"], True)
                 self.assertEqual(k128.read_settings(patched)["early"], early)
                 with self.assertRaises(k128.K128Error):
@@ -708,6 +756,77 @@ class RetailTests(unittest.TestCase):
         self.assertTrue(tt.k128_requires_128(reserves_16=True))
         self.assertTrue(tt.k128_requires_128(created_teams_extra=2))
         self.assertFalse(tt.k128_requires_128())
+
+    def test_only_a_disc_that_needs_128_mb_gets_the_larger_command_list(self) -> None:
+        """0x73EC0 asks for the frame's command list, once for each of the two sets, from the top of the main heap."""
+        from mod_editor.core import nfl2k5_display_list_stability as dls
+        self.assertEqual(self.image.read(dls.ROOM_VA, 15), bytes.fromhex("ba00002a00" "b90c2ee600" "e8d139fbff"))
+        plain, _ = tt._k128_adapter(True, early=True).apply(self.retail)
+        self.assertEqual(dls.room_status(plain), "retail")                 # runs with 64 MB as well: the game's own size
+        self.assertEqual(tt._k128_adapter(True, early=True).status(plain), "applied")
+        adapter = tt._k128_adapter(True, early=True, require=True)
+        large, receipt = adapter.apply(self.retail)
+        self.assertEqual((dls.room_status(large), adapter.status(large)), ("applied", "applied"))
+        self.assertEqual(len(receipt["command_list"]["edits"]), 1)
+        self.assertEqual(adapter.apply(large)[0], large)
+        before, _ = k128.apply(self.retail, roster_heap=True, early=True, require=True)     # an earlier build
+        self.assertEqual(adapter.status(before), "previous")
+        self.assertEqual(adapter.apply(before)[0], large)
+        self.assertEqual(self.image.__class__(large).read(dls.ROOM_VA, 5), bytes.fromhex("ba00003400"))   # 3.25 MB
+        from mod_editor.core import nfl2k5_rdata_sites as rdata
+        four, _ = rdata.apply(before, [("opaque_room", dls.ROOM_VA, dls.RETAIL_ROOM, dls.TEST_DISC_ROOM)], "a test disc of 2026-12-23")
+        self.assertEqual((dls.room_status(four), adapter.status(four)), ("previous", "previous"))
+        self.assertEqual(adapter.apply(four)[0], large)
+        self.assertEqual(dls.status(large), "retail")                      # the stability fix is its own option
+        fixed, _ = dls.apply(self.retail)                                  # with it, the disc that needs 128 MB gets the page reload too
+        both, receipt = adapter.apply(fixed)
+        self.assertEqual((dls.status(both), dls.page_reload_status(both), adapter.status(both)), ("applied", "applied", "applied"))
+        self.assertEqual(len(receipt["page_reload"]["edits"]), 1)
+        without, _ = rdata.apply(both, [("page_reload", dls.CHAIN_SITE_VA, dls.RELOAD_CHAIN, dls.PATCHED_CHAIN)], "a build of 2026-12-26")
+        self.assertEqual((adapter.status(without), adapter.apply(without)[0]), ("previous", both))
+        plain, _ = tt._k128_adapter(True, early=True).apply(fixed)         # the same disc without the need for 128 MB (LITE): not touched
+        self.assertEqual((dls.page_reload_status(plain), tt._k128_adapter(True, early=True).status(plain)), ("retail", "applied"))
+        late = tt._k128_adapter(True, require=True)                        # the late form has no room in the main heap for it
+        small, receipt = late.apply(self.retail)
+        self.assertEqual((dls.room_status(small), late.status(small)), ("retail", "applied"))
+        self.assertNotIn("command_list", receipt)
+
+    @staticmethod
+    def _init_flags(payload):
+        return struct.unpack_from("<I", payload, k128.INIT_FLAGS_FIELD)[0]
+
+    def _earlier(self, form):
+        """The executable as beta-79 or beta-80 built it (the 128 MB entry at +0x200, marked for 64 MB)."""
+        from mod_editor.core import nfl2k5_rdata_sites as rdata
+        flags = k128.options_word(roster_heap=True, early=True, require=True)
+        payload, _ = k128.space.apply(self.retail, k128.REQUESTS, scaleout=True)
+        code_va = k128.allocations(payload)["code"]["va"]
+        payload, _ = k128.space.install_code(payload, k128.OWNER, k128.code_for(code_va, flags, previous=form))
+        payload, _ = rdata.apply(payload, k128.sites(code_va, flags, previous=form), k128.OWNER)
+        buf = bytearray(payload)
+        buf[k128.ENTRY_FIELD:k128.ENTRY_FIELD + 4] = k128.encode_entry(code_va + k128.REQUIRE_OFFSET)
+        k128._repin(buf)
+        return bytes(buf)
+
+    def test_a_beta_79_or_beta_80_disc_is_upgraded_to_the_same_bytes_as_a_new_build(self) -> None:
+        options = dict(roster_heap=True, early=True, require=True)
+        fresh, _ = k128.apply(self.retail, **options)
+        for form in (k128.BETA_79, k128.BETA_80):
+            with self.subTest(form=form):
+                old = self._earlier(form)
+                self.assertEqual((k128.status(old), self._init_flags(old)), ("previous", 5))
+                new, receipt = k128.apply(old, **options)
+                self.assertEqual((new, receipt["upgraded_from"]), (fresh, form))
+
+    def test_without_the_128_mb_stop_the_mark_and_the_any_address_stay_retail(self) -> None:
+        from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+        self.assertEqual(self.image.read(k128.ANY_ADDRESS_VA, 5), k128.RETAIL_ANY_ADDRESS)
+        patched, _ = k128.apply(self.retail, roster_heap=True, early=True)
+        self.assertEqual((self._init_flags(patched), XbeImage(patched).read(k128.ANY_ADDRESS_VA, 5)),
+                         (5, k128.RETAIL_ANY_ADDRESS))
+        fresh, _ = k128.apply(self.retail, roster_heap=True, early=True, require=True)
+        marked = bytearray(fresh); marked[k128.INIT_FLAGS_FIELD] |= 4
+        self.assertEqual(k128.status(bytes(marked)), "foreign")
 
     def test_a_moved_entry_or_a_foreign_hook_is_refused(self) -> None:
         from mod_editor.core import nfl2k5_rdata_sites as rdata

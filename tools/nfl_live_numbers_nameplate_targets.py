@@ -231,21 +231,30 @@ def target_from_row(report: dict[str, Any], row: dict[str, Any]) -> LiveArtTarge
     return target
 
 
+_SELECTOR_ROWS: list = []           # the newest report and its rows by selector
+
+
+def _rows_by_selector(report: dict[str, Any]) -> dict[tuple, list]:
+    """The report's rows by (asset code, side, variant, family, digit). A build asks 5,199 times for one of 19,654."""
+    if not _SELECTOR_ROWS or _SELECTOR_ROWS[0] is not report:
+        rows: dict[tuple, list] = {}
+        for row in report["resources"]:
+            selector = row["selector"]
+            rows.setdefault((
+                str(selector["asset_code"]), str(selector["side"]),
+                int(selector["variant"]), str(row["family"]),
+                None if row["digit"] is None else int(row["digit"]),
+            ), []).append(row)
+        _SELECTOR_ROWS[:] = [report, rows]
+    return _SELECTOR_ROWS[1]
+
+
 def select_target(family: str, asset_code: str, side: str, variant: int,
                   digit: int | None, report_path: Path = DEFAULT_REPORT) \
         -> tuple[Path, bytes, LiveArtTarget]:
     key = normalize_selector(asset_code, side, variant, family, digit)
     path, report, payload = load_report(report_path)
-    matches = []
-    for row in report["resources"]:
-        selector = row["selector"]
-        row_key = (
-            str(selector["asset_code"]), str(selector["side"]),
-            int(selector["variant"]), str(row["family"]),
-            None if row["digit"] is None else int(row["digit"]),
-        )
-        if row_key == key:
-            matches.append(row)
+    matches = _rows_by_selector(report).get(key, [])
     require(len(matches) == 1,
             f"target selector resolves to {len(matches)} resources, expected one")
     return path, payload, target_from_row(report, matches[0])

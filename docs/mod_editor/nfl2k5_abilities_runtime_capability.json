@@ -30,7 +30,7 @@
     "Off-week None or integer 0..17, exact franchise regular-season tuple. No simulated-game effect or save migration."
   ],
   "portme": [
-    "Apply WIRING.md, regenerate the production manifest and complete Noah's witness list in ASTRA_ABILITIES_V2_REPORT.md."
+    "Apply WIRING.md, regenerate the production manifest and complete the owner's witness list in ASTRA_ABILITIES_V2_REPORT.md."
   ],
   "public_distribution": {
     "game_data": "never-bundle-retail-data",

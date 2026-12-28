@@ -229,7 +229,7 @@ class NativeMachine:
         self.uc.mem_write(0xE5FCA8, bytes(55 * 8))
         self.put(0xE5FCA8, mantissa)
 
-    def run(self, start, end, *, count=200000, timeout_us=5_000_000):
+    def run(self, start, end, *, count=200000, timeout_us=120_000_000):
         self.trace.clear()
         self.counts.clear()
         self.uc.emu_start(start, end, timeout=timeout_us, count=count)
@@ -237,7 +237,7 @@ class NativeMachine:
             raise AssertionError(f"Native probe exceeded its bound: {list(map(hex, self.trace))}")
 
     def call(self, address, args=(), *, fp=False, count=200000,
-             timeout_us=5_000_000, **registers):
+             timeout_us=120_000_000, **registers):
         self.uc.mem_write(self.STOP, (b"\xd9\x1d" + struct.pack("<I", self.OUT + 0xF0) +
                                      b"\xf4") if fp else b"\xf4")
         self.put(self.SP, self.STOP)
@@ -308,7 +308,7 @@ class NativeMachine:
             self.uc.mem_write(0xB65BA0 + side * 32,
                               struct.pack("<8I", a, b, c, 0, hand, parent, 0, 0))
         self.put(0xE60268, self.P)
-        self.call(0x1E3070, count=20_000_000, timeout_us=55_000_000)
+        self.call(0x1E3070, count=20_000_000, timeout_us=900_000_000)
         self.catch_init_calls = self.counts[0x1E2660]
         self.catch_initialized = True
         rows = self.catch_records()

@@ -34,11 +34,11 @@ permanent failure rather than open anything. Both variants of the patch are
 written up, and both were disassembled and checked rather than taken on trust,
 because a wrong address costs a whole test session on hardware.
 
-## Why nobody found 2K5's server before
+## Why 2K5's server is easy to miss
 
-Every earlier attempt to search the executable for network strings came up
-empty, which made it look like the networking was hidden inside the packed
-`VC_20919` containers.
+Our earlier searches of the executable for network strings came up empty,
+which made it look like the networking was hidden inside the packed `VC_20919`
+containers.
 
 It isn't. **2K5 stores nearly all of its strings as UTF-16LE**, and every
 conventional ASCII string scan simply steps over them. Searching properly turns
@@ -52,8 +52,7 @@ a separate ESPN Messenger service that mirrors the buddy service in the EA
 titles. The networking is in the main executable, not the containers, entered
 straight off the DNAS success path.
 
-That single encoding detail is probably why this game has been considered a
-harder target than it is.
+That single encoding detail makes this game look like a harder target than it is.
 
 ## What is different about 2K5
 

@@ -190,6 +190,15 @@ def _inspect(payload):
                 expected = after if installed else before
                 _require(image.read(hook, len(before)) == expected, f"mixed/foreign Momentum {name}")
                 content[hook - va:hook - va + len(before)] = before
+        from . import nfl2k5_person_runs as person_runs
+        for _name, hook, before, after in person_runs.masked_sites(payload):  # b81: its slider read in a tackle
+            if va <= hook and hook + len(before) <= va + size:
+                _require(image.read(hook, len(before)) == after, "mixed/foreign person runs call")
+                content[hook - va:hook - va + len(before)] = before
+        from . import nfl2k5_qb_break as qb_break
+        for _name, hook, before, _after in qb_break.masked_sites(payload):  # b81: the quarterback's chance in the same routine
+            if va <= hook and hook + len(before) <= va + size:
+                content[hook - va:hook - va + len(before)] = before
         _require(hashlib.sha256(content).hexdigest() == digest, f"foreign contact dependency at {va:#x}")
     for name, va, retail, applied in _edits(settings, labels):
         expected = applied if installed else retail

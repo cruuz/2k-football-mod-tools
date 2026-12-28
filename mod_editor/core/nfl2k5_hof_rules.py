@@ -1,6 +1,6 @@
 """Hall of Fame rules for the franchise history (job j6-hof, b780): who is inducted, when, and what the pop-up says.
 
-Noah's asks (Discord #2k5-ideas, SWeaR 10/10): "Yearly HOF inductions would be fire". The research (b780 r4, J6) chose a
+Yearly Hall of Fame inductions (an idea of SWeaR). The research (b780 r4, J6) chose a
 real five-season wait, up to five inductees a class, real retirees seeded so there are classes from year one, and a pop-up
 after the Super Bowl pop-up. This module is the rule book. It is plain Python on integers with no game, save or roster
 dependency, so the native history owner (job j23, "J3") can mirror it line for line and prove the C code against it

@@ -1,0 +1,60 @@
+{
+ "schema": "nfl2k5-season-marks/1",
+ "members": {
+  "logo_LXI_0": {
+   "offset": 0,
+   "size": 16268,
+   "sha256": "60f8e3adc9822d48365d304112b5c22548b3048468d863c23b3e4e1e17d090c5"
+  },
+  "logo_LXII_0": {
+   "offset": 16268,
+   "size": 14107,
+   "sha256": "430248936aebe7c81bbf0abdc692c7cc8d30a2dfc13f5721dac85c5ee23e940a"
+  },
+  "logo_LXIII_0": {
+   "offset": 30375,
+   "size": 13968,
+   "sha256": "e4de3e72487bf81d0857ecdf019b5deb66a6b67bc110689af20a09c97db54541"
+  },
+  "logo_LXIV_0": {
+   "offset": 44343,
+   "size": 13472,
+   "sha256": "678fa19329616b3d0a0116cf39a9ed91f0a0e9cc823ff3aaa5c9a686783beaf8"
+  },
+  "logo_LXV_0": {
+   "offset": 57815,
+   "size": 15251,
+   "sha256": "26fd01dbb823d2e9631b2b308bf95de0d87c1b68e31ee74fea859a19aa245ed4"
+  },
+  "logo_LXVI_0": {
+   "offset": 73066,
+   "size": 13392,
+   "sha256": "dabff26afa1efc746dd7023d6101f75cff57481f3c33eaca92de9b2aabdafe09"
+  },
+  "logo_LXVII_0": {
+   "offset": 86458,
+   "size": 13467,
+   "sha256": "5be4a9534bba84dd2f1b51a837bbd91bf0d49a778138b2a1697140468feeb321"
+  },
+  "logo_LXVIII_0": {
+   "offset": 99925,
+   "size": 13416,
+   "sha256": "93f297b96236ac3948f4d68c31d23e2c4c36abd48fbd82c6fe66974f42f1b69b"
+  },
+  "logo_LXIX_0": {
+   "offset": 113341,
+   "size": 14049,
+   "sha256": "56e3b2f9261e521d7aa32339543f3f5add21f3a8659a0b7ae720f50e06a3bd8d"
+  },
+  "logo_LXX_0": {
+   "offset": 127390,
+   "size": 14636,
+   "sha256": "adb61f81829cecd407418baea1236c14a82a329cb5928d41aad476fe2183f069"
+  },
+  "logo_SB_0": {
+   "offset": 142026,
+   "size": 11506,
+   "sha256": "32d62546dead33c9ab1905b8273aec6dcf4bccefc93cafb40726ec1faf89da2a"
+  }
+ }
+}

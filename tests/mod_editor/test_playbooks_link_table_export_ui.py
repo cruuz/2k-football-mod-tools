@@ -104,7 +104,7 @@ class LinkTableExportUiTests(unittest.TestCase):
             str(panel.export_g2_pack_button.property("disableReason") or "").strip()
         )
         banner = panel.link_copy_banner.text()
-        self.assertIn("Experimental offline", banner)
+        self.assertIn("Only for testing", banner)
         self.assertIn("runtime", banner.casefold())
         self.assertIn("ISO is never modified", banner)
         # Never silent-gray: stay clickable; disableReason teaches load/select.
@@ -185,7 +185,7 @@ class LinkTableExportUiTests(unittest.TestCase):
             panel._select_g1_nickel_donor()
             self.assertEqual(panel.link_donor_combo.currentData(), 1)
             self.assertIn("Nickel", panel.progress_label.text())
-            self.assertIn("runtime unproved", panel.progress_label.text().casefold())
+            self.assertIn("not seen in the game yet", panel.progress_label.text().casefold())
         finally:
             panel.deleteLater()
             self.app.processEvents()

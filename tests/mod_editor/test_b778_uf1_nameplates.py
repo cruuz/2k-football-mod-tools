@@ -108,9 +108,9 @@ class Data(unittest.TestCase):
 
     def test_studio_runs_it_after_every_atlas_writer(self):
         text = (ROOT / "mod_editor/core/mod_build.py").read_text(encoding="utf-8")
-        at = text.index("kit_fixes.apply_nameplates(target)")
-        for earlier in ("kit_fixes.apply_finish(target)", "glyph_fixes.apply_to_image(target",
-                        "kit_fixes.apply_swooshes(target)"):
+        at = text.index("kit_fixes.apply_nameplates(target")
+        for earlier in ("kit_fixes.apply_finish(target", "glyph_fixes.apply_to_image(target",
+                        "kit_fixes.apply_swooshes(target"):
             self.assertLess(text.index(earlier), at)
         self.assertLess(at, text.index("moment_kits.apply_to_image(target, retail=kits_retail)"))
 
@@ -140,7 +140,7 @@ RELEASE = os.environ.get("NFL2K5_V061_DISC")
 RETAIL = os.environ.get("NFL2K5_RETAIL_XISO")
 
 
-@unittest.skipUnless(RELEASE, "set NFL2K5_V061_DISC (the SOFTDRINK 2K28 v0.6.1 release disc, read only)")
+@unittest.skipUnless(RELEASE and Path(RELEASE).is_file(), "set NFL2K5_V061_DISC (the SOFTDRINK 2K28 v0.6.1 release disc, read only)")
 class ReleaseDisc(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -181,7 +181,7 @@ class ReleaseDisc(unittest.TestCase):
         self.assertEqual(wrong, [])
 
 
-@unittest.skipUnless(RETAIL, "set NFL2K5_RETAIL_XISO (the retail disc, read only)")
+@unittest.skipUnless(RETAIL and Path(RETAIL).is_file(), "set NFL2K5_RETAIL_XISO (the retail disc, read only)")
 class RetailDisc(unittest.TestCase):
     def test_retail_arctic_cowboy_keeps_its_own_letters_and_metrics(self):
         doc = fixes.nameplates()

@@ -25,8 +25,7 @@ This tool writes the **alignment** part of that into the two formation records o
 line-of-scrimmage units (cm, 1 yd = 91.44) assuming the kickoff spot is the 35 (the kick-rules
 executable patch):
 
-* Kickoff: kicker at ``kicker_depth_yd`` behind the ball (default 5.0 yd - Noah asked for a shorter
-  run-up; the retail ``Safety Kick`` formation already starts its kicker 3 yd back, so the engine
+* Kickoff: kicker at ``kicker_depth_yd`` behind the ball (default 5.0 yd - a shorter run-up; the retail ``Safety Kick`` formation already starts its kicker 3 yd back, so the engine
   copes), the ten others 25 yd **ahead** of the ball (the receiving 40), retail x spread.
 * Kick Return: seven on the receiving 35 (30 yd from the ball) across the width, two more in the
   setup zone on the receiving 31 (34 yd), one per outside third, two returners at the receiving 1 and

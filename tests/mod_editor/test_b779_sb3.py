@@ -84,44 +84,40 @@ class BundledByDefault(unittest.TestCase):
                             continue
                         if slot['kind'] in ('event', 'brand'):
                             self.assertEqual(slot['source'], 'bundled_logo', slot['file'])
-                        elif slot['file'] in bundled:
+                        elif slot.get('note', slot['file']) in bundled:
                             self.assertEqual(slot['source'], 'bundled_logo', slot['file'])
                         else:
                             self.assertEqual(slot['source'], 'mod_team_logo', slot['file'])
 
-    def test_the_authored_marks_remain_the_fallback_without_a_folder(self):
-        authored = walls.Marks(PERIOD)
+    def test_without_a_folder_the_bundled_logos_are_placed(self):
+        plain = walls.Marks(PERIOD)
         for row in (14, 15, 22, 23, 29, 50):
             with self.subTest(row=row):
                 entry = walls.entry(row)
                 for texture in entry['textures']:
-                    _, slots = walls.compose(texture, entry, authored)
+                    _, slots = walls.compose(texture, entry, plain)
                     for slot in slots:
-                        if slot['kind'] == 'event':
-                            self.assertEqual(slot['source'], 'authored_event_plate')
-                        if slot['kind'] == 'brand':
-                            self.assertEqual(slot['source'], 'authored_network_type')
+                        if slot['kind'] in ('event', 'brand'):
+                            self.assertEqual(slot['source'], 'bundled_logo')
 
-    def test_the_bundled_logo_pixels_replace_the_authored_marks(self):
+    def test_the_placed_pixels_are_the_logo_and_never_the_drawn_plate(self):
         real = walls.Marks(PERIOD, walls.effective_user_art(''))
-        plain = walls.Marks(PERIOD)
         for row in (14, 29, 50):
             with self.subTest(row=row):
                 entry = walls.entry(row)
-                before, after = composed(row, plain), composed(row, real)
                 for texture in entry['textures']:
-                    for slot, receipt in zip(texture.get('slots', ()), after[texture['material']][1]):
+                    drawn = walls.layer(texture)
+                    image, receipts = walls.compose(texture, entry, real)
+                    for slot, receipt in zip(texture.get('slots', ()), receipts):
                         if receipt['source'] != 'bundled_logo':
                             continue
                         x0, y0, x1, y1 = slot['box']
-                        left = before[texture['material']][0][y0:y1, x0:x1]
-                        right = after[texture['material']][0][y0:y1, x0:x1]
-                        self.assertFalse(np.array_equal(left, right),
+                        self.assertFalse(np.array_equal(drawn[y0:y1, x0:x1], image[y0:y1, x0:x1]),
                                          f"row {row} {texture['material']} {slot['kind']} {slot['key']}")
 
     def test_team_seasons_use_the_bundled_real_logo(self):
         marks = walls.Marks(PERIOD, walls.effective_user_art(''))
-        for row, code in ((14, 'CIN'), (15, 'NYG'), (22, 'STL'), (23, 'STL')):
+        for row, code in ((14, 'CIN'), (15, 'NYG'), (22, 'STL'), (22, 'TEN'), (23, 'STL'), (34, 'CAR')):
             with self.subTest(row=row, team=code):
                 self.assertEqual(slot_source(row, marks, 'team', code), {'bundled_logo'})
 
@@ -141,13 +137,31 @@ class BundledByDefault(unittest.TestCase):
         self.assertEqual(lines, ['Super Bowl fields: flank marks filled from the bundled real logos: '
                                  'super_bowl/XXIII.png (XXIII)'])
 
-    def test_a_bundled_file_that_differs_from_its_manifest_falls_back(self):
+    def test_a_bundled_file_that_differs_from_its_manifest_stops_the_build(self):
         broken = {'files': {'super_bowl/XLVI.png': dict(sha256='0' * 64, size=1, width=1, height=1)}}
         with patch.object(walls, 'logo_manifest', return_value=broken):
-            rgba, origin, note = walls.Marks(None, walls.BUNDLED_LOGOS).user('event', 'XLVI')
-        self.assertIsNone(rgba)
-        self.assertEqual(origin, 'authored')
-        self.assertIn('differs from its manifest', note)
+            with self.assertRaisesRegex(ValueError, 'differs from its manifest'):
+                walls.Marks(None, walls.BUNDLED_LOGOS).user('event', 'XLVI')
+
+    def test_a_missing_logo_stops_the_build(self):
+        with self.assertRaisesRegex(ValueError, 'no logo file for event LXXI'):
+            walls.Marks(None, walls.BUNDLED_LOGOS).user('event', 'LXXI')
+        listed = {'files': {'super_bowl/LXXI.png': dict(sha256='0' * 64, size=1, width=1, height=1)}}
+        with patch.object(walls, 'logo_manifest', return_value=listed):
+            with self.assertRaisesRegex(ValueError, 'missing or unreadable'):
+                walls.Marks(None, '').user('event', 'LXXI')
+
+    def test_every_event_and_host_has_its_logo(self):
+        from mod_editor.core import nfl2k5_super_bowl_fields as fields, nfl2k5_super_bowl_hosts as hosts
+        events = {r['event'] for r in fields.manifest()['rows']} | {r['event'] for r in walls.manifest()['rows']}
+        events |= {h['event'] for h in hosts.HOSTS + hosts.LATER_HOSTS} | {'LXI'}
+        for event in sorted(events):
+            self.assertEqual(walls.Marks(None, None).user('event', event)[1], 'bundled_logo', event)
+        # the host walls were laid out from the logo files that ship
+        for code, item in fields.manifest()['host_logos'].items():
+            self.assertEqual(item['sha256'], walls.logo_manifest()['files'][f"super_bowl/{item['event']}.png"]['sha256'], code)
+        self.assertEqual({h['code']: h['event'] for h in hosts.HOSTS + hosts.LATER_HOSTS},
+                         {code: item['event'] for code, item in fields.manifest()['host_logos'].items()})
 
 
 class UserFolderOverride(unittest.TestCase):
@@ -160,7 +174,7 @@ class UserFolderOverride(unittest.TestCase):
         placeholder(self.folder / 'super_bowl' / 'XLVI.png')
         marks = walls.Marks(None, walls.effective_user_art(self.folder))
         self.assertEqual(slot_source(29, marks, 'event', 'XLVI'), {'user_art'})
-        self.assertEqual(slot_source(29, marks, 'brand', 'nbc'), {'authored_network_type'})
+        self.assertEqual(slot_source(29, marks, 'brand', 'nbc'), {'bundled_logo'})
         self.assertEqual(slot_source(29, marks, 'team', 'NE'), {'mod_team_logo'})
 
     def test_each_user_file_wins_its_own_slot(self):
@@ -169,7 +183,7 @@ class UserFolderOverride(unittest.TestCase):
         marks = walls.Marks(None, walls.effective_user_art(self.folder))
         self.assertEqual(slot_source(29, marks, 'event', 'XLVI'), {'user_art'})
         self.assertEqual(slot_source(29, marks, 'brand', 'nbc'), {'user_art'})
-        self.assertEqual(slot_source(29, marks, 'brand', 'espn'), {'authored_network_type'})
+        self.assertEqual(slot_source(29, marks, 'brand', 'espn'), {'bundled_logo'})
 
 
 class Packaging(unittest.TestCase):
@@ -180,7 +194,7 @@ class Packaging(unittest.TestCase):
         document = json.loads(data)
         self.assertEqual(document['schema'], 'nfl2k5_super_bowl_logo_pngs/v1')
         files = sorted(document['files'])
-        self.assertEqual(len(files), 25)
+        self.assertEqual(len(files), 47)
         with tempfile.TemporaryDirectory() as temporary:
             stage = Path(temporary) / 'stage'
             allowlist = Path(temporary) / 'allowlist.txt'
@@ -191,7 +205,7 @@ class Packaging(unittest.TestCase):
                 shutil.copyfile(ROOT / relative, destination)
             allowlist.write_text('\n'.join(entries) + '\n', encoding='utf-8')
             result = release.audit_release(stage, allowlist)
-            self.assertEqual(result['reviewed_super_bowl_logo_png_count'], 25)
+            self.assertEqual(result['reviewed_super_bowl_logo_png_count'], 47)
             self.assertFalse(result['retail_payloads_included'])
             changed = stage / files[0]
             changed.write_bytes(changed.read_bytes() + b'x')

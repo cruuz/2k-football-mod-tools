@@ -6,6 +6,8 @@ import sys
 import unittest
 from pathlib import Path
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
@@ -14,6 +16,23 @@ from mod_editor.core import nfl2k5_metlife_model as mm  # noqa: E402
 from mod_editor.core import nfl2k5_scne_builder as sb  # noqa: E402
 
 EXTRACTED = ROOT / "extracted" / "ESPN NFL 2K5 (USA)"
+
+
+def _inside(line, x, z):
+    odd = False
+    for (ax, az), (bx, bz) in zip(line, line[1:] + line[:1]):
+        if (az > z) != (bz > z) and x < (bx - ax) * (z - az) / (bz - az) + ax:
+            odd = not odd
+    return odd
+
+
+def _gap(line, x, z):
+    best = 1e9
+    for (ax, az), (bx, bz) in zip(line, line[1:] + line[:1]):
+        ex, ez = bx - ax, bz - az
+        f = min(1.0, max(0.0, ((x - ax) * ex + (z - az) * ez) / max(ex * ex + ez * ez, 1e-12)))
+        best = min(best, math.hypot(ax + ex * f - x, az + ez * f - z))
+    return best
 
 
 class Geometry(unittest.TestCase):
@@ -42,14 +61,25 @@ class Geometry(unittest.TestCase):
                 self.assertLess(max(us) - min(us), 0.25)
 
     def test_field_wall_clears_the_sideline_props(self):
-        """The wall line stays outside the retail benches (x 30.4..39.5) and the broadcast eye (x 56.5, y 16.5)
-        stays above the lower bowl's rake."""
-        loop = self.model.loop
-        self.assertGreaterEqual(min(abs(lp.x) for lp in loop if abs(lp.z) < 40), 39.0)
-        sec = self.model.section(loop[0])
-        for d, y in sec["lower"]:
-            if abs(39.0 + d - 56.5) < 1.0:
-                self.assertLess(y, 16.5 - 3.0)
+        """Every retail prop on the sidelines (benches, trunks, camera dolly) stands on the field's side of the wall."""
+        if not EXTRACTED.is_dir():
+            self.skipTest("needs the extracted game")
+        retail = mm._read_retail(EXTRACTED)
+        for venue in ("s18", "s19"):
+            slot = venue + "dd.iff"
+            model = mm.build(venue)
+            scene = mm.build_scene(mm.skin_bundle(retail[slot], slot, retail[slot]), slot, model)
+            line = [tuple(p) for p in model.wall_line]
+            seen = 0
+            for shape in scene.shapes:
+                if not shape.name.startswith("sideline_"):
+                    continue
+                points = np.frombuffer(shape.streams[0], "<f4").reshape(-1, 3) / 100.0
+                for x, _y, z in points:
+                    seen += 1
+                    if not _inside(line, x, z):
+                        self.assertLess(_gap(line, x, z), 0.15, (slot, shape.name, x, z))
+            self.assertGreater(seen, 1000)
 
     def test_every_triangle_faces_its_viewer(self):
         """Seats, crowd and fascias face the field (the retail winding: (b-a)x(c-a) toward the viewer)."""
@@ -123,17 +153,50 @@ class BuildOption(unittest.TestCase):
 
 
 class LetterBacks(unittest.TestCase):
-    def test_every_letter_quad_has_a_dark_back(self):
-        """The engine draws the alpha-tested sign material from both sides: each METLIFE STADIUM quad has a copy
-        15 cm behind it on ml_letters_back (same silhouette, lit dark), so no lettering reads mirrored."""
-        model = mm.build(venue="s19")
-        fronts = backs = 0
-        for m in model.meshes.values():
-            fronts += len(m.groups.get("ml_letters", ()))
-            backs += len(m.groups.get("ml_letters_back", ()))
-        self.assertGreaterEqual(fronts, 3)
-        self.assertEqual(fronts, backs)
-        self.assertLess(max(mm.BASE["ml_letters_back"]), 64)
+    def test_open_letters_are_masked_from_behind(self):
+        """The loader clears the culling bits of every stadium material, so the open letters would read mirrored from
+        behind. Each canopy set has a larger card half a metre behind it, drawn before every letter, that writes depth and
+        no colour; the shape that holds them is the model's last."""
+        for venue in ("s18", "s19"):
+            model = mm.build(venue=venue)
+            self.assertEqual(list(model.meshes)[-1], "ml_signs", venue)
+            m = model.meshes["ml_signs"]
+            order = list(m.groups)
+            self.assertLess(order.index("ml_letters_mask"), order.index("ml_letters"), venue)
+            self.assertFalse(any("ml_letters_back" in x.groups for x in model.meshes.values()))
+            quads = {k: [np.array([m.P[i] for i in sorted(set(st))]) for st in m.groups[k]] for k in ("ml_letters_mask", "ml_letters")}
+            canopy = [q for q in quads["ml_letters"] if q[:, 1].min() > 45.0]
+            # six sets, and the dark sides of the two over the white tents
+            self.assertEqual((len(quads["ml_letters_mask"]), len(canopy)), (6, 8), venue)
+            for face in canopy:
+                mask = min(quads["ml_letters_mask"], key=lambda q: np.linalg.norm(q.mean(0) - face.mean(0)))
+                behind = mask.mean(0) - face.mean(0)
+                self.assertLess(float(np.linalg.norm(behind)), 0.6)
+                facing = np.cross(face[1] - face[0], face[2] - face[0])
+                self.assertGreater(abs(float(behind @ facing)) / float(np.linalg.norm(facing)), 0.19)
+                self.assertGreater(np.ptp(mask, axis=0).max(), np.ptp(face, axis=0).max() + 2.0)
+
+    def test_every_ring_of_honor_name_has_its_plate(self):
+        for venue in ("s18", "s19"):
+            model = mm.build(venue=venue)
+            plates = [st for m in model.meshes.values() if m.name.startswith("ml_bowl") for st in m.groups.get("ml_signs", ())]
+            self.assertEqual(len(plates), model.roh_count, venue)
+            cells = {(min(m.UV[i][0] for i in st), min(m.UV[i][1] for i in st)) for m in model.meshes.values()
+                     if m.name.startswith("ml_bowl") for st in m.groups.get("ml_signs", ())}
+            self.assertEqual(len(cells), model.roh_count, venue)                 # each name once
+            high = [max(m.P[i][1] for i in st) - min(m.P[i][1] for i in st) for m in model.meshes.values()
+                    if m.name.startswith("ml_bowl") for st in m.groups.get("ml_signs", ())]
+            if venue == "s18":
+                self.assertGreater(min(high), 1.0)                               # the Giants' names can be read from the field
+                self.assertLess(max(high) - min(high), 0.1)
+
+    def test_upper_deck_ends_at_the_back_wall(self):
+        """No seat of the 300 level stands behind the wall that carries the canopy."""
+        model = mm.build(venue="s18")
+        wall = [math.hypot(*p) for p in model.back_line()]
+        for s in model.decks["up"]:
+            self.assertLess(math.hypot(s[3], s[4]), max(wall))
+            self.assertGreater(math.hypot(s[3], s[4]), min(wall) - 1.5)
 
 
 def _extent(points):
@@ -169,56 +232,107 @@ class Fidelity(unittest.TestCase):
                 w, h = _extent([m.P[i] for i in st])
                 self.assertAlmostEqual(w / h, du * 1024 / (dv * 512), delta=0.01 * w / h)
 
-    def test_signs_and_plates_keep_their_cells_aspect(self):
+    def test_signs_and_plates_keep_their_pictures_aspect(self):
+        """Every flat sign, name plate and letter set has its picture's own proportions (within seven percent)."""
+        sizes = {"ml_signs": (256, 256), "ml_sponsors": (256, 256), "ml_letters": (512, 128)}
         for venue, model in self.models.items():
-            placements = model.sign_placements(model.loop, model.secs)
-            runs = {}
-            for key, run, s0, width, height, (u0, v0, u1, v1) in placements:
-                cell = (u1 - u0) * 256 / ((v1 - v0) * 512)
-                self.assertAlmostEqual(width / height, cell, delta=0.01 * cell, msg=(venue, key))
-                runs.setdefault((key, tuple(run)), []).append((s0, width))
-            for key, items in runs.items():
-                items.sort()
-                for (a0, aw), (b0, _bw) in zip(items, items[1:]):
-                    self.assertGreaterEqual(b0, a0 + aw - 1e-6, (venue, key))
-            plates = [p for p in placements if p[0] == "upper_fascia"]
-            self.assertEqual(len(plates), model.roh_count, venue)
+            counts = {k: 0 for k in sizes}
+            for mesh in model.meshes.values():
+                for material, (tw, th) in sizes.items():
+                    for strip in mesh.groups.get(material, ()):
+                        if len(strip) != 4:
+                            continue
+                        uv = [mesh.UV[i] for i in strip]
+                        du, dv = (max(q[k] for q in uv) - min(q[k] for q in uv) for k in (0, 1))
+                        if du < 0.06 or dv < 0.02:
+                            continue                                      # a plain colour taken from the picture's edge
+                        points = [mesh.P[i] for i in strip]
+                        if max(p[1] for p in points) - min(p[1] for p in points) < 0.3:
+                            continue                                      # the sheets that lie on the loge boxes' roof
+                        wide = [math.dist(points[i], points[j]) for i, j in ((0, 1), (0, 2), (1, 3), (2, 3))
+                                if abs(uv[i][0] - uv[j][0]) > abs(uv[i][1] - uv[j][1])]
+                        high = [math.dist(points[i], points[j]) for i, j in ((0, 1), (0, 2), (1, 3), (2, 3))
+                                if abs(uv[i][0] - uv[j][0]) <= abs(uv[i][1] - uv[j][1])]
+                        ratio = max(wide) / max(high) / (du * tw / (dv * th))
+                        self.assertAlmostEqual(ratio, 1.0, delta=0.07, msg=(venue, mesh.name, material, points))
+                        counts[material] += 1
+            self.assertGreaterEqual(counts["ml_signs"], model.roh_count, venue)
+            self.assertGreaterEqual(counts["ml_sponsors"], 8, venue)
+            self.assertGreaterEqual(counts["ml_letters"], 8, venue)
 
-    def test_gate_signs_are_not_stretched(self):
-        m = self.models["s18"].meshes["ml_gates"]
-        for st in m.groups["ml_signs"]:
-            w, h = _extent([m.P[i] for i in st])
-            self.assertAlmostEqual(w / h, 8.0, delta=0.08, msg=(w, h))
-
-    def test_wall_panels_run_round_the_field_at_their_cells_aspect(self):
+    def test_no_sign_reads_backwards(self):
+        """Seen from the side it faces, every sign, letter set, pylon face, ribbon and wall panel has its picture the right
+        way round, and no flat sign stands on its head."""
         for venue, model in self.models.items():
-            spec, v = model.wall_spec()
-            H, cells = spec["height_m"], v["cells"]
-            panels = model.wall_panels()
-            for (a0, aw, _), (b0, _bw, _n) in zip(panels, panels[1:]):
-                self.assertAlmostEqual(b0, a0 + aw, places=6)
-            self.assertAlmostEqual(panels[-1][0] + panels[-1][1] - panels[0][0], model.loop[-1].s, delta=0.01)
-            for s0, w, name in panels:
-                if name.startswith("num_"):
-                    self.assertAlmostEqual(w, v["number_panel_m"], places=6)
-                    self.assertIn(name, v["number_decals"]["cells"])
-                    continue
-                x0, y0, x1, y1 = cells[name]
-                cell_w = H * (x1 - x0) / (y1 - y0)
-                if name.startswith("base"):
-                    self.assertLessEqual(w, cell_w + 1e-6)
-                else:
-                    self.assertAlmostEqual(w, cell_w, places=6)
-            numbers = [n for _s, _w, n in panels if n.startswith("num_")]
-            self.assertEqual(sorted(numbers), sorted(f"num_{k}" for side in v["numbers"] for k in side))
-            if numbers:                      # each box keeps its atlas cell's aspect
-                bw, bh = v["number_decals"]["size_m"]
-                for x0, y0, x1, y1 in v["number_decals"]["cells"].values():
-                    self.assertAlmostEqual(bw / bh, (x1 - x0) / (y1 - y0), delta=0.02)
+            count = 0
+            for mesh in model.meshes.values():
+                for material in ("ml_signs", "ml_sponsors", "ml_letters", "ml_wall", "LIGHT_ml_pylon", "LIGHT_ml_ribbon", "LIGHT_ml_board_panel"):
+                    for strip in mesh.groups.get(material, ()):
+                        for a, b, c in zip(strip, strip[1:], strip[2:]):
+                            if len({a, b, c}) < 3:
+                                continue
+                            p, q, r = (np.array(mesh.P[i], float) for i in (a, b, c))
+                            (u0, v0), (u1, v1), (u2, v2) = (mesh.UV[i][:2] for i in (a, b, c))
+                            picture = (u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0)
+                            across = np.cross(q - p, r - p)
+                            normal = np.mean([mesh.N[i] for i in (a, b, c)], axis=0)
+                            side = float(across @ normal)
+                            if abs(picture) < 1e-7 or abs(side) < 1e-6:
+                                continue
+                            count += 1
+                            self.assertLess(picture * side, 0.0, (venue, mesh.name, material, p.round(1).tolist()))
+                            if abs(normal[1]) < 0.3:                    # an upright sign: v falls as the wall rises
+                                e = np.linalg.solve([[u1 - u0, v1 - v0], [u2 - u0, v2 - v0]], [q - p, r - p])
+                                self.assertLess(float(e[1][1]), 0.0, (venue, mesh.name, material, p.round(1).tolist()))
+            self.assertGreater(count, 200, venue)
+
+    def test_wall_signs_stand_apart_at_their_cells_aspect(self):
+        for venue, model in self.models.items():
+            spec = model.wall_layout()
+            H, total = model.S["wall_y"], model.wall_path[1][-1]
+            items = model.wall_items
+            for a, b in zip(items, items[1:]):
+                self.assertGreaterEqual(b[0], a[1] - 1e-6, venue)
+            self.assertLessEqual(items[-1][1] - items[0][0], total + 1e-6)
+            boxes = [tuple(q[2]) for q in items if q[2] is not None]
+            self.assertEqual(len(boxes), len(spec["signs"]), venue)
+            for a, b, box, _plain in items:
+                if box is not None:
+                    low = "rail_z" in spec and abs(a) < 5.0 or "rail_z" in spec and abs((a + b) / 2 - total / 2) < 5.0   # on the low rail
+                    self.assertAlmostEqual((b - a) / (model.S["rail_y"] if low else H), (box[2] - box[0]) / (box[3] - box[1]), places=6)
 
     def test_retail_field_banners_are_gone(self):
         self.assertNotIn("banners_corp01", mm.KEEP)
         self.assertNotIn("banners_fan01", mm.KEEP)
+
+
+class Backdrop(unittest.TestCase):
+    def test_the_tower_and_the_tall_skyline_leave_only_the_backdrop_chunk_changed(self):
+        if not EXTRACTED.is_dir():
+            self.skipTest("needs the extracted game")
+        retail = mm._read_retail(EXTRACTED)
+        for slot in ("s18dd.iff", "s18ns.iff", "s19ns.iff"):
+            before = retail[slot]
+            after, (at, length) = mm.clear_backdrop(before)
+            self.assertEqual(len(after), len(before))
+            self.assertEqual((after[:at], after[at + length:]), (before[:at], before[at + length:]))
+            self.assertEqual(mm.clear_backdrop(after), (after, None))
+            chunk = mm.ml.bundle_scenes(after)["cityscape"]
+            scene = sb.parse(mm.ml._scene(after, chunk)[1], chunk.system_bytes)
+            old_chunk = mm.ml.bundle_scenes(before)["cityscape"]
+            old = sb.parse(mm.ml._scene(before, old_chunk)[1], old_chunk.system_bytes)
+            for new_shape, old_shape in zip(scene.shapes, old.shapes):
+                p, q = (np.frombuffer(x.streams[0], "<f4").reshape(-1, 3) for x in (new_shape, old_shape))
+                # twelve of the tower, four of the front skyline panel, the tops of the two panels that become hills
+                self.assertEqual(int((p != q).any(axis=1).sum()), 12 + 4 + 4)
+                self.assertLess(float(p[:, 1].max()), 17000.0)
+                for new_stream, old_stream in zip(new_shape.streams[1:], old_shape.streams[1:]):
+                    if old_stream is None:
+                        self.assertIsNone(new_stream)
+                        continue
+                    u, v = (np.frombuffer(x, "<i2").reshape(-1, 5) for x in (new_stream, old_stream))
+                    self.assertEqual(np.unique(np.nonzero(u != v)[1]).tolist(), [3])
+                    self.assertEqual(int((u != v).sum()), 12)
 
 
 class ColourReceipt(unittest.TestCase):
@@ -287,6 +401,7 @@ class ColourReceipt(unittest.TestCase):
                 mock.patch.object(mm, "verify", return_value=dict(state="applied")), \
                 mock.patch.object(mm, "build_all", return_value={n: (skin[n], model[n], {}) for n in names}), \
                 mock.patch.object(mm, "_stretch", side_effect=lambda b: (4, bytes(b[4:12]))), \
+                mock.patch.object(mm, "clear_backdrop", side_effect=lambda b: (b, None)), \
                 mock.patch.object(ml, "_outer_image", return_value=opener), \
                 mock.patch.object(ml, "VARIANTS", names), \
                 mock.patch.object(colour, "read_image_receipt", return_value=receipt), \
@@ -322,7 +437,8 @@ class Pins(unittest.TestCase):
                 self.assertEqual(off, pins[name]["offset"])
                 self.assertEqual(mm.sha(stretch), pins[name]["model_sha256"])
                 self.assertEqual(mm.sha(mm._stretch(skin)[1]), pins[name]["skin_sha256"])
-                # outside the stretch the bundle is the skin's, byte for byte
+                # outside the stretch the bundle is the skin's with the 2004 tower and skyline out of the backdrop
+                skin, _city = mm.clear_backdrop(skin)
                 self.assertEqual(model[:off], skin[:off])
                 self.assertEqual(model[off + len(stretch):], skin[off + len(stretch):])
 

@@ -158,7 +158,7 @@ def apply_body(body):
             'spare capacity requires the audited 2479 primary records')
     source = rr.load_body(before, scheme='one_pool', reference_year=2026)
     require(len(source.free_agents) == 377, 'apply dated free agents before restoring import capacity')
-    require([p.index for p in source.group_players('draft_class')] == list(range(1944, 2324)),
+    require([p.index for p in source.by_pool('primary') if p.group in ('draft_class', 'draft_slot')] == list(range(1944, 2324)),
             'spare capacity would alter the native 380-player draft window')
     unused = [p for p in source.by_pool('primary') if p.record.get('player_type') & 1]
     require(len(unused) == 15 and all(p.group == 'pool' and p.index >= 2464
@@ -276,7 +276,7 @@ def apply_body(body):
         roster_schema_unchanged=True, native_xbe_changes=False, remaining_free_name_bytes=final.names.free_bytes)
 
 # ---------------------------------------------------------------------------------------------- import floor
-# b775 mo1 (Noah's 10/17 video: "Patriots at Patriots", "Cardinals-Cardinals", "Colts at Colts"). An Anniversary
+# b775 mo1 (10/17). An Anniversary
 # moment or a historic Quick Game imports two historic team files (53 players each) into the spare clubs. The
 # practice-squad importer (0x374114, tools/practice_squad/runtime.c ps_import) refuses a file when fewer vacant
 # primary records ((flags & 5) == 1, no owner, not listed) remain than it has players. 20CB30 then reads the

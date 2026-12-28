@@ -65,45 +65,145 @@ def seat(p_light, seed, size=(64, 128)):
     return im
 
 
-def wall(size=(256, 32)):
-    """The field wall: aqua padding with a white line along its top and plain white type."""
+MARKS = None                                      # the folder of logo files and photo crops (--marks)
+
+
+def mark(name, height, recolour=None):
+    """A logo file from the marks folder at ``height`` pixels; ``recolour`` maps its pixels (an (n, 4) array) in place."""
+    im = Image.open(MARKS / f"{name}.png").convert("RGBA")
+    if recolour is not None:
+        a = np.array(im)
+        recolour(a)
+        im = Image.fromarray(a)
+    im = im.crop(im.getchannel("A").getbbox())
+    return im.resize((max(1, round(im.width * height / im.height)), height), Image.LANCZOS)
+
+
+def _white_word(a):
+    """The club's word mark as painted on the wall: DOLPHINS in white, MIAMI in orange (the 2026 pictures)."""
+    aqua = (a[..., 1].astype(int) - a[..., 0]) > 60
+    a[aqua, :3] = 255
+    low = np.arange(a.shape[0])[:, None] > a.shape[0] * 0.27
+    a[low & ~aqua, 3] = 0
+
+
+def wall(size=(512, 64)):
+    """The field wall: plain aqua padding, the club's word mark and its dolphin in turn (SOURCED: the 2026 field goal pictures)."""
     W, H = size[0] * SCALE, size[1] * SCALE
-    im = Image.new("RGB", (W, H), DOLPHINS["aqua"])
+    im = Image.new("RGB", (W, H), (22, 150, 152))
     d = ImageDraw.Draw(im)
-    d.rectangle([0, 0, W, int(H * 0.07)], fill=DOLPHINS["white"])
-    items = [_text("MIAMI DOLPHINS", DOLPHINS["white"]), _text("FINS UP", DOLPHINS["white"]),
-             _text("MIAMI DOLPHINS", DOLPHINS["white"]), _text("HARD ROCK STADIUM", DOLPHINS["white"])]
-    band = _row(items, W, int(H * 0.93), SCALE * 12, 0.5)
-    im.paste(band, (0, int(H * 0.07)), band)
+    for x in range(0, W, W // 8):
+        d.line([x, 0, x, H], fill=(18, 138, 141), width=SCALE)
+    d.rectangle([0, int(H * 0.95), W, H], fill=(16, 110, 114))
+    for name, cx, h, f in (("dolphins_wordmark", 0.27, 0.60, _white_word), ("logo", 0.77, 0.72, None)):
+        t = mark(name, int(H * h), f)
+        im.paste(t, (int(W * cx) - t.width // 2, (H - t.height) // 2), t)
     return im
 
 
-def ribbon(size=(256, 64)):
-    """The LED ribbons on the club and upper fascias (plain type, no logos): a marine blue band with DOLPHINS and FINS UP
-    in white and aqua; and a band of aqua, orange, white and blue segments with names as type."""
+def ribbon(size=(256, 16)):
+    """The LED ring: white with slanting aqua and orange bars (SOURCED: the 2026 Bears game)."""
     W, H = size[0] * SCALE, size[1] * SCALE
-    im = Image.new("RGB", (W, H), (0, 0, 0))
-    h = H // 2
-    top = Image.new("RGB", (W, h), (0, 40, 60))
-    band = _row([_text("DOLPHINS", DOLPHINS["white"]), _text("FINS UP", DOLPHINS["aqua"]),
-                 _text("MIAMI", DOLPHINS["white"]), _text("FINS UP", DOLPHINS["aqua"])], W, h, SCALE * 10, 0.56)
-    top.paste(band, (0, 0), band)
-    im.paste(top, (0, 0))
-    segs = [(DOLPHINS["aqua"], [_text("MIAMI DOLPHINS", DOLPHINS["white"])]),
-            (DOLPHINS["orange"], [_text("FINS UP", DOLPHINS["white"])]),
-            ((245, 245, 245), [_text("HARD ROCK STADIUM", DOLPHINS["blue"])]),
-            (DOLPHINS["blue"], [_text("MIAMI GARDENS", DOLPHINS["white"])])]
-    x = 0
-    for (bg, items), w in zip(segs, (0.28, 0.18, 0.30, 0.24)):
-        sw = int(W * w) if x + int(W * w) <= W else W - x
-        seg = Image.new("RGB", (sw, h), bg)
-        b = _row(items, sw, h, SCALE * 6, 0.56)
-        seg.paste(b, (0, 0), b)
-        im.paste(seg, (x, h))
-        x += sw
-    if x < W:
-        im.paste(Image.new("RGB", (W - x, h), (0, 40, 60)), (x, h))
+    im = Image.new("RGB", (W, H), (244, 247, 250))
+    d = ImageDraw.Draw(im)
+    for x, w, c in ((0.10, 0.030, (0, 160, 176)), (0.145, 0.045, (250, 88, 30)), (0.20, 0.018, (0, 160, 176)),
+                    (0.60, 0.075, (60, 196, 214)), (0.80, 0.018, (0, 160, 176)), (0.83, 0.030, (250, 88, 30))):
+        d.polygon([(x * W + H * 1.6, 0), ((x + w) * W + H * 1.6, 0), ((x + w) * W, H), (x * W, H)], fill=c)
     return im
+
+
+#: the honor roll on the 300 level's front: the names readable on 2026 and 2022 pictures, in the order they stand there
+HONOR = ("JASON TAYLOR 99", "ZACH THOMAS 54", "JIM MANDICH 88", "DICK ANDERSON 40", "NAT MOORE 89", "LARRY CSONKA 39", "BOB GRIESE 12",
+         "SUPER BOWL VII", "1972 PERFECT SEASON TEAM 17-0", "TIM BOWENS 95", "MANNY FERNANDEZ 75")
+
+
+def honor(size=(512, 64)):
+    """Two rows of four names, 12 m apart, each with its orange and white mark in front."""
+    W, H = size[0] * SCALE, size[1] * SCALE
+    im = Image.new("RGB", (W, H), (0, 104, 110))
+    d = ImageDraw.Draw(im)
+    h, R = int(H * 0.27), H // 2
+    for k, i in enumerate((0, 1, 2, 3, 5, 6, 7, 10)):
+        t = _text(HONOR[i], (236, 240, 240))
+        t = t.resize((min(int(W * 0.185), int(t.width * h / t.height)), h), Image.LANCZOS)
+        x, y, b = (k % 4) * W // 4 + SCALE * 4, (k // 4) * R, int(H * 0.17)
+        d.rectangle([x, y + int(R * 0.12), x + 2 * b, y + int(R * 0.88)], fill=(236, 84, 40))
+        d.rectangle([x + int(b * 0.6), y + int(R * 0.12), x + int(b * 1.4), y + int(R * 0.88)], fill=(240, 236, 232))
+        im.paste(t, (x + 2 * b + SCALE * 5, y + (R - h) // 2), t)
+    return im
+
+
+def partners(size=(256, 64)):
+    """The two strips under the boards, AutoNation over Heineken: cut from the 2026 broadcast pictures."""
+    W, H = size[0] * SCALE, size[1] * SCALE
+    im = Image.new("RGB", (W, H), (236, 236, 242))
+    for k, (name, h) in enumerate((("autonation_2026", 0.62), ("heineken_2026", 0.62))):
+        t = Image.open(MARKS / f"{name}.png").convert("RGB")
+        im.paste(t.resize((W, H // 2), Image.LANCZOS), (0, k * H // 2))
+    return im
+
+
+def stadium_logo(size=(256, 128)):
+    """The round Hard Rock Stadium sign (the stadium's logo file), its disc in the plain dark blue of the real sign."""
+    W, H = size[0] * SCALE, size[1] * SCALE
+    im = Image.new("RGBA", (W, H), (190, 160, 70, 0))
+
+    def plain(a):
+        r_, g_, b_ = (a[..., k].astype(int) for k in range(3))
+        disc = (b_ > r_ + 6) & (a[..., 3] > 0)
+        dark = (np.maximum(np.maximum(r_, g_), b_) < 60) & (a[..., 3] > 0)
+        a[disc | dark, :3] = (38, 36, 92)
+        a[int(a.shape[0] * 0.55):int(a.shape[0] * 0.68), int(a.shape[1] * 0.80):, 3] = 0      # no registered mark on the real sign
+    t = mark("hrs", H, plain)
+    t = t.resize((W, H), Image.LANCZOS)
+    im.paste(t, (0, 0), t)
+    return im
+
+
+def logo_back(size=(64, 32)):
+    """The sign's back: its plain grey outline."""
+    im = stadium_logo((size[0] * 2, size[1] * 2)).resize((size[0] * SCALE, size[1] * SCALE), Image.LANCZOS)
+    return Image.merge("RGBA", [Image.new("L", im.size, v) for v in (112, 114, 118)] + [im.getchannel("A")])
+
+
+def cover(size=(64, 32)):
+    """The covers over the corner tunnels (SOURCED: a Dolphins home game's picture): aqua cloth with the club's dolphin."""
+    W, H = size[0] * SCALE, size[1] * SCALE
+    im = Image.new("RGB", (W, H), (30, 156, 152))
+    lg = Image.open(MARKS / "logo.png").convert("RGBA")
+    lg = lg.crop(lg.getchannel("A").getbbox())
+    h = int(H * 0.66)
+    lg = lg.resize((round(lg.width * h / lg.height), h), Image.LANCZOS)
+    im.paste(lg, ((W - lg.width) // 2, (H - h) // 2), lg)
+    return im
+
+
+def valance(size=(128, 16)):
+    """The covers' front edge (SOURCED: a December 2026 game's picture): the company's own logo, all white on the cloth."""
+    W, H = size[0] * SCALE, size[1] * SCALE
+    im = Image.new("RGB", (W, H), (28, 146, 142))
+    lg = Image.open(MARKS / "empower.png").convert("RGBA")
+    a = lg.crop(lg.getchannel("A").getbbox()).getchannel("A")
+    w = int(W * 0.72)
+    a = a.resize((w, round(a.height * w / a.width)), Image.LANCZOS)
+    im.paste(Image.new("RGB", a.size, (244, 246, 246)), ((W - w) // 2, (H - a.height) // 2), a)
+    return im
+
+
+def end_panel(size=(64, 32)):
+    """The lit panels over the end aisles: the company's stacked logo on black."""
+    W, H = size[0] * SCALE, size[1] * SCALE
+    im = Image.new("RGB", (W, H), (12, 12, 16))
+    lg = Image.open(MARKS / "empower_stacked.png").convert("RGBA")
+    lg = lg.crop(lg.getchannel("A").getbbox())
+    w = int(W * 0.86)
+    lg = lg.resize((w, round(lg.height * w / lg.width)), Image.LANCZOS)
+    im.paste(lg, ((W - w) // 2, (H - lg.height) // 2), lg)
+    return im
+
+
+def white(size=32):
+    return Image.new("RGB", (size * SCALE, size * SCALE), (222, 224, 226))
 
 
 def black(size=32):
@@ -163,34 +263,43 @@ def roof_edge(size=(128, 32)):
 
 
 def etfe(size=(64, 64)):
-    """The ETFE ring round the opening (94,000 sq ft, the modernization sheet): translucent white cushions on a white
-    frame (alpha)."""
+    """The translucent ring round the opening: pale slats on their steel (alpha; the 2026 press-box view)."""
     S_w, S_h = size[0] * SCALE, size[1] * SCALE
-    im = Image.new("RGBA", (S_w, S_h), (238, 242, 246, 150))
+    im = Image.new("RGBA", (S_w, S_h), (196, 202, 206, 224))
     d = ImageDraw.Draw(im)
+    for y in range(0, S_h, S_h // 8):
+        d.rectangle([0, y, S_w, y + SCALE], fill=(140, 146, 150, 255))
     for x in range(0, S_w, S_w // 4):
-        d.rectangle([x, 0, x + SCALE * 2, S_h], fill=(250, 250, 250, 255))
-    for y in range(0, S_h, S_h // 4):
-        d.rectangle([0, y, S_w, y + SCALE * 2], fill=(250, 250, 250, 255))
+        d.rectangle([x, 0, x + SCALE, S_h], fill=(224, 228, 230, 255))
     return im
 
 
-def lattice(size=(128, 32), members=6):
-    """A white steel truss seen side on (the opening's edge truss and the arches over it): chords and diagonals on
-    transparent (alpha)."""
+def truss(size=(128, 64)):
+    """The opening's edge truss seen side on: two chords, posts and one slanting brace to a bay of 4.7 m (alpha; the 2026 pictures)."""
     W, H = size[0] * SCALE, size[1] * SCALE
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    c = (244, 246, 248, 255)
-    t = SCALE * 3
-    d.rectangle([0, 0, W, t], fill=c)
-    d.rectangle([0, H - t, W, H], fill=c)
-    step = W // members
-    for k in range(members + 1):
-        x = k * step
-        d.rectangle([x - t // 2, 0, x + t // 2, H], fill=c)
-        if k < members:
-            d.line([x, 0, x + step, H], fill=c, width=t)
+    c, dim = (238, 240, 240, 255), (196, 200, 202, 255)
+    for y0, y1 in ((0.0, 0.09), (0.36, 0.41), (0.90, 1.0)):
+        d.rectangle([0, int(H * y0), W, int(H * y1)], fill=c)
+    n = 4
+    for k in range(n + 1):
+        x = W * k / n
+        d.rectangle([x - SCALE * 1.5, 0, x + SCALE * 1.5, H], fill=c)
+        if k < n:
+            a, b = (H * 0.41, H * 0.90) if k % 2 else (H * 0.90, H * 0.41)
+            d.line([x, a, x + W / n, b], fill=c, width=SCALE * 2)
+            d.line([x, H * 0.09, x + W / n, H * 0.36], fill=dim, width=SCALE)
+    return im
+
+
+def posts(size=(64, 16)):
+    """Under an arch: slender posts 6.5 m apart, open sky between them (alpha)."""
+    W, H = size[0] * SCALE, size[1] * SCALE
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for k in range(3):
+        d.rectangle([W * k / 2 - SCALE, 0, W * k / 2 + SCALE, H], fill=(240, 242, 244, 255))
     return im
 
 
@@ -211,68 +320,89 @@ def cable(size=(8, 32)):
 
 def lamps(size=(64, 32)):
     S_w, S_h = size[0] * SCALE, size[1] * SCALE
-    im = Image.new("RGB", (S_w, S_h), (30, 32, 36))
+    im = Image.new("RGB", (S_w, S_h), (96, 100, 104))
     d = ImageDraw.Draw(im)
     for x in range(SCALE * 2, S_w, SCALE * 8):
         d.rectangle([x, int(S_h * 0.25), x + SCALE * 5, int(S_h * 0.75)], fill=(255, 252, 244))
     return im
 
 
-def board_panels(size=(128, 128)):
-    """The corner boards' side panels, lit like the rest of the board: a marine-to-aqua field with a white rule, a black
-    window where the game's digits sit, the club's name and the down and distance as plain type."""
+def board_panels(size=(64, 128)):
+    """The boards' side panels: aqua, the dolphin over the black window with the score and the clock, the stadium's sign below."""
     W, H = size[0] * SCALE, size[1] * SCALE
-    a = np.zeros((H, W, 3), np.float32)
-    g = np.linspace(0.0, 1.0, H)[:, None]
-    for k, (lo, hi) in enumerate(zip((0, 120, 132), (0, 50, 72))):
-        a[..., k] = lo + (hi - lo) * g
-    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    im = Image.new("RGB", (W, H), (0, 118, 128))
     d = ImageDraw.Draw(im)
-    d.rectangle([0, 0, W, int(H * 0.06)], fill=DOLPHINS["white"])
-    d.rectangle([int(W * 0.06), int(H * 0.14), int(W * 0.94), int(H * 0.50)], fill=(12, 12, 14))
-    word = _row([_text("DOLPHINS", DOLPHINS["white"])], W, int(H * 0.16), SCALE * 8, 0.8)
-    im.paste(word, (0, int(H * 0.54)), word)
-    down = _row([_text("1ST & 10", DOLPHINS["white"])], W, int(H * 0.12), SCALE * 8, 0.8)
-    im.paste(down, (0, int(H * 0.72)), down)
+    d.rectangle([0, 0, SCALE, H], fill=(230, 236, 238)); d.rectangle([W - SCALE, 0, W, H], fill=(230, 236, 238))
+    d.rectangle([int(W * 0.05), int(H * 0.165), int(W * 0.95), int(H * 0.475)], fill=(8, 8, 10))
+    t = mark("logo", int(H * 0.40)); t.thumbnail((int(W * 0.86), int(H * 0.40)))
+    im.paste(t, ((W - t.width) // 2, int(H * 0.52)), t)
+    d.rectangle([0, int(H * 0.86), W, H], fill=(236, 240, 242))
     return im
 
 
-def letters(size=(256, 64)):
-    """The venue's name as plain type, white on transparent (the guitar and the circle mark are never drawn)."""
+def facade(size=(128, 128)):
+    """The open concourses behind the slabs (the 2020 and 2026 pictures): dark bays between grey columns, two white floor edges,
+    rails, a few lamps."""
     W, H = size[0] * SCALE, size[1] * SCALE
-    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    t = _text("HARD ROCK STADIUM", DOLPHINS["white"], px=240)
-    h = int(H * 0.62)
-    w = int(t.width * h / t.height)
-    if w > W * 0.96:
-        w = int(W * 0.96)
-        h = int(t.height * w / t.width)
-    t = t.resize((max(1, w), max(1, h)), Image.LANCZOS)
-    im.paste(t, ((W - t.width) // 2, (H - t.height) // 2), t)
-    return im
-
-
-def facade(size=128):
-    """The building (the 2020 and 2026 exteriors): white concrete levels with dark ribbon windows and the concourses'
-    open bays between the columns."""
-    S = size * SCALE
-    im = Image.new("RGB", (S, S), (228, 228, 224))
+    im = Image.new("RGB", (W, H), (44, 48, 54))
     d = ImageDraw.Draw(im)
+    r = rng(52)
+    for y0, y1 in ((0.0, 0.07), (0.36, 0.42), (0.70, 0.76)):
+        d.rectangle([0, int(H * y0), W, int(H * y1)], fill=(206, 208, 208))
+        d.rectangle([0, int(H * (y0 - 0.06)), W, int(H * (y0 - 0.045))], fill=(150, 154, 158))
     for k in range(4):
-        y = int(S * (0.1 + 0.25 * k))
-        d.rectangle([0, y, S, y + int(S * 0.09)], fill=(58, 70, 80))
-    for x in range(0, S, S // 4):
-        d.rectangle([x, 0, x + SCALE * 3, S], fill=(206, 206, 202))
+        x = W * k // 4
+        d.rectangle([x, 0, x + int(W * 0.045), H], fill=(168, 168, 164))
+    for _k in range(10):
+        x, y = int(r.integers(0, W - SCALE * 6)), int(H * float(r.choice([0.12, 0.47, 0.81])))
+        d.rectangle([x, y, x + SCALE * 5, y + SCALE * 2], fill=(214, 200, 160))
+    return im
+
+
+def raker(size=(64, 64)):
+    """A deck's raked underside: grey precast steps between its beams (the 2020 air pictures)."""
+    W, H = size[0] * SCALE, size[1] * SCALE
+    im = Image.new("RGB", (W, H), (150, 152, 152))
+    d = ImageDraw.Draw(im)
+    for k in range(8):
+        y = H * k // 8
+        d.rectangle([0, y, W, y + H // 40], fill=(92, 94, 96))
+        d.rectangle([0, y + H // 40, W, y + H // 14], fill=(182, 184, 184))
+    for k in range(2):
+        d.rectangle([W * k // 2, 0, W * k // 2 + W // 14, H], fill=(120, 122, 122))
+    return im
+
+
+def fins(size=(64, 32)):
+    """The long glass box over the gates: dark glass behind close white fins, one floor line (the 2020 pictures)."""
+    W, H = size[0] * SCALE, size[1] * SCALE
+    im = Image.new("RGB", (W, H), (48, 60, 74))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, int(H * 0.5), W, int(H * 0.57)], fill=(120, 128, 136))
+    for k in range(8):
+        d.rectangle([W * k // 8, 0, W * k // 8 + SCALE * 2, H], fill=(206, 210, 212))
+    return im
+
+
+def soffit(size=(32, 32)):
+    S_w, S_h = size[0] * SCALE, size[1] * SCALE
+    im = Image.new("RGB", (S_w, S_h), (168, 170, 172))
+    d = ImageDraw.Draw(im)
+    for x in range(0, S_w, S_w // 4):
+        d.line([x, 0, x, S_h], fill=(158, 160, 163), width=SCALE)
     return im
 
 
 def ramp(size=(64, 64)):
-    """The spiral ramps at the building's corners: white parapets with the dark ramp floors between them."""
+    """The round ramps at the corners: broad white parapets over dark floors."""
     S_w, S_h = size[0] * SCALE, size[1] * SCALE
-    im = Image.new("RGB", (S_w, S_h), (40, 44, 48))
+    im = Image.new("RGB", (S_w, S_h), (52, 56, 60))
     d = ImageDraw.Draw(im)
-    for k in range(0, S_h, S_h // 4):
-        d.polygon([(0, k), (S_w, k - S_h // 8), (S_w, k - S_h // 8 + S_h // 10), (0, k + S_h // 10)], fill=(234, 234, 230))
+    for k in range(4):
+        y = S_h * k // 4
+        d.rectangle([0, y, S_w, y + int(S_h * 0.11)], fill=(228, 230, 230))
+    for x in range(0, S_w, S_w // 4):
+        d.rectangle([x, 0, x + SCALE, S_h], fill=(140, 144, 146))
     return im
 
 
@@ -311,16 +441,18 @@ def drawings():
     return {
         "hr_seat_front": (seat(0.05, 11), (64, 128)), "hr_seat_mid": (seat(0.09, 12), (64, 128)),
         "hr_seat_back": (seat(0.14, 13), (64, 128)),
-        "hr_concrete": (base.concrete(), (64, 64)), "hr_wall": (wall(), (256, 32)),
-        "LIGHT_hr_ribbon": (ribbon(), (256, 64)), "LIGHT_hr_glass": (base.glass(), (128, 64)),
-        "LIGHT_hr_concourse": (base.concourse(), (128, 64)), "hr_portal": (base.vomitory(), (32, 32)),
+        "hr_concrete": (base.concrete(), (64, 64)), "hr_wall": (wall(), (512, 64)),
+        "LIGHT_hr_ribbon": (ribbon(), (256, 16)), "LIGHT_hr_glass": (base.glass(), (128, 64)),
+        "LIGHT_hr_concourse": (base.concourse(), (128, 64)), "hr_honor": (honor(), (512, 64)), "hr_cover": (cover(), (64, 32)), "hr_valance": (valance(), (128, 16)), "LIGHT_hr_end_panel": (end_panel(), (64, 32)), "hr_soffit": (soffit(), (32, 32)), "hr_raker": (raker(), (64, 64)),
+        "LIGHT_hr_fins": (fins(), (64, 32)), "hr_white": (white(), (32, 32)),
+        "LIGHT_hr_partners": (partners(), (256, 64)), "hr_logo": (stadium_logo(), (256, 128)), "hr_logo_back": (logo_back(), (64, 32)),
         "hr_dark": (base.dark(), (32, 32)), "hr_black": (black(), (32, 32)),
         "hr_roof_under": (roof_under(), (128, 128)), "hr_roof_top": (roof_top(), (64, 64)),
         "hr_roof_edge": (roof_edge(), (128, 32)), "hr_etfe": (etfe(), (64, 64)),
-        "hr_truss": (lattice(), (128, 32)), "hr_arch": (lattice((128, 32), 10), (128, 32)),
+        "hr_truss": (truss(), (128, 64)), "hr_arch": (posts(), (64, 16)),
         "hr_mast": (mast(), (32, 128)), "hr_cable": (cable(), (8, 32)),
-        "LIGHT_hr_lights": (lamps(), (64, 32)), "LIGHT_hr_board_panel": (board_panels(), (128, 128)),
-        "hr_letters": (letters(), (256, 64)), "hr_facade": (facade(), (128, 128)), "hr_ramp": (ramp(), (64, 64)),
+        "LIGHT_hr_lights": (lamps(), (64, 32)), "LIGHT_hr_board_panel": (board_panels(), (64, 128)),
+        "hr_facade": (facade(), (128, 128)), "hr_ramp": (ramp(), (64, 64)),
         "hr_column": (column(), (32, 32)),
         "hr_plaza": (base.plaza(), (32, 32)),
         "field/hr_grass": (field_grass(), (128, 64)), "field/hr_grass_outside": (field_outside(), (128, 128)),
@@ -331,7 +463,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out")
     ap.add_argument("--masters")
+    ap.add_argument("--marks", required=True, help="the folder of logo files and photo crops")
     a = ap.parse_args(argv)
+    global MARKS
+    MARKS = Path(a.marks)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "field").mkdir(exist_ok=True)

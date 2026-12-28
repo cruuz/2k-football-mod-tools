@@ -22,7 +22,11 @@ Rules v3 enforces: every play passes the retail validator, the playbook linter w
 initializer check (no collisions or stacked landmarks); menus are pages of three distinct plays (9-18); at most two
 screens and one of each screen type per menu; Pistol 11-personnel sets own the "Pistol" play-call group; the book
 fills its free records (50 formations / 270 plays, leaving the defense pack's appends and one record for the PAT
-fake); play names fit the name pool before the coach_ai tail (0x13000). After a rebuild run, in order:
+fake); play names fit the name pool before the coach_ai tail (0x13000).
+
+**The shipped books are no longer a plain generator run.** They were repaired in place since; `python3 pb/v2/rebuild_shipped.py
+--check` makes all 32 again from the earlier books and the repairs, byte for byte. `generator.py --write` replaces them with other
+books. Only after such a new drawing run, in order:
 
 ```
 python3 pb/v2/generator.py --image RETAIL.iso --xbe default.xbe --workers 4 --write

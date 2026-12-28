@@ -1,0 +1,130 @@
+# The words of Extras > CREDITS. This is the only place to change them. Then run: python3 tools/profile_pages/build.py
+# One line = one line on the page. Names keep the spelling given here, everything else is shown in capitals.
+# The pages of THANKS TO make themselves: any number of names, in the order of the alphabet. "name: idea" puts the idea small beside a short name.
+
+[CREATOR]
+SOFTDRINKTV
+Creator and creative director
+
+[PAVING THE WAY]
+LostsouL and RateSports
+whose NFL 2K5 Resurrected texture mod for the PS2 version
+was the first step before this one
+with xflamexofxhopex, xevan and CujoMatty
+Orleans02, BAD_AL, BTZero, drhotwing, SteelPro43, CCGames,
+MSweeets, djsteveo627, Rick, Heavvy and MahomesMagic15
+
+[SPECIAL THANKS]
+WAM
+Player ratings
+Lineman weight rules
+Rookie caps
+
+# Whose work ours stands on, one line each, at most five: name: the tool or the work / what we have from it. Only what code or ledger show:
+# Finn and BAD-AL in mod_editor/core/nfl2k5_roster_records.py, nflverse and Basileus Maximus in NOTICE.md, Aszemple in the ledger (12/07).
+[TOOLS AND RESEARCH]
+Flying Finn: GameSave Editor / Save format, contracts and coaches
+BAD-AL: NFL2K5Tool / Player records and roster files
+nflverse: Open data project / Player and season data
+Basileus Maximus: APF 2K8 Studio / Playbook tools and game patches
+2kfootballnow (Aszemple): Stadiums matched to photos / The way of working we followed
+
+[THANKS TO]
+57k
+A_Panda_Life
+adon
+andrethealchemist
+Aszemple
+Banu
+Basileus Maximus
+BigTimeEmpire
+BT Zero
+cazualsimgamer
+CER
+ChrisCovers
+clowncollegeprofessor1
+Coach Edwards
+Cobra
+davidhbui
+davim
+Demaster41403
+DemonSemon
+DOOM
+Fate
+FORD
+GoldenArc
+GoldenTiger
+heaven
+Hong_kung_phuey#228
+IanD
+its lil k to da b
+iwb3
+JamilTheTrueKing
+jay
+jrolling2003
+Ju3tin
+JubJub
+KingTyla
+Kirriyn
+LePromisedPrince
+LordChugga0921
+lt9608
+MacDog850
+MarqueePCGaming
+maumau78
+MisterB
+MSTYSKY
+Mud
+nemo
+newerest
+nwostar
+Peg Leg Manlet
+seskid
+SHADOW NEGRO
+SharkMagick
+SIKE2467
+SKILLZY
+Skittleology
+Smuzz
+sportshacker
+strayslastaccount
+Styles3000
+SWeaR
+Tee$$
+TheWildJeffrey
+TimNation
+tinpanalley
+Urianus Magnus Ursulinus
+WalkHimDownYaOfficial
+Webber
+Worldwide Service
+X_Ray
+xevan
+xflamexofxhopex
+
+# maker: what it did (large boxes: two lines, with " / " between them), then its models. The first two makers get the large boxes (at most five lines of models), the others two lines.
+[AI MODELS]
+OpenAI: Opened up the game's files for this mod / Code, stadiums and reviews
+  GPT-5.6 Sol
+  GPT-6.1 Sol
+  GPT-6, 6.2 and 6.3 Astra
+Anthropic: Most of the code and its tests / Stadiums, uniforms and menus
+  Claude Opus 4.8, 5, 5.5, 5.6
+  Claude Fable 5, 5.1, 5.2
+  Claude Sonnet 5.5
+  Claude Haiku 5.5
+Google: League history, stadium cameras
+  Gemini 4 Neon and Argon
+DeepSeek: League and roster code
+  V4 Pro and V4.1 Flash
+xAI: Research on the web
+  Grok 4.7
+Alibaba: Rosters, awards and reviews
+  Qwen4-Max and Qwen-Coder
+TypeSafe: Checked reports and facts
+  Jev
+
+[ORIGINAL GAME]
+ESPN NFL 2K5
+Visual Concepts / SEGA, 2004
+The game this mod is built on

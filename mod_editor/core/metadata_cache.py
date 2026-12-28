@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import os
 from pathlib import Path
-import tempfile
+from . import platform_compat
 from .responsive_json import dump, load as load_json
 
 
@@ -41,7 +41,7 @@ def write(path, key, rows):
     temporary = None
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n",
+        with platform_compat.temporary_stream(mode="w", encoding="utf-8", newline="\n",
                                          dir=path.parent, delete=False) as output:
             temporary = Path(output.name)
             dump({"schema": 1, "source": key, "rows": rows}, output)

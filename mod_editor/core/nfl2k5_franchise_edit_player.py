@@ -150,6 +150,8 @@ def allocation(payload):
 
 
 def _recognize(payload):
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     layout = space.layout(payload)  # verifies section digests, geometry and seals
     image = XbeImage(payload)
     owned = allocation(payload) if any(a["owner"] == OWNER for a in layout["allocations"]) else None
@@ -187,7 +189,7 @@ def _recognize(payload):
             companions += career.legacy.sites(code["va"], data["va"])
     if image.read(0x6E4E0, 5) != bytes.fromhex("5155578bf9"):
         from . import nfl2k5_music_playlist as playlist
-        require(playlist.status(payload) == "applied", "foreign playlist screen dispatcher")
+        require(playlist.installed(payload), "foreign playlist screen dispatcher")
         companions.append(("playlist_dispatch", 0x6E4E0, bytes.fromhex("5155578bf9"), image.read(0x6E4E0, 5)))
     # Pools owns both CAP cycles, also used by this editor's Position row.
     # Validate its complete installation before normalizing the overlapping
@@ -198,6 +200,12 @@ def _recognize(payload):
     if pooled_cycles:
         require(pools.status(payload) in ("applied", "needs_fix"), "foreign position-pool editor companion")
         require(all(image.read(s.va, s.size) == s.after for s in cycles), "foreign position cycles")
+    from . import nfl2k5_mynfl_captains as mynfl_captains  # b81: its row and its answer sit in our 0x2B83F0 guard
+    companions += [row for row in mynfl_captains.underlying_sites(payload) if row[1] != mynfl_captains.JOIN_VA]
+    from . import nfl2k5_modern_numbers as numbers  # b81: number 00 in the Jersey Number box, three sites in our 0x2B83F0 guard
+    if any(image.read(va, len(before)) != before for _, va, before, _ in numbers.list_sites(space.MODERN_NUMBERS_VA)):
+        require(numbers.status(payload) == "applied", "foreign jersey number companion")
+        companions += numbers.list_sites(numbers.allocation(payload)["va"])
     from . import nfl2k5_trade_deadline as trade_deadline  # b778-tr1: its screen guard site sits in our 0x2B83F0 guard
     deadline_state = trade_deadline.status(payload)
     require(deadline_state in ("retail", "applied"), "foreign trade-deadline companion")

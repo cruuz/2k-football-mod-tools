@@ -193,9 +193,11 @@ def _recognize(payload):
         raw = image.read(owned["va"], CODE_SIZE)
         states.add("retail" if raw == b"\xcc" * CODE_SIZE else "applied" if raw == code_for(owned["va"])[0] else "foreign")
     require(states in ({"retail"}, {"applied"}), "Foreign or mixed catch snap limit site/code")
+    from .nfl2k5_cpu_passer_rules import normalized_sites as passer_sites  # b81: its catch reach is set inside two guards
+    known = [(at, before) for _, at, before, _ in edits] + [(at, before) for _, at, before, _ in passer_sites(payload)]
     for va, size, digest in GUARDS:
         content = bytearray(image.read(va, size))
-        for _, at, before, _ in edits:
+        for at, before in known:
             if va <= at and at + len(before) <= va + size:
                 content[at - va:at - va + len(before)] = before
         require(hashlib.sha256(content).hexdigest() == digest, f"Foreign catch snap limit prerequisite at {va:#x}")

@@ -43,7 +43,7 @@ class PanelTests(unittest.TestCase):
         self.app.processEvents()
 
     def test_gating_and_badge(self):
-        self.assertIn('EXPERIMENTAL / UNWITNESSED',self.panel.badge.text())
+        self.assertEqual('Not seen in the game yet',self.panel.badge.text())
         for button in (self.panel.export_button,self.panel.check_button,self.panel.import_button,self.panel.reload_button):
             self.assertFalse(button.isEnabled())
         self.panel.reload()

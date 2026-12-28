@@ -29,7 +29,9 @@ class Contract(unittest.TestCase):
         self.assertFalse(original & {key.casefold() for key in fields.PERIOD_MATERIALS.values()})
         for old, new in fields.PERIOD_MATERIALS.items():
             self.assertEqual(len(old), len(new))
-        self.assertEqual(fields.PRESERVED_RETAIL_ROWS, (24, 25, 34))
+        from mod_editor.core import nfl2k5_super_bowl_fields as layouts
+        self.assertFalse(layouts.keeps_retail_field(34))    # XXXVIII is painted: the native swap must not reach it
+        self.assertTrue(all(row in (24, 25) for row in range(1, 52) if layouts.keeps_retail_field(row)))
 
 
 class RepairContract(unittest.TestCase):

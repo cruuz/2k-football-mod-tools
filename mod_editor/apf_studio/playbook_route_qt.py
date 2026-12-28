@@ -449,7 +449,7 @@ class PlayAssignmentRoutePanel(QWidget):
         if not getattr(self.facade, "source_ready", False):
             block = (
                 "Load your APF game first. Stock assignment copy/swap needs MASTER "
-                "PLAY data. Click still explains — buttons stay clickable."
+                "PLAY data."
             )
         elif not self._plays:
             block = (

@@ -19,6 +19,7 @@ from PyQt5.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QPushButton,
+    QScrollArea,
     QSpinBox,
     QTabWidget,
     QVBoxLayout,
@@ -61,7 +62,8 @@ class _BankEditor(QWidget):
         self.palette: list[QLineEdit] = []
         self.swatches: list[QLabel] = []
         for index in range(10):
-            palette_grid.addWidget(QLabel(f"ARGB {index}"), index, 0)
+            row, column = index % 5, index // 5 * 3
+            palette_grid.addWidget(QLabel(f"ARGB {index}"), row, column)
             swatch = QLabel("  ")
             swatch.setFixedSize(28, 20)
             swatch.setFrameShape(QFrame.Box)
@@ -72,8 +74,8 @@ class _BankEditor(QWidget):
             editor.textChanged.connect(
                 lambda _text, row=index: self._update_swatch(row)
             )
-            palette_grid.addWidget(swatch, index, 1)
-            palette_grid.addWidget(editor, index, 2)
+            palette_grid.addWidget(swatch, row, column + 1)
+            palette_grid.addWidget(editor, row, column + 2)
             self.swatches.append(swatch)
             self.palette.append(editor)
         outer.addLayout(palette_grid)
@@ -278,8 +280,12 @@ class CustomTeamAppearancePanel(QFrame):
         self.banks = QTabWidget()
         self.home = _BankEditor("HOME")
         self.away = _BankEditor("AWAY")
-        self.banks.addTab(self.home, "HOME")
-        self.banks.addTab(self.away, "AWAY")
+        for bank, label in ((self.home, "HOME"), (self.away, "AWAY")):
+            scroll = QScrollArea()          # without it the ten colors were squeezed over each other
+            scroll.setFrameShape(QFrame.NoFrame)
+            scroll.setWidgetResizable(True)
+            scroll.setWidget(bank)
+            self.banks.addTab(scroll, label)
         outer.addWidget(self.banks)
 
         actions = QHBoxLayout()
@@ -358,7 +364,6 @@ class CustomTeamAppearancePanel(QFrame):
         ready = bool(self.facade.source_ready)
         load_tip = (
             "Load your APF game first. Custom Team Appearance Stage needs a source. "
-            "Click still explains — buttons stay clickable."
         )
         for widget in (
             self.slot,

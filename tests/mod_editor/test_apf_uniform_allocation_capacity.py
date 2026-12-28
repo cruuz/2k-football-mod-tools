@@ -239,8 +239,10 @@ class CapacityModelTests(unittest.TestCase):
 
     def test_capacity_bands_split_the_24_slots_into_measured_thirds(self) -> None:
         path = Path("__jersey_band_fixture__")
+        directory = object()
 
-        def fake_inspect(family: str, index_0a: Path, row: dict[str, object]):
+        def fake_inspect(family: str, index_0a: Path, row: dict[str, object], archive=None):
+            self.assertIs(archive, directory)
             index = int(row["asset_index"])
             return {
                 "schema": uniform_targets.JERSEY_CAPACITY_SCHEMA,
@@ -253,8 +255,13 @@ class CapacityModelTests(unittest.TestCase):
         try:
             with mock.patch.object(
                 uniform_targets, "_inspect_family_capacity", side_effect=fake_inspect
-            ):
+            ), mock.patch.object(
+                uniform_targets.apf_shoulder_color_transport.apf_outer, "parse_archive", return_value=directory
+            ) as parsed:
                 table = uniform_targets.capacity_table(path, "jersey")
+                uniform_targets.capacity_table(path, "jersey")
+            # The game's directory is read once for all 24 slots, not once for each (beta 82).
+            parsed.assert_called_once_with(path)
             ranked = sorted(table, key=lambda item: int(item["capacity_rank"]))
             self.assertEqual([str(item["band"]) for item in ranked[:8]], ["detailed"] * 8)
             self.assertEqual(

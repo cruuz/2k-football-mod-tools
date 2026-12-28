@@ -48,7 +48,7 @@ import stat
 import struct
 import subprocess
 import sys
-from threading import Lock, local
+from threading import Lock, RLock, Thread, Timer, local
 from typing import Callable, Iterable
 import zlib
 
@@ -68,6 +68,7 @@ except ImportError as exc:  # pragma: no cover - exercised by the CLI error path
 
 import apf_inner  # noqa: E402
 import apf_outer  # noqa: E402
+import apf_room  # noqa: E402
 import apf_xenos_4444_mip_layout as mip4444  # noqa: E402
 
 
@@ -108,9 +109,24 @@ def crest_worker_count(jobs: int) -> int:
     return max(1, min(jobs, 32, memory_workers, cpus - 1 if cpus > 1 else 1))
 
 
+def _end_with_parent():
+    """In a helper: end as soon as the program that started it is gone. A helper waits on a pipe its siblings hold
+    open too, so after a crash or a kill of the Studio it would otherwise wait in memory for ever."""
+    parent = multiprocessing.parent_process()
+    if parent is None:
+        return
+
+    def watch():
+        parent.join()
+        os._exit(1)
+
+    Thread(target=watch, daemon=True).start()
+
+
 def _crest_child_init():
     global _CREST_CHILD
     _CREST_CHILD = True
+    _end_with_parent()
 
 
 def _crest_optimal_binary():
@@ -121,6 +137,9 @@ def _crest_optimal_binary():
 
 
 _SHARED_POOL = {'executor': None, 'workers': 0}
+_POOL_LOCK = RLock()
+_POOL_USE = {'users': 0, 'timer': None}
+POOL_IDLE_SECONDS = 30.0        # the operations of one build follow each other faster than this
 
 
 def _shared_executor(workers):
@@ -148,13 +167,29 @@ def _shutdown_shared_executor():
 atexit.register(_shutdown_shared_executor)
 
 
+def _retire_idle_executor():
+    """The Studio stays open after a build; its helpers (one per processor, about 40 MB each) must not."""
+    with _POOL_LOCK:
+        if _POOL_USE['users'] == 0:
+            _shutdown_shared_executor()
+
+
+def _stop_idle_timer():
+    timer, _POOL_USE['timer'] = _POOL_USE['timer'], None
+    if timer is not None:
+        timer.cancel()
+
+
 @contextmanager
 def crest_pool(jobs):
     """The process-wide spawn pool for one operation; child crests never create nested pools."""
     if _CREST_CHILD or getattr(_POOL_STATE, 'executor', None) is not None or crest_worker_count(jobs) == 1:
         yield getattr(_POOL_STATE, 'executor', None)
         return
-    executor = _shared_executor(crest_worker_count(jobs))
+    with _POOL_LOCK:
+        _stop_idle_timer()
+        executor = _shared_executor(crest_worker_count(jobs))
+        _POOL_USE['users'] += 1
     _POOL_STATE.executor = executor
     try:
         yield executor
@@ -164,6 +199,14 @@ def crest_pool(jobs):
         raise
     finally:
         _POOL_STATE.executor = None
+        with _POOL_LOCK:
+            _POOL_USE['users'] -= 1
+            if _POOL_USE['users'] == 0:
+                _stop_idle_timer()
+                timer = Timer(POOL_IDLE_SECONDS, _retire_idle_executor)
+                timer.daemon = True
+                _POOL_USE['timer'] = timer
+                timer.start()
 
 
 def ordered_crest_map(function, jobs, *, progress=lambda *_: None, cancelled=lambda: False):
@@ -1289,7 +1332,7 @@ def fitted_streams(images):
 
 
 def _build_crest_job(job):
-    index_path, entry_index, l0, l1, allow, source_sha, streams = job
+    index_path, entry_index, l0, l1, allow, source_sha, streams, moving = job
     with _CACHE_LOCK:
         _STREAM_CACHE.update(streams)
         while len(_STREAM_CACHE) > 128:
@@ -1303,8 +1346,9 @@ def _build_crest_job(job):
                    for i, name in zip(indices, (INNER_NAME, SIBLING_NAME)))
     if l1 is None:
         l1 = cleared_detail_rgba(layers[1].rgba)
-    return _build_dual_layer_rgba_opened(index_path, l0, l1, entry_index, *indices,
-        entry, record, raw, blocks, stored, extracted_layers=layers, allow_simplification=allow)
+    with apf_room.moving(moving):  # a pool thread does not inherit the caller's setting
+        return _build_dual_layer_rgba_opened(index_path, l0, l1, entry_index, *indices,
+            entry, record, raw, blocks, stored, extracted_layers=layers, allow_simplification=allow)
 
 
 def build_crest_packages(index_path, requests, progress=lambda *_: None, *, cancelled=lambda: False):
@@ -1331,7 +1375,8 @@ def build_crest_packages(index_path, requests, progress=lambda *_: None, *, canc
             digest = sha256_bytes(raw)
             key = (str(index_path.resolve()), entry, digest, sha256_bytes(l0),
                    sha256_bytes(l1) if l1 is not None else None, allow,
-                   tuple(sorted(PINNED_ENTRIES.get(entry_index, {}).items())), encoder_policy())
+                   tuple(sorted(PINNED_ENTRIES.get(entry_index, {}).items())), encoder_policy(),
+                   apf_room.allowed())
             with _CACHE_LOCK:
                 cached = _PACKAGE_CACHE.get(key)
                 if cached is not None:
@@ -1339,7 +1384,8 @@ def build_crest_packages(index_path, requests, progress=lambda *_: None, *, canc
                     results[entry_index] = deepcopy(cached)
             if cached is None:
                 streams = fitted_streams((l0, l1)) if l1 is not None else {}
-                jobs.append((index_path, entry_index, bytes(l0), bytes(l1) if l1 is not None else None, allow, digest, streams))
+                jobs.append((index_path, entry_index, bytes(l0), bytes(l1) if l1 is not None else None, allow, digest, streams,
+                             apf_room.allowed()))
                 pending.append((entry_index, key))
             else:
                 progress(f'Reused verified crest package {entry_index}', len(results), len(requests))
@@ -1420,7 +1466,9 @@ def _fit_rebuild(index_path, entry, record, original_entry, original_blocks,
     budget = compressed_art_budget(entry, record)
     shift = record.blocks[1].wrapper.shift
     attempts = []
-    for shades in ((16, 8, 4, 2) if allow_simplification and regenerate_mips else (16,)):
+    # With moving on, the full art in a larger place beats dropping shades.
+    ladder = allow_simplification and regenerate_mips and not apf_room.allowed()
+    for shades in ((16, 8, 4, 2) if ladder else (16,)):
         blocks = new_blocks if shades == 16 else _layer_blocks(original_blocks, edits, shades, True)
         for optimal in (False, True):
             stream = _compressed(blocks[1], shift, optimal)
@@ -1440,6 +1488,18 @@ def _fit_rebuild(index_path, entry, record, original_entry, original_blocks,
                 "shades_per_region": shades, "encoder": parser, "allow_simplification": allow_simplification,
                 "changed_layers": [layer.name for layer, _ in edits], "alpha_preserved": True,
                 "mips_regenerated": regenerate_mips, "attempts": attempts, "status": status}
+    if apf_room.allowed():
+        result = _recompress_rebuild_reparse(entry, record, original_entry, original_blocks,
+                                             original_stored, new_blocks, vram_stream=stream)
+        name = resolve_outer_name(entry)
+        slot = int(name[len("uniform_logo_"):-4]) if name.startswith("uniform_logo_") else entry.table_index
+        attempts.append({"shades_per_region": 16, "encoder": "larger place",
+                         "compressed_art_bytes": len(stream), "fits": True})
+        return result, new_blocks, {"budget_bytes": budget, "compressed_art_bytes": len(stream),
+            "shades_per_region": 16, "encoder": attempts[-1]["encoder"], "allow_simplification": allow_simplification,
+            "changed_layers": [layer.name for layer, _ in edits], "alpha_preserved": True,
+            "mips_regenerated": regenerate_mips, "attempts": attempts,
+            "status": f"Logo slot {slot}: art unchanged, moved to a larger place; {len(stream):,} bytes used"}
     alternatives = []
     if {layer.name for layer, _ in edits} == {INNER_NAME, SIBLING_NAME}:
         # Shifts differ across retail packages. A byte budget alone cannot
@@ -1553,12 +1613,13 @@ def _recompress_rebuild_reparse(
     if any(old_tail):
         raise PatchError("PORTME: uniform_logo outer allocation tail is nonzero")
     active = bytes(header) + bytes(body) + footer_bytes
-    if len(active) > entry.size:
+    placed = apf_room.place(active, entry)
+    if placed is None:
         raise PatchError(
             "rebuilt uniform_logo IFF exceeds its fixed outer allocation by "
             f"{len(active) - entry.size} bytes; refusing output"
         )
-    rebuilt_entry = active + b"\0" * (entry.size - len(active))
+    rebuilt_entry, entry = placed
 
     memory_reader = BytesReader(rebuilt_entry)
     rebuilt_record = apf_inner.parse_iff(memory_reader, entry)
@@ -1811,10 +1872,10 @@ def _build_single_layer(
             "regenerated": regenerate_mips,
         },
         "iff": {
-            "allocation_size": entry.size,
+            "allocation_size": len(result.rebuilt_entry),
             "file_length_before": record.file_length,
             "file_length_after": result.new_file_length,
-            "allocation_slack_after": entry.size - result.active_len,
+            "allocation_slack_after": len(result.rebuilt_entry) - result.active_len,
             "h7a_shift": shift,
             "footer_sha256_before": sha256_bytes(result.footer_bytes),
             "footer_sha256_after": sha256_bytes(result.footer_after),
@@ -1824,7 +1885,7 @@ def _build_single_layer(
         "binary_patch_manifest": {
             "physical_volume": entry.segments[0].pack_name,
             "physical_offset": entry.segments[0].pack_offset,
-            "replacement_length": entry.size,
+            "replacement_length": len(result.rebuilt_entry),
             "original_sha256": sha256_bytes(original_entry),
             "replacement_sha256": sha256_bytes(result.rebuilt_entry),
             **_changed_extents(original_entry, result.rebuilt_entry),
@@ -2034,10 +2095,10 @@ def _build_dual_layer_rgba_opened(
         },
         "layers": layers_report,
         "iff": {
-            "allocation_size": entry.size,
+            "allocation_size": len(result.rebuilt_entry),
             "file_length_before": record.file_length,
             "file_length_after": result.new_file_length,
-            "allocation_slack_after": entry.size - result.active_len,
+            "allocation_slack_after": len(result.rebuilt_entry) - result.active_len,
             "h7a_shift": shift,
             "footer_sha256_before": sha256_bytes(result.footer_bytes),
             "footer_sha256_after": sha256_bytes(result.footer_after),
@@ -2047,7 +2108,7 @@ def _build_dual_layer_rgba_opened(
         "binary_patch_manifest": {
             "physical_volume": entry.segments[0].pack_name,
             "physical_offset": entry.segments[0].pack_offset,
-            "replacement_length": entry.size,
+            "replacement_length": len(result.rebuilt_entry),
             "original_sha256": sha256_bytes(original_entry),
             "replacement_sha256": sha256_bytes(result.rebuilt_entry),
             **_changed_extents(original_entry, result.rebuilt_entry),
@@ -2299,7 +2360,7 @@ def build_patch_rgba_batch(
         # outlive the batch (monorepo suite hangs were contaminated by leftover
         # ProcessPool workers after parallel crest builds).
         with ProcessPoolExecutor(
-            max_workers=max_workers, mp_context=context
+            max_workers=max_workers, mp_context=context, initializer=_end_with_parent
         ) as executor:
             try:
                 for entry_index in wanted_indices:

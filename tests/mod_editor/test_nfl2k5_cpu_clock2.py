@@ -54,7 +54,17 @@ class TemplateTests(unittest.TestCase):
                 self.assertTrue(va <= value < va + len(assembly.CODE) or value == symbols[symbol], (offset, symbol))
         # the constants block at the end of the template
         tail = struct.unpack("<9f", assembly.CODE[-36:])
-        self.assertEqual(tail[:7], (600.0, 300.0, 120.0, 60.0, 40.0, 15.0, 0.0))   # b780 modes2: + 40 s (Q22)
+        self.assertEqual(tail[:6], (600.0, 300.0, 120.0, 60.0, 40.0, 0.0))   # b780 modes2: + 40 s (Q22)
+        self.assertEqual(tail[8], 125.0)                                    # b82: no early timeout from 2:05 down
+
+    def test_the_two_minute_warning_repair_is_two_words_inside_the_allocation(self):
+        """The revision before it differs in the early timeout's one operand and the word behind the constants, nothing else."""
+        va = 0x155CA00
+        old, new = clock2.code_for(va, revision="early120"), clock2.code_for(va)
+        self.assertEqual([i for i in range(0, clock2.CODE_SIZE, 4) if old[i:i + 4] != new[i:i + 4]], [0x134, 0x47C])
+        self.assertEqual((old[0x134:0x138], new[0x134:0x138]), (struct.pack("<I", va + 0x464), struct.pack("<I", va + 0x47C)))
+        self.assertEqual((old[0x47C:], new[0x47C:]), (b"\xcc" * 4, struct.pack("<f", 125.0)))
+        self.assertEqual(struct.unpack_from("<f", old, 0x464), (120.0,))
 
     def test_sites_are_jumps_or_calls_into_the_allocation(self):
         va = 0x14DA000
@@ -106,6 +116,46 @@ class RetailTests(unittest.TestCase):
         self.assertEqual(clock2.verify(self.overtime, overtime=True)["settings"], {"overtime": True})
         with self.assertRaises(clock2.CpuClock2Error):
             clock2.verify(self.patched, overtime=True)
+
+    def test_verified_beta80_clock_upgrades_without_moving_its_allocation(self):
+        from mod_editor.core import nfl2k5_rdata_sites as rdata
+        for overtime, current in ((False, self.patched), (True, self.overtime)):
+            allocated, _ = space.apply(self.retail, clock2.REQUESTS, scaleout=True)
+            va = clock2.allocations(allocated)["va"]
+            old, _ = space.install_code(allocated, clock2.OWNER, clock2.code_for(va, beta80=True))
+            old, _ = rdata.apply(old, clock2.sites(va, overtime=overtime, beta80=True), clock2.OWNER)
+            self.assertEqual(clock2.read_settings(old), {"overtime": overtime})
+            self.assertEqual(clock2.apply(old, overtime=overtime)[0], current)
+
+    def test_first_beta81_clock_upgrades_without_moving_its_allocation(self):
+        """The shipped first beta 81 revision (16-point rule only) and the one with early timeouts down to 2:00 upgrade in
+        place; a foreign byte refuses."""
+        from mod_editor.core import nfl2k5_rdata_sites as rdata
+        for overtime, current, revision in ((False, self.patched, "b81"), (True, self.overtime, "b81"),
+                                            (False, self.patched, "early120"), (True, self.overtime, "early120")):
+            allocated, _ = space.apply(self.retail, clock2.REQUESTS, scaleout=True)
+            va = clock2.allocations(allocated)["va"]
+            old, _ = space.install_code(allocated, clock2.OWNER, clock2.code_for(va, revision=revision))
+            old, _ = rdata.apply(old, clock2.sites(va, overtime=overtime, revision=revision), clock2.OWNER)
+            self.assertEqual(clock2.read_settings(old), {"overtime": overtime})
+            upgraded, receipt = clock2.apply(old, overtime=overtime)
+            self.assertEqual(upgraded, current)
+            self.assertEqual(clock2.apply(upgraded, overtime=overtime)[1]["status"], "already_applied")
+            bad = bytearray(old)
+            bad[XbeImage(old).offset(va + assembly.LABELS_B81["estimate_score"] + 2, 1)] ^= 1
+            self.assertEqual(clock2.status(bytes(bad)), "foreign")
+            with self.assertRaises(ValueError):
+                clock2.apply(bytes(bad), overtime=overtime)
+
+    def test_the_clock_needs_the_scale_out_sections_and_refuses_the_small_layout(self):
+        """LITE keeps the small code pages of the 64 MB layout: the owner refuses them, so a change of its code never reaches such a disc."""
+        from mod_editor.core import nfl2k5_memory_budget as budget
+        self.assertIn("cpu_clock2", budget.SCALEOUT_FIELDS)
+        small, _ = space.apply(self.retail, (("nfl2k5_accelerated_clock", "code", 1024, 16),), scaleout=False)
+        self.assertFalse(space.is_scaleout(small))
+        self.assertEqual(clock2.status(small), "retail")
+        with self.assertRaisesRegex(clock2.CpuClock2Error, "scale-out"):
+            clock2.apply(small)
 
     def test_overtime_choice_needs_a_clean_base(self):
         with self.assertRaises(clock2.CpuClock2Error):

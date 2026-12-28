@@ -97,24 +97,35 @@ u32 FC ps_ir_append(u8 *t,u8 *p) {
 }
 /* Preflight callers which remove an old owner before ignoring append's return.
  * The off-season limit includes hidden slots; regular season remains 53. */
-u32 FC ps_limit(u8 *t) {
+static NOINLINE u32 raw_limit(u8 *t) {
     int r=reserve_count(t); u32 limit;
     if(r<0 || !integrity()) return 0;
-    limit=capacity(t)-(u32)r; if(limit>65) limit=65;
+    limit=capacity(t)-(u32)r;
+    return limit>65?65:limit;
+}
+u32 FC ps_limit(u8 *t) {
+    u32 limit=raw_limit(t);
     if(U32((u8 *)0xE576A0,0) && U32((u8 *)0xE576A4,0)>=8 && limit>53) limit=53;
     return limit;
 }
 u32 FC ps_room(u8 *t) { return t && B(t,ACTIVE)<ps_limit(t); }
+/* b81 squads (b778-tr2 parity): the native trade apply removes the outgoing player before
+ * each append, so a 53-man receiving club may hold retail's transient 54th active slot.
+ * ps_trade_room proves both the transient peak (raw_limit) and final counts fit within
+ * capacity(t) and the 65 physical active slots, and that no offered player is a reserve;
+ * trade_insert is bridged here so clubs with active + reserves >= 65 shift into overflow. */
+u32 FC trade_insert(u8 *t,u8 *p) { return ps_ir_append(t,p); }
 u32 FC ps_trade_room(u32 *offer) {
     u8 *a=(u8 *)offer[2],*b=(u8 *)offer[8];
-    u32 i,na,nb,la,lb;
+    u32 i,na,nb,la,lb,lim;
     if(!a || !b || a==b) return 0;
-    na=B(a,ACTIVE); nb=B(b,ACTIVE); la=ps_limit(a); lb=ps_limit(b);
+    na=B(a,ACTIVE); nb=B(b,ACTIVE); la=ps_limit(a); lb=ps_limit(b); lim=raw_limit(b);
+    if(!la || !lb) return 0;
     for(i=0;i<3;i++) {
-        if(offer[3+i]) { if(!na || ++nb>lb || owner(index_of((u8 *)offer[3+i]))) return 0; --na; }
+        if(offer[3+i]) { if(!na || ++nb>lim || owner(index_of((u8 *)offer[3+i]))) return 0; --na; }
         if(offer[9+i]) { if(!nb || ++na>la || owner(index_of((u8 *)offer[9+i]))) return 0; --nb; }
     }
-    return 1;
+    return nb<=lb;
 }
 u32 FC ps_demote(u8 *t,u8 *p) {
     u32 i,id=index_of(p),matches=0; int r=reserve_count(t);
@@ -188,29 +199,14 @@ void FC ps_size(u8 *t,u8 *other,u8 *stadium,u32 *fixed,u32 *strings) {
     }
 }
 
-/* Use the complete retail exporter/importer with temporary active views. All
- * changes to those views live on the stack and are restored before return.
- * The original 65-entry college arrays are sufficient for 53+12. */
-extern u8 * FC retail_export(u8 *,u8 *,u8 *,u8 *);
+/* Use the complete retail importer with a temporary active view (called by
+ * arena_import; arena_export replaces ps_export). The original 65-entry college
+ * arrays are sufficient for 53+12; arena_import splits larger clubs into two batches. */
 extern u32 FC retail_import(u8 *,u8 *);
 static NOINLINE void metadata(u8 *t,u8 *save,int restore) {
     if(restore) { B(t,RSV_VERSION)=save[0]; B(t,RSV_COUNT)=save[1]; B(t,RSV_MAGIC)=save[2]; }
     else { save[0]=B(t,RSV_VERSION); save[1]=B(t,RSV_COUNT); save[2]=B(t,RSV_MAGIC);
            B(t,RSV_VERSION)=B(t,RSV_COUNT)=B(t,RSV_MAGIC)=0; }
-}
-u8 * FC ps_export(u8 *t,u8 *other,u8 *stadium,u8 *out) {
-    u8 saved[2][3],active[2],*teams[2],*result; int reserves[2]; u32 j,n=other?2:1;
-    if(!t || !out || t==other) return 0;
-    teams[0]=t; teams[1]=other;
-    for(j=0;j<n;j++) if((reserves[j]=reserve_count(teams[j]))<0) return 0;
-    for(j=0;j<n;j++) { active[j]=B(teams[j],ACTIVE); B(teams[j],ACTIVE)+=reserves[j]; metadata(teams[j],saved[j],0); }
-    result=retail_export(t,other,stadium,out);
-    for(j=0;j<n;j++) {
-        B(teams[j],ACTIVE)=active[j]; metadata(teams[j],saved[j],1);
-        if(result) { u8 *dest=(u8 *)(U32(result,0x1c)+500*j);
-            B(dest,ACTIVE)=active[j]; metadata(dest,saved[j],1); }
-    }
-    return result;
 }
 u32 FC ps_import(u8 *src,u8 *dst) {
     u8 *team,*pool,meta[3]; u32 colleges[65],i,n=U32(src,0),available=0,result;

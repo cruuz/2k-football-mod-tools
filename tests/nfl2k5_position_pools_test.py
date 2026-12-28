@@ -291,7 +291,7 @@ class SyntheticXbeTests(unittest.TestCase):
         self.assertEqual(tables["roster_maxima"]["DE"], 6)
         self.assertEqual(tables["abbreviations"][pools.ENUM_OLB], "OLB")     # the retired code keeps its own name
         self.assertEqual(tables["abbreviations"][pools.ENUM_ILB], "LB")
-        self.assertEqual(tables["abbreviations"][pools.ENUM_DE], "EDGE")
+        self.assertEqual(tables["abbreviations"][pools.ENUM_DE], edge.BADGE_LABEL)   # I24: the badge table keeps two letters
         self.assertEqual(tables["package_swap_olb"], {"code": 0x2E, "alt": 0x4E})
         self.assertEqual(_record_pools(patched, modern.UNIT_43),
                          [(16, 0), (15, 0), (15, 1), (16, 1), (11, 3), (11, 0), (11, 1), (4, 1), (4, 0), (6, 0), (5, 0)])
@@ -452,7 +452,7 @@ class RetailXbeSmokeTests(unittest.TestCase):
         for section in strength._sections(patched):
             self.assertEqual(section.stored_digest, strength.section_digest(patched, section), section.index)
         self.assertEqual(receipt["tables"]["abbreviations"], ["QB", "K", "P", "WR", "CB", "FS", "SS", "HB", "FB", "TE",
-                                                              "OLB", "LB", "C", "G", "T", "DT", "EDGE"])
+                                                              "OLB", "LB", "C", "G", "T", "DT", edge.BADGE_LABEL])
         # the real fifteen roster/draft/free-agency screens: one "Linebackers" row each
         rows = receipt["filter_rows"]
         self.assertEqual(len(rows), 15)

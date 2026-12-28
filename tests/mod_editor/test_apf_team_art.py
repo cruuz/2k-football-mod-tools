@@ -49,32 +49,37 @@ class StagingTests(unittest.TestCase):
         self.session.catalog = object()
         self.session._modifications, self.session._audio_annotations, self.session._undo = {}, {}, []
 
-    def test_crest_requires_both_masks_and_resolves_catalog_and_outer(self):
+    def test_one_logo_picture_is_enough_and_both_layers_resolve_catalog_and_outer(self):
         selected = package()
         self.session.replace_helmet_crest_design = Mock(return_value="staged")
+        call = dict(profile=art.RETAIL_CREST_PROFILE, crest_asset_index=12, crest_outer_entry_index=836)
         with patch.object(art, "inventory", return_value=(selected,)):
-            with self.assertRaisesRegex(ValueError, "every layer"):
-                art.stage_package(self.session, selected, {"logo_l0": self.first})
+            with self.assertRaisesRegex(ValueError, "main logo picture"):
+                art.stage_package(self.session, selected, {"logo_l1": self.second})
             self.session.replace_helmet_crest_design.assert_not_called()
+            art.stage_package(self.session, selected, {"logo_l0": self.first})
+            self.session.replace_helmet_crest_design.assert_called_once_with(self.first, detail_png=None, **call)
+            self.session.replace_helmet_crest_design.reset_mock()
             result = art.stage_package(self.session, selected, {"logo_l0": self.first, "logo_l1": self.second})
         self.assertEqual(result, ("staged",))
-        self.session.replace_helmet_crest_design.assert_called_once_with(
-            self.first, profile=art.RETAIL_CREST_PROFILE, crest_asset_index=12,
-            crest_outer_entry_index=836, detail_png=self.second)
+        self.session.replace_helmet_crest_design.assert_called_once_with(self.first, detail_png=self.second, **call)
 
-    def test_source_change_wrong_size_and_unknown_layers_never_stage(self):
+    def test_source_change_unknown_and_missing_layers_never_stage(self):
         selected = package()
         self.session.replace_helmet_crest_design = Mock()
+        self.session.replace_field_art = Mock()
         with patch.object(art, "inventory", return_value=()):
             with self.assertRaisesRegex(ValueError, "changed"):
                 art.stage_package(self.session, selected, {"logo_l0": self.first})
         with patch.object(art, "inventory", return_value=(selected,)):
             with self.assertRaisesRegex(ValueError, "named layers"):
                 art.stage_package(self.session, selected, {"wrong": self.first})
-            Image.new("RGBA", (8, 8), "red").save(self.first)
-            with self.assertRaisesRegex(ValueError, "4×4"):
-                art.stage_package(self.session, selected, {"logo_l0": self.first, "logo_l1": self.second})
+        endzone = package("endzone")
+        with patch.object(art, "inventory", return_value=(endzone,)):
+            with self.assertRaisesRegex(ValueError, "every layer"):
+                art.stage_package(self.session, endzone, {"endzone_l0": self.first})
         self.session.replace_helmet_crest_design.assert_not_called()
+        self.session.replace_field_art.assert_not_called()
 
     def test_second_layer_failure_rolls_back_and_success_is_one_undo(self):
         selected = package("endzone")
@@ -226,6 +231,17 @@ class RetailInventoryTests(unittest.TestCase):
             self.assertIn("writer_schema", receipt)
         finally:
             self.facade.revert_all()
+
+
+
+@unittest.skipUnless((SOURCE / "0A").is_file(), "extracted APF 0A not present")
+class LogoColorOrderTests(unittest.TestCase):
+    def test_order_matches_what_the_game_paints_on_team_select(self):
+        colors = art.logo_region_colors(SOURCE / "0A")
+        # Seen in the game: a blue eagle, and a black mask with a red hood.
+        self.assertEqual(colors[30], (("Americans", ("#C0C0C0", "#101010", "#494F80", "#BB2121", "#704A22", "#8D8D8D")),))
+        self.assertEqual(dict(colors[1])["Assassins"][:3], ("#101010", "#CC2626", "#C0C0C0"))
+        self.assertNotEqual(colors[30][0][1][:3], colors[1][0][1][:3])
 
 
 if __name__ == "__main__":

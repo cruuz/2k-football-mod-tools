@@ -195,7 +195,8 @@ class WriterTests(unittest.TestCase):
                 self.assertEqual(cs.status(built), "applied")
                 self.assertEqual(space.status(built), "applied")
                 steps = [row["step"] for row in receipt["steps"]]
-                self.assertEqual(steps[-1], "catch_snap_limit", steps)                # LATE_OWNERS order: after the others
+                # LATE_OWNERS order: after the others; only the trade story's repair (no SportsCenter news here) comes behind it
+                self.assertEqual(steps[-2:], ["catch_snap_limit", "trade_story_guard"], steps)
                 self.assertEqual(receipt["result"]["catch_snap_limit"], "applied")
                 for name in others:
                     self.assertIn(name, steps)

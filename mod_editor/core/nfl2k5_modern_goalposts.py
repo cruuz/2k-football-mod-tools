@@ -35,7 +35,7 @@ and calls the kick good inside the rectangle at ``0x510410``: x within the uprig
 y from the crossbar (304.8) to 30,480 cm (1,000 ft), i.e. the uprights extended, with no tie to the posts' height.
 
 EXPERIMENTAL and UNWITNESSED: proved offline (decoded geometry, byte receipts, renders from the data); the look in
-the game and a ball meeting the new top of a post are for Noah's eyes.
+the game and a ball meeting the new top of a post are for the owner's eyes.
 """
 from __future__ import annotations
 

@@ -16,6 +16,12 @@ The evaluated personnel are QB1, HB1, WR1/2/3, TE1, C1, G1/2, T1/2, EDGE1/2,
 DT1/2, LB1/2, CB1/2/3, FS1 and SS1. Identical personnel receive identical display
 scores under either 3-4 or 4-3. Empty required positions contribute zero.
 
+Outside a season (Play Now, practice, 2-Minute Drill, Situation; `0xE576A0` is 0) every man counts as healthy, because the
+game heals both match copies at kickoff there (`61540` calls `E6680` in every mode but the league games 5 to 7). The
+weight rows then ask a 46-byte function at code +272: it copies the record onto the stack, heals the copy with the
+game's own `E6680` and asks `246D80`. No record is written. In MyNFL, MyCareer and Tournament injured men keep their hurt
+numbers. A disc of an earlier release reads `previous` and is upgraded in place.
+
 | Unit | Position weights |
 |---|---|
 | Raw OFF | QB 30, HB 10, WR 20, TE 10, C 6, G 12, T 12 |

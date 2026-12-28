@@ -6,91 +6,224 @@
     64,
     128
    ],
-   "sha256": "8268c2389cbb39ef7648bf738f680228e2f8d847f133a8143a1ca79f6ecd94a9"
+   "sha256": "5f04033a1d3dd2f885afce01d3ab4748f01fb46f31cdecc923bc215525494880"
   },
   "sf_seat_mid": {
    "size": [
     64,
     128
    ],
-   "sha256": "7e38c459807718fae0bade26bc6b919690c92b77c132b934cd87e414bb953fb6"
+   "sha256": "2682f5f204bbe8eb90f4df5f99d2585fb6d00cdc71567a1126319aa55224f363"
   },
   "sf_seat_back": {
    "size": [
     64,
     128
    ],
-   "sha256": "84b592a52e08d8d843a993a1cb2de3848e2e2d0076534c18065133172a01d63c"
+   "sha256": "18e69ab4b89ed7eedc7e94a121219752e4f1deb29f0b0a61fb99271ed5b29411"
   },
   "sf_concrete": {
    "size": [
-    64,
-    64
+    32,
+    32
    ],
-   "sha256": "5eea8cb744867719adec94c6bcd9a5981251cd1afaa5317b102c1ac10ea21a7a"
+   "sha256": "881018e09f35f9afa6bf17d9cdd804eb21f79332797909b02bf169be57f12bdd"
+  },
+  "sf_soffit": {
+   "size": [
+    8,
+    8
+   ],
+   "sha256": "361fe1cf1c0d62690d4f885f16a45f75fa6edadecc92f950a4b5d04a07ecec85"
   },
   "sf_wall": {
    "size": [
-    256,
-    32
+    512,
+    16
    ],
-   "sha256": "fb3eab604f05763a6c5e37a746f6003f1371053ca1dcc4991207f5c119402ba1"
+   "sha256": "95c0766c14d387c384bb5329fdb6ae7481c910d0d3ec1af0f874f804946ef16f"
+  },
+  "sf_wall_front": {
+   "size": [
+    256,
+    16
+   ],
+   "sha256": "f92e343dd415f6a69ed93f5b0f803d4f3298aa53b6c5546c38a42a417057cca0"
   },
   "LIGHT_sf_ribbon": {
    "size": [
     256,
-    64
+    16
    ],
-   "sha256": "d8714f1778fe4f69baac41e521ae562b41e2dbb4424c5c5211b38ad00384d238"
+   "sha256": "eba320ebb62b418b4156c0dd841c7ec1a5cb5579ddf52e483abf68bbb54b12ea"
+  },
+  "LIGHT_sf_partners": {
+   "size": [
+    512,
+    16
+   ],
+   "sha256": "122fb26a2861740ff6b51d9e865c41ba30d018ecbcd8dc8257e6c79ade5d1ea4"
+  },
+  "sf_names": {
+   "size": [
+    512,
+    16
+   ],
+   "sha256": "96cc0ce623b718db50e308c141b0a4afc9042ba7d04aeab2a6ab503786785a72"
   },
   "LIGHT_sf_glass": {
    "size": [
-    128,
-    64
+    64,
+    32
    ],
-   "sha256": "bbcdea0203e8e0e11af0ff7aeaf035267bfc8f5a49cc7914ae5ce88e138fd083"
+   "sha256": "7a7866159d0c2f7a9fb15568dbc1c8e088cf389e7729796288a16d43a75b0c2c"
+  },
+  "LIGHT_sf_boxes": {
+   "size": [
+    64,
+    32
+   ],
+   "sha256": "2eaba955f2fd5821b99ead541fae276342356c85b1e47bcce425f95a5b78378c"
   },
   "LIGHT_sf_concourse": {
    "size": [
-    128,
-    64
-   ],
-   "sha256": "9f4cb645d6a1e599a55f53e1cf9d85a40352ea42e2ccd90246e99d4bda7c38bb"
-  },
-  "sf_portal": {
-   "size": [
-    32,
+    64,
     32
    ],
-   "sha256": "dc5c07990a2d41f4a05db8cfca4269f2fe92e702e126aefa8f662c8f423fea0e"
+   "sha256": "2eaba955f2fd5821b99ead541fae276342356c85b1e47bcce425f95a5b78378c"
   },
   "sf_dark": {
    "size": [
-    32,
-    32
+    8,
+    8
    ],
-   "sha256": "cda0ac2d0ae2974c0009f50989a79234292fd275fdf155787052445e2194db3f"
+   "sha256": "ef250025c0e6029723b72621545ccbb59402eb1c4e9ee9b75947af99a7e65298"
   },
   "sf_black": {
+   "size": [
+    8,
+    8
+   ],
+   "sha256": "8f6090fc58ad8d0f26f0c050055d435790147aceb8ed4663a540be6ae9c311e0"
+  },
+  "sf_red": {
+   "size": [
+    16,
+    64
+   ],
+   "sha256": "86a1290d4af6900e96a845efc0f6f964c3ae05a06c40cb25dcc0a172bb37346b"
+  },
+  "sf_column": {
+   "size": [
+    16,
+    16
+   ],
+   "sha256": "b648579e8a3db479f9a756d09dcbdf3dfc4dba6567e2877339dc4684a8141909"
+  },
+  "sf_steel": {
+   "size": [
+    8,
+    8
+   ],
+   "sha256": "3071b814a91d132dc2ce85aab5fc6dbdd2dc5a6d67b2111029a9042731b1f42b"
+  },
+  "sf_ramp": {
+   "size": [
+    256,
+    64
+   ],
+   "sha256": "c32c1bd02e095256dde8bb9644b9f66146ca5d6e2ab21f1f43cd74a9294a2bc3"
+  },
+  "sf_redzone": {
+   "size": [
+    512,
+    64
+   ],
+   "sha256": "fbe24ff936322e797f9d4ddba56ac2be725b8b831077eebf9babe7f48e116eab"
+  },
+  "sf_beer": {
+   "size": [
+    512,
+    32
+   ],
+   "sha256": "43168f98fa34e29d27644650358a0edeca41b174a6cc3095f53e573a07b1a67a"
+  },
+  "sf_daywall": {
    "size": [
     32,
     32
    ],
-   "sha256": "fef4bf464826fde41f95fcd6f0e30b5bf02021f3bd8f513d2066a9a704a17a98"
+   "sha256": "3e692730f13e735e87badf751a0bf3423c73a825976a433def8ca3ff1961c0f7"
+  },
+  "sf_endwall": {
+   "size": [
+    32,
+    32
+   ],
+   "sha256": "a376db4916bdf75a120d158be76612a342f521e88ea0f7fb8266ef4e8ef6061d"
+  },
+  "sf_north_wall": {
+   "size": [
+    256,
+    128
+   ],
+   "sha256": "41b4fcc5681b3b0383d273d1407cd1ef4f7deffb3423784e96fe0dc466deea2d"
+  },
+  "LIGHT_sf_north_left": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "f821f341314d9fb8a4afdc24a237ba5c3b966db5409c908c38300c93c3550f3a"
+  },
+  "LIGHT_sf_north_right": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "3ea0708aa7b085f6442d67a1270fe22c1e1e7892e8847769f1718d5ad10a5867"
+  },
+  "LIGHT_sf_south_left": {
+   "size": [
+    32,
+    128
+   ],
+   "sha256": "d4bccade92ea38bcc9d181de2d652a5994183cd0d19b0e438091d5abe6483886"
+  },
+  "LIGHT_sf_south_right": {
+   "size": [
+    32,
+    128
+   ],
+   "sha256": "4937b50a175c75dd6c438649cca70a3276cafac789194e321f4bb39caa64aab9"
+  },
+  "LIGHT_sf_board_sign": {
+   "size": [
+    256,
+    32
+   ],
+   "sha256": "4716f0d5c67b83105e3240461bd05ec60f8b55c4fb4f82f159650167183c13d6"
+  },
+  "sf_rail": {
+   "size": [
+    16,
+    16
+   ],
+   "sha256": "a4dece9997bb74b823d0dddb6b099216f2b8db03e6d6ebd9ce892a7b564fcd84"
   },
   "sf_fabric_under": {
    "size": [
     64,
     64
    ],
-   "sha256": "45fa0b38389451b5c6063f16c5b1ab5bfcd78f44e3084212d53abafcec908159"
+   "sha256": "6a9809e0d8d289adec0f5bd8cf7bf5852b05df2e668d6abc6e5ca1da629e02db"
   },
   "sf_fabric_top": {
    "size": [
     64,
     64
    ],
-   "sha256": "72948e2fa77870ca9be83381e29be57a0be8cb19303270643af53411ee0f6b45"
+   "sha256": "7794609cdd0580afed1c89aaad1ab8f0b433d16a15271fbdfca54d2f6480e1bf"
   },
   "sf_panel_top": {
    "size": [
@@ -104,7 +237,14 @@
     64,
     64
    ],
-   "sha256": "7571abbc8b7422afe94fd0c357e205fa5ccd7a57dd044c534f891c0e5178a92d"
+   "sha256": "2aeb931caddea88a363beb96df05afafcf3a0114764fe1c2c8b97df741490efc"
+  },
+  "sf_brunel": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "4388d8f931a307894f28f41764972f60ecab68893223816da2ae62aeeaff0f1b"
   },
   "sf_panel_edge": {
    "size": [
@@ -118,14 +258,14 @@
     32,
     8
    ],
-   "sha256": "4f344b61134841f98c859bf59a8715c35fee3d3efaf5f0ad17eebeb38b4d86f6"
+   "sha256": "05f2ec091dd3c71d8af37ba2850699fb88d879a5a73f5a9fe4f55cfa13b94daf"
   },
   "sf_inner": {
    "size": [
     64,
     64
    ],
-   "sha256": "03ed5ec40f890c9070173f4bbbcbf83e67cdaa3f00cbaf4d0bde6c645a0ee0c3"
+   "sha256": "c902f4f04ceefffba854ddc2cd54d901027ea40f30eb9b82ae26de43970e9395"
   },
   "LIGHT_sf_lights": {
    "size": [
@@ -137,30 +277,23 @@
   "sf_drum": {
    "size": [
     64,
-    128
+    256
    ],
-   "sha256": "07a6e9b399331f4d1f4b6b375b95614339fa57325d707756ef3bec1fd2d40ab4"
+   "sha256": "410117b09138907791e1a33be42e99ec44db536ff428d057b54fa6b21eeb86be"
   },
   "LIGHT_sf_facade_glass": {
    "size": [
-    128,
-    64
+    32,
+    128
    ],
-   "sha256": "a723ceaee58351b490ee82ac303103052d358019e8848e2c6525e740013c00f9"
+   "sha256": "a5c081079c1f5dd49a5cb3de8938a733db4e743d9f1fcaa4eea0c3fe62e5c9f8"
   },
   "sf_logo": {
    "size": [
     128,
     64
    ],
-   "sha256": "976d4866c58b9ed85379aba7b8fb9f24dccea6abacde5e5c743be184a55a01b0"
-  },
-  "LIGHT_sf_board_wing": {
-   "size": [
-    64,
-    128
-   ],
-   "sha256": "3718bd6c83fd488221af8cde7743f4ea759fed43e2ac098127397e02079af948"
+   "sha256": "82d7f10f150cabd78ddbc4df70599ce108dc015574f7927d6ee88632fe15c1c8"
   },
   "sf_plaza": {
    "size": [
@@ -169,47 +302,12 @@
    ],
    "sha256": "c72ae9471227c04fc499ef39bb8f07ad43c82cb2e20ac925559681e5e6b448a8"
   },
-  "sf_lawn": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "27b6fbc60df0e541ba667e64b3669f6453ad342ffe14d1b4a014737fad9017c7"
-  },
   "sf_asphalt": {
    "size": [
     32,
     32
    ],
    "sha256": "92d33c54818a27536e6c9a2159bc259618908e96ea7b09092946209ab9b402f5"
-  },
-  "sf_road": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "55271dd22fe20ab9f3927d3081937a4fa342332a9e7208b66d023b56f42c5e63"
-  },
-  "sf_building": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "ed8ca18ed255e31596ea9639eb7b6d8a65124a3b9b76826ff300ad6e78597bc9"
-  },
-  "sf_desert": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "c3a959c534e93c6afa3a48b895c98a7f2f72bf392b20a83fc10274f352864eb2"
-  },
-  "sf_mountains": {
-   "size": [
-    64,
-    32
-   ],
-   "sha256": "f895ef01f52e4e3899f5a6ae3f30ef6124d525e2689820b12999f649c24aad50"
   }
  }
 }

@@ -37,6 +37,7 @@ from PIL import Image, UnidentifiedImageError, __version__ as PILLOW_VERSION
 
 import apf_inner
 import apf_outer
+import apf_room
 import apf_pants_color_transport as bc1_transport
 import apf_texture_patch as archive_patch
 import apf_xenos_bc1_mip_layout as bc1_mips
@@ -417,14 +418,15 @@ def _rebuild_entry(
     if any(tail):
         raise TextLogoPatchError("uniform_textlogo fixed-allocation tail is not zero")
     active = bytes(header) + bytes(body) + footer
-    if len(active) > entry.size:
+    placed = apf_room.place(active, entry)
+    if placed is None:
         raise TextLogoPatchError(
             "This wordmark needs "
             f"{len(active) - entry.size:,} more compressed bytes than package "
             "allocation permits. Use flatter colors, a simpler background, or "
             "less fine noise; the source and output were not changed."
         )
-    rebuilt = active + bytes(entry.size - len(active))
+    rebuilt, entry = placed
     reader = archive_patch.BytesReader(rebuilt)
     reopened = apf_inner.parse_iff(reader, entry)
     reopened_blocks = [
@@ -613,7 +615,7 @@ def build_patch(
             "binary_patch_manifest": {
                 "physical_volume": "0A",
                 "physical_offset": entry.segments[0].pack_offset,
-                "replacement_length": entry.size,
+                "replacement_length": len(rebuilt),
                 "original_sha256": _sha256(original_entry),
                 "replacement_sha256": _sha256(rebuilt),
                 **archive_patch._changed_extents(original_entry, rebuilt),

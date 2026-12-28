@@ -18,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PyQt5.QtCore import QObject, QRunnable, Qt, QThreadPool, pyqtSignal
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import roomy_pool, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtGui import QPixmap
 from PyQt5.QtWidgets import (
     QFileDialog,
@@ -209,7 +209,7 @@ class PresentationPanel(QWidget):
         text = {
             "retail": "Original scorebug: the ESPN bar can be written to a disc copy.",
             "applied": "Already installed: this disc carries the ESPN bar (mesh, placement, textures).",
-            "foreign": "Not recognised: the scorebug bytes are neither retail nor this layout (changed by another tool), so nothing will be written.",
+            "foreign": "Not recognized by this Studio: the scorebug bytes are neither retail nor this layout. Kept as they are on this disc, so nothing will be written; rebuild from your retail disc to change them.",
             "n/a": "Full disc required: this is not a disc image.",
         }[state]
         self.source_status.setText(text)
@@ -266,7 +266,7 @@ class PresentationPanel(QWidget):
 
         self.write_button.setEnabled(False)
         self.status_label.setText("Copying the disc image and re-laying the scorebug…")
-        task = _Task(operation)
+        task = _Task(writing(self, "The presentation copy", operation, self._pool))
         task.signals.finished.connect(self._done)
         task.signals.failed.connect(self._failed)
         self._task = task

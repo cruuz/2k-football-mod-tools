@@ -121,15 +121,21 @@ class ModelTests(unittest.TestCase):
 
     def test_each_adjusted_band_is_flat_and_the_middle_band_keeps_retail(self) -> None:
         for position in LINE:
-            for lo, hi, effective in ((150, 305, 317), (330, 339, 327),
-                                      (340, 349, 307), (350, 405, 293)):
+            top = lineman.LIGHT_THROUGH_LB[position]
+            bands = [(150, top, lineman.LIGHT_READS_LB[position])]
+            high = 405
+            for lower, effective in lineman.UPPER_BANDS[position]:
+                bands.append((lower, high, effective))
+                high = lower - 1
+            for lo, hi, effective in bands:
                 values = {prospects.native_overall(_record(position, w, height=h), lineman=True)
                           for w in (lo, hi) for h in (68, 80)}
                 self.assertEqual(values, {prospects.native_overall(_record(position, effective))})
-            for w in range(306, 330):
+            for w in range(top + 1, high + 1):
                 record = _record(position, w)
                 self.assertEqual(prospects.native_overall(record, lineman=True),
                                  prospects.native_overall(record))
+            self.assertEqual((top + 1, high), {12: (310, 309), 13: (340, 339), 14: (306, 329)}[position])
 
     def test_default_is_the_retail_overall(self) -> None:
         record = _record(13, 360)
@@ -171,16 +177,16 @@ class PreparedTierGuardTests(unittest.TestCase):
                              prospects.native_overall(chosen, lineman=True))
 
     def test_a_lineman_the_rule_moves_off_his_floor_is_refused_only_with_the_rule(self) -> None:
-        for position, weight, tier, shown in ((12, 360, 1, 64), (13, 250, 4, 63)):
+        for position, weight, tier, shown in ((12, 360, 1, 64), (13, 250, 4, 60)):
             path, state = self._setup(position, weight, tier)
             self.assertEqual(prospects.prepared_overall(state, lineman=True), shown)
             self._check(path, False)
-            with self.assertRaisesRegex(ValueError, rf"overall {prospects.TIERS[tier][1]} .* reads {shown}\."):
+            with self.assertRaisesRegex(ValueError, rf"overall would change from {prospects.TIERS[tier][1]} to {shown}\."):
                 self._check(path, True)
 
     def test_what_the_rule_leaves_on_its_floor_still_builds(self) -> None:
-        # 317 lb reads 317 lb under the rule; a quarterback is not a lineman; tier 0 has no floor.
-        for position, weight, tier in ((12, 317, 1), (0, 360, 1), (14, 330, 0)):
+        # a 317 lb tackle keeps his weight under the rule; a quarterback is not a lineman; tier 0 has no floor.
+        for position, weight, tier in ((14, 317, 1), (0, 360, 1), (14, 330, 0)):
             path, _state = self._setup(position, weight, tier)
             self._check(path, False)
             self._check(path, True)
@@ -368,9 +374,9 @@ MUSIC_OWNER = "nfl2k5_music_policy"
 MUSIC_FIELDS = tuple((site.option, (site.va, site.va + len(site.before))) for site in music_policy.SITES)
 # The exact rows the manifest Recorder declares from the lineman's own names and receipt: the
 # CAVE_VA/CAVE_SIZE capacity and the two receipt edits (observed byte diffs lie inside these).
-DECLARED_ROWS = {("0x1d2400", "0x1d2440", 64, LINEMAN_OWNER, "declared capacity: CAVE_VA"),
+DECLARED_ROWS = {("0x1d2400", "0x1d2460", 96, LINEMAN_OWNER, "declared capacity: CAVE_VA"),
                  ("0x246d60", "0x246d77", 23, LINEMAN_OWNER, "declared edit: overall_dispatch"),
-                 ("0x1d2400", "0x1d2440", 64, LINEMAN_OWNER, "declared edit: lineman_weight_cave")}
+                 ("0x1d2400", "0x1d2460", 96, LINEMAN_OWNER, "declared edit: lineman_weight_cave")}
 
 
 class ManifestModelWiringTests(unittest.TestCase):
@@ -422,7 +428,8 @@ class ManifestModelWiringTests(unittest.TestCase):
         source, wrapped, owners = self._model_lists()
         self.assertIn("from . import nfl2k5_music_policy as music_policy", source)
         self.assertIn("music_policy", wrapped)
-        self.assertEqual(owners[-3:], [self._owner_entry(name) for name in ("lineman", "elbow", "music_policy")])
+        recipe_owners = [self._owner_entry(name) for name in ("lineman", "elbow", "music_policy")]
+        self.assertEqual([owner for owner in owners if owner in recipe_owners], recipe_owners)
         calls = [node for node in ast.walk(ast.parse(source))
                  if isinstance(node, ast.Call) and ast.unparse(node.func) == "music_policy.apply"]
         self.assertEqual(len(calls), 1)
@@ -447,7 +454,7 @@ class ManifestModelWiringTests(unittest.TestCase):
 
     def test_the_lineman_declares_the_names_and_receipt_the_recorder_reads(self) -> None:
         from nfl2k5_throw_tuning_test import _build_synthetic_xbe
-        self.assertEqual((lineman.CAVE_VA, lineman.CAVE_SIZE), (0x1D2400, 0x40))   # declared capacity
+        self.assertEqual((lineman.CAVE_VA, lineman.CAVE_SIZE), (0x1D2400, 0x60))   # declared capacity
         receipt = lineman.apply(_build_synthetic_xbe(lineman=True))[1]
         self.assertEqual([(e["label"], int(e["va"], 0), e["bytes"]) for e in receipt["edits"]],
                          [("overall_dispatch", HOOK_SPAN[0], HOOK_SPAN[1] - HOOK_SPAN[0]),

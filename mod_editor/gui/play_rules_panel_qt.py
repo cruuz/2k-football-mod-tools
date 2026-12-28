@@ -17,7 +17,7 @@ class PlayRulesPanel(QWidget):
         self._apply_bundle = apply_bundle
         self._reset = reset
         root = QVBoxLayout(self)
-        notice = QLabel('Retail rules | EXPERIMENTAL / UNWITNESSED\n' + rules.RUNTIME_NOTICE)
+        notice = QLabel('Rules of the original game. Changes are not seen in the game yet.\n' + rules.RUNTIME_NOTICE)
         notice.setWordWrap(True)
         root.addWidget(notice)
         row = QHBoxLayout()

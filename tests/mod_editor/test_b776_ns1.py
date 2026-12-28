@@ -59,6 +59,7 @@ def run(payload, number, *, kit="13h0.iff", slot=0, row=0, lod=0, materials=None
             for sl in range(2):
                 mu.mem_write(0xA86C04 + 4 * (3 * (fam * 10 + digit) + sl),
                              struct.pack("<I", 0x70000000 + fam * 100 + digit * 10 + sl))
+    mu.mem_map(0x70000000, 0x1000)      # the digit textures themselves: zeros, so no kit carries a spacing of its own
     for r, (cl, cm, cr) in CELLS.items():
         for lv in range(4):
             mu.mem_write(0xA86D6C + r * 16 + lv * 3, bytes([cl, cm, cr]))

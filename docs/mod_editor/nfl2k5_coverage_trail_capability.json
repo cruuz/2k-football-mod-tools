@@ -20,7 +20,7 @@
     "default_enabled": false,
     "expose": true,
     "mode": "edit",
-    "reason": "EXPERIMENTAL. Noah's 2026-09-08 play test saw no circling on several pass plays; on in Advanced and Experimental, off in Basic, with the b780 man-coverage spin brake on wherever it is on. Protected integration is in WIRING.md."
+    "reason": "EXPERIMENTAL. The 2026-09-08 play test saw no circling on several pass plays; on in Advanced and Experimental, off in Basic, with the b780 man-coverage spin brake on wherever it is on. Protected integration is in WIRING.md."
   },
   "id": "nfl2k5.gameplay.coverage_trail",
   "input_constraints": [

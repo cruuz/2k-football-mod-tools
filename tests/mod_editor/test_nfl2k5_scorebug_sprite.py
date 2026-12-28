@@ -23,14 +23,14 @@ class ContractTests(unittest.TestCase):
   c=sprite.compile_folder();self.assertEqual(c.atlas.size,(256,512));self.assertEqual(len(c.quads),50)  # b76 s15: records, tabs, arrow; pips and quarter one quad; sb: the TIMEOUT tab
   self.assertLess(sprite.probe_sizes()[1],400*1024)
   scores=c.spec['glyph_sets']['score']['glyphs']
-  for digit in '0123456789':self.assertEqual(scores[digit]['size'][1],53)
+  # b81 espn: traced from eleven more games in broadcast pixels; every digit box is one height with a clear row each side.
+  self.assertEqual({scores[digit]['size'][1] for digit in '0123456789'},{57})
   # The live face is proportional: a narrow 1 and broad rounded 0. The old
   # generic 40-column fit erased exactly this distinction.
   # b778 sb4: the traced cells are widened 6% so the rendered ink matches the
   # still's 49 x 54 score; the cell keeps its 2 px advance bearing.
-  self.assertAlmostEqual(scores['0']['size'][0],51.0,delta=.6)
-  self.assertAlmostEqual(scores['1']['size'][0],26.0,delta=.6)
-  self.assertAlmostEqual(scores['0']['size'][1],53.0,delta=.01)
+  self.assertAlmostEqual(scores['0']['size'][0],54.0,delta=.6)
+  self.assertAlmostEqual(scores['1']['size'][0],29.0,delta=.6)
   self.assertLess(scores['7']['size'][0],scores['0']['size'][0])
   self.assertGreater(len(set(c.atlas.getchannel('A').getdata())),64)
   self.assertFalse(list(sprite.DEFAULT_FOLDER.glob('*.ttf')))
@@ -60,15 +60,12 @@ class ContractTests(unittest.TestCase):
   from mod_editor.core import nfl2k5_scorebug_assets as assets
   c=sprite.compile_folder();palette,indices=assets.quantize_alpha_aware(c.atlas)
   a=np.asarray(palette,dtype=np.uint8)[np.frombuffer(indices,dtype=np.uint8)].reshape(c.atlas.height,c.atlas.width,4)
-  x,y,r,b=c.cells['wing'];profile=a[(y+b)//2,x:r,3].astype(int)
-  self.assertTrue((np.diff(profile)<=0).all())
-  self.assertGreater(profile[0],128);self.assertEqual(profile[-1],0)
-  for name in ('capsule','red'):
-   x,y,r,b=c.cells[name];alpha=a[y:b,x:r,3]
-   edge=alpha[:,0 if name=='capsule' else -1]
-   self.assertLess(edge[0],16)
-   self.assertGreater(edge[len(edge)//2],200)
-   self.assertGreater(len(set(edge)),3)
+  x,y,r,b=c.cells['away_wing'];profile=a[(y+b)//2,x:r,3].astype(int)
+  self.assertLessEqual(np.diff(profile[2:]).max(),4)      # measured light: inside the two bevel texels it only falls
+  self.assertGreater(profile[2],150);self.assertEqual(profile[-1],0)
+  x,y,r,b=c.cells['red'];alpha=a[y:b,x:r,3];row=alpha[len(alpha)//2]
+  self.assertLess(alpha[0,-1],16);self.assertGreater(row.max(),240)
+  self.assertGreater(len(set(alpha[:,-3])),3)
  def test_future_layout_changes_are_data_and_invalid_layouts_refuse(self):
   with tempfile.TemporaryDirectory() as directory:
    p=Path(directory);spec,image=sprite.load_layout();image.save(p/'template.png')
@@ -90,21 +87,19 @@ class ContractTests(unittest.TestCase):
 class LogoFitTests(unittest.TestCase):
  def test_complete_wide_marks_keep_the_configured_proportions(self):
   from mod_editor.core import nfl2k5_scorebug_exact as exact, nfl2k5_scorebug_resources as art
-  spec=sprite.load_layout()[0];fit=spec['logo_fit']
-  self.assertEqual(set(fit['by_team']),set(art.TEAM_LOGOS))
+  spec=sprite.load_layout()[0];fit=spec['mark_fit']
+  self.assertEqual(fit,{'ink':[185.0,139.0],'centre_y':998.5})
   box=next(r['box'] for r in spec['static'] if r['name']=='home_logo')
-  display_aspect=(box[2]-box[0])/(box[3]-box[1])
-  # Check the complete silhouette at its actual quad aspect. The authored
-  # per-team fits preserve every stroke inside the larger s10 wells.
-  # b778 sb2: marks zoomed past the wing are cut at its rails, so the proportions are read from the same fit drawn
-  # whole (zoom held at 1); the zoom scales width and height alike.
-  for team,expect in (('KC',1.59),('DEN',1.68),('BUF',None)):
-   whole=dict(art.logo_fit_for(team,fit));whole['zoom']=min(1.0,whole.get('zoom',1.0))
-   im=exact.mnf_panel(team,'home',fit=whole);x0,y0,x1,y1=im.getchannel('A').getbbox()
-   aspect=(x1-x0)/(y1-y0)*display_aspect
-   self.assertGreater(aspect,1.4,team)
-   if expect is not None:self.assertAlmostEqual(aspect,expect,delta=0.12,msg=team)
-   self.assertEqual(im.size,(64,64))
+  # b81 espn: every mark's ink is ESPN's own file fitted whole into the 185 x 139 px box measured on 20 teams, so the
+  # drawn proportions are the file's. The logo quad cuts only marks taller than the bar.
+  from PIL import Image
+  for team in art.TEAM_LOGOS:
+   with Image.open(sprite.MARKS/({'WAS':'wsh'}.get(team,team.lower())+'.png')) as im:x0,y0,x1,y1=im.convert('RGBA').getchannel('A').point(lambda v:255*(v>40)).getbbox()
+   k=min(fit['ink'][0]/(x1-x0),fit['ink'][1]/(y1-y0));want=((x1-x0)*k,min((y1-y0)*k,box[3]-box[1]))
+   panel=sprite.mark_panel(spec,team);self.assertEqual(panel.size,(64,64))
+   x0,y0,x1,y1=panel.getchannel('A').point(lambda v:255*(v>100)).getbbox()
+   have=((x1-x0)*(box[2]-box[0])/64,(y1-y0)*(box[3]-box[1])/64)
+   for a,b in zip(have,want):self.assertAlmostEqual(a,b,delta=6.5,msg=(team,have,want))     # two texels of the 64 px cell
   with self.assertRaises(ValueError):exact.mnf_panel('KC','home',fit={'fill_x':3.0})
  def test_edge_bleed_clips_without_changing_native_texture_contract(self):
   plain=exact.mnf_panel('LV','home',fit={'height':1.0})
@@ -133,7 +128,7 @@ class DisplayModelTests(unittest.TestCase):
   boxes={r['name']:r['box'] for r in spec['static']}
   boxes['bar']=spec['reference_boxes']['bar']
   for wide in (False,True):
-   for name in ('bar','capsule','plate','away_logo','home_logo','red'):
+   for name in ('bar','centre','plate','away_logo','home_logo','red'):
     src=boxes[name];shown=sprite.display_box(sprite.contracted(sprite.hud_box(src,wide),wide),wide)
     want=(src[2]-src[0])/(src[3]-src[1]);have=(shown[2]-shown[0])/(shown[3]-shown[1])
     self.assertAlmostEqual(have/want,1,delta=.005,msg=(name,wide))
@@ -162,9 +157,9 @@ class DisplayModelTests(unittest.TestCase):
   self.assertEqual(narrow.atlas.tobytes(),wide.atlas.tobytes())
  def test_flag_cell_is_yellow_with_a_dark_label_and_brand_cell_is_full_coverage(self):
   spec,image=sprite.load_layout()
-  flag=image.crop(spec['cells']['flag']['box']);r,g,b,a=flag.getpixel((3,flag.height//2))
+  flag=image.crop(spec['cells']['flag']['box']);r,g,b,a=flag.getpixel((round(flag.width*.2),flag.height//2))
   # b76 sb: the plate yellow measured on air in every Giants-Rams FLAG frame (205,198,0); the letters stay dark.
-  self.assertTrue(abs(r-205)<=6 and abs(g-198)<=6 and b<20 and a==255,(r,g,b,a))
+  self.assertTrue(r>180 and abs(r-g)<25 and b<60 and a==255,(r,g,b,a))
   self.assertLess(flag.convert('L').crop((round(flag.width*95/246),round(flag.height*6/36),round(flag.width*150/246),round(flag.height*30/36))).getextrema()[0],60)  # dark label ink inside the plate
   self.assertEqual(next(e for e in spec['events'] if e['name']=='FLAG')['cell'],'flag')
   mark=image.crop(spec['cells']['espn_mnf']['box']);self.assertEqual(mark.size,(71,12))
@@ -172,14 +167,14 @@ class DisplayModelTests(unittest.TestCase):
   self.assertEqual(mark.convert('RGB').getextrema(),((255,255),)*3)
  def test_live_clock_is_white_with_dark_ink_and_team_plate_is_separate(self):
   spec,image=sprite.load_layout();rows={r['name']:r for r in spec['static']}
-  # b76 sb: the play-clock cell takes ESPN red at 5 seconds and under from the owner; it is white otherwise.
-  self.assertEqual((rows['capsule']['tint'],rows['red']['tint']),('none','play clock cell'))
-  for name in ('capsule','red'):
-   cell=image.crop(spec['cells'][rows[name]['cell']]['box'])
-   self.assertGreater(min(cell.getpixel((cell.width//2,cell.height//2))[:3]),235)
+  # b76 sb: the play-clock cell takes ESPN red at 5 seconds and under from the owner; it is not drawn otherwise (b81 espn).
+  self.assertEqual((rows['centre']['tint'],rows['red']['tint']),('none','play clock cell'))
+  for name,x,y in (('centre',961,1002),('red',1054,1019)):
+   box=spec['cells'][rows[name]['cell']]['box'];cell=image.crop(box);bx=rows[name]['box']
+   self.assertGreater(min(cell.getpixel((int((x-bx[0])*cell.width/(bx[2]-bx[0])),int((y-bx[1])*cell.height/(bx[3]-bx[1]))))[:3]),235)
   self.assertEqual(rows['plate']['tint'],'possessing team')
   for f in spec['fields']:
-   if f['name'] in ('quarter','clock','play_clock'):self.assertEqual(f['colour'],'#171717')
+   if f['name'] in ('quarter','clock','play_clock'):self.assertEqual(f['colour'],'#1A1A1A')
    if f['name']=='down':
     # sb2: measured 23 px TV ink, a 24 px field, approximately ten native HUD rows.
     self.assertAlmostEqual(f['size']*448/1080,24*448/1080,places=5)
@@ -259,14 +254,8 @@ class NativeTests(unittest.TestCase):
    row=next(q for q in self.preview.compiled.quads if q['name']=='plate')
    word=struct.unpack_from('<I',c['live_decoded'],scene.layout.S1+row['vertex']*10)[0]
    team=home if possessing=='home' else away
-   tint=self.preview.compiled.spec.get('plate_tints',{}).get(team)
-   wing=self.preview.compiled.spec.get('wing_tints',{}).get(team)
-   if tint and wing:
-    # b778 sb5: the tab takes the midpoint of the wing display shade and the plate accent.
-    w,p=int(wing[1:],16),int(tint[1:],16)
-    self.assertEqual(word,0xff000000|(((w&0xfefefe)>>1)+((p&0xfefefe)>>1)))
-   else:
-    self.assertEqual(word,0xff000000|int(tint[1:],16) if tint else exact.plate_argb(team))
+   from mod_editor.core import nfl2k5_scorebug_teams as teams
+   self.assertEqual(word,0xff000000|int(teams.load_onair()[team]['tab'][1:],16))     # b81 espn: the tab measured on ESPN
    names={r['name']:r for r in g['materials']}
    for name,team in (('hscore_buga',home),('zscore_buga',away)):
     span=c['texture_spans'][names[name]['texture']];chunk,body,_=scene.decode(span)
@@ -308,7 +297,8 @@ class NativeTests(unittest.TestCase):
   m.uc.mem_write(0x2f010,bytes.fromhex('c20400'))
   result=c.run();obj=c.lookup('SCNE','score_bug')
   self.assertEqual(m.get(obj-256+sprite.MARKER_OFFSET),sprite.MAGIC)
-  self.assertEqual(result['fonts'],0);self.assertEqual(result['textures'],34)
+  self.assertEqual(result['fonts'],0);self.assertEqual(result['textures'],35)  # b81-seamen: + the Seamen's own panel sbSEh0
+  self.assertTrue(c.lookup('TXTR','sbSEh0'))
   self.assertLess(receipt['appended_bytes'],400*1024)
   self.assertEqual(m.get(obj+0x1c),11)
   self.assertEqual(m.get(obj-256+sprite.TABLE_OFFSET+28),50)

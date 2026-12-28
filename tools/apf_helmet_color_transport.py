@@ -28,6 +28,7 @@ if _here not in _sys.path:
 
 import apf_inner
 import apf_outer
+import apf_room
 import apf_texture_patch as archive_patch
 import apf_xenos_dxn_mip_layout as dxn_mips
 
@@ -376,7 +377,8 @@ def _rebuild_entry(
     if any(original_entry[record.file_length + footer_size:]):
         raise HelmetTransportError("PORTME: helmet allocation tail is nonzero")
     active = bytes(header) + bytes(body) + footer
-    if len(active) > entry.size:
+    placed = apf_room.place(active, entry)
+    if placed is None:
         fixed = record.header_size + len(original_stored[0]) + footer_size
         raise archive_patch.allocation_overflow(
             target=target,
@@ -385,7 +387,7 @@ def _rebuild_entry(
             budget_bytes=entry.size - fixed,
             retail_bytes=len(original_stored[1]),
         )
-    rebuilt = active + bytes(entry.size - len(active))
+    rebuilt, entry = placed
     memory = archive_patch.BytesReader(rebuilt)
     check_record = apf_inner.parse_iff(memory, entry)
     check_blocks = [apf_inner.decode_block(memory, check_record, index, 1 << 30)
@@ -552,7 +554,7 @@ def build_patch(
         "binary_patch_manifest": {
             "physical_volume": "0A",
             "physical_offset": entry.segments[0].pack_offset,
-            "replacement_length": entry.size,
+            "replacement_length": len(rebuilt),
             "original_sha256": sha256(original_entry),
             "replacement_sha256": sha256(rebuilt),
             **archive_patch._changed_extents(original_entry, rebuilt),  # type: ignore[attr-defined]

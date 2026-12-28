@@ -28,9 +28,18 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
-
 from . import nfl2k5_historic_styles as hs
+
+
+class _LazyNumpy:
+    # the Build panel imports this module for its caption and help text; both studios must open without numpy
+    def __getattr__(self, name):
+        import numpy
+        globals()["np"] = numpy
+        return getattr(numpy, name)
+
+
+np = _LazyNumpy()
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data/nfl2k5_menu_helmet_w2026.json"

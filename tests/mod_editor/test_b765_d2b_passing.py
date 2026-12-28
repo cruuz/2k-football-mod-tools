@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT))
 from tools.b765 import d2b_passing_probe as probe
 from tools.b765 import d2_repair
 from mod_editor.core import nfl2k5_throw_tuning as tuning
+from mod_editor.core import nfl2k5_b81_text_fit as b81_text_fit
 
 V04 = Path(os.environ.get('B765_D2_V04_XBE', '/nonexistent-b765-d2-evidence'))
 
@@ -107,7 +108,7 @@ class NativePassingTests(unittest.TestCase):
         curves_only, _ = tuning._apply_all(self.retail, curves, False)
         self.assertEqual(tuning.forward_pass_ruling_status(curves_only), 'retail')
         plain, _ = tuning._apply_all(self.retail, None, False)
-        self.assertEqual(plain, self.retail)
+        self.assertEqual(plain, b81_text_fit.apply(self.retail)[0])      # every build gets the room for long texts
 
     def test_native_xbe_writer_accepts_ruling_only_and_preserves_source(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -115,7 +116,7 @@ class NativePassingTests(unittest.TestCase):
             source.write_bytes(self.retail)
             receipt = tuning.write_xbe_copy(source, target, forward_pass_ruling=True)
             self.assertEqual(source.read_bytes(), self.retail)
-            self.assertEqual(target.read_bytes(), tuning.apply_forward_pass_ruling(self.retail)[0])
+            self.assertEqual(target.read_bytes(), b81_text_fit.apply(tuning.apply_forward_pass_ruling(self.retail)[0])[0])
             self.assertIn('forward_pass_ruling_patch', receipt)
 
 

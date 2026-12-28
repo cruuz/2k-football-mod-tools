@@ -128,6 +128,42 @@ class PaletteTransformTests(unittest.TestCase):
 
 
 class LightRigTests(unittest.TestCase):
+    def test_players_under_lamps_keep_the_colour_of_shoulder_numbers(self):
+        """The game multiplies a colour by ambient + lamps and cuts at white. A shoulder top faces all three overhead lamps
+        (one straight down, two at 45 degrees), a chest almost none."""
+        import colorsys
+        retail = mc._retail_table("night_indoor")
+        top = lambda rig: rig["ambient_intensity"] + sum(rig["lights"][i][1] * f for i, f in enumerate((1.0, 0.7071, 0.7071)))
+        before, now = (mc.read_rig(mc.modern_table(retail, calm=c)) for c in (False, True))
+        hue = lambda c, k: colorsys.rgb_to_hsv(*(min(1.0, v / 255 * k) for v in c))[0] * 360
+        for name, colour in (("gold", (200, 164, 68)), ("Honolulu blue", (0, 118, 182)), ("red", (200, 30, 45))):
+            with self.subTest(colour=name):
+                self.assertLessEqual(abs(hue(colour, top(now)) - hue(colour, 1)), 8.0)
+        self.assertGreater(abs(hue((200, 164, 68), top(before)) - hue((200, 164, 68), 1)), 8.0, "the old light did turn gold yellow")
+        self.assertGreater(now["ambient_intensity"], before["ambient_intensity"], "the chest gets no darker")
+        self.assertGreater(top(now), 1.2, "a white shoulder still reads as lit from above")
+
+    def test_calm_lamps_leave_the_field_model_and_strength_zero_alone(self):
+        retail = mc._retail_table("night_indoor")
+        off = mc.default_settings(); off["values"]["master.strength"] = 0
+        self.assertEqual(mc.modern_table(retail, off), retail)
+        self.assertEqual(mc.read_rig(mc.modern_table(retail, calm=False))["ambient_intensity"],
+                         struct.unpack("<f", struct.pack("<f", mc.configured_rig("night_indoor")["ambient_intensity"]))[0])
+        for name in ("day", "afternoon", "rain", "snow", "alt_day", "alt_dynamic"):
+            table = mc._retail_table(name)
+            self.assertEqual(mc.modern_table(table), mc.modern_table(table, calm=False), name)
+
+    @unittest.skipUnless(XBE and XBE.is_file(), "retail executable not available")
+    def test_a_disc_of_an_earlier_beta_is_recognised_renewed_and_restored(self):
+        payload = XBE.read_bytes(); new = mc.apply(payload)[0]; image = mc.XbeImage(new)
+        va = dict((n, v) for n, v, _d in mc.LIGHT_TABLES)["night_indoor"]; at = image.offset(va, mc.TABLE_SIZE)
+        old = bytearray(new); old[at:at + mc.TABLE_SIZE] = mc.modern_table(mc._retail_table("night_indoor"), calm=False); old = bytes(old)
+        self.assertEqual(mc.xbe_status(old), "applied")
+        with self.assertRaises(mc.ModernColorError):
+            mc.verify(old)
+        self.assertEqual(mc.apply(old)[0], new)
+        self.assertEqual(mc.apply(old, enabled=False)[0], payload)
+
     def test_rig_definitions_match_retail_light_counts(self):
         counts = {"day": 2, "night_indoor": 3, "alt_day": 3, "alt_dynamic": 3, "rain": 3, "snow": 3, "afternoon": 3}
         for name, rig in mc.MODERN_RIGS.items():
@@ -150,7 +186,7 @@ class LightRigTests(unittest.TestCase):
         patched, receipt = mc.apply(payload)
         self.assertEqual(mc.xbe_status(patched), "applied")
         self.assertEqual(receipt["state"], "applied")
-        self.assertEqual(len(receipt["edits"]), len(mc.LIGHT_TABLES) + 1, "seven rigs and the rain fog row")
+        self.assertEqual(len(receipt["edits"]), len(mc.LIGHT_TABLES) + 2, "seven rigs, the rain and the snow fog row")
         self.assertEqual(receipt["changed_bytes"], sum(a != b for a, b in zip(payload, patched)))
         again, again_receipt = mc.apply(patched)
         self.assertEqual(again, patched); self.assertEqual(again_receipt["edits"], [])
@@ -171,7 +207,7 @@ class LightRigTests(unittest.TestCase):
         self.assertEqual(mc.xbe_status(bytes(broken)), "foreign")
         with self.assertRaises(ValueError):
             mc.apply(bytes(broken))
-        self.assertEqual(len(mc.reservations(patched)), len(mc.LIGHT_TABLES) + 1)
+        self.assertEqual(len(mc.reservations(patched)), len(mc.LIGHT_TABLES) + 2)
         mc.verify(patched); mc.verify(payload, enabled=False)
 
 
@@ -225,15 +261,58 @@ class WetWhiteTests(unittest.TestCase):
         self.assertEqual(restored, payload)
         broken = bytearray(patched); broken[image.offset(mc.RAIN_FOG[1] + 8, 4)] ^= 1
         self.assertEqual(mc.xbe_status(bytes(broken)), "foreign")
-        # the dry-weather haze row beside it and the snow row are not ours
-        for va in (0xA867F0, 0xA86818):
-            self.assertEqual(image.read(va, 20), mc.XbeImage(payload).read(va, 20))
+        # the dry-weather haze row beside it is not ours
+        self.assertEqual(image.read(0xA867F0, 20), mc.XbeImage(payload).read(0xA867F0, 20))
         changed = [i for i, (a, b) in enumerate(zip(payload, patched)) if a != b]
         ranges = [(image.offset(va, size), image.offset(va, size) + size) for va, size in
-                  [(v, mc.TABLE_SIZE) for _n, v, _d in mc.LIGHT_TABLES] + [(mc.RAIN_FOG[1], mc.FOG_SIZE)]]
+                  [(v, mc.TABLE_SIZE) for _n, v, _d in mc.LIGHT_TABLES] + [(row[1], mc.FOG_SIZE) for row in (mc.RAIN_FOG, mc.SNOW_FOG)]]
         sections = {s.header_offset + 36 for s in mc._sections(patched)}
         for i in changed:
             self.assertTrue(any(a <= i < b for a, b in ranges) or any(h <= i < h + 20 for h in sections), hex(i))
+
+    def test_snow_fog_row_keeps_strength_and_colour_and_starts_behind_the_tv_camera(self):
+        retail, default = mc.RETAIL_SNOW_FOG, mc.modern_fog(rig="snow")
+        self.assertEqual(mc.sha(retail), mc.SNOW_FOG[3])
+        self.assertEqual(default[:8] + default[16:], retail[:8] + retail[16:], "fog strength and colour unchanged")
+        start, end = struct.unpack_from("<2f", default, 8)
+        self.assertEqual(struct.unpack_from("<2f", retail, 8), (3000.0, 6000.0))
+        self.assertGreaterEqual(start, 4900.0, "the Broadcast camera stands about 49 m from the ball")
+        self.assertGreater(end, start)
+        none = full(); none["values"]["master.strength"] = 0.0
+        self.assertEqual(mc.modern_fog(none, "snow"), retail)
+        # each row follows its own rig's switch
+        off = mc.default_settings(); off["enabled"]["rig_snow"] = False
+        self.assertEqual(mc.modern_fog(off, "snow"), retail)
+        self.assertEqual(mc.modern_fog(off), mc.modern_fog())
+
+    @unittest.skipUnless(XBE and XBE.is_file(), "retail executable not available")
+    def test_snow_fog_row_apply_restore_foreign_and_a_disc_of_an_earlier_beta(self):
+        payload = XBE.read_bytes()
+        patched, receipt = mc.apply(payload)
+        image = mc.XbeImage(patched)
+        at = image.offset(mc.SNOW_FOG[1], mc.FOG_SIZE)
+        self.assertEqual(patched[at:at + mc.FOG_SIZE], mc.modern_fog(rig="snow"))
+        self.assertIn("snow_fog", [e["label"] for e in receipt["edits"]])
+        broken = bytearray(patched); broken[at + 8] ^= 1
+        self.assertEqual(mc.xbe_status(bytes(broken)), "foreign")
+        # betas 77 to 81: everything but the snow row
+        for settings in (None, full()):
+            new, _ = mc.apply(payload, settings=settings)
+            old = bytearray(new); old[at:at + mc.FOG_SIZE] = mc.RETAIL_SNOW_FOG
+            for s in mc._sections(old):
+                if s.header_offset == image.section(mc.SNOW_FOG[1]).header:
+                    old[s.header_offset + 36:s.header_offset + 56] = mc.section_digest(old, s)
+            old = bytes(old)
+            self.assertEqual(mc.xbe_status(old, settings), "applied (custom)" if settings else "applied")
+            with self.assertRaisesRegex(ValueError, "earlier beta"):
+                mc.verify(old, settings=settings)
+            again, receipt = mc.apply(old, settings=settings)
+            self.assertEqual(again, new)
+            self.assertEqual([e["label"] for e in receipt["edits"]], ["snow_fog"])
+            self.assertEqual(mc.apply(old, enabled=False, previous_settings=settings)[0], payload)
+        # with the Snow rig switched off the retail row is what the settings ask for
+        off = mc.default_settings(); off["enabled"]["rig_snow"] = False
+        mc.verify(mc.apply(payload, settings=off)[0], settings=off)
 
 
 class BundleStateTests(unittest.TestCase):

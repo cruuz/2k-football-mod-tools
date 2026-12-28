@@ -49,6 +49,7 @@ static NI void player_star(u8 *p) {
 }
 extern const u8 menu_template[];
 extern const u8 text_template[], text_bytes[], text2_template[], text2_bytes[];
+extern u16 text2_base[];
 static NI void unpack_menu(const u8 *p,u8 *dst) {
     const u8 *q; u32 i;
     while((i=*p++)) {
@@ -61,8 +62,7 @@ static NI void unpack_menu(const u8 *p,u8 *dst) {
 static NI void init_menus(void) {
     u32 i;
     for(i=0;i<(u32)text_bytes;i++) ((u16 *)(state+1408))[i]=text_template[i];
-    /* mc2: second ASCII pool in unused M3 RW (+2160..+2699). */
-    for(i=0;i<(u32)text2_bytes;i++) ((u16 *)(m3+2160))[i]=text2_template[i];
+    for(i=0;i<(u32)text2_bytes;i++) text2_base[i]=text2_template[i];
     unpack_menu(menu_template,state+200);
     unpack_menu(m3_menu_template,m3+256);
     settings_labels();
@@ -197,7 +197,13 @@ u32 FC inline_admit(u32 size) {
 /* Consumer-only play-call eligibility. The field unit and identity are
  * revalidated by the bounded binder, independently of menu/navigation club
  * ownership. PAT choice belongs to the signed player's match side even
- * when the kicker replaces him. Other absent/special units use CPU calls. */
+ * when the kicker replaces him. Other absent/special units use CPU calls.
+ * b81 (a running back's career: the try after a touchdown was not Supersimmed;
+ * he had to pick the kick and watch it at normal speed: "Am I on the field
+ * for this?"): only a quarterback, who calls his club's plays, picks kick or
+ * two points, and only the choice itself (phase 11) waits for him. The coach
+ * calls the try for everybody else and under "Coach calls the plays", and
+ * Supersim runs it unless MyPlayer is on the field. */
 u32 mode_unit_present(void) {
     if(!inline_active()) return 0;
     rebind();
@@ -205,12 +211,11 @@ u32 mode_unit_present(void) {
 }
 static NI u32 mode_pat_choice(void) {
     u8 *p=(u8 *)S(2564),*id; u32 off,side;
-    if(G(0xE602B4)!=3 || S(24)!=3 || !(id=(u8 *)primary())) return 0;
+    if(G(0xE602B4)!=3 || G(0xE602B8)!=11 || state[149] || S(2736)==2 || S(24)!=3 || !(id=(u8 *)primary())) return 0;
     side=(u32)p>=0xb321a0;
     off=(u32)p-(side?0xb321a0:0xb30c4c);
-    if(off>=65*84 || off%84 || W(p,4)!=W(id,4) ||
-       W(p,16)!=W(id,16) || W(p,20)!=W(id,20) ||
-       ((W(p,24)^W(id,24))&0x0ffff000) || p[53]!=id[53]) return 0;
+    /* mode_match_copy proved the whole identity when it staged this copy. */
+    if(off>=65*84 || off%84 || W(p,20)!=W(id,20) || p[53]!=id[53]) return 0;
     side=side?0xe5fc60:0xe5fc20;
     return G(0xE60280)==side?side:0;
 }
@@ -253,25 +258,26 @@ u32 FC mode_human(u8 *t) {
  * 1 waits for this live play to end; 2 waits for the next native snap.
  * Call only for a CPU unit. A human receiver's B is gameplay input. */
 static NI u32 mode_cancelled(void) {
-    u32 live=G(0xE602B8)==14;
-    if(CALL2(0x70a10,S(32),0)&0x200) {
-        if(!S(2732)) S(2732)=live?1:2;
+    u32 live=G(0xE602B8)==14,b=CALL2(0x70a10,S(32),0),c=S(2732);
+    if(S(2696)==1) return ~b&0x100;            /* Supersim Off: only his own A skips */
+    if(b&0x200) {
+        if(!c) c=2-live;
         S(2716)=0;
-        return 1;
     }
-    if(S(2732)==1 && !live) S(2732)=2;
-    else if(S(2732)==2 && live) S(2732)=0;
-    return S(2732)!=0;
+    else if(c==1 && !live) c=2;
+    else if(c==2 && live) c=0;
+    return S(2732)=c;
 }
 
 /* Stage 1: repeat the native presentation-skip request. Stage 2 uses the
  * same guarded path during accelerated updates. +2696 stores 0 skip,
- * 1 off, 2 fast (the new-career default).
+ * 1 off, 2 fast (the new-career default). Off: his own A does it, because on the bench no controller has a man and a
+ * scene that waits for A would stand (the end of a tied game: 300 seconds).
  * The Settings footer preserves it on cold load. No simulation
  * delta, football clock, camera phase or native completion flag is written.
  * A2120 retains its replay/readiness/period guards and cleanup. */
 static NI u32 mode_skip_ready(void) {
-    if(S(2696)==1 || G(0xA83A18)!=3 || G(0xA83A14) ||
+    if(G(0xA83A18)!=3 || G(0xA83A14) ||
        !G(0xE60268) || !S(2564) || !inline_active()) return 0;
     if(mode_unit_present() || S(24)!=3 || mode_pat_choice()) return 0;
     return !mode_cancelled();
@@ -298,7 +304,7 @@ u32 FC mode_skip_buttons(u32 port,u32 bank) {
  * native binder, including substitutions, K and P. */
 static NI u32 mode_ff_settled(void) {
     u8 *p=(u8 *)G(0xE60268),*task; u32 n=128,count=0,i;
-    if(G(0xE602B8)!=13 || !G(0xE60294) ||
+    if(G(0xE602B8)!=13 ||
        !(G(0xE602AC)>0 && G(0xE602AC)<=0x42700000)) return 0;
     while(p && n--) {
         if(!W(p,0x48)) {
@@ -323,20 +329,31 @@ u32 mode_ff_hold_snap(void) {
      * b780 n2: never into the last 3 s of the play clock (0x40400000), so a
      * pre-snap that does not settle can no longer stop the game. */
     return S(2716) && S(2708) && G(0xE602B8)==13 &&
-           (int)W((u8 *)G(0xE60294),16)>0x40400000 && mode_unit_present();
+           (int)W((u8 *)G(0xE60294),16)>0x40400000 ? mode_unit_present() : 0;
+}
+/* Everything about the moment itself: may this frame run faster at all? */
+static NI u32 FC mode_ff_moment(u32 manager) {
+    u32 depth,phase=G(0xE602B8);
+    /* Installed modal guards: initial/OT toss, challenge, tips and every
+     * non-game manager descriptor run at 1x with native prompts intact.
+     * b82 LIST 1616: 1x while the game waits for a scene (E602C8 is the
+     * event it sends when the scene or 100.2 game seconds are over: quarter
+     * over, timeout, two-minute warning), and until the first play of a
+     * period is called (the clock still holds the whole length, E602B0).
+     * At 8x that limit was over before a scene still loading from the disc,
+     * and the scene's own event then fell into the next play. */
+    if(S(2696)!=2 || !inline_active() || G(0xA83A18)!=3 ||
+       (G(0xA83A14)|G(0xBB6CB4)|G(0xE602C8)) || !S(2564) || !G(0xE60268) ||
+       (depth=W((u8 *)manager,0x100))>=32 ||
+       W((u8 *)manager,8*depth)!=0x4e7ec0 ||
+       !G(0xE602B4) || G(0xB616C0)==26 || phase<11 || phase>20 ||
+       (phase==11 && W((u8 *)G(0xE6028C),16)==G(0xE602B0))) return 0;
+    return CALL2(0x709b0,S(32),0);
 }
 /* Stable ECX ABI is also used by the bounded cadence probe. */
 u32 FC mode_ff_ready(u32 manager) {
-    u32 depth,body,phase=G(0xE602B8),camera=G(0xB616C0);
-    if(S(2696)!=2 || !inline_active() || G(0xA83A18)!=3 ||
-       G(0xA83A14) || !S(2564) || !G(0xE60268) ||
-       !manager || (depth=W((u8 *)manager,0x100))>=32 ||
-       W((u8 *)manager,8*depth)!=0x4e7ec0) return 0;
-    if(!CALL2(0x709b0,S(32),0)) return 0;
-    /* Installed modal guards: initial/OT toss, challenge, tips and every
-     * non-game manager descriptor run at 1x with native prompts intact. */
-    if(!G(0xE602B4) || camera==26 || G(0xBB6CB4) ||
-       phase<11 || phase>21) return 0;
+    u32 body,phase=G(0xE602B8);
+    if(!mode_ff_moment(manager)) return 0;
     body=mode_unit_present();
     if(S(24)!=3) return 0;
     if(S(2740)) {
@@ -355,10 +372,11 @@ u32 FC mode_ff_ready(u32 manager) {
     if(body) {
         if(!S(2708)) return 0;
         if(mode_ff_settled()) {
+            u32 play_clock=G(0xE60294);
             S(2708)=0;
             S(2728)=1;
-            W((u8 *)G(0xE60294),16)=G(0xE602AC);
-            CALL1(0xaf510,G(0xE60294));
+            W((u8 *)play_clock,16)=G(0xE602AC);
+            CALL1(0xaf510,play_clock);
             rebind();
             /* A11F0 selected the formation while this unit was absent.
              * Its call-complete bit survives personnel becoming present.
@@ -372,8 +390,13 @@ u32 FC mode_ff_ready(u32 manager) {
              * BACF0 clears B72694) and the loop below retires their arrival
              * bits, but only this side re-selects. On the released disc the
              * CPU punter then never snapped. MyPlayer plays the CPU's call
-             * with his own controller instead. */
-            if(G(0xE602BC)!=6 && G(0xE602BC)!=3 && mode_human((u8 *)body)) {
+             * with his own controller instead.
+             * b82: and his own kick meter. The computer's ran on behind the held
+             * snap and was done (B72710 = 8), so the ball was gone at once with
+             * the computer's power. Back at its start (2) it runs again, and for
+             * MyPlayer from the front: 2ED020 names his controller, BAFA0 restarts. */
+            if(G(0xE602BC)==6 || G(0xE602BC)==3) G(0xB72710)=2;
+            else if(mode_human((u8 *)body)) {
                 S(2740)=body;
                 /* The completed CPU call leaves every offensive actor's
                  * "arrived at line" bit set. Native reselection only clears
@@ -391,25 +414,24 @@ u32 FC mode_ff_ready(u32 manager) {
         }
         /* Unexpected mid-play membership never gives away a snap. Keep
          * normal speed until the native next pre-snap appearance settles. */
-        if(phase!=11 && phase!=12 && phase!=13) return 0;
-    } else {
-        S(2708)=1;
-        if(mode_cancelled()) return 0;
+        return phase<14;
     }
-    return 1;
+    S(2708)=1;
+    return !mode_cancelled();
 }
 u32 FC mode_ff_frame(u32 manager,u32 unused,u32 delta) {
-    u32 i=0,result; (void)unused;
+    u32 i=8,on,result; (void)unused;
     S(2728)=0;
-    S(2716)=mode_ff_ready(manager);
-    if(S(2728)) { S(2728)=0; return 1; }
-    do {
-        if(i) CALL1(0x48b50,0xE5FCA0);
+    S(2716)=on=mode_ff_ready(manager);
+    if((result=S(2728))) goto out;
+    for(;;) {
         result=((u32 (FC *)(u32,u32,u32))0x6e6a0)(manager,0,delta);
-        i++;
-        if(!S(2716)) break;
-        S(2716)=mode_ff_ready(manager);
-    } while(S(2716) && i<8);
+        if(!on) break;
+        S(2716)=on=mode_ff_ready(manager);
+        if(!on || !--i) break;
+        CALL1(0x48b50,0xE5FCA0);
+    }
+out:
     S(2728)=0;
     return result;
 }
@@ -433,7 +455,7 @@ void mode_ff_audio(void) {
 extern const u8 entry_menu[], apartment[], team_menu[], practice_menu[], club_menu[];
 extern const u8 m3_progress_menu[],m3_prep_menu[],m3_draft_menu[],m3_upgrade_menu[];
 extern const u16 m3_progress_note[],m3_prep_note[],m3_draft_note[],m3_unsigned_text[];
-extern const u16 m3_calendar_format[],m3_pick_format[];
+extern const u16 m3_calendar_format[],m3_pick_format[],m3_row_format[];
 void FC m3_boot_tick(u32 manager);
 void FC m3_draft_tick(u32 manager);
 void FC mode_create(u32 manager);
@@ -442,6 +464,7 @@ u32 FC m3_creation_route(u32 manager);
 extern const u16 watch_text[], fixture_text[];
 u32 mode_next_fixture(void);
 extern const u16 draft_notice[], refusal_notice[];
+extern void mode_handler(void);
 extern void FC native_new_player(u32 manager,u8 *p);
 extern void FC mode_autosave(u32 manager,u32 descriptor);
 static NI u32 owner(u32 manager) { return manager && S(2672)==manager && W((u8 *)manager,0x100)<32; }
@@ -589,6 +612,9 @@ found:
      * earlier, in the 1900-based form the Create Player row steps (104=2004). */
     if(G(0xCB8B14)==(u32)p)
         W(p,24)=(W(p,24)&~0x0fe00000U)|(((G(0x247ac7)+(M(0)==2)-1922)&127)<<21);
+    /* b81 (12/22): with Career Home on the disc its player creator opens on top of that editor, at the fixed
+     * second entry of its handler (CREATOR_ENTRY in nfl2k5_my_career_home). */
+    if(W(apartment,8)!=(u32)mode_handler) ((void (FC *)(u32))(W(apartment,8)+5))(manager);
     return;
 refuse: notice(manager,refusal_notice);
 }
@@ -709,7 +735,8 @@ static NI void ticker_play(u16 *s) {
 static NI const u16 *footer(void) {
     u32 slot=mode_next_fixture(),args[3];
     const u8 *p=(const u8 *)(0xE57C40+8*slot);
-    if(slot>=374) return watch_text;
+    /* No line for a playoff game whose other club nobody knows yet: it is stored as number 0, the 49ers. */
+    if(slot>=374 || *(const u16 *)(0xE57954+2*slot)!=0x101) return watch_text;
     args[0]=W((u8 *)G(0xE5786C+4*p[2]),0x104);
     args[1]=W((u8 *)G(0xE5786C+4*p[1]),0x104); args[2]=(u32)watch_text;
     ((void (FC *)(u8 *,u32,const u16 *,u32 *))0x49f00)(state+3468,314,fixture_text,args);
@@ -725,8 +752,8 @@ void FC mode_draw(u32 manager) {
     if(d==m3_settings_menu) text(m3_settings_note,0,320,404,0);
     if(d==m3_draft_menu) {
         u32 args[2]={G(0xE3C0A8)+1,G(0xE3C0A4)+1};
-        ((void (FC *)(u8 *,u32,const u16 *,u32 *))0x49f00)(m3+3248,176,m3_pick_format,args);
-        text((const u16 *)(m3+3248),0,320,380,0);
+        ((void (FC *)(u8 *,u32,const u16 *,u32 *))0x49f00)(m3+3400,100,m3_pick_format,args);
+        text((const u16 *)(m3+3400),0,320,380,0);
         text(m3_draft_note,0,320,432,0);
     }
     if(d==m3_upgrade_menu) m3_draw_upgrade(manager);
@@ -736,8 +763,8 @@ void FC mode_draw(u32 manager) {
         if(slot<374) {
             args[0]=slot/17+1; args[1]=p[3]; args[2]=p[4];
             args[3]=2000+(u32)p[5]; args[4]=p[6]; args[5]=p[7];
-            ((void (FC *)(u8 *,u32,const u16 *,u32 *))0x49f00)(m3+3248,176,m3_calendar_format,args);
-            text((const u16 *)(m3+3248),0,320,404,0);
+            ((void (FC *)(u8 *,u32,const u16 *,u32 *))0x49f00)(m3+3400,100,m3_calendar_format,args);
+            text((const u16 *)(m3+3400),0,320,404,0);
         }
     }
 }
@@ -750,26 +777,36 @@ void mode_visuals(void) {
     CALL0(0x75d90);
     if(t) W(t,0x30)=old;
 }
+/* Career Home's fourth entry (home_line, tools/mycareer_home/line.c) draws both in the look of the last play card: MyPlayer's
+ * line (no header), and Supersim's sentence with its header. It answers 0 without the new look, and without Career Home the
+ * apartment page stays on mode_handler: then the plain words below. */
+static NI u32 drawn_new(const u16 *s,const u16 *header) {
+    u32 i=W(apartment,8);
+    return i==(u32)mode_handler?0:((u32 (FC *)(const u16 *,const u16 *))(i+15))(s,header);
+}
 /* Supersim ticker. It is drawn from the presentation tail (74879), with the
  * MyPlayer stat line, never inside the in-match render (11A8F5): text drawn
  * there takes the field camera, and Noah's 2026-09-23 recording showed the
  * ticker rotated 180 degrees at the top of the screen. */
 static NI void mode_ticker(void) {
     if(S(2716) && G(0xE6028C) && G(0xE5FC28) && G(0xE5FC68)) {
-        u16 header[128],last[512]; u32 seconds,args[5];
+        u16 header[128],last[512],*s=(u16 *)m3_ff_wait_text; u32 seconds,args[5];
         float clock=*(float *)(G(0xE6028C)+16);
         seconds=clock>0 && clock<3600?(u32)(clock+.999f):0;
-        args[0]=G(G(0xE5FC28)); args[1]=G(G(0xE5FC68));
+        /* b81 I15: the native scorebug reads away-home (left to right), so the supersim overlay does too:
+         * the old home-away pair printed "0 - 6" beside a scorebug showing "DEN 6 ATL 0". */
+        args[0]=G(G(0xE5FC68)); args[1]=G(G(0xE5FC28));
         args[2]=G(0xE602C4); args[3]=seconds/60; args[4]=seconds%60;
         ((void (FC *)(u16 *,u32,const u16 *,u32 *))0x49f00)
             (header,sizeof(header),m3_ff_format,args);
-        text(header,1,320,290,0);
         /* Same last-play formatter as the native visual simulator. The
          * event counter is monotonic; its formatter owns ring indexing. */
         if(G(0xE53804) && G(0xE53804)<0x80000000U) {
-            CALL2(0x150620,last,G(0xE53804)-1);
-            ticker_play(last);
-        } else text(m3_ff_wait_text,0,320,314,0);
+            CALL2(0x150620,last,G(0xE53804)-1); s=last;
+        }
+        if(drawn_new(s,header)) return;
+        text(header,1,320,290,0);
+        ticker_play(s);                          /* the wait line is one line of it */
     }
 }
 u32 mode_result(void) {
@@ -812,12 +849,12 @@ void FC mode_prospect_toggle(u32 manager) {
 }
 u32 mode_prospect_rank(void) {
     u8 *p=(u8 *)primary(),*t=team(S(56)); u32 n=0,i,tier=S(2744);
-    if(!tier) return 0;
-    if(tier==4) {
-        for(i=0;i<t[0x11c];i++) if(B((u8 *)W(t,4*i),53)==p[53]) n++;
-        return n>8?7:n?n-1:0;
-    }
-    return p[53]==3 || p[53]==4?tier+1:tier==1?1:2;
+    for(i=0;i<t[0x11c];i++) if(B((u8 *)W(t,4*i),53)==p[53]) n++;
+    /* Never behind men who are not there: with one other punter on the club he was P3, and P2 a week later. */
+    /* A digit for each level: 0 starts him, a WR or CB begins 2nd, 3rd or 4th (from 0), the others 1st or 2nd, level 4 last. */
+    i=(p[53]==3 || p[53]==4?0x74320:0x72210)>>4*tier&15;
+    if(i>=n && n) i=n-1;
+    return i;
 }
 extern void start_player(void);
 void FC mode_start(u32 manager) {
@@ -892,15 +929,17 @@ void FC mode_sign(u32 manager) {
     start_player();
     CALL1(0x13f1b0,manager);
 }
+/* ECX week, EDX game: is it MyPlayer's club's, and known? (tools/nfl2k5_my_career.S; the native question 0xC6D10 asks it too) */
+extern u32 FC career_fixture(u32 week,u32 game);
 /* Return the first playable career fixture, never a selected Schedule card.
  * Retail rows have 17 eight-byte entries; 0/1 are the unplayed states.
  * Advance intervening league weeks natively, then continue the same action
  * into C79F0. The first own fixture is never included in that CPU advance. */
 u32 mode_next_fixture(void) {
-    u32 i; const u8 *p=(const u8 *)0xE57C40;
-    if(G(0xE576A4)<7 || G(0xE576A4)>9 || S(56)>=32) return 374;
-    for(i=0;i<374;i++,p+=8)
-        if(p[0]<2 && (p[1]==S(56) || p[2]==S(56))) return i;
+    u32 i;
+    if(G(0xE576A4)-7<3)
+        for(i=0;i<374;i++)
+            if(*(const u8 *)(0xE57C40+8*i)<2 && career_fixture(i/17,i%17)) return i;
     return 374;
 }
 void FC mode_play(u32 manager) {
@@ -930,14 +969,21 @@ void FC mode_play(u32 manager) {
     }
 }
 void FC mode_sim_appearance(u32 manager) {
-    if(!hub(manager) || !primary()) return;
+    u8 *p; u32 behind;
+    if(!hub(manager) || !(p=(u8 *)primary())) return;
+    behind=p[41]&0x1c;                           /* somebody stands before him at his position */
     S(2696)=2;
     settings_labels();
     mode_play(manager);
     /* Arm only after the native fixture route reached Team Select. This
      * includes MyPlayer's first appearance when his unit starts the game. */
-    if(W((u8 *)manager,8*W((u8 *)manager,0x100))==0x51b908)
+    if(W((u8 *)manager,8*W((u8 *)manager,0x100))==0x51b908) {
+        /* The weeks before his game begin with the game's own depth order, which can put the first man second: he is put
+         * first again, as Play Next Game does (home_play_open), or a kicker or quarterback would wait for his snaps all
+         * game. A second starter (WR, CB, line) keeps the place the order gives him: no room here for Career Home's rule. */
+        if(!behind) mode_start(manager);
         S(2708)=1;
+    }
 }
 /* mc2: Play next game row. A backup (non-zero in both native depth
  * chains of byte 41, as start_player writes them) is told before kickoff
@@ -952,7 +998,7 @@ void FC mode_play_row(u32 manager) {
     if((p[41]&0x1c) && (p[41]&0xe0)) start_player();
     if(S(24)==3 && (p[41]&0x1c) && (p[41]&0xe0)) {
         answer=((u32 (FC *)(u32,const u16 *,u32,u32,u32,u32,u32,u32))0x14e440)
-            (0xe3c040,m3_bench_text,0x504324,0,manager,0,-1,0);
+            (0xe3c040,m3_bench_text,0x504324,0,manager,1,-1,0);   /* the 1: B closes the window (0x14DBCE), the game answers -1 */
         if(answer==3) { mode_sim_appearance(manager); return; }
         if(answer!=2) return;
         mode_start(manager);
@@ -1000,9 +1046,16 @@ void FC mode_quit(u32 manager) {
         rollback(); CALL2(0x6e450,manager,0x515660);
     }
     S(0)=S(2580)=S(2672)=S(2560)=S(2564)=S(2568)=M(0)=0;
+    CALL1(0x69e60,0);   /* I27d: the menus follow the profile's club again */
+}
+/* I27d: the front end's menu team (0x69E70) answers the override word that 0x69E60 sets before it falls back to
+ * the profile's favourite team, so the career menus drew the profile's club (Giants). Keep it on the career club. */
+static NI void menu_team(void) {
+    if(S(2588)) { CALL1(0x13ec90,S(2588)); CALL1(0x69e60,S(2588)); }
 }
 u32 FC mode_route(u32 manager,u32 target) {
     if(!owner(manager) || !inline_active()) return target;
+    menu_team();
     if(target==0x522190) {
         if(on_stack(manager,entry_menu)) {
             CALL2(0x6e450,manager,(u32)entry_menu);
@@ -1023,7 +1076,8 @@ u32 FC mode_loaded(u32 manager,u32 target) {
     if(inline_active()) {
         S(2672)=manager;
         M(0)=0;
-        if(S(2588)) CALL1(0x13ec90,S(2588));
+        G(0xE60120)|=1; /* b82: careers saved while it stayed off get their next preseason; no row of a career sets it */
+        menu_team();
         if(G(0xE576A4)==4 && S(24)==2) return (u32)m3_prep_menu;
         /* b780 mc1: only a rookie in his own draft resumes the draft screen, picked or not: draft prospects carry
          * years pro 1 (+0x25 bits 0-4) and every year rollover adds one, so a veteran has 2 or more. A veteran
@@ -1077,6 +1131,9 @@ void FC m3_boot_tick(u32 manager) {
     if(!owner(manager) || M(0)!=1) return;
     M(3600)=(u32)m3_sim_screen;
     if(stage==4 && year==1) {
+        /* b82 (12/28, a drafted career never got to play its preseason): mode_draft turns the league's Preseason Games
+         * off for this hidden season only. Off, the step into his first preseason (0x248670) plays it in one go. */
+        G(0xE60120)|=1;
         M(0)=2;
         CALL2(0x6e450,manager,(u32)entry_menu);
         mode_create(manager);
@@ -1085,7 +1142,8 @@ void FC m3_boot_tick(u32 manager) {
     if(++M(4)>40 || year>1 || stage<1 || stage>9) goto failed;
     if(stage>=7 && week<G(0xE576B0)) CALL1(0x247d40,LEAGUE_MENU);
     else {
-        if(stage==9) CALL2(0xc4d30,(u32)team(0),1);
+        /* A person's club only for the season's turn: left on, the 49ers re-signed nobody in the off-season. */
+        CALL2(0xc4d30,(u32)team(0),stage==9);
         CALL1(0x2480b0,LEAGUE_MENU);
     }
     if(stage==G(0xE576A4) && week==G(0xE576B4) && year==G(0xE576B8)) goto failed;
@@ -1160,15 +1218,16 @@ void FC m3_begin_draft(u32 manager) {
     else notice(manager,draft_notice);
 }
 /* nl1 (Noah, 2026-10-17: "a little pop-up, like 'You were drafted by the
- * Cowboys'"): one native notice after the draft places MyPlayer, with the
- * club's full name (city +0x138 and nickname +0x104 of its team record).
- * The notice keeps the text pointer for its modal loop, so the text lives
- * in this frame, not in the two buffers the Apartment draw rewrites. */
+ * Cowboys'"), b81 (a recorded draft, 2:17:15: the draft ran on past his pick): one native notice AT his pick, with
+ * the club's full name (city +0x138 and nickname +0x104 of its team record), the round and the pick on the screen.
+ * The notice keeps the text pointer for its modal loop, so the text lives in this frame, not in the buffers that
+ * the draws rewrite. */
 extern const u16 m3_drafted_format[];
-static NI void drafted(u32 manager) {
-    u16 text[80]; u32 args[2]; u8 *t=(u8 *)S(2588);
-    if(!t || !(args[0]=W(t,0x138)) || !(args[1]=W(t,0x104))) return;
-    ((void (FC *)(u8 *,u32,const u16 *,u32 *))0x49f00)((u8 *)text,80,m3_drafted_format,args);
+static NI void FC drafted(u32 manager,u8 *t,u32 round,u32 pick) {
+    u16 text[96]; u32 args[4];
+    args[2]=round; args[3]=pick;
+    if(!(args[0]=W(t,0x138)) || !(args[1]=W(t,0x104))) return;
+    ((void (FC *)(u8 *,u32,const u16 *,u32 *))0x49f00)((u8 *)text,96,m3_drafted_format,args);
     notice(manager,text);
 }
 /* b780 b8 (HAIL ST. CLAIR 10/28: "drafted by teams like the giants and bears who have respectable QBs"): the draft
@@ -1200,16 +1259,27 @@ static NI u32 FC club_needs(const u8 *t,const u8 *me) {
 }
 void FC m3_draft_tick(u32 manager) {
     u32 option;
-    if(!owner(manager) || !inline_active() || !primary() || G(0xE576A4)!=5) return;
+    /* M(80): his notice is a modal loop that can run this screen's own frame again; no pick is made meanwhile. */
+    if(M(80) || !owner(manager) || !inline_active() || !primary() || G(0xE576A4)!=5) return;
     option=G(0xE60134); G(0xE60134)=1;
     if(!CALL0(0x325d00)) {
-        u8 *me=(u8 *)primary(),veto=0;
-        if((me[8]&0x34)==0x14 && !club_needs((const u8 *)CALL0(0x3254d0),me)) {
+        u8 *me=(u8 *)primary(),*t=(u8 *)CALL0(0x3254d0);
+        u32 veto=0,round=G(0xE3C0A8)+1,pick=G(0xE3C0A4)+1,number=W(me,0x20),waiting=(me[8]&0x34)==0x14;
+        if(waiting && !club_needs(t,me)) {
             me[8]|=0x20; veto=1; M(76)++;
         }
         CALL1(0x325b90,LEAGUE_MENU);
         if(veto) me[8]&=0xdf;
         CALL0(0x325a50);
+        if(waiting && !(me[8]&0x10)) {
+            G(0xE60134)=option;
+            /* b81 ("Number 39. I thought I was double zero."): the draft numbers every rookie anew. He chose his:
+             * ask the same routine again as a signing (keep), which leaves a free number alone. */
+            W(me,0x20)^=(W(me,0x20)^number)&0x3f8;
+            ((void (FC *)(u8 *,u8 *,u32))0x2bd260)(me,t,1);
+            M(80)=1; drafted(manager,t,round,pick); M(80)=0;
+            return; /* the draft and the league go on with the next frame */
+        }
     }
     if(CALL0(0x325d00)) {
         CALL1(0x2480b0,LEAGUE_MENU); /* full native cleanup, logs and stage 6 */
@@ -1218,7 +1288,6 @@ void FC m3_draft_tick(u32 manager) {
         if(S(24)==3) {
             CALL1(0x13ec90,S(2588)); start_player();
             CALL2(0x6e2e0,manager,(u32)apartment);
-            drafted(manager);
         } else if(S(24)==4) {
             S(2680)=2; S(2684)=0;
             CALL2(0x6e2e0,manager,(u32)team_menu);
@@ -1230,9 +1299,16 @@ void FC m3_draft_tick(u32 manager) {
 
 /* M3 purchases. A quote captures the identity, value, balance and manager;
  * cancel, stale confirmation and replay consume it before any write. */
-extern const u8 m3_fields[25],m3_caps[17][25];
+extern const u8 m3_fields[25];
+extern const u32 m3_capmask[25];
 extern const u16 *const m3_rating_names[25];
 extern const u16 m3_upgrade_format[],m3_confirm_text[],m3_unavailable_text[];
+/* b81 I27c budget: cap = 99 at a specialist position, 75 for a specialist
+ * field elsewhere, 90 for an ordinary attribute. Bit 31 marks a specialist. */
+static u32 m3_cap(u32 i) {
+    u32 m=m3_capmask[i];
+    return m&0x80000000?((m>>state[149])&1?99:75):90;
+}
 static u32 m3_cost(u32 value) {
     return value<70?10:value<80?15:value<90?25:value<95?40:value<99?60:0;
 }
@@ -1245,7 +1321,7 @@ u32 FC m3_upgrade_quote(u32 manager,u32 field) {
     M(32)=0;
     if(!hub(manager) || S(24)!=3 || i>=25 || !(p=(u8 *)primary())) return 0;
     value=p[field]; cost=m3_cost(value);
-    if(value>=m3_caps[state[149]][i] || !cost || S(64)<cost) return 0;
+    if(value>=m3_cap(i) || !cost || S(64)<cost) return 0;
     M(36)=field; M(40)=value; M(44)=S(64); M(48)=S(28);
     move_bytes(m3+52,state+40,16); M(68)=manager; M(32)=(u32)p;
     return cost;
@@ -1254,7 +1330,7 @@ u32 FC m3_upgrade_commit(u32 manager,u32 answer) {
     u8 *p=(u8 *)M(32); u32 field=M(36),value=M(40),cost=m3_cost(value),i=m3_field_index(field);
     M(32)=0;
     if(answer!=1 || manager!=M(68) || !hub(manager) || S(24)!=3 || !p ||
-       primary()!=(u32)p || S(28)!=M(48) || i>=25 || value>=m3_caps[state[149]][i] ||
+       primary()!=(u32)p || S(28)!=M(48) || i>=25 || value>=m3_cap(i) ||
        p[field]!=value || !cost || S(64)!=M(44) || S(64)<cost) return 0;
     for(i=0;i<16;i++) if(state[40+i]!=m3[52+i]) return 0;
     p[field]=(u8)(value+1); S(64)-=cost;
@@ -1272,14 +1348,25 @@ void FC m3_upgrade_buy(u32 manager) {
     answer=CALL2(0x14e540,manager,(u32)m3_confirm_text);
     m3_upgrade_commit(manager,answer);
 }
+static NI u16 *hud_number(u16 *out,int value);
 void FC m3_draw_upgrade(u32 manager) {
-    u8 *p; u32 i=M(72),args[5],v;
-    if(!hub(manager) || i>=25 || !(p=(u8 *)primary())) return;
-    v=p[m3_fields[i]];
-    args[0]=(u32)m3_rating_names[i]; args[1]=v; args[2]=m3_caps[state[149]][i];
+    u8 *p; u32 i,sel=M(72),args[5],v; u16 *row=(u16 *)(m3+3400),*o; const u16 *n;
+    if(!hub(manager)||sel>=25||!(p=(u8 *)primary())) return;
+    /* b81 I27c: the whole 25-attribute table
+     * stays on screen beside the four menu rows, the current point highlighted;
+     * the bottom line keeps cap, cost and balance for the selected row. */
+    for(i=0;i<25;i++) {
+        o=row; n=m3_rating_names[i];
+        while(*n) *o++=*n++;
+        *o++=' ';
+        *hud_number(o,p[m3_fields[i]])=0;
+        text(row,i==sel,520.0f,92.0f+11.0f*(float)i,0);
+    }
+    v=p[m3_fields[sel]];
+    args[0]=(u32)m3_rating_names[sel]; args[1]=v; args[2]=m3_cap(sel);
     args[3]=v<args[2]?m3_cost(v):0; args[4]=S(64);
-    ((void (FC *)(u8 *,u32,const u16 *,u32 *))0x49f00)(m3+3248,176,m3_upgrade_format,args);
-    text((const u16 *)(m3+3248),0,320,380,0);
+    ((void (FC *)(u16 *,u32,const u16 *,u32 *))0x49f00)(row,100,m3_upgrade_format,args);
+    text(row,0,320,380,0);
 }
 
 /* One invocation at 74790's presentation tail (74879); no inner-tick hook.
@@ -1357,10 +1444,12 @@ void mode_hud(void) {
         } else out=hud_number(out,value);
     }
     *out=0;
+    if(drawn_new(line,0)) return;
     /* 6BC30 builds the same retail text context used by native HUD text:
      * A90ED8 font4 (12-pixel glyphs), alignment words 3/2, white, z=20.
-     * Native width measurement right-aligns the bounded line at x=620. */
+     * Native width measurement right-aligns the bounded line at x=620.
+     * b81 I27a: y=38 sat on the top-right ESPN watermark (x 550..622, y 15..35); y=48 clears it. */
     i=((u32 (FC *)(u32,const u16 *))0x49410)(G(0xA90ED8),line);
     ((void (FC *)(const u16 *,u32,float,float,float,float,u32,u32,u32,u32))0x6bc30)
-        (line,0,620-(float)i/2,38,20,240,0,0,G(0xA90ED8),0xffffffff);
+        (line,0,620-(float)i/2,48,20,240,0,0,G(0xA90ED8),0xffffffff);
 }

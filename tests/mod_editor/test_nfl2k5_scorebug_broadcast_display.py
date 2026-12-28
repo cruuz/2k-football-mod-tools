@@ -127,8 +127,27 @@ class BroadcastDisplayTests(unittest.TestCase):
             glyphs = spec['glyph_sets'][field['glyph_set']]['glyphs'].values()
             if field['source'].endswith('record tab'):
                 # b76 s15: a tab's white colour multiplies its navy cell; the tab is the dark backing, not a label.
+                # b81 espn: ESPN's tab has one lit line along its top; every texel row behind the record's digits is dark.
+                digits = next(f for f in spec['fields'] if f['source'] == field['source'][:-len(' tab')])
+                top = (digits['box'][1] - field['box'][1]) / (field['box'][3] - field['box'][1])
                 for g in glyphs:
-                    self.assertLess(max(max(p[:3]) for p in sheet.crop(spec['cells'][g['cell']]['box']).getdata()), 0x40)
+                    cell = sheet.crop(spec['cells'][g['cell']]['box'])
+                    behind = cell.crop((0, int(top * cell.height), cell.width, cell.height))
+                    self.assertLess(max(max(p[:3]) for p in behind.getdata() if p[3]), 0x40)
+                continue
+            if field['source'] == 'timeout tab':
+                # b81 espn: the wing now starts one pixel higher, under the foot of this tab. The tab is its own opaque plate:
+                # the lettering, with two texels each side, is fully covered and ends above the first wing row.
+                for g in glyphs:
+                    cell = sheet.crop(spec['cells'][g['cell']]['box'])
+                    ink = [y for y in range(cell.height) if sum(min(p[:3]) > 120 and p[3] > 200 for p in cell.crop((0, y, cell.width, y + 1)).getdata()) > 4]
+                    self.assertTrue(ink)
+                    band = cell.crop((0, ink[0], cell.width, ink[-1] + 1))
+                    across = [x for x in range(band.width) if any(min(p[:3]) > 120 and p[3] > 200 for p in band.crop((x, 0, x + 1, band.height)).getdata())]
+                    plate = band.crop((across[0] - 2, 0, across[-1] + 3, band.height)).getchannel('A')
+                    self.assertEqual(plate.getextrema(), (255, 255))
+                    foot = field['box'][1] + (ink[-1] + 1) * (field['box'][3] - field['box'][1]) / cell.height
+                    self.assertLess(foot, min(rows[q]['box'][1] for q in ('away_wing', 'home_wing')))
                 continue
             if field['source'] in tabs:
                 # b76 s15: a record sits wholly on its own opaque navy tab (white on navy is checked in
@@ -143,7 +162,7 @@ class BroadcastDisplayTests(unittest.TestCase):
                 dx = field['alt_anchor'][0] - field['anchor'][0]
                 boxes.append([field['box'][0] + dx, field['box'][1], field['box'][2] + dx, field['box'][3]])
             for fx0, fy0, fx1, fy1 in boxes:
-                for quad, cell in (('away_wing', 'wing'), ('home_wing', 'home_wing')):
+                for quad, cell in (('away_wing', 'away_wing'), ('home_wing', 'home_wing')):
                     qx0, qy0, qx1, qy1 = rows[quad]['box']
                     x0, x1 = max(fx0, qx0), min(fx1, qx1)
                     y0, y1 = max(fy0, qy0), min(fy1, qy1)
@@ -161,7 +180,9 @@ class BroadcastDisplayTests(unittest.TestCase):
                         # b76 s15: the chevron is a mark, not text, and sits where ESPN draws it: on the rim's glow.
                         # Even the lightest display wing (white) at this coverage over the bar body keeps the
                         # white chevron above 4.5:1.
-                        self.assertLess(coverage, 0.25, (field['name'], quad))
+                        # b81 espn: ESPN's marker carries its own glow, so its box is 140 px wide and reaches further out on
+                        # the lit rim (0.345 at its outer end). The contrast below is the requirement.
+                        self.assertLess(coverage, 0.36, (field['name'], quad))
                         grey = (coverage * 255 + (1 - coverage) * 37) / 255
                         linear = grey / 12.92 if grey <= 0.03928 else ((grey + 0.055) / 1.055) ** 2.4
                         self.assertGreater(1.05 / (linear + 0.05), 4.5, (field['name'], quad))

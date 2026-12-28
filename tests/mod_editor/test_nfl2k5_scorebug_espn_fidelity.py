@@ -1,6 +1,7 @@
 """b778 sb3/sb4/sb5: the measured wing glow, connected clock pill, ESPN down & distance tab and Buffalo's primary mark.
 
-Offline checks on the shipped template, layout and runtime source. The emulator stills are produced by
+b81 espn (2026-12-22): the art classes check the b778 design (data/nfl2k5_scorebug_espn_2026/base), which the new author starts
+from; the shipped 2026 art is checked in test_nfl2k5_scorebug_espn2026. Offline checks only. The emulator stills are produced by
 tools/scorebug_sprite/espn_fidelity.py and the native preview, not by this module.
 """
 from pathlib import Path
@@ -12,7 +13,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-FOLDER = ROOT / 'data/nfl2k5_scorebug_sprite'
+FOLDER = ROOT / 'data/nfl2k5_scorebug_espn_2026/base'          # the b778 design
+SHIPPED = ROOT / 'data/nfl2k5_scorebug_sprite'
 RECORD = 'b778_sb3_espn_fidelity'
 
 
@@ -68,7 +70,7 @@ class PlateTests(unittest.TestCase):
     def test_plate_tint_is_the_possessing_team_and_red_blue_references_exist(self):
         static = next(row for row in self.spec['static'] if row['name'] == 'plate')
         self.assertEqual(static['tint'], 'possessing team')
-        accents = json.loads((FOLDER / 'team_accents.json').read_text(encoding='utf-8'))['teams']
+        accents = json.loads((SHIPPED / 'team_accents.json').read_text(encoding='utf-8'))['teams']
         kc, den = tab_tint(accents['KC']), tab_tint(accents['DEN'])
         self.assertGreater(kc[0], kc[2] * 2)       # red possession tab
         self.assertGreater(den[2], den[0] * 2)     # blue possession tab
@@ -135,7 +137,7 @@ class BuffaloTests(unittest.TestCase):
 
     def test_buffalo_zoom_is_the_fit_tool_fixed_point(self):
         spec = json.loads((FOLDER / 'layout.json').read_text(encoding='utf-8'))
-        accents = json.loads((FOLDER / 'team_accents.json').read_text(encoding='utf-8'))['teams']
+        accents = json.loads((SHIPPED / 'team_accents.json').read_text(encoding='utf-8'))['teams']
         self.assertEqual(spec['logo_fit']['by_team']['BUF'], accents['BUF']['logo_fit'])
         self.assertGreater(spec['logo_fit']['by_team']['BUF']['zoom'], 1.10)
 
@@ -281,7 +283,7 @@ class PlateTabTests(unittest.TestCase):
 
         The widest label, "4th & GOAL", inks 180 layout px (bar x 432..611 on the native preview), centred."""
         from mod_editor.core import nfl2k5_scorebug_teams as teams
-        accents = json.loads((FOLDER / 'team_accents.json').read_text(encoding='utf-8'))['teams']
+        accents = json.loads((SHIPPED / 'team_accents.json').read_text(encoding='utf-8'))['teams']
         x0, _y0, x1, _y1 = self.statics['plate']['box']
         half = 180 / 2 / self.sx
         centre = self.cell.shape[1] / 2
@@ -298,15 +300,14 @@ class PlateTabTests(unittest.TestCase):
 
 
 class RuntimeTintTests(unittest.TestCase):
-    def test_runtime_tints_the_tab_with_the_wing_and_plate_midpoint(self):
+    def test_runtime_reads_the_tab_from_the_accent_row(self):
+        """b81 espn: 24 teams measured on ESPN show the tab in the wing's own colour (Pittsburgh's is grey), so the
+        wing/plate midpoint of sb5, which turned Washington pink, is gone and the third accent word is the tab."""
         source = (ROOT / 'tools/scorebug_sprite/runtime.c').read_text(encoding='utf-8')
         for side in ('home', 'away'):
-            self.assertIn('s->%s_plate=0xff000000|(((s->%s_wing&0xfefefe)>>1)+((s->%s_plate&0xfefefe)>>1));'
-                          % (side, side, side), source)
+            self.assertNotIn('s->%s_plate=0xff000000|' % side, source)
         self.assertIn('#define ESPN_PLATE 0xff322f34u', source)
-        setup = source[source.index('NOINLINE void sprite_setup'):]
-        setup = setup[:setup.index('\n}\n')]
-        self.assertLess(setup.index('accents(b,0xb30a58'), setup.index('s->away_plate=0xff000000|'))
+        self.assertIn('accents(b,0xb30a58', source)
 
 
 class ProvenanceTests(unittest.TestCase):
@@ -333,7 +334,7 @@ class ProvenanceTests(unittest.TestCase):
     def test_template_pin_matches_the_catalog(self):
         catalog = json.loads((ROOT / 'packaging/nfl2k5_scorebug_template_pngs.json').read_text(encoding='utf-8'))
         info = catalog['files']['data/nfl2k5_scorebug_sprite/template.png']
-        data = (FOLDER / 'template.png').read_bytes()
+        data = (SHIPPED / 'template.png').read_bytes()
         self.assertEqual(info['sha256'], hashlib.sha256(data).hexdigest())
         self.assertEqual(info['size'], len(data))
 

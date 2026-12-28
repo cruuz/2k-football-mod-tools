@@ -30,6 +30,8 @@ import struct
 import sys
 import unittest
 
+from tests.mod_editor._elf32 import needs_elf32
+
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -280,11 +282,12 @@ class StaticTests(unittest.TestCase):
         plan = space.plan(union + list(sr.REQUESTS), scaleout=True)                       # the allocator accepts the set
         self.assertGreater(plan["capacity"]["pool"]["max_pages"], plan["capacity"]["pool"]["pages"])
 
+    @needs_elf32
     def test_template_is_fresh_when_the_pinned_toolchain_is_here(self):
         import shutil
         import subprocess
         tool = ROOT / "tools" / "nfl2k5_standings_records_build.py"
-        if not tool.is_file() or not shutil.which("gcc") or not shutil.which("as") or not shutil.which("ld"):
+        if not tool.is_file() or not shutil.which("as"):
             self.skipTest("the build tool or the toolchain is not here")
         gcc = subprocess.run(["gcc", "--version"], capture_output=True, text=True).stdout
         binutils = subprocess.run(["as", "--version"], capture_output=True, text=True).stdout

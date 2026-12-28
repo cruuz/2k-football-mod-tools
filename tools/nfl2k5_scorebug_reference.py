@@ -8,12 +8,12 @@ import os
 from pathlib import Path
 import shutil
 import sys
-import tempfile
 
 ROOT=Path(__file__).resolve().parents[1]
 for entry in (ROOT,ROOT/"tools"):
     if str(entry) not in sys.path:
         sys.path.insert(0,str(entry))
+from mod_editor.core import platform_compat
 from mod_editor.core import nfl2k5_scorebug_ingame as r
 import nfl2k5_scorebug_layout as layout
 
@@ -42,7 +42,7 @@ def apply_copy(source: Path,target: Path, *, overwrite: bool=False, runtime: boo
         else:
             r.image_plan(stream.fileno(),os.fstat(stream.fileno()).st_size)
     target.parent.mkdir(parents=True,exist_ok=True)
-    fd,name=tempfile.mkstemp(prefix=".scorebug-",suffix=".iso",dir=target.parent.resolve())
+    fd,name=platform_compat.temporary_file(prefix=".scorebug-",suffix=".iso",dir=target.parent.resolve())
     os.close(fd)
     temporary=Path(name).resolve()
     try:

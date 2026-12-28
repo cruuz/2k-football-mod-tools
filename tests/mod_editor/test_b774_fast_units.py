@@ -180,12 +180,17 @@ class OrderTests(unittest.TestCase):
              patch.object(self.tool, "_available_memory", return_value=None), \
              patch.object(self.tool.os, "cpu_count", return_value=12), \
              patch.object(self.tool.os, "sched_getaffinity", return_value=set(range(12)), create=True):
-            self.assertEqual(self.tool.unit_worker_count(), 11)
+            self.assertEqual(self.tool.unit_worker_count(), 8)            # never more than eight
         with patch.dict(os.environ, {}, clear=False), \
-             patch.object(self.tool, "_available_memory", return_value=2 * 640 * 1024 ** 2), \
+             patch.object(self.tool, "_available_memory", return_value=2 * 1024 ** 3 + 2 * 640 * 1024 ** 2), \
              patch.object(self.tool.os, "sched_getaffinity", return_value=set(range(32)), create=True):
             os.environ.pop("NFL2K5_BUILD_WORKERS", None)
-            self.assertEqual(self.tool.unit_worker_count(), 2)
+            self.assertEqual(self.tool.unit_worker_count(), 2)            # 2 GB stay free
+        with patch.dict(os.environ, {}, clear=False), \
+             patch.object(self.tool, "_available_memory", return_value=1024 ** 3), \
+             patch.object(self.tool.os, "sched_getaffinity", return_value=set(range(32)), create=True):
+            os.environ.pop("NFL2K5_BUILD_WORKERS", None)
+            self.assertEqual(self.tool.unit_worker_count(), 1)
 
 
 class PendingOrphanTests(unittest.TestCase):
@@ -553,6 +558,19 @@ class Book:
 
 
 class PlaybookStepMemoTests(unittest.TestCase):
+    def test_each_playbook_pool_reads_current_memory(self):
+        from mod_editor.core import nfl2k5_late_steps as late
+        from mod_editor.core import nfl2k5_playbook_pack as books
+
+        mib = 1024 ** 2
+        with patch.dict(os.environ, NFL2K5_BUILD_WORKERS="", NFL2K5_SERIAL_LATE_STEPS="0"), \
+                patch.object(os, "cpu_count", return_value=128), \
+                patch.object(os, "sched_getaffinity", return_value=set(range(128)), create=True), \
+                patch.object(late, "_available_memory", side_effect=[(1024 + 1536) * mib, (1024 + 550) * mib]) as available:
+            self.assertEqual(books._warm_worker_count(64), 2)
+            self.assertEqual(books._warm_worker_count(64), 1)
+            self.assertEqual(available.call_count, 2)
+
     def test_identical_install_steps_compile_once_and_return_independent_copies(self):
         from mod_editor.core import nfl2k5_playbook_pack as packs
         calls = []

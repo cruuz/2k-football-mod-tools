@@ -215,7 +215,7 @@
   },
   "player_star": {
     "capability": "nfl2k5.players_rosters.filled_star",
-    "scope": "The hollow white outline star with a thin dark under-edge was seen in the W2 lab at 1x. Near tips were clean; the distant stroke became dashes. Replays showed no added stars; Xbox appearance remains unwitnessed.",
+    "scope": "The team-colour arrowhead star was seen in the emulator in day games, near and far, with all 32 club colours. Players far away get a simpler, bolder shape. Replays show no added stars; night games and Xbox appearance remain unwitnessed.",
     "log_lines": [
       2449,
       2452

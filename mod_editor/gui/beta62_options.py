@@ -17,11 +17,11 @@ UNIFORM_CHOICE_HELP = (
 def uniform_choice_caption(mode):
     """Name the installed/selected form without turning a status into a guess."""
     return {
-        "choice": "Jersey choice: choice form (Controller Assign / exhibition Team Select)",
-        "rule": "Jersey colour: rule form (fixed home dark / away white)",
-        "": "Jersey choice: off (retail colours)",
-        None: "Jersey colour: installed form unknown; inspect or rebuild from original source",
-    }.get(mode, "Jersey colour: unrecognized form")
+        "choice": "Jersey choice: choose in the game",
+        "rule": "Jersey choice: home dark, away white",
+        "": "Jersey choice: off (original colors)",
+        None: "Jersey choice: this disc has a form we can't read; start from the original disc",
+    }.get(mode, "Jersey choice: not recognized")
 
 
 SCOREBUG_HELP = (
@@ -107,7 +107,7 @@ OPTIONS += (
 OPTIONS += (
     ("historic_teams_quick_game", tt.historic_quick_game_patch.UI_LABEL, tt.historic_quick_game_patch.HELP_TEXT),
 )
-# b76-vb3 E1: the kickoff return blocking rule (carried by the 25th Anniversary gate; Noah's feel test).
+# b76-vb3 E1: the kickoff return blocking rule (carried by the 25th Anniversary gate; the owner's feel test).
 OPTIONS += (
     ("kickoff_return_blocking", tt.anniversary_kickoff_patch.blocking.UI_LABEL, tt.anniversary_kickoff_patch.blocking.HELP_TEXT),
 )
@@ -202,13 +202,13 @@ def tick_default_children(parent, box_of):
         box = box_of(child)
         if box is not None and box.isEnabled():
             box.setChecked(True)
-LEVELS = {"cpu_money_downs": (("Retail", "retail"), ("Modern", "modern"), ("Aggressive", "aggressive"), ("Modern 2", "modern2"))}
+LEVELS = {"cpu_money_downs": (("Original game", "retail"), ("Modern", "modern"), ("Aggressive", "aggressive"), ("Modern 2", "modern2"))}
 UNAVAILABLE = {"franchise_2026_rules": FRANCHISE_HELP, "senior_bowl": tt.senior_bowl_patch.NATIVE_BLOCKER}
 HIRES_FAMILIES = (
-    ("helmets", "All teams' helmets (experimental)"),
-    ("field_logos", "Created-team midfield logos (experimental)"),
-    ("stock_fields", "Stock midfield logos (experimental)"),
-    ("scorebug", "Scorebug art (experimental)"),
-    ("numbers", "Uniform numbers (experimental)"),
-    ("jerseys", "Jerseys, clean and muddy (experimental)"),
+    ("helmets", "All teams' helmets"),
+    ("field_logos", "Created-team midfield logos"),
+    ("stock_fields", "Stock midfield logos"),
+    ("scorebug", "Scorebug art"),
+    ("numbers", "Uniform numbers"),
+    ("jerseys", "Jerseys, clean and muddy"),
 )

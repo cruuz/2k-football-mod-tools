@@ -122,14 +122,43 @@ class WidgetHandoffTests(unittest.TestCase):
         value['catalog'][0]['title'] = 'caller changed'
         state = panel.music_build_settings()
         self.assertNotEqual(state['music_shuffle_selection'], value)
-        self.assertIsInstance(panel.plan().music_shuffle_selection, dict)
-        self.assertEqual(playlist.from_options(panel.plan().music_shuffle_selection).records, (('cribmusic',199),))
+        self.assertFalse(state['music_shuffle'])            # b81: the songs stay chosen, the shuffle is not offered
+        self.assertIsNone(panel.plan().music_shuffle_selection)
+        self.assertEqual(playlist.from_options(state['music_shuffle_selection']).records, (('cribmusic',199),))
         bad = copy.deepcopy(state); bad['music_shuffle_selection']['checked'] = [9999]
         with self.assertRaises(ValueError): panel.restore_music_build_settings(bad)
         self.assertEqual(panel.music_build_settings(), state)
         panel.restore_music_build_settings({})
         self.assertFalse(panel.music_shuffle_check.isChecked())
         self.assertIsNone(panel.plan().music_shuffle_selection)
+
+    def test_the_shuffle_is_not_offered_and_older_projects_open_with_it_off(self):
+        """b81: with it on the running game's menus stay silent. Off, grayed out and explained on all three pages; a project or
+        a playlist saved with it on keeps its songs and opens with it off."""
+        from mod_editor.core import nfl2k5_build_settings as saved
+        from mod_editor.gui.gameplay_patches_panel_qt import GameplayPatchesPanel
+        from mod_editor.gui.ux_text import SHUFFLE_BADGE
+        disc = {'path': 'default.iso', 'container': 'xiso', 'music_shuffle': 'retail'}
+        panel, page, patches = self.panel(), MusicPanel(None), GameplayPatchesPanel()
+        for widget in (page, patches):
+            self.addCleanup(widget.deleteLater)
+        boxes = (panel.music_shuffle_check, page.playlist_page.enabled, patches.checks['music_shuffle'])
+        value = options({('cribmusic', 199)}); self.assertTrue(value['music_shuffle'])
+        project = saved.build_settings({'music_shuffle': True, 'music_shuffle_selection': value})
+        for step in (lambda: None, lambda: (panel.apply_state(disc), patches.apply_state(disc)),
+                     lambda: (panel.set_music_shuffle_selection(value), page.set_playlist_options(value)),
+                     lambda: panel.restore_music_build_settings(project), lambda: panel.restore_project_build_settings(project)):
+            step()
+            for box in boxes:
+                self.assertFalse(box.isEnabled() and box.isEnabledTo(box.parentWidget())); self.assertFalse(box.isChecked())
+                self.assertIn('menus stay silent', box.toolTip())
+        self.assertEqual(panel._badges['music_shuffle'].text(), SHUFFLE_BADGE)
+        self.assertEqual(patches.badges['music_shuffle'].text(), SHUFFLE_BADGE)
+        self.assertIn('menus stay silent', page.playlist_page.shuffle_note.text())
+        self.assertFalse(panel.plan().music_shuffle)
+        self.assertEqual(page.playlist_options()['records'], value['records'])
+        self.assertEqual(panel.music_build_settings()['music_shuffle_selection']['records'], value['records'])
+        self.assertFalse(panel.music_build_settings()['music_shuffle'])
 
     def test_only_current_preview_with_counts_updates_playlist(self):
         panel = self.panel()
@@ -178,18 +207,18 @@ class WidgetHandoffTests(unittest.TestCase):
         host._music_playlist_catalog = value['catalog']
         host._mark_workspace_changed.reset_mock()
         host._restore_music_build_settings()
-        self.assertEqual(host._music_panel.playlist_options(), value)
+        self.assertEqual(host._music_panel.playlist_options(), {**value, 'music_shuffle': False})      # b81: opens with it off
         self.assertEqual(state['music_shuffle_selection'], value)
         host._mark_workspace_changed.assert_not_called()
-        host._build_panel.music_shuffle_check.setChecked(False)
-        self.assertFalse(state['music_shuffle'])
+        self.assertFalse(host._build_panel.music_shuffle_check.isChecked())
+        self.assertFalse(host._build_panel.music_build_settings()['music_shuffle'])
         self.assertFalse(host._music_panel.playlist_options()['music_shuffle'])
         self.assertEqual(state['music_shuffle_selection']['records'], value['records'])
         state.clear()  # Opening an old project cannot inherit the last project's choices.
         host._restore_music_build_settings()
         self.assertFalse(host._build_panel.music_shuffle_check.isChecked())
         self.assertIsNone(host._build_panel.music_build_settings()['music_shuffle_selection'])
-        self.assertEqual(host._music_panel.playlist_page.selected().records, playlist.CORE)
+        self.assertEqual(host._music_panel.playlist_page.selected(), playlist.default_selection())
         self.assertEqual(state, {})
 
 

@@ -31,7 +31,10 @@ LIMITATIONS = (
     "Actual console loading, rendering, CPU running and commentary are unwitnessed",
     "Try penalties, retries, multiple possession changes and period/OT endings need gameplay witnesses",
 )
+PREVIOUS_REFUSAL = ("this disc carries the returned two-point try of beta 80 (v0.9), which other rules on it are linked to; "
+                    "build from your original game disc for this release's version")
 CODE_SIZE = 1440
+RETURN_TEXT_AT = 1256  # "%s returned the try", ahead of the two suffixes at 1300 and 1364
 DATA_SIZE = 1040
 STATS_CODE_SIZE, STATS_RO_SIZE = 2048, 4096
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16), (OWNER, "data", DATA_SIZE, 16),
@@ -43,6 +46,8 @@ LIVE_TEAMS = (0xB30864, 0xB30A58)
 PHASE = 0xE602B4
 ORIGINAL_TEAM = 0xE60288
 DRIVE_RING = 0xE57474
+COACH_MOOD = 0xBDEF00                               # home coach's record, the away coach's 24 bytes on
+REACTION_BAD, REACTION_GOOD = 0xC4960000, 0x44960000  # -1200.0 and 1200.0, the game's own limits
 SUBTYPE_RETURN, SUBTYPE_SAFETY_TD, SUBTYPE_SAFETY_DEFENSE = 5, 6, 7
 
 # Each complete instruction span has an independent pin. Small rule branches
@@ -64,6 +69,7 @@ HOOKS = {
     "summary_td": (0xD63A9, "e8125bfeff", "call"),
     "summary_def_td": (0xD63CB, "e8f05afeff", "call"),
     "try_text": (0xBD5BE, "83f802754a", "jump"),
+    "try_return_text": (0xBCF32, "ba6880e600", "jump"),
     "stat_commit": (0x1EEA96, "5f5e5d83c428", "jump"),
     "cpu_return": (0x2E3786, "e805f3ffff", "call"),
     "blocked_loose_out": (0xB7C36, "0f8443010000", "jump"),
@@ -97,6 +103,7 @@ CONTEXT_PINS = (
     (0xB7EFA, 30, "29346ccc893375d43651a97b2253b2409614ad559941bfca45f91e237af20a1d"),
     (0xB9B98, 30, "7bf3b5c883b6ef1a79494064ed8e7330d281f34af2bd170c1aacaf41b4938750"),
     (0xB9E35, 30, "86e27b6ae3ccc14061589e0d03a84d100814430c169715a29bcb7165893f0259"),
+    (0xBCF05, 55, "3ba9e3bc131ff4079710c873d528bf76e805455f5ceb328a07b6a73ee050b29b"),
     (0xBD5B2, 33, "cdd1f91a6b018922a017ed9e2e51119024a05714b5f6e85d315b04cd3b35e527"),
     (0xCD87E, 34, "624f04cbae0181da2c354a72a1e5a687c8cefe0044bf6d1bb4ae3661782ba63e"),
     (0xD639D, 33, "f7e9c526478c302a82f5335d7b57f41c8cbfa92c662ae8682a97058530b25a76"),
@@ -453,7 +460,8 @@ def stats_code_for(code_va, data_va, ro_va, lists):
     return content.ljust(STATS_CODE_SIZE, b"\xcc"), {k: code_va + v for k, v in a.labels.items()}
 
 
-def code_for(code_va: int, data_va: int, stat_labels):
+def code_for(code_va: int, data_va: int, stat_labels, *, previous=False):
+    # previous: the exact beta 80 / v0.9 body (no coach reaction, no "returned the try" line of the play description)
     """Assemble position-dependent stubs; no runtime assembler dependency."""
     a = _Asm(code_va)
     # Original builder is balanced and does not change PHASE. Only the extra
@@ -514,6 +522,13 @@ def code_for(code_va: int, data_va: int, stat_labels):
     a.b("8b157476e500 894a1c 8b10 81e2ffffff1f c1e11d 0bd1 8910")
     a.b("8b08 c1e91d 83f905")
     a.j8("75", "history_credited")
+    if not previous:
+        # b81 #65: the game has no reaction of its own for a returned try, so a coach who had just given up the two points
+        # could still clap (seen once; what had made him happy is not known). EBX is the team that gave them up. Its
+        # coach gets the game's own worst value (13DB50 stops at -1200), the other the best, as after any other score;
+        # 17C380 clears both before the next play. Records: 0xBDEF00 + 24 * team, {total, last play}.
+        a.b("8d0c5b c1e103 ba" + _u(REACTION_BAD) + " 8991" + _u(COACH_MOOD) + " 8991" + _u(COACH_MOOD + 4))
+        a.b("83f118 ba" + _u(REACTION_GOOD) + " 8991" + _u(COACH_MOOD) + " 8991" + _u(COACH_MOOD + 4))
     a.call(stat_labels["history_credit"])
     a.label("history_credited")
     a.b("61 9d")
@@ -648,8 +663,28 @@ def code_for(code_va: int, data_va: int, stat_labels):
     a.label("blocked_out_retail")
     a.b("59 9d")
     a.jmp_abs(0xB7C3C)
+
+    if not previous:
+        # The play description takes a returned try for a run that lost yards
+        # ("ran left for loss of 86 yards"). Same guards as the suffix above
+        # (0xBD589..0xBD5B9); only the format changes, and it needs only the name.
+        a.label("try_return_text")
+        a.b("ba6880e600 8b0f f7c100000010")
+        a.j8("74", "return_text_done")
+        a.b("89c8 c1e804 83e007 83f807")
+        a.j8("74", "return_text_done")
+        a.b("48 83f804")
+        a.j8("72", "return_text_done")
+        a.b("c1e907 83e17f")
+        a.b("b8c0be0b00 ffd0 83f805")
+        a.j8("75", "return_text_done")
+        a.b("ba" + _u(code_va + RETURN_TEXT_AT))
+        a.label("return_text_done")
+        a.jmp_abs(0xBD56F)
     content = a.assemble()
-    space._require(len(content) <= 1300, "defensive try code capacity exceeded")
+    space._require(len(content) <= (1300 if previous else RETURN_TEXT_AT), "defensive try code capacity exceeded")
+    if not previous:
+        content = content.ljust(RETURN_TEXT_AT, b"\xcc") + "%s returned the try".encode("utf-16-le") + b"\0\0"
     text_return = ". Defensive two-point return".encode("utf-16-le") + b"\0\0"
     text_safety = ". Safety on try (+1)".encode("utf-16-le") + b"\0\0"
     content = content.ljust(1300, b"\xcc") + text_return
@@ -673,12 +708,17 @@ def _stats_sites(payload):
     return owned["code"], owned["read_only"]
 
 
-def assembled(payload):
+def assembled(payload, previous=None):
+    """(code, stats code, tables, labels) at this payload's addresses. ``previous=None`` answers for the revision that is
+    installed (this release's when none is), so a caller comparing a hook gets the address that hook really has."""
+    if previous is None:
+        code, _ = _sites(payload)
+        previous = payload[code["raw"]:code["raw"] + code["size"]] == assembled(payload, True)[0]
     code, data = _sites(payload)
     stats, ro = _stats_sites(payload)
     tables, lists = stat_tables(payload, ro["va"])
     stats_code, stat_labels = stats_code_for(stats["va"], data["va"], ro["va"], lists)
-    main_code, labels = code_for(code["va"], data["va"], stat_labels)
+    main_code, labels = code_for(code["va"], data["va"], stat_labels, previous=previous)
     return main_code, stats_code, tables, labels
 
 
@@ -697,6 +737,8 @@ def _read(payload, va, size):
 
 
 def _validate(payload):
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     from . import nfl2k5_era_rules as era
     payload = era.underlying_view(payload)
     state = space.status(payload)
@@ -731,9 +773,12 @@ def _validate(payload):
         if actual == before:
             states.append("retail")
         else:
-            space._require(labels is not None and actual == _hook_bytes(name, labels), "foreign try hook: " + name)
+            space._require(labels is not None and name in labels and actual == _hook_bytes(name, labels), "foreign try hook: " + name)
             states.append("applied")
-    space._require(set(states) == {code_state}, "mixed defensive try hooks/code; rebuild from base")
+    # the beta 80 revision has every hook of this one but the play description's
+    allowed = {code_state} if labels is None or "try_return_text" in labels else {code_state, "retail"}
+    space._require(set(states) <= allowed and code_state in states and (len(allowed) == 1 or states.count("retail") == 1),
+                   "mixed defensive try hooks/code; rebuild from base")
     restored = [(va, bytes.fromhex(before)) for va, before, _ in {**BRANCHES, **HOOKS}.values()] + _compatible_edits(payload)
     for start, size, digest in CONTEXT_PINS:
         context = bytearray(_read(payload, start, size))
@@ -742,7 +787,7 @@ def _validate(payload):
             if lo < hi:
                 context[lo-start:hi-start] = original[lo-va:hi-va]
         space._require(hashlib.sha256(context).hexdigest() == digest, "foreign try instruction context")
-    return code_state
+    return "previous" if code_state == "applied" and "try_return_text" not in labels else code_state
 
 
 def _compatible_edits(payload: bytes) -> list[tuple[int, bytes]]:
@@ -771,13 +816,19 @@ def status(payload: bytes) -> str:
         return "foreign"
 
 
+def installed(payload: bytes) -> bool:
+    """This owner is complete, in this release's revision or in beta 80's (v0.9). Both have the same hooks at the sites
+    other owners share with it, so a neighbour asks this and not for "applied"."""
+    return status(payload) in ("applied", "previous")
+
+
 def read_runtime_stats(payload: bytes, read_memory) -> dict:
     """Read the owned current-game tally from a supplied memory reader.
 
     The native box score uses the same player counters. The postgame merge
     stores field 59 in each credited player's normal season stream.
     """
-    space._require(status(payload) == "applied", "runtime stats require this exact installed patch")
+    space._require(installed(payload), "runtime stats require this exact installed patch")
     _, data = _sites(payload)
     raw = read_memory(data["va"] + 1024, 12)
     space._require(len(raw) == 12, "short defensive conversion tally")
@@ -794,9 +845,11 @@ def apply(payload: bytes) -> tuple[bytes, dict]:
         return payload, {"status": "already_applied", "changed_bytes": 0,
                          "experimental": True, "runtime_witnessed": False,
                          "limitations": list(LIMITATIONS)}
+    if state == "previous":   # the era rules' code calls this one's addresses, so it cannot be exchanged alone
+        raise ValueError(PREVIOUS_REFUSAL)
     allocated, allocation = space.apply(payload, REQUESTS, scaleout=True) if space.status(payload) == "retail" else (payload, {})
     code, data = _sites(allocated)
-    content, stats_code, tables, labels = assembled(allocated)
+    content, stats_code, tables, labels = assembled(allocated, False)
     installed, code_receipt = space.install_code(allocated, OWNER, content)
     installed, stats_receipt = space.install_code(installed, STATS_OWNER, stats_code)
     installed, table_receipt = space.install_read_only(installed, STATS_OWNER, tables)

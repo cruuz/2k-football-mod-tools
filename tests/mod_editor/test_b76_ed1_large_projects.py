@@ -291,6 +291,7 @@ class LargeProjectTests(unittest.TestCase):
         archive.save_project_archive(catalog=None, asset_io=None, edits=(), destination=path, allow_empty=True)
         callbacks = []
         owner = SimpleNamespace(_music_panel=None, _audio_panel=None, workspace_store=None,
+            _build_panel=None,      # as in the window's own start: the Build page is made when it is first opened
             _refuse_while_audio_busy=lambda *a: False, _clear_texture_master_drafts=lambda: None,
             _set_status=lambda *a: None, _refresh_edit_state=lambda **k: None,
             _restore_music_build_settings=lambda: None, _defer_until_blocking_task_finished=lambda *a: None,

@@ -18,7 +18,7 @@ from .apf_theme import fit_dialog
 
 
 class _CrestTaskSignals(QObject):
-    progress = pyqtSignal(str, int, int)
+    progress = pyqtSignal(str, object, object)      # byte counts: a game folder is 3.9 GB, more than a signed 32-bit int holds
     finished = pyqtSignal()
 
 
@@ -34,8 +34,8 @@ def run_crest_task(parent, run_task, label, operation, completed):
     dialog.canceled.connect(cancelled.set)
     def update(message, done, total):
         dialog.setLabelText(message)
-        dialog.setRange(0, total)
-        dialog.setValue(done)
+        dialog.setRange(0, 1000 if total > 0 else 0)
+        dialog.setValue(min(1000, max(0, int(done * 1000 / total))) if total > 0 else 0)
     signals.progress.connect(update)
     signals.finished.connect(dialog.close)
     sentinel = object()
@@ -89,8 +89,8 @@ class Ps3BundleMappingDialog(QDialog):
         summary = QLabel("Choose pairs and destination slots. Both layers stay together.")
         summary.setToolTip(
             "Team colors are controlled by the game palette. "
-            "Logo and endzone builds regenerate mip levels; endzones may simplify colors or reduce resolution to fit. "
-            "Every build must still fit its fixed allocation. In-game result: UNWITNESSED."
+            "Logo and endzone builds regenerate mip levels. Art that needs more room than its slot has is moved "
+            "to a larger place at full detail. In-game result: UNWITNESSED."
         )
         summary.setWordWrap(True)
         layout.addWidget(summary)
@@ -101,6 +101,8 @@ class Ps3BundleMappingDialog(QDialog):
         self.allow_simplification = QCheckBox("Allow crest shade reduction to fit")
         self.allow_simplification.setChecked(True)
         self.allow_simplification.setToolTip(CREST_SIMPLIFICATION_HELP)
+        # Kept as a project setting for older projects; builds no longer reduce shades.
+        self.allow_simplification.setVisible(False)
         layout.addWidget(self.allow_simplification)
         toolbar = QHBoxLayout()
         self.select_matched_button = QPushButton("Select all matched")
@@ -262,7 +264,7 @@ class Ps3BundleMappingDialog(QDialog):
                 item.setText(str(exc))
         try:
             plan = self._make_plan()
-            self.message.setText(f"{len(plan.assignments)} pairs / {len(plan.items)} textures ready to stage. Build verification remains required.")
+            self.message.setText(f"{len(plan.assignments)} pairs / {len(plan.items)} textures ready to stage.")
             valid = True
         except BundleError as exc:
             self.message.setText(str(exc))

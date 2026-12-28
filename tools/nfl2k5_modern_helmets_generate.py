@@ -1428,21 +1428,21 @@ FA = frame(axiom=True)
 W_BAR = [T((-1.0, 0.52), (-0.55, 0.60), (-0.2, 0.66), (0.0, 0.62), (0.2, 0.66), (0.55, 0.60), (1.0, 0.52))]
 MASKS15 = [
     sf("SF-2BD-SW", "QB, WR", R_SW, F + [hbar(0.60)] + below(0.60, (-0.42, 0.0, 0.42))),
-    sf("SF-2BD", "QB, WR", R_STD, F + [hbar(0.60)] + below(0.60, (-0.42, 0.0, 0.42))),
+    sf("ARCHED-2B", "QB", R_STD, F + [hbar(0.60), hbar(0.78)] + below(0.60, (-0.42, 0.0, 0.42))),
     sf("SF-2BD-HD", "QB, WR", R_HD, F + [hbar(0.55), hbar(0.63)] + below(0.63, (-0.6, -0.3, 0.0, 0.3, 0.6))),
     sf("SF-2EG-SW", "WR, RB/FB, DB, LB, L", R_SW, F + [vbar(-0.58, 0.0, 0.56), vbar(0.58, 0.0, 0.56), hbar(0.56)]
        + below(0.56, (-0.42, 0.0, 0.42))),
-    sf("SF-2EG-SW-HD", "WR, RB/FB, DB, LB, L", R_HD, F + [vbar(-0.6, 0.0, 0.54), vbar(0.6, 0.0, 0.54), hbar(0.54),
-       hbar(0.62)] + below(0.62, (-0.42, 0.0, 0.42))),
+    sf("SF-2EG-BENT", "WR, RB/FB, DB, LB", R_SW, F + [vbar(-0.58, 0.0, 0.56), vbar(0.58, 0.0, 0.56), hbar(0.56)]
+       + below(0.56, (-0.36, 0.36))),
     sf("SF-2EG-II", "WR, RB/FB, DB, LB, L", R_STD, F + [vbar(-0.6, 0.0, 0.54), vbar(0.6, 0.0, 0.54), hbar(0.54),
        hbar(0.64)] + below(0.64, (-0.62, -0.31, 0.0, 0.31, 0.62))),
-    sf("SF-2EG-II-HD", "WR, RB/FB, DB, LB, L", R_HD, F + [vbar(-0.6, 0.0, 0.54), vbar(0.6, 0.0, 0.54), hbar(0.54),
-       hbar(0.64)] + below(0.64, (-0.62, -0.31, 0.0, 0.31, 0.62))),
+    sf("AXIOM W-2EG-SW-HP", "WR, RB/FB, TE, DB, LB", R_STD, FA + [vbar(-0.55, 0.0, 0.53), vbar(0.55, 0.0, 0.53)] + W_BAR +
+       [Rb((-0.35, 0.645), (-0.3, 1.0)), Rb((0.35, 0.645), (0.3, 1.0))]),
     sf("SF-2BDC", "LB, L", R_STD, F + [hbar(0.46), hbar(0.60), vbar(-0.3, 0.46, 0.60), vbar(0.3, 0.46, 0.60)]
        + below(0.60, (-0.62, -0.31, 0.0, 0.31, 0.62))),
-    sf("SF-2BDC-HD", "LB, L", R_HD, F + [hbar(0.46), hbar(0.60), vbar(-0.3, 0.46, 0.60), vbar(0.3, 0.46, 0.60)]
-       + below(0.60, (-0.62, -0.31, 0.0, 0.31, 0.62))),
-    sf("SF-3BD", "L", R_STD, F + [hbar(0.40), hbar(0.53), hbar(0.66)] + below(0.40, (-0.62, -0.31, 0.0, 0.31, 0.62))),
+    sf("SF-2BDC-TX-HD", "L", R_HD, F + [hbar(0.46), hbar(0.60), hbar(0.74)]
+       + below(0.46, (-0.62, -0.31, 0.0, 0.31, 0.62))),
+    sf("FAN-2B", "L", R_STD, F + [hbar(0.53), hbar(0.72)] + below(0.53, (-0.62, -0.4, -0.14, 0.14, 0.4, 0.62))),
     sf("SF-KICKER", "K/P", R_SW, F + [hbar(0.66)] + below(0.66, (-0.36, 0.0, 0.36))),
     sf("AXIOM W-2B-SW-HP", "QB, WR, DB, LB", R_SW, FA + W_BAR + [Rb((-0.35, 0.645), (-0.3, 1.0)), Rb((0.35, 0.645), (0.3, 1.0))]),
     sf("AXIOM W-2B-HP", "QB, WR, DB, LB", R_STD, FA + W_BAR + [Rb((-0.35, 0.645), (-0.3, 1.0)), Rb((0.35, 0.645), (0.3, 1.0))]),
@@ -1746,12 +1746,21 @@ def tangents(pos, uv, tris, nrm):
     return out_t, out_b
 
 
-def encode_part(layout, positions, normals, uvs, selector, strip, tangent=None, binormal=None):
+# The masks' coordinates snap to 8 steps of the 16-bit lane (about 0.01 cm) and their normals to 1/64: invisible, and
+# hi_head's stored span is tight.
+MASK_POSITION_GRID, MASK_NORMAL_GRID = 8, 64
+
+
+def encode_part(layout, positions, normals, uvs, selector, strip, tangent=None, binormal=None, grid=1, normal_grid=0):
     lanes = layout.lanes
     recs = bytearray()
     for k, p in enumerate(positions):
         q = [models.encode_normshort(max(-1.0, min(1.0, (p[a] - lanes.offset[a]) / lanes.scale))) for a in range(3)]
         n = normals[k]
+        if grid > 1:
+            q = [max(-32767, min(32767, int(round(v / grid)) * grid)) for v in q]
+        if normal_grid:
+            n = tuple(round(v * normal_grid) / normal_grid for v in n)
         s0 = struct.pack("<3hI", q[0], q[1], q[2], models.encode_normpacked3(*n))
         uq = models.uv_from_gltf(uvs[k][0], uvs[k][1], lanes.uv_scale, lanes.uv_offset)
         s1 = struct.pack("<2hh", uq[0], uq[1], selector)
@@ -1973,7 +1982,7 @@ def build_shell_details(hi, lay_hi):
     mh.require(len(batches) == 1 and batches[0][0] == 6, f"the retail {REV_HOST_SUBMESH} is expected as one strip")
     retail = batches[0][1]
     return {"host": "FACEMASK12", "submesh": REV_HOST_SUBMESH, "records": part["records"], "strip": part["strip"],
-            "retail_strip": base64.b64encode(struct.pack(f"<{len(retail)}H", *retail)).decode()}, len(pos)
+            "host_strip_sha256": mh.sha(struct.pack(f"<{len(retail)}H", *retail))}, len(pos)
 
 
 # ---------------------------------------------------------------------------------------------- pass 5: the masks
@@ -1993,9 +2002,11 @@ PHOTO_SCALE = {"SF": 22.8 / 980.0, "AX": 22.8 / 1056.0}
 # The SpeedFlex masks whose photos show the same frame (the traced frames agree after the given shift, px) wear it byte
 # for byte: the frame is the reference style's, at MASK_FRAME_RADIUS, and the style's own bars are shifted onto it
 # (the same frame in consecutive masks also keeps hi_head inside its stored span). The Axiom frames differ per mask.
-MASK_FRAME_REF = {"SF-2BD": ("SF-2BD-SW", 0, 0), "SF-2EG-SW": ("SF-2BD-SW", 0, 0),
+MASK_FRAME_REF = {"ARCHED-2B": ("SF-2BD-SW", 0, 0), "FAN-2B": ("SF-2BD-HD", 0, 0), "SF-2EG-SW": ("SF-2BD-SW", 0, 0),
+                  "SF-2EG-BENT": ("SF-2BD-SW", 0, 0),
                   "SF-2EG-SW-HD": ("SF-2BD-HD", 8, 4), "SF-2EG-II": ("SF-2BD-HD", 0, 0),
-                  "SF-2EG-II-HD": ("SF-2BD-HD", 0, 0), "SF-2BDC": ("SF-2BD-HD", 0, 0), "SF-2BDC-HD": ("SF-2BD-HD", 0, 0)}
+                  "SF-2EG-II-HD": ("SF-2BD-HD", 0, 0), "SF-2BDC": ("SF-2BD-HD", 0, 0), "SF-2BDC-HD": ("SF-2BD-HD", 0, 0),
+                  "SF-2BDC-TX-HD": ("SF-2BD-HD", 0, 0), "AXIOM W-2EG-SW-HP": ("AXIOM W-2EG-HP", 0, 0)}
 MASK_FRAME_ROLES = ("raised", "ear", "ear2", "tab", "tab2", "top", "B", "chin", "A")
 MASK_FRAME_RADIUS = 0.40
 PHOTO_TOP_Y = {"SF": 44.7, "AX": 44.5}
@@ -2028,21 +2039,14 @@ MASK_PHOTO = {
             'h1': [(600, 638), (720, 638), (828, 632), (914, 616), (946, 616), (952, 610), (1004, 608), (1006, 616)],
             'v1': [(772, 636), (764, 728), (728, 906), (726, 938)],
         }),
-    'SF-2BD': dict(ref='SF-2BD-SW', family='SF', radius=0.4,
-        centre=[(246, 384), (290, 377), (638, 329), (952, 437)],
+    # two bars: the upper one raised across the mouth with sloped ends, the lower one below it (dated 2026 game photos)
+    'ARCHED-2B': dict(ref='SF-2BD-SW', family='SF', radius=0.4,
+        centre=[(246, 384), (290, 377), (640, 311), (800, 345), (952, 413)],
         bars={
-            'raised': [(600, 246), (870, 246), (916, 254), (956, 276)],
-            'ear': [(956, 276), (1010, 274), (1016, 268), (1056, 258)],
-            'tab': [(598, 250), (598, 288)],
-            'top': [(600, 290), (834, 300), (1008, 324)],
-            'B': [(1056, 258), (1062, 260), (1066, 272), (1072, 362), (1068, 380), (1038, 438), (1024, 490),
-                  (1008, 580), (1010, 602), (1006, 608), (1000, 748), (978, 818)],
-            'chin': [(978, 818), (958, 836), (900, 866), (876, 870), (864, 886), (796, 922), (760, 934), (730, 936),
-                     (722, 942), (688, 948), (600, 952)],
-            'A': [(1004, 274), (1012, 278), (1010, 320), (1006, 324), (996, 322), (1004, 326), (1002, 350),
-                  (956, 574), (954, 608), (944, 620), (940, 678), (934, 684), (926, 716), (880, 836), (874, 870)],
-            'h1': [(600, 638), (720, 638), (828, 632), (914, 616), (946, 616), (952, 610), (1004, 608), (1006, 616)],
-            'v1': [(772, 636), (764, 728), (728, 906), (726, 938)],
+            'h1': [(598, 640), (740, 642), (866, 652), (904, 694), (940, 738), (1000, 750)],
+            'h2': [(598, 800), (760, 796), (880, 776), (940, 752), (1000, 750)],
+            'v0': [(598, 640), (598, 952)],
+            'v1': [(748, 642), (740, 796), (714, 942)],
         }),
     'SF-2BD-HD': dict(ref='SF-2BD-HD', family='SF', radius=0.45,
         centre=[(246, 378), (294, 367), (652, 310), (658, 311), (718, 321), (722, 321), (778, 335), (838, 356),
@@ -2187,29 +2191,36 @@ MASK_PHOTO = {
             'v0': [(598, 638), (598, 952)],
             'v1': [(780, 566), (778, 632), (772, 636), (766, 718), (746, 836), (728, 910), (726, 938)],
         }),
-    'SF-3BD': dict(ref='SF-3BD', family='SF', radius=0.4,
-        centre=[(246, 384), (290, 377), (582, 307), (654, 311), (658, 312), (718, 321), (778, 334), (810, 344),
-                (838, 354), (898, 378), (958, 409), (1006, 439)],
+    # one bar at mouth height and a single centre upright (dated 2026 game photos); its own swept side bars
+    # one bar with angled eye guards: out and down from the brow, then back in to the bar (dated 2026 game photos)
+    'SF-2EG-BENT': dict(ref='SF-2EG-SW', family='SF', radius=0.34,
+        centre=[(246, 384), (290, 377), (638, 329), (952, 437)],
         bars={
-            'raised': [(600, 246), (790, 250), (1000, 274)],
-            'ear': [(1000, 274), (1060, 258)],
-            'tab': [(598, 250), (598, 288)],
-            'top': [(600, 290), (834, 300), (1008, 324)],
-            'B': [(1060, 258), (1066, 258), (1072, 270), (1078, 364), (1042, 444), (1030, 492), (1028, 526),
-                  (1018, 536), (1016, 598), (1012, 604), (1012, 650), (1016, 660), (1010, 674), (1006, 750),
-                  (982, 822)],
-            'chin': [(982, 822), (968, 834), (928, 854), (894, 884), (882, 886), (874, 900), (828, 940), (770, 976),
-                     (684, 1000), (600, 1006)],
-            'A': [(1004, 274), (1012, 278), (1010, 320), (1006, 324), (996, 322), (1004, 326), (1002, 350),
-                  (972, 492), (968, 536), (960, 542), (954, 606), (944, 620), (934, 708), (900, 760), (896, 796),
-                  (870, 864), (870, 874), (878, 888)],
-            'h1': [(598, 582), (600, 568), (832, 560), (930, 542), (960, 542), (970, 536), (1016, 536), (1018, 550)],
-            'h2': [(598, 654), (598, 640), (608, 636), (724, 636), (830, 630), (916, 614), (946, 614), (954, 608),
-                   (992, 606), (1010, 606), (1012, 616)],
-            'h3': [(598, 810), (600, 824), (670, 824), (794, 802), (834, 788), (870, 768), (898, 762), (930, 714),
-                   (1004, 696), (1010, 690)],
-            'v0': [(598, 638), (598, 1006)],
-            'v1': [(780, 564), (778, 630), (772, 636), (772, 670), (756, 768), (754, 806)],
+            'h1': [(600, 638), (720, 638), (828, 632), (894, 622), (910, 614), (946, 616), (952, 610), (1004, 608),
+                   (1006, 616)],
+            'v1': [(772, 636), (764, 728), (728, 906), (726, 938)],
+            'eg1': [(862, 304), (884, 420), (906, 530), (902, 550), (858, 628)],
+        }),
+    # the criss-cross mask: the SF-2BDC-HD bars, a third bar and two pairs of diagonals, traced on its product photo
+    'SF-2BDC-TX-HD': dict(ref='SF-2BDC-HD', family='SF', radius=0.38,
+        centre=[(246, 378), (294, 367), (582, 309), (652, 313), (785, 345), (952, 417)],
+        bars={
+            'h1': [(598, 582), (600, 572), (740, 570), (840, 555), (900, 532), (940, 510), (1012, 492)],
+            'h2': [(598, 652), (600, 645), (740, 640), (830, 622), (900, 590), (940, 570), (1006, 550)],
+            'h3': [(598, 785), (740, 780), (830, 762), (880, 738), (926, 712)],
+            'v0': [(598, 582), (598, 952)],
+            'x1': [(770, 568), (705, 640), (606, 770)],
+            'x2': [(884, 540), (850, 625), (795, 740), (730, 835), (614, 945)],
+        }),
+    # two bars and six short uprights that close in towards the chin (dated 2026 game photos of linemen)
+    'FAN-2B': dict(ref='SF-2BDC-HD', family='SF', radius=0.38,
+        centre=[(246, 378), (294, 367), (590, 309), (740, 331), (952, 417)],
+        bars={
+            'h1': [(598, 590), (760, 594), (884, 612), (930, 656), (1004, 668)],
+            'h2': [(598, 740), (780, 732), (900, 712), (930, 700), (1006, 690)],
+            'v1': [(658, 590), (646, 740), (634, 950)],
+            'v2': [(772, 595), (742, 735), (712, 942)],
+            'v3': [(884, 612), (838, 722), (796, 924)],
         }),
     'SF-KICKER': dict(ref='SF-KICKER', family='SF', radius=0.34,
         centre=[(276, 394), (698, 333), (952, 430)],
@@ -2270,6 +2281,13 @@ MASK_PHOTO = {
             'v1': [(812, 588), (806, 594), (800, 624), (752, 708), (746, 734), (722, 746), (726, 776), (764, 896),
                    (768, 922), (774, 930), (770, 942)],
         }),
+    'AXIOM W-2EG-SW-HP': dict(ref='AXIOM W-2EG-HP', family='AX', radius=0.38,
+        centre=[(276, 273), (652, 326), (952, 546)],
+        bars={
+            'w': [(600, 652), (684, 648), (806, 628), (892, 588), (944, 608), (970, 592), (1006, 582), (1012, 560)],
+            'v1': [(820, 620), (812, 654), (796, 692), (740, 798), (758, 910), (762, 928)],
+            'eg1': [(920, 276), (1000, 408), (1002, 426), (992, 462), (962, 530), (926, 604)],
+        }),
     'AXIOM W-2EG-HP': dict(ref='AXIOM-W-2EG-HP-S', family='AX', radius=0.4,
         centre=[(276, 273), (652, 327), (724, 359), (952, 546)],
         bars={
@@ -2283,8 +2301,7 @@ MASK_PHOTO = {
             'h2': [(600, 724), (656, 724), (780, 708), (808, 690), (832, 688), (854, 680), (906, 650), (930, 630),
                    (938, 610), (962, 586), (994, 570), (1006, 582)],
             'v1': [(814, 632), (806, 690), (778, 710), (774, 736), (740, 798), (762, 928)],
-            'eg1': [(904, 268), (930, 266), (938, 274), (948, 310), (1008, 404), (1012, 420), (1006, 468),
-                    (1020, 484), (996, 566), (972, 582)],
+            'eg1': [(920, 276), (1000, 408), (1002, 426), (992, 462), (962, 530), (926, 604)],
         }),
 }
 
@@ -2518,7 +2535,7 @@ class MaskPhotoFit:
         return out
 
 
-MASK_RIBBON_ROLES = ("A", "v0", "v1", "eg1", "tab", "tab2", "ear2")      # thin inner bars: flat, facing out
+MASK_RIBBON_ROLES = ("A", "v0", "v1", "eg1", "x1", "x2", "tab", "tab2", "ear2")      # thin inner bars: flat, facing out
 MASK_PATH_STEP, MASK_PATH_TURN, MASK_SMOOTH = 3.5, 14.0, 3        # the frame (the outline everyone sees)
 MASK_INNER_STEP, MASK_INNER_TURN = 4.5, 18.0                         # the inner bars (hi_head's stored span is tight)
 
@@ -2617,6 +2634,70 @@ def mask_surfaces(hi):
     return shell, ShellSurface(face_tris)
 
 
+VISOR = "HI_faceshield_C"
+VISOR_GAP, VISOR_FACE, VISOR_TOP_Y, VISOR_LOW_Y = 0.12, 0.7, 44.2, 35.0
+
+
+def seat_visor(hi, fits, face):
+    """The retail visor of helmet C stands up to 1.4 cm in front of the modern masks' bars at its lower edge (a real
+    visor is clipped to the bars' inner side). Same 20 vertices and triangles; each vertex moves back only, growing from
+    the brow down, by the least amount that leaves every bar of every modern mask in front of it, and never closer to
+    the face than VISOR_FACE."""
+    sub_ = hi.by_material(VISOR)[0]
+    ids = sorted({v for t in sub_["tris"] for v in t})
+    rest = {v: tuple(hi.pos[v]) for v in ids}
+    bars = []
+    for f in fits:
+        for _role, path, is_frame in f.paths():
+            r = f.frame_radius if is_frame else f.radius
+            for (ax, ay, az), (bx, by, bz) in zip(path, path[1:]):          # the ribbon's edges, every half centimetre
+                n = max(1, int(math.dist((ax, ay, az), (bx, by, bz)) / 0.5))
+                for k in range(n + 1):
+                    x, y, z = (p_ + (q_ - p_) * k / n for p_, q_ in ((ax, bx), (ay, by), (az, bz)))
+                    bars += [(x + dx, y + dy, z - r) for dx, dy in ((0.0, 0.0), (r, 0.0), (-r, 0.0), (0.0, r), (0.0, -r))]
+    def surface(pos, x, y):
+        best = None
+        for a, b, c in sub_["tris"]:
+            (ax, ay, az), (bx, by, bz), (cx, cy, cz) = pos[a], pos[b], pos[c]
+            det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+            if abs(det) < 1e-9:
+                continue
+            u = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / det
+            v = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / det
+            if min(u, v, 1.0 - u - v) < -1e-6:
+                continue
+            z = u * az + v * bz + (1.0 - u - v) * cz
+            best = z if best is None else max(best, z)
+        return best
+    push = {v: 0.0 for v in ids}
+    for _round in range(60):
+        pos = {v: (rest[v][0], rest[v][1], rest[v][2] - push[v]) for v in ids}
+        worst = {v: 0.0 for v in ids}
+        for x, y, z in bars:
+            here = surface(pos, x, y)
+            if here is None or here <= z - VISOR_GAP + 1e-3:
+                continue
+            for v in ids:                                   # the vertices around the bar share the correction
+                d = math.hypot(rest[v][0] - x, (rest[v][1] - y) * 0.8)
+                worst[v] = max(worst[v], (here - z + VISOR_GAP) * max(0.0, 1.0 - d / 7.0))
+        if max(worst.values()) < 0.01:
+            break
+        for v in ids:
+            push[v] += 0.5 * worst[v]
+            fz = face.front_z(abs(rest[v][0]), rest[v][1])
+            if fz is not None:
+                push[v] = min(push[v], max(0.0, rest[v][2] - fz - VISOR_FACE))
+        for v in ids:                                       # left and right stay equal
+            twin = min(ids, key=lambda k: math.dist(rest[k], mirror(rest[v])))
+            push[v] = push[twin] = max(push[v], push[twin])
+    left = [round(surface(pos, x, y) - z, 2) for x, y, z in bars if (surface(pos, x, y) or -99.0) > z]
+    order = {v: i for i, v in enumerate(ids)}
+    tris = [tuple(order[v] for v in t) for t in sub_["tris"]]
+    out = [pos[v] for v in ids]
+    return ids, out, vertex_normals(out, tris), {"pushed_cm": round(max(push.values()), 2),
+                                                  "bar_points_behind": len(left), "worst_cm": max(left, default=0.0)}
+
+
 def build_revolution():
     """The Revolution mode's document: the retail helmet C with the modern details, and the 15 modern masks fitted to
     their product photos and seated on it (the shell, visor, decals, accessories and the whole distance scene stay
@@ -2635,8 +2716,15 @@ def build_revolution():
         mm = build_mask_photo(fits[i])
         name = f"FACEMASK{slot:02d}"
         parts[name] = encode_part(lay_hi, mm["pos"], mm["nrm"], [(0.059, 0.504)] * len(mm["pos"]),
-                                  head_selector(hi, lay_hi, name, 2), mm["strip"])
+                                  head_selector(hi, lay_hi, name, 2), mm["strip"], grid=MASK_POSITION_GRID,
+                                  normal_grid=MASK_NORMAL_GRID)
         parts[name]["style"] = mk["name"]; parts[name]["positions"] = mk["positions"]
+    ids, seated, _nrm, visor_report = seat_visor(hi, fits, face_surf)
+    local = {v: i for i, v in enumerate(ids)}
+    batches = hi.by_material(VISOR)[0]["batches"]
+    mh.require(len(batches) == 1 and len({hi.sel[v] for v in ids}) == 1, "the retail visor is one strip on one joint")
+    parts[VISOR] = encode_part(lay_hi, seated, [hi.nrm[v] for v in ids], [hi.uv[v] for v in ids], hi.sel[ids[0]],
+                               [local[v] for v in batches[0][1]])
     detail, detail_verts = build_shell_details(hi, lay_hi)
     doc = {"schema": mh.GEOMETRY_SCHEMA,
            "design": "Revolution: the retail helmet C shell with modern surface details and 15 modern Riddell masks",
@@ -2649,8 +2737,9 @@ def build_revolution():
     doc["historic_edits"], nearest = historic_equipment_edits(hi)
     doc["historic_mask_map"] = {str(k): v for k, v in nearest.items()}
     doc["mask_fit"] = {f.style: {"k": round(f.k, 4), "z_front": round(f.z_front, 3), "k_row": f.k_row} for f in fits}
-    doc["report"] = {"masks": {"verts": sum(len(base64.b64decode(p["records"])) // 16 for p in parts.values())},
-                     "shell_detail": {"verts": detail_verts}}
+    doc["report"] = {"masks": {"verts": sum(len(base64.b64decode(p["records"])) // 16
+                                                 for name, p in parts.items() if name != VISOR)},
+                     "shell_detail": {"verts": detail_verts}, "visor": visor_report}
     return doc, {}
 
 

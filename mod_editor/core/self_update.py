@@ -40,6 +40,8 @@ from typing import Callable, Mapping, Sequence
 import urllib.error
 import urllib.request
 
+from . import platform_compat
+
 ROOT = Path(__file__).resolve().parents[2]
 ProgressSink = Callable[[str, int, int], None]
 USER_AGENT = "2k-football-mod-tools-self-update"
@@ -330,16 +332,18 @@ def _safe_members(archive: tarfile.TarFile, top: str) -> list[tarfile.TarInfo]:
     return members
 
 
-def unpack_tarball(tarball: Path, parent: Path, *, progress: ProgressSink | None = None) -> Path:
+def unpack_tarball(tarball: Path, parent: Path, *, product: str = "2k5",
+                   progress: ProgressSink | None = None) -> Path:
     """Strip one archive root into a fresh sibling; never merge with an install."""
     progress = progress or (lambda *_a: None)
     try:
-        return _unpack_tarball(tarball, parent, progress)
+        return _unpack_tarball(tarball, parent, product, progress)
     except (OSError, tarfile.TarError) as exc:
         raise SelfUpdateError(f"The release could not be unpacked: {exc}") from exc
 
 
-def _unpack_tarball(tarball: Path, parent: Path, progress: ProgressSink) -> Path:
+def _unpack_tarball(tarball: Path, parent: Path, product: str, progress: ProgressSink) -> Path:
+    entrypoint = Path(*str(PRODUCTS[product]["module"]).split(".")) / "__main__.py"
     with tarfile.open(tarball, "r:gz") as archive:
         first = archive.next()
         if first is None:
@@ -349,7 +353,7 @@ def _unpack_tarball(tarball: Path, parent: Path, progress: ProgressSink) -> Path
             raise SelfUpdateError("the archive has no application folder")
         members = _safe_members(archive, top)
         parent.mkdir(parents=True, exist_ok=True)
-        staging = Path(tempfile.mkdtemp(prefix=f".{top}.new-", dir=parent))
+        staging = Path(platform_compat.temporary_folder(prefix=f".{top}.new-", dir=parent))
         try:
             directories = []
             for index, member in enumerate(members):
@@ -367,7 +371,7 @@ def _unpack_tarball(tarball: Path, parent: Path, progress: ProgressSink) -> Path
                     target.chmod(member.mode & 0o777)
                 if index % 50 == 0:
                     progress("Unpacking", index, len(members))
-            if not (staging / "mod_editor" / "__main__.py").is_file():
+            if not (staging / entrypoint).is_file():
                 raise SelfUpdateError("the archive does not contain the studio")
             for target, mode in reversed(directories):
                 target.chmod(mode)
@@ -490,7 +494,7 @@ def notify_update_ready() -> None:
 
 def _start_tarball(command: Sequence[str], root: Path) -> None:
     """Wait for the new window's event loop, retaining stderr on startup failure."""
-    with tempfile.TemporaryDirectory(prefix=".studio-start-", dir=root.parent) as folder:
+    with platform_compat.temporary_directory(prefix=".studio-start-", dir=root.parent) as folder:
         ready = Path(folder) / "ready"
         env = _launch_environment(root)
         env["MOD_STUDIO_UPDATE_READY"] = str(ready)
@@ -545,7 +549,7 @@ def apply_tarball(plan: UpdatePlan, tarball: Path, *, progress: ProgressSink | N
     staging = None
     previous = None
     try:
-        staging = unpack_tarball(tarball, parent, progress=progress)
+        staging = unpack_tarball(tarball, parent, product=plan.product, progress=progress)
         staging.chmod(root.stat().st_mode & 0o777)
         staged_python = _stage_python(plan, staging)
         progress("Checking that the new version can start", 0, 1)

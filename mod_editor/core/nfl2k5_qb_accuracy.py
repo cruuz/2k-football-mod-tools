@@ -36,11 +36,15 @@ b778 qa1 (follow-up) adds two pieces, both inside the solver/predictor spans alr
 
 b777 qb4 adds quick-throw placement (LEAD hook, same cave): when a moving receiver runs within 45 degrees of the throw
 line (quick outs, flats, bubbles), the lead solver 0x2DA8E0 moves the target 1.5 yd sideways off his path toward the
-QB (constant 0x4F0F74, 137.16 cm), so quick outs and flats arrive underneath him and he reaches back (Noah 10/20:
-"the quick throws in this game never work. The receiver doesn't get the right catch animation"). None of the game's
+QB (constant 0x4F0F74, 137.16 cm), so quick outs and flats arrive underneath him and he reaches back (10/20). None of the game's
 68 side-catch running catch records reaches 1.5 yd sideways. The offset is now scaled by the target's depth past the
 line: none up to 8 yd (and behind the line), fading back to retail by 10 yd, so intermediate and deep placement is
 byte-for-byte retail. The shared constant is not touched.
+
+b81 final (bullets to posts and deep crossers just missed their man): deeper than 8 yd a PERSON's bullet gets neither
+that sideways offset nor the solver's second one (up to 0.33 yd further along the receiver's run); the ball goes to the
+point the solver predicts for him. Lobs and touch passes (hold below 0.5) keep both. The test sits in the spare bytes of
+the LEAD hook place itself (PERSON_VA, behind the jump), so the code size stays. A computer's throw takes the old path.
 """
 from __future__ import annotations
 
@@ -57,7 +61,8 @@ HELP_TEXT = ("EXPERIMENTAL. Quarterbacks stop overthrowing drags, outs, slants a
              "him. Quick outs, flats and bubbles are thrown on the receiver's path instead of a yard and a half "
              "underneath him, so he can catch them in stride. Swings and flats to backs behind the line arrive on "
              "his path, and a screen back drifting back toward the quarterback is thrown his screen spot. Ratings and "
-             "grades are unchanged; deep balls and throws from a set pocket keep their native accuracy and placement.")
+             "grades are unchanged. Your own bullet passes deeper than 8 yards go to the receiver's path instead of a yard "
+             "and a half beside it; lobs and the computer's deep balls keep their native placement.")
 HOOK = ("miss_store", 0x002D9F18, bytes.fromhex("d95c24148b5d08"), "place")
 # b777 qb3 changed the screen-route shortcut operand at 0x226834 (09 -> 20); b778 qa1 dropped that edit (see the module
 # docstring). A disc built with it reads as foreign here; rebuild from a supported source.
@@ -65,12 +70,14 @@ HOOK = ("miss_store", 0x002D9F18, bytes.fromhex("d95c24148b5d08"), "place")
 # 0x2DAD97..0x2DADBB becomes a jmp to the cave's depth-scaled copy, which returns to 0x2DADBB.
 LEAD = ("quick_lead", 0x002DAD97, bytes.fromhex("d9442434d80d740f4f00d8442450d95c2450d9442430d80d740f4f00d8442458d95c2458"),
         "lead")
+PERSON_VA = LEAD[1] + 5             # b81 final: the rest of the replaced placement tail, 31 bytes
+AIM_DONE = 0x002DAED8               # the solver's end (its final clamp; the CPU passer rules' aim limit hooks it)
 # b778 qa1: swings and flats to backs at or behind the line meet the back on his path (BACK), and a screen back drifting
 # back toward the QB is aimed at his screen spot (SCREEN). See tools/nfl2k5_qb_accuracy.S for both.
 BACK = ("back_offset", 0x002DAE12, bytes.fromhex("c744241c48e1b642eb40"), "back")
 SCREEN = ("screen_drift", 0x00226837, bytes.fromhex("0f8425020000"), "screen")
-SYMBOLS = dict(resume=0x002D9F1F, curve=0x001B0AE0, rng=0x00048B90, lead_resume=0x002DADBB, back_resume=0x002DAE5C,
-               screen_route=0x0022683D, screen_shortcut=0x00226A62)
+SYMBOLS = dict(resume=0x002D9F1F, person_lead=PERSON_VA, curve=0x001B0AE0, rng=0x00048B90, lead_resume=0x002DADBB,
+               back_resume=0x002DAE5C, screen_route=0x0022683D, screen_shortcut=0x00226A62)
 GUARDS = (
     (0x002DA8E0, 1580, "2fa96051127785d54f6c44946bd3e12e0081c9cfd5a8a00a401423bedbb68c93"),   # lead solver (qb4)
     (0x002DAF10, 0x190, "753df0b4caf2b63bd882e33f59e285689590c151cf65b476458ed1e016410b58"),                                               # release: receiver slot (qa1)
@@ -116,18 +123,30 @@ def code_for(code_va):
     return bytes(out).ljust(CODE_SIZE, b"\xcc")
 
 
+def person_code(code_va):
+    """At PERSON_VA (31 bytes), target deeper than 8 yd: a bullet by a person's passer skips both placement offsets."""
+    from . import nfl2k5_qb_accuracy_code as assembly
+    out = bytes.fromhex("8b4424048b400c8338ff740d")   # eax = [[passer+0xC]]; -1 = a computer's passer: je cpu
+    out += bytes.fromhex("807d1f3f7207")               # cmp byte ptr [ebp+0x1f], 0x3f (hold < 0.5: lob, touch): jb cpu
+    out += b"\xdd\xd8\xe9" + struct.pack("<i", AIM_DONE - (PERSON_VA + len(out) + 7))     # fstp st(0); jmp AIM_DONE
+    return out + b"\xe9" + struct.pack("<i", code_va + assembly.LABELS["lead_cpu"] - (PERSON_VA + len(out) + 5))
+
+
 def sites(code_va=0):
     from . import nfl2k5_qb_accuracy_code as assembly
     edits = []
     for name, va, before, label in (HOOK, LEAD, BACK):
         jump = b"\xe9" + struct.pack("<i", code_va + assembly.LABELS[label] - va - 5)
+        if label == "lead":
+            jump += person_code(code_va)
         edits.append((name, va, before, jump.ljust(len(before), b"\x90")))
     name, va, before, label = SCREEN                      # keep the conditional: je rel32 into the cave
     edits.append((name, va, before, b"\x0f\x84" + struct.pack("<i", code_va + assembly.LABELS[label] - va - 6)))
     return edits
 
 
-def _recognize(payload):
+def _owned(payload):
+    """(state, edits) from this owner's own bytes, without its neighbors or prerequisites."""
     from . import nfl2k5_xbe_space as space
     from .nfl2k5_cave_oracle import XbeImage
     image = XbeImage(payload)
@@ -142,13 +161,28 @@ def _recognize(payload):
         raw = image.read(owned["va"], CODE_SIZE)
         states.add("retail" if raw == b"\xcc" * CODE_SIZE else "applied" if raw == code_for(owned["va"]) else "foreign")
     require(states in ({"retail"}, {"applied"}), "Foreign or mixed QB accuracy site/code")
+    return next(iter(states)), edits
+
+
+def normalized_sites(payload):
+    """For neighbor recognizers: this owner's verified sites, or [] when every one of them is retail."""
+    state, edits = _owned(payload)
+    return edits if state == "applied" else []
+
+
+def _recognize(payload):
+    from . import nfl2k5_cpu_passer_rules as passer
+    from .nfl2k5_cave_oracle import XbeImage
+    state, edits = _owned(payload)
+    image = XbeImage(payload)
+    neighbors = passer.normalized_sites(payload)  # b81: the CPU quarterback rules' miss hook 0x2D9F75 and aim limit 0x2DAED8
     for va, size, digest in GUARDS:
         content = bytearray(image.read(va, size))
-        for _, at, before, _ in edits:
+        for _, at, before, _ in edits + neighbors:
             if va <= at and at + len(before) <= va + size:
                 content[at - va:at - va + len(before)] = before
         require(hashlib.sha256(content).hexdigest() == digest, f"Foreign QB accuracy prerequisite at {va:#x}")
-    return next(iter(states))
+    return state
 
 
 def status(payload):
@@ -204,4 +238,4 @@ def apply(payload):
                         reservations=[r for r in space.reservations(result) if r["owner"] == OWNER])
 
 
-__all__ = ["OWNER", "REQUESTS", "GUARDS", "HOOK", "LEAD", "BACK", "SCREEN", "apply", "status", "read_settings", "allocation", "code_for", "sites"]
+__all__ = ["OWNER", "REQUESTS", "GUARDS", "HOOK", "LEAD", "BACK", "SCREEN", "person_code", "apply", "status", "read_settings", "allocation", "code_for", "sites"]

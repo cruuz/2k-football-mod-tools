@@ -108,29 +108,38 @@ def fill_stream(stream: bytes, decoded: bytes, stored_size: int, *, slack: int) 
     and L-2 payload bytes. This reproduces the old trial-serialization choice
     exactly without repeatedly serializing the entire shoe span.
     """
-    output_size, tag, offset_bits, tokens = parse_tokens(stream)
-    token_count = len(tokens)
-    payload_size = sum(2 if token[0] == 'M' else 1 for token in tokens)
+    import numpy as np
+    output_size, tag = struct.unpack_from("<II", stream, 0)
+    offset_bits = stream[8]
+    layout = t._token_layout(stream, output_size, offset_bits)
+    if layout is None:
+        raise t.TxtrError('compressed stream is not a complete VC-LZ stream')
+    is_match, code, end, _after = layout
+    length = np.where(is_match, (code >> offset_bits) + 3, 0)
+    distance = np.where(is_match, code & ((1 << offset_bits) - 1), 0)
+    start = end - np.maximum(length, 1)
+    literal = np.frombuffer(decoded, dtype=np.uint8).copy()
+    literal[start[~is_match]] = code[~is_match]
+    token_count = len(length)
+    payload_size = token_count + int(np.count_nonzero(is_match))
     current_size = 9 + (token_count + 7) // 8 + payload_size
     if current_size > stored_size:
         raise t.TxtrError('compressed stream already exceeds the stored body')
-    expanded, position, result, positions = 0, 0, [], []
-    for token in tokens:
-        length = token[2] if token[0] == 'M' else 1
-        if token[0] == 'M' and current_size < stored_size - slack:
-            trial_count = token_count + length - 1
-            trial_payload = payload_size + length - 2
-            trial_size = 9 + (trial_count + 7) // 8 + trial_payload
-            if trial_size <= stored_size:
-                result.extend(('L', value) for value in decoded[position:position + length])
-                positions.extend(range(position, position + length))
-                token_count, payload_size, current_size = trial_count, trial_payload, trial_size
-                expanded += 1
-                position += length
-                continue
-        result.append(token)
-        positions.append(position)
-        position += length
+    kept = length.copy()                                    # what is left of every match; 0 is all literals
+    where = np.flatnonzero(is_match)
+    lengths = length[where].tolist()
+    where = where.tolist()
+    expanded = 0
+    for token, size in zip(where, lengths):
+        if current_size >= stored_size - slack:
+            break
+        trial_count = token_count + size - 1
+        trial_payload = payload_size + size - 2
+        trial_size = 9 + (trial_count + 7) // 8 + trial_payload
+        if trial_size <= stored_size:
+            kept[token] = 0
+            token_count, payload_size, current_size = trial_count, trial_payload, trial_size
+            expanded += 1
     # Whole matches expand in jumps of up to the maximum match length, so the pass
     # above can stop short of the window when every remaining match would overshoot
     # it: a very flat texture beside retail neighbours in one chunk left the stream
@@ -140,15 +149,13 @@ def fill_stream(stream: bytes, decoded: bytes, stored_size: int, *, slack: int) 
     # gate on shoes01 in package 3653). Splitting one match into a shorter match
     # plus its trailing literals moves the size a byte at a time, so the window is
     # always reachable while a match of four or more bytes remains.
-    index = len(result) - 1
-    while current_size < stored_size - slack and index >= 0:
-        token = result[index]
-        if token[0] != 'M' or token[2] < 4:
-            index -= 1
+    for token, size in zip(reversed(where), reversed(lengths)):
+        if current_size >= stored_size - slack:
+            break
+        if size < 4 or not kept[token]:
             continue
-        distance, length = token[1], token[2]
         chosen = None
-        for split in range(1, length - 2):
+        for split in range(1, size - 2):
             trial_count = token_count + split
             trial_payload = payload_size + split
             trial_size = 9 + (trial_count + 7) // 8 + trial_payload
@@ -158,16 +165,52 @@ def fill_stream(stream: bytes, decoded: bytes, stored_size: int, *, slack: int) 
             if trial_size >= stored_size - slack:
                 break
         if chosen is None:
-            index -= 1
             continue
         split, token_count, payload_size, current_size = chosen
-        start = positions[index]
-        tail = decoded[start + length - split:start + length]
-        result[index:index + 1] = [('M', distance, length - split), *(('L', value) for value in tail)]
-        positions[index:index + 1] = [start, *range(start + length - split, start + length)]
+        kept[token] = size - split
         expanded += 1
-        index -= 1
-    return serialize(output_size, tag, offset_bits, result), expanded
+    if not expanded:
+        return t.pack_tokens(output_size, tag, offset_bits, literal, start, length, distance), 0
+    # One row per output token: a match keeps its first ``kept`` bytes, everything behind them becomes literals.
+    whole = np.maximum(length, 1)
+    rows = (kept > 0) + whole - kept
+    owner = np.repeat(np.arange(len(rows)), rows)
+    inside = np.arange(len(owner)) - np.repeat(np.cumsum(rows) - rows, rows)
+    head = (inside == 0) & (kept[owner] > 0)
+    behind = start[owner] + inside + np.where(kept[owner] > 0, kept[owner] - 1, 0)
+    return t.pack_tokens(output_size, tag, offset_bits, literal, np.where(head, start[owner], behind),
+                         np.where(head, kept[owner], 0), np.where(head, distance[owner], 0)), expanded
+
+
+def cheapest_costs(longest, heartbeat=None) -> tuple[list[int], list[int]]:
+    """(bytes consumed, cost) at every offset by the cheapest parse, given the longest match of every offset.
+
+    Backward dynamic programme in eighth-bytes: a literal (consumes 1) costs 9, a match 17. A literal wins a tie,
+    then the shortest match does. ``heartbeat`` runs now and then during a long search.
+    """
+    n = len(longest)
+    cost = [0] * (n + 1)
+    choice = [1] * n
+    after = 0
+    for stop in range(n, 0, -65536):
+        start = max(0, stop - 65536)
+        i = stop
+        for m in longest[start:stop][::-1].tolist():
+            i -= 1
+            after += 9
+            if m > 3:
+                following = cost[i + 3:i + m + 1]
+                best = min(following)
+                if best + 17 < after:
+                    after = best + 17
+                    choice[i] = 3 + following.index(best)
+            elif m == 3 and cost[i + 3] + 17 < after:
+                after = cost[i + 3] + 17
+                choice[i] = 3
+            cost[i] = after
+        if heartbeat is not None:
+            heartbeat()
+    return choice, cost
 
 
 def compress_optimal(decoded: bytes, *, stream_tag: int, offset_bits: int, chain_limit: int = 256) -> bytes:
@@ -187,78 +230,17 @@ def compress_optimal(decoded: bytes, *, stream_tag: int, offset_bits: int, chain
     greedy encoder, and the result is verified by the ported retail decoder before use.
     """
 
+    import numpy as np
     n = len(decoded)
     if n == 0:
         raise t.TxtrError("VC-LZ cannot encode an empty output buffer")
-    length_bits = 16 - offset_bits
-    max_distance = (1 << offset_bits) - 1
-    max_length = ((1 << length_bits) - 1) + 3
-    MIN = 3
-    src = decoded
-    # longest usable match at every position (length, distance)
-    best_len = [0] * n
-    best_dist = [0] * n
-    chains: dict[int, list[int]] = {}
-    for i in range(n - MIN + 1):
-        key = src[i] | (src[i + 1] << 8) | (src[i + 2] << 16)
-        chain = chains.get(key)
-        if chain:
-            cutoff = i - max_distance
-            blen = 0
-            bdist = 0
-            seen = 0
-            for c in reversed(chain):
-                if c < cutoff:
-                    break
-                seen += 1
-                if seen > chain_limit:
-                    break
-                d = i - c
-                if d < MIN:
-                    continue
-                limit = min(max_length, n - i, d)
-                if limit <= blen:
-                    continue
-                L = MIN
-                while L < limit and src[c + L] == src[i + L]:
-                    L += 1
-                if L > blen:
-                    blen, bdist = L, d
-                    if blen == max_length:
-                        break
-            if blen >= MIN:
-                best_len[i] = blen
-                best_dist[i] = bdist
-            # prune the chain to the window every so often
-            if len(chain) > 4096 and chain[-1] - chain[0] > 2 * max_distance:
-                del chain[: len(chain) // 2]
-            chain.append(i)
-        else:
-            chains[key] = [i]
-    # backward dynamic programme in eighth-bytes: literal 9, match 17
-    INF = 1 << 60
-    cost = [0] * (n + 1)
-    choice = [1] * (n + 1)          # length consumed at i (1 = literal)
-    for i in range(n - 1, -1, -1):
-        c = cost[i + 1] + 9
-        ch = 1
-        m = best_len[i]
-        if m >= MIN:
-            for L in range(MIN, m + 1):
-                v = cost[i + L] + 17
-                if v < c:
-                    c, ch = v, L
-        cost[i], choice[i] = c, ch
-    tokens: list = []
-    i = 0
-    while i < n:
-        L = choice[i]
-        if L == 1:
-            tokens.append(("L", src[i]))
-        else:
-            tokens.append(("M", best_dist[i], L))
-        i += L
-    stream = serialize(n, stream_tag, offset_bits, tokens)
+    longest, nearest = t.longest_matches(decoded, (1 << offset_bits) - 1, ((1 << (16 - offset_bits)) - 1) + 3, chain_limit)
+    choice, _cost = cheapest_costs(longest)
+    visited = np.array(t._walk(choice), dtype=np.int64)
+    length = np.array(choice, dtype=np.int64)[visited]
+    length[length == 1] = 0
+    stream = t.pack_tokens(n, stream_tag, offset_bits, np.frombuffer(decoded, dtype=np.uint8), visited, length,
+                           nearest[visited])
     back, info = t.decompress_vc_lz(stream, n)
     if back != decoded or info.consumed_bytes != len(stream):
         raise t.TxtrError("optimal VC-LZ encoder failed its round-trip check")

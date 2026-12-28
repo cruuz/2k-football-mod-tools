@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """b779-rf3: grow the rookie-face bank (data/nfl2k5_rookie_faces) without moving a face an old save already shows.
 
-Noah, 10/28: "generate a ton more ... so the ugly faces are drowned out a bit more ... unique ... realistic".  SWeaR,
-10/27: "Some rookie headshots are cut off/cropped out".
+Many more faces, each unique and realistic (10/28), and none cut off at the edge (10/27).
 
 * Every beta-78 face keeps its beta-78 portrait id as ``legacy_id`` (a prospect drafted on that disc keeps the id in his
   save) and gets a new row id: the 24 rows are laid out again from ``--start`` so each row can grow.

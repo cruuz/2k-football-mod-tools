@@ -95,7 +95,7 @@ class Machine(PlayedMachine):
         for i in range(limit):
             pair = bytes(self.uc.mem_read(pointer + 2 * i, 2))
             if pair == b'\0\0':
-                return out.decode('utf-16le')
+                return out.decode('utf-16le').replace('\x7f', ' ')
             out.extend(pair)
         raise AssertionError("unterminated bounded text")
 

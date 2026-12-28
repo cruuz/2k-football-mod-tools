@@ -2,120 +2,120 @@
   "bundles": [
     {
       "length": 599760,
-      "model_sha256": "d2869e155dba27141ecb53884881d491936a9a150a80bc581b3850338619fa3c",
+      "model_sha256": "369943116d6c5fd832f5823f43425c25d6fa7777bc3b3709da05f174cf86304c",
       "name": "s32dd.iff",
       "offset": 445968,
       "retail_sha256": "47735697e36f90838d94f94a562d56cac06980efca5ec2ac49e0037960a83669",
       "scratch": 80,
-      "shapes": 28,
+      "shapes": 29,
       "size": 1162192,
-      "system": 347008,
-      "vertices": 11122,
-      "video": 409984
+      "system": 364672,
+      "vertices": 11788,
+      "video": 382720
     },
     {
       "length": 599776,
-      "model_sha256": "1053ea447363e80ff84be6a00ad5e55698ba5cf93ca0ba9e84d0defeda15bebe",
+      "model_sha256": "d180bc2dc1947fc1bdb677a55b45f6844feb0cd446684e11ab7f35c3cc8b3504",
       "name": "s32dr.iff",
       "offset": 448688,
       "retail_sha256": "8b696e5449f8e8cd0ab09162f60030dc720c72b73a665ac3f36dc671197d3bc4",
       "scratch": 80,
-      "shapes": 28,
+      "shapes": 29,
       "size": 1141088,
-      "system": 347008,
-      "vertices": 11122,
-      "video": 409984
+      "system": 364672,
+      "vertices": 11788,
+      "video": 382720
     },
     {
       "length": 593392,
-      "model_sha256": "3f4d1ed49197ede06d27083eb7ba80bbec9d467db273b3cefc2c624dbb76fbf3",
+      "model_sha256": "8b9838782dbefb0a1c7d1cda5fa1b4f1d9806be83d9fdec5a8f0b02ea3891139",
       "name": "s32ds.iff",
       "offset": 422592,
       "retail_sha256": "9ff65cb7b0a068fc08c0b451c833fa7c2fbb7b3df6e830ae870a180fff8c5e7e",
       "scratch": 64,
-      "shapes": 28,
+      "shapes": 29,
       "size": 1105872,
-      "system": 347008,
-      "vertices": 11122,
-      "video": 409984
+      "system": 364672,
+      "vertices": 11788,
+      "video": 382720
     },
     {
       "length": 600960,
-      "model_sha256": "90985144b166affa0ec8bd6d450cd2a7a6f86f18fe5e0530e7fd959d7ac56f35",
+      "model_sha256": "8c044b8b178fc1c7a20410b1162d5de62e6f79f9949050540f5ad47bd0d97650",
       "name": "s32ad.iff",
       "offset": 447088,
       "retail_sha256": "4a53e226cad26d09cccbfe5a28b4b2c48f81003141819120881ba88c7a0c6160",
-      "scratch": 80,
-      "shapes": 28,
+      "scratch": 64,
+      "shapes": 29,
       "size": 1142640,
-      "system": 346752,
-      "vertices": 11113,
-      "video": 409984
+      "system": 364416,
+      "vertices": 11779,
+      "video": 382720
     },
     {
       "length": 600944,
-      "model_sha256": "6feffe7d9d86e9585cbae35f48c43b6a95e5a279f669617c06dd8da5e2e1d0da",
+      "model_sha256": "fa18cb07f27ff3c57e9e672842a53577f50d4a89a855ea550d7cbcf76b798d61",
       "name": "s32ar.iff",
       "offset": 449840,
       "retail_sha256": "0c04f15cf49e5ea17a3311234a50a1f07ca58ad4ad10d0766b4acc3bdbcc9724",
       "scratch": 80,
-      "shapes": 28,
+      "shapes": 29,
       "size": 1131952,
-      "system": 346752,
-      "vertices": 11113,
-      "video": 409984
+      "system": 364416,
+      "vertices": 11779,
+      "video": 382720
     },
     {
       "length": 594512,
-      "model_sha256": "c6cf775e20cdd834d8af45e1aced0653dfc64d9b0ed23e14976b969b72bf3b34",
+      "model_sha256": "f6dced5f3541ffd74800dd1f4124ababb3be750da3625f1e3fb07c7e45f00f5a",
       "name": "s32as.iff",
       "offset": 423696,
       "retail_sha256": "57525f29e4b2581762c2f90d487cd498d8bfec3c787bcd2f4f02fd570ef6ec38",
       "scratch": 64,
-      "shapes": 28,
+      "shapes": 29,
       "size": 1101056,
-      "system": 346752,
-      "vertices": 11113,
-      "video": 409984
+      "system": 364416,
+      "vertices": 11779,
+      "video": 382720
     },
     {
       "length": 605680,
-      "model_sha256": "162b00eeac7fd5b065127a278d02c4bca4c402877030d8bb868cb5d1f8e107ab",
+      "model_sha256": "d3fa0376682c916505ab760e301b9dcbc6dcf8a72b34c79737b9812b2db728b2",
       "name": "s32nd.iff",
       "offset": 445968,
       "retail_sha256": "ab446729e40fae3ef4add0de14a59a24febe98ebedff7b30034bf200c76dcd36",
       "scratch": 80,
-      "shapes": 28,
+      "shapes": 29,
       "size": 1119488,
-      "system": 347008,
-      "vertices": 11122,
-      "video": 409984
+      "system": 364672,
+      "vertices": 11788,
+      "video": 382720
     },
     {
       "length": 605648,
-      "model_sha256": "49e73e14f5bb8cb98e4d680fd04b0b7ac83f08c865714f2f4ce88c95971fb27c",
+      "model_sha256": "f050a3517be23f761010375926ac1cc2840d53c57a2fb4553350ad1bb2d05092",
       "name": "s32nr.iff",
       "offset": 448688,
       "retail_sha256": "2eb6575d4408080bc2c8d4e751c4cf592368ad582c43e2091e3d2d50c6b4cb94",
-      "scratch": 80,
-      "shapes": 28,
+      "scratch": 64,
+      "shapes": 29,
       "size": 1119776,
-      "system": 347008,
-      "vertices": 11122,
-      "video": 409984
+      "system": 364672,
+      "vertices": 11788,
+      "video": 382720
     },
     {
       "length": 599264,
-      "model_sha256": "1c6ccaf73d9d2db1468031f9147ee32840dd1637658dd64db9239733cce656aa",
+      "model_sha256": "49d577f189824e4354c4cf994eed76e2674252cef0a4d0833def081b4244b3cd",
       "name": "s32ns.iff",
       "offset": 422592,
       "retail_sha256": "03400fa3ee42a9d1fec2f8bf6f2792210b0ce2483efdbd00a5d30ddb3f9ba562",
       "scratch": 64,
-      "shapes": 28,
+      "shapes": 29,
       "size": 1097104,
-      "system": 347008,
-      "vertices": 11122,
-      "video": 409984
+      "system": 364672,
+      "vertices": 11788,
+      "video": 382720
     }
   ],
   "label": "EXPERIMENTAL / UNWITNESSED",
@@ -123,14 +123,14 @@
   "source_note": "compiled from the retail archive",
   "surface_targets": {
     "grass_bluegrass": [
-      54.4,
-      75.1,
-      31.6
+      118.1,
+      139.373,
+      91.278
     ],
     "synthetic_fieldturf": [
-      88.0,
-      108.0,
-      64.0
+      109.776,
+      135.673,
+      98.677
     ]
   }
 }

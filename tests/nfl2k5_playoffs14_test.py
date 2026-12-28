@@ -440,5 +440,106 @@ class EmulationTests(unittest.TestCase):
         self.assertEqual(self._record(uc, 17, 0)[2], a[6])
 
 
+    # ---- "team is in the bracket" (0x2476C0) and the four that ask it -----------------------------------
+    IN_BRACKET, HOURS, LIST_LENGTH, LIST_TEAM, LIST_INDEX = 0x2476C0, 0x31CF90, 0xC7D40, 0xC62E0, 0xC6370
+    WEEKS = ("year", "calendar", "season_length", "playoffs_14")
+
+    @staticmethod
+    def _team_zero_league(seed: int | None, conf: int = 1) -> League:
+        """Team number 0 (the 49ers, what an unfilled place holds) as seed 1 to 7 of its conference, or None = out."""
+        league = League()
+        if conf == 0:                                # number 0 on the other side: the places are filled per conference
+            league.division = {t: (d + 4) % 8 for t, d in league.division.items()}
+        others = [t for t in range(4, 32) if league.conf(t) == conf]
+        rivals = [others[k] for k in (0, 4, 8)]      # one of each other division
+        order = [t for t in others if t not in rivals]
+        # winners 1-4 and then 5-7: put team 0 where the seed says, everybody else below in a fixed order
+        ranked = rivals + [1] + order[:3]            # with team 0 out, team 1 wins its division
+        if seed is not None:
+            ranked = rivals[: seed - 1] + [0] + rivals[seed - 1:] + order[:3] if seed < 5 else rivals + [1] + order[: seed - 5] + [0] + order[seed - 5: 2]
+        strength = {t: 100 - n for n, t in enumerate(ranked)}
+        for n, t in enumerate(t for t in range(32) if t not in strength):
+            strength[t] = 40 - n
+        other = [t for t in range(32) if league.conf(t) != conf]
+        for n, t in enumerate(other):
+            strength[t] = 300 - n
+        league.strength = strength
+        return league
+
+    def _members(self, uc, league: League) -> set[int]:
+        return {t for t in range(32) if self._call(uc, self.IN_BRACKET, ecx=league.ptr(t))}
+
+    def _open(self, league: League, groups=WEEKS, row: int = 18):
+        """The league with the schedule page set to the playoffs' own statistics, where the team lists ask for the bracket."""
+        uc = self._boot(groups, row, 1, league)
+        for va, value in ((0xE576A0, 2), (0xE576A4, 9), (0xBD7F98, 1)):
+            uc.mem_write(va, struct.pack("<I", value))
+        return uc
+
+    def _askers(self, uc, league: League, members: set[int]) -> None:
+        self.assertEqual(self._call(uc, self.LIST_LENGTH), len(members))
+        self.assertEqual([league.team(self._call(uc, self.LIST_TEAM, ecx=n)) for n in range(len(members))], sorted(members))
+        for n, t in enumerate(sorted(members)):
+            uc.mem_write(0xE576CC, struct.pack("<I", league.ptr(t)))
+            self.assertEqual(self._call(uc, self.LIST_INDEX), n)
+
+    def _hours(self, uc, league: League, t: int) -> int:
+        """The scouting hours of a day at the Combine for the person's team (0x13EC80 returns it; its answer is put in place)."""
+        uc.mem_write(0x13EC80, b"\xb8" + struct.pack("<I", league.ptr(t)) + b"\xc3")
+        uc.ctl_remove_cache(0x13EC80, 0x13EC86)
+        return self._call(uc, self.HOURS)
+
+    def test_an_unfilled_place_is_not_the_first_team_of_the_league(self) -> None:
+        """All 32 teams before the bracket stands, when it stands and after every single playoff game."""
+        for conf in (1, 0):
+            for seed in (None, 1, 2, 3, 4, 5, 6, 7):
+                league = self._team_zero_league(seed, conf)
+                field = {*league.seeds(0), *league.seeds(1)}
+                self.assertEqual(league.seeds(conf).index(0) + 1 if seed else None, seed)
+                self.assertEqual((0 in field, len(field)), (seed is not None, 14))
+                uc = self._open(league)
+                with self.subTest(conf=conf, seed=seed, when="regular season"):
+                    self.assertEqual(self._members(uc, league), set())
+                    self.assertEqual([self._hours(uc, league, t) for t in range(32)], [9] * 32)
+                self._call(uc, 0x002A7E50, ecx=0, until=p14.BUILDER_END_VA)
+                with self.subTest(conf=conf, seed=seed, when="bracket built"):
+                    self.assertEqual(self._members(uc, league), field)
+                    self._askers(uc, league, field)
+                    self.assertEqual([self._hours(uc, league, t) for t in range(32)], [7 if t in field else 9 for t in range(32)])
+                for row, games in ((18, 6), (19, 4), (20, 2), (21, 1)):
+                    for g in range(games):
+                        self.assertEqual(self._flags(uc, row, g), (1, 1))
+                        self._play(uc, row, g, bool((g + row + (seed or 0)) % 2))
+                        self._call(uc, p14.DISPATCH_VA)
+                        with self.subTest(conf=conf, seed=seed, row=row, played=g + 1):
+                            self.assertEqual(self._members(uc, league), field)
+                    self._askers(uc, league, field)
+
+    def test_what_the_original_and_beta_81_answered(self) -> None:
+        """The original names the 49ers too as long as no bracket stands, when nobody asks; once it stands, its four divisional
+        hosts are known and it answers right.  Ours had two unfilled hosts until the wild-card round was over."""
+        league = self._team_zero_league(None)
+        uc = self._open(league, (), 17)
+        self.assertEqual(self._members(uc, league), {0})
+        self.assertEqual([self._hours(uc, league, t) for t in range(32)], [7] + [9] * 31)
+        self._call(uc, 0x002A7E50, ecx=0, until=0x002A8152)
+        for slot in range(4):
+            self.assertEqual(self._flags(uc, 18, slot)[0], 1)
+        field = self._members(uc, league)
+        self.assertEqual((0 in field, len(field)), (False, 12))
+        uc = self._open(league)
+        uc.mem_write(p14.CAVE_VA, p14.earlier_cave_bytes())
+        self._call(uc, 0x002A7E50, ecx=0, until=p14.BUILDER_END_VA)
+        self.assertEqual(self._members(uc, league), {0, *league.seeds(0), *league.seeds(1)})
+
+    def test_a_disc_of_an_earlier_release_still_reads_as_patched(self) -> None:
+        patched, _ = season.apply(self.retail, groups=self.WEEKS)
+        self.assertEqual(season.group_status(patched, "playoffs_14"), "applied")
+        self.assertEqual(patched.count(p14.cave_bytes()), 1)
+        old = patched.replace(p14.cave_bytes(), p14.earlier_cave_bytes())
+        self.assertEqual(season.group_status(old, "playoffs_14"), "applied")
+        self.assertEqual(season.group_status(old.replace(p14.EARLIER_IN_BRACKET, bytes(81)), "playoffs_14"), "foreign")
+
+
 if __name__ == "__main__":
     unittest.main()

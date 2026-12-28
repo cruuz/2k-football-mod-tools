@@ -755,14 +755,16 @@ class BootPathTests(unittest.TestCase):
             xbe = source.read(executable.size, executable.byte_offset)
         extra = growth.read_settings(xbe)['created_teams_extra']
         self.machine(xbe)
+        size = len(rost) - 0x60                              # the arena the program sets up is the one the disc's roster fills
+        self.assertIn(size, (arena.ARENA_SIZE, arena.CAPACITY_ARENA_SIZE))
         self.assertEqual(self.boot(rost), (True, 0x1000))
         root = self.word(0xB72918)
         self.assertEqual((root, self.word(0xB7280C), self.word(root + 0x18)),
-                         (self.word(0xB72804), arena.ARENA_SIZE, 52 + extra))
+                         (self.word(0xB72804), size, 52 + extra))
         symbols = {k: growth.allocation(xbe)['va'] + v for k, v in growth.assembly.LABELS.items()}
         self.assertEqual(self.call(symbols['integrity']), 1)
         self.call(0xC0730, ecx=root)
-        self.assertEqual(bytes(self.uc.mem_read(root, arena.ARENA_SIZE)), rost[0x60:])
+        self.assertEqual(bytes(self.uc.mem_read(root, size)), rost[0x60:])
         self.call(0xC0500, ecx=root)
         self.call(0xC7530)
         self.call(0x77D20)

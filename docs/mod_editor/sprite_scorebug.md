@@ -8,7 +8,7 @@ The supplied art keeps the light reflection along the top of the body.
 On Scorebar Studio, choose **Preview**, select your game source and screenshot,
 and set the teams, scores, clocks, downs and timeouts. **Use design in Build**
 selects that folder and enables Scorebug and its experimental runtime option.
-Both options remain off in every preset. Rebuild from the supported retail base.
+Experimental and the SOFTDRINK pack turn both on; Basic and Advanced leave them off. Rebuild from the supported retail base.
 The older page's layer editor produces the static scorebar format; sprite designs
 use the separate PNG/JSON folder selected in Preview.
 

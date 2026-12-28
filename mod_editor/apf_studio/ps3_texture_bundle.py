@@ -421,9 +421,11 @@ def logo_fit_row(pair, slot, slots, measurements, *, allow_simplification=True, 
     if not attempts:
         return {"status": "crest budget measurement required", "fits": None}
     budget = slot.compressed_art_budget
-    selected = next((row for row in attempts if row["compressed_art_bytes"] <= budget), attempts[-1])
+    # The build never drops shades: a logo too large for its package gets a larger place.
+    full = [row for row in attempts if row["shades_per_region"] == 16] or attempts
+    selected = min(full, key=lambda row: row["compressed_art_bytes"])
     size, shades = selected["compressed_art_bytes"], selected["shades_per_region"]
-    fits = size <= budget
+    in_place = size <= budget
     alternatives = []
     for target in slots:
         if target.kind != "logo" or not target.writable or target.compressed_art_budget is None:
@@ -434,15 +436,12 @@ def logo_fit_row(pair, slot, slots, measurements, *, allow_simplification=True, 
             alternatives.append({"slot": target.crest_asset_index, "slot_id": target.slot_id,
                 "label": target.label, "budget_bytes": target.compressed_art_budget, **chosen})
     alternatives.sort(key=lambda row: (row["shades_per_region"] != 16, -row["budget_bytes"], row["slot"]))
-    status = ("fits as is" if shades == 16 else f"fits after simplification to {shades} shades") if fits else f"does not fit (needs {size - budget:,} more bytes)"
-    from .backend import ensure_tools_importable
-    ensure_tools_importable()
-    import apf_logo_patch as writer
-    return {"status": status, "fits": fits, "budget_bytes": budget,
+    status = "fits as is" if in_place else f"fits; the build gives it {size - budget:,} more bytes"
+    return {"status": status, "fits": True, "in_place": in_place, "budget_bytes": budget,
             "compressed_art_bytes": size, "shades_per_region": shades,
             "encoder": selected["encoder"], "allow_simplification": allow_simplification,
             "packages_with_room": alternatives,
-            "refusal": None if fits else writer.fit_refusal(budget, size, shades, alternatives)}
+            "refusal": None}
 
 
 @dataclass(frozen=True)
@@ -499,7 +498,7 @@ def build_plan(bundle: TextureBundle, slots: Iterable[DestinationSlot],
         row = {"source_pair": pair.receipt(), "fit": fit, "destination_slot": slot.slot_id,
                "destination_label": slot.label, "destination_entry_hash": f"0x{slot.entry_hash:08x}",
                "mapping_method": method, "mips": "regenerated",
-               "allocation_policy": "fixed allocation; crests try greedy, safe optimal H7A, then 8/4/2 RGB shades per region if enabled; endzones try safe optimal H7A, RGB endpoint simplification, then 2x/4x top-mip reduction; receipts record any reduction",
+               "allocation_policy": "in place when the art fits; otherwise the package moves to a larger place at full detail",
                "writer": "apf_logo_patch.build_patch_rgba + linked logocache" if pair.kind == "logo" else "apf_field_art_patch.build_field_art_patch_many"}
         for index, layer in enumerate(pair.layers):
             if layer.layer != f"{pair.kind}_l{index}" or layer.image.size != LAYER_SIZE[pair.kind]:

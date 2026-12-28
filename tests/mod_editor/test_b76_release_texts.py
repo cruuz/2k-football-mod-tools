@@ -1,4 +1,4 @@
-"""Release lab copy remains bounded; unrelated experiments retain their warnings."""
+"""What nobody has seen in the game keeps its label; what was seen has none."""
 import json
 import os
 from pathlib import Path
@@ -8,30 +8,31 @@ os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
 from PyQt5.QtWidgets import QApplication
-from mod_editor.gui.build_panel_qt import BuildPanel, LAB_SCOPES
+from mod_editor.gui.build_panel_qt import BuildPanel
+from mod_editor.gui import option_texts
 
 class ReleaseTexts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app=QApplication.instance() or QApplication([])
 
-    def test_scoped_help_and_badges_survive_source_refresh(self):
+    def test_seen_options_have_no_label_and_unseen_ones_keep_it_after_a_disc_is_read(self):
         panel=BuildPanel()
         try:
             panel.apply_state(dict(path='source.iso',container='xiso',
                                    **{k:'retail' for k in panel._boxes()}))
-            for key,scope in LAB_SCOPES.items():
+            for key in ('widescreen','camera','classic_teams','team_names_2026','two_minute_drill'):
                 with self.subTest(key=key):
-                    self.assertIn(scope,panel._helpers[key].text())
-                    self.assertIn(scope,panel._boxes()[key].accessibleDescription())
-                    self.assertNotIn('no lab run yet',panel._helpers[key].text().lower())
-                    self.assertNotEqual(panel._badges[key].text(),'EXPERIMENTAL / UNWITNESSED')
-            self.assertIn('white outline star',panel.player_star_check.text())
+                    self.assertIn(key,option_texts.seen_keys())
+                    self.assertNotIn(option_texts.NOT_SEEN,panel._badges[key].text())
+            for key in ('espn25_era_rules','qb_spy','screen_hooks','historic_stock_books'):
+                with self.subTest(key=key):
+                    self.assertNotIn(key,option_texts.seen_keys())
+                    self.assertEqual(panel._static_badges[key],option_texts.NOT_SEEN)
+            self.assertIn('team-color star',panel.player_star_check.text())
             self.assertNotIn('gold star',panel._helpers['player_star'].text())
-            for key in ('espn25_era_rules','qb_spy','screen_hooks'):
-                self.assertIn('UNWITNESSED',panel._helpers[key].text())
-            self.assertIn('Later venues and board passes remain offline only',panel._helpers['modern_board_kit'].text())
-            self.assertIn('Away-side content',panel._helpers['historic_stock_books'].text())
+            self.assertIn('Night games were not looked at yet',panel._detail_labels['player_star'].text())
+            self.assertIn('A whole franchise was not tried',panel._detail_labels['reserves_16'].text())
         finally:panel.deleteLater();self.app.processEvents()
 
     def test_houston_name_and_unwitnessed_era_and_marks_scopes(self):

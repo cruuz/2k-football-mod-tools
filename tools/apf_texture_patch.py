@@ -51,6 +51,7 @@ if _here not in _sys.path:
 
 import apf_inner
 import apf_outer
+import apf_room
 
 
 SCHEMA = "apf_texture_patch/v1"
@@ -463,9 +464,9 @@ def compress_h7a(
 # first try ``compress_h7a`` and pass that result back here only when it does
 # not fit.
 _OPTIMAL_BINARY = Path(__file__).resolve().parent / "apf_h7a_optimal"
-_OPTIMAL_BINARY_SIZE = 14_472
+_OPTIMAL_BINARY_SIZE = 18_568
 _OPTIMAL_BINARY_SHA256 = (
-    "9061866e31f1a2930eceaa4fb8652ef1b7aa9b04cbce0174cc0eae125f8e49ab"
+    "d081d19c0078f768d2cb935732c910945c55d372dd9e1cc2b3e16ef9cfcf86a0"
 )
 
 
@@ -831,11 +832,12 @@ def build_patch(index_path: Path, png_path: Path, entry_index: int, file_index: 
     if any(old_padding):
         raise PatchError("PORTME: outer entry tail contains nonzero allocation data")
     active = bytes(rebuilt_header) + bytes(rebuilt_body) + footer_bytes
-    if len(active) > entry.size:
+    placed = apf_room.place(active, entry)
+    if placed is None:
         raise PatchError(
             f"rebuilt IFF exceeds fixed outer allocation by {len(active) - entry.size} bytes"
         )
-    rebuilt_entry = active + b"\0" * (entry.size - len(active))
+    rebuilt_entry, entry = placed
 
     memory_reader = BytesReader(rebuilt_entry)
     rebuilt_record = apf_inner.parse_iff(memory_reader, entry)
@@ -890,7 +892,7 @@ def build_patch(index_path: Path, png_path: Path, entry_index: int, file_index: 
         "binary_patch_manifest": {
             "physical_volume": entry.segments[0].pack_name,
             "physical_offset": entry.segments[0].pack_offset,
-            "replacement_length": entry.size,
+            "replacement_length": len(rebuilt_entry),
             "original_sha256": sha256_bytes(original_entry),
             "replacement_sha256": sha256_bytes(rebuilt_entry),
             **_changed_extents(original_entry, rebuilt_entry),

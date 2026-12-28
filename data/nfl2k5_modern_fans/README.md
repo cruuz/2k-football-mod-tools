@@ -25,8 +25,9 @@ of 85 outers each, in asset-code order (`A` 1822+i, `B` 1907+i, `ns` = `nsNN.iff
 | `scenes/*.png` | 64x64 | KC and WAS superfans: headdress feathers clear, band a club-colour headband with the logo; the drinking fan's cup without the 2004 drink brand |
 
 Only authored textures ship here: the 2004 retail art was the layout and fold template (read from the user's own
-disc by `tools/b77/fr1_fan_art.py`), and no reference photo is in this folder or any pack. No retail pixel ships
-either: the few retail details the 2026 art keeps (the t-shirt's sneaker and swatches, the hard hat's corner
+disc by `tools/b77/fr1_fan_art.py`), and no reference photo is in this folder or any pack. The clothes and faces are
+repainted by us over the original's shading, so the folds follow the retail picture and single pixels can be equal to
+it; no part of the retail art ships unchanged: the few retail details the 2026 art keeps (the t-shirt's sneaker and swatches, the hard hat's corner
 swatches, the plate's grey bar; `KEEP_RECTS` in the module) are flat grey here and the Build takes them from the
 disc's own texture, and the face paints are paint layers (alpha = paint) laid over the disc's own head. The 4x masters are
 kept outside the repository. `pins.json` holds, per set copy, the retail and compiled SHA-256 of the texture chunk

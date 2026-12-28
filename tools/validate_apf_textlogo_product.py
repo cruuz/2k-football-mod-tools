@@ -27,7 +27,7 @@ def main() -> int:
         textlogo_authoring.WORDMARK_WIDTH,
         textlogo_authoring.WORDMARK_HEIGHT,
     ) == (512, 128)
-    assert textlogo_authoring.WORDMARK_FIT_MODES == ("contain", "cover")
+    assert textlogo_authoring.WORDMARK_FIT_MODES == ("contain", "cover", "stretch")
     assert callable(patch.build_patch) and callable(verify.verify_copied_volume)
     print("APF_TEXTLOGO_PRODUCT_VALIDATION_PASS slots=206 size=512x128 mips=6")
     return 0

@@ -85,10 +85,12 @@ def two_tone_colours(image):
 def flatten_regions(image, colours):
     if not colours:
         return image
-    output = image.copy()
-    output.putdata([(*min(colours, key=lambda c: sum((c[k]-p[k])**2 for k in range(3))), p[3])
-                    for p in image.getdata()])
-    return output
+    import numpy as np
+    pixels = np.asarray(image.convert("RGBA") if image.mode != "RGBA" else image).copy()
+    wanted = np.array([colour[:3] for colour in colours], dtype=np.int64)
+    distance = ((pixels[..., None, :3].astype(np.int64) - wanted) ** 2).sum(axis=-1)
+    pixels[..., :3] = wanted[distance.argmin(axis=-1)]
+    return Image.fromarray(pixels, "RGBA")
 
 
 def bind_alpha(image: Image.Image) -> Image.Image:

@@ -19,12 +19,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 SOURCE = Path(__file__).resolve().parent / "nfl2k5_history"
 TARGET = ROOT / "mod_editor/core/nfl2k5_history_code.py"
-FLAGS = ["-m32", "-Os", "-ffreestanding", "-fno-builtin", "-fno-strict-aliasing", "-fno-pic", "-fno-pie",
+FLAGS = ["-m32", "-Oz", "-fno-move-loop-invariants", "-fno-inline-functions-called-once", "-ffreestanding", "-fno-builtin", "-fno-strict-aliasing", "-fno-pic", "-fno-pie",
          "-fno-stack-protector", "-fno-asynchronous-unwind-tables", "-fno-unwind-tables", "-fomit-frame-pointer",
          "-fno-jump-tables", "-mpreferred-stack-boundary=2", "-mno-sse", "-mno-mmx", "-Wall", "-Wextra", "-Werror"]
 EXTERNAL = {}  # no relocation outside the blob itself
-ENTRIES = ("history_played", "history_simulated", "history_close", "hst_config", "history_game",
-           "history_season_close")
+ENTRIES = ("history_played", "history_simulated", "history_close", "history_preseason", "hst_config",
+           "history_game", "history_season_close", "hall_game")
 
 
 def generate(source: Path = SOURCE) -> str:
@@ -35,7 +35,7 @@ def generate(source: Path = SOURCE) -> str:
         # hof_admit, ...), the code j6's tests fuzz against the Python rule
         from mod_editor.core import nfl2k5_hof_rules as rules
         (d / "hof_rules.inc").write_text(rules.c_reference(), encoding="utf-8", newline="\n")
-        subprocess.run(["gcc", *FLAGS, "-I", str(d), "-c", str(source / "runtime.c"), "-o", str(d / "c.o")],
+        subprocess.run(["gcc", *FLAGS, "-I", str(d), "-I", str(source), "-c", str(source / "runtime.c"), "-o", str(d / "c.o")],
                        check=True)
         subprocess.run(["as", "--32", "-o", str(d / "s.o"), str(source / "stubs.S")], check=True)
         (d / "link.ld").write_text("SECTIONS { .text 0 : { *(.text*) *(.rodata*) } "

@@ -1,13 +1,13 @@
-# ESPN Anniversary authoring
+# NFL Moments authoring
 
-EXPERIMENTAL / UNWITNESSED. Noah supplies the historical player content.
+EXPERIMENTAL / UNWITNESSED. The owner supplies the historical player content.
 
 The backend and new `Espn25Panel` are implemented. Mounting the panel in the
 protected Rosters tab and adding the Studio build pass are the exact handoff
 in `WIRING.md`. The command line works without that integration.
 
 The 50 scenario sides use 35 shared historic files. Editing a file changes
-every moment using it and that historic team outside Anniversary mode. It does
+every moment using it and that historic team outside NFL Moments mode. It does
 not edit the live NFL roster. Years select historic rosters; they are not merely
 labels. Private copies for otherwise shared moments are deferred.
 
@@ -101,7 +101,7 @@ save the team edits, build and reload before editing that team's players.
 
 | Setup field | Accepted values / units |
 |---|---|
-| `stadium_index` | Integer 0..30, conservative Anniversary authoring range; main ROST has 82 entries |
+| `stadium_index` | Integer 0..30, conservative NFL Moments authoring range; main ROST has 82 entries |
 | `human_side,possession_side` | 0 away, 1 home |
 | `away_score,home_score` | Starting scoreboard values, 0..99 |
 | `away_historical_score,home_historical_score` | Historical final-score display, 0..99; not completion targets |
@@ -119,7 +119,7 @@ This copies the complete +60..+68 weather/environment/signed-input bundle withou
 claiming unknown enum names or temperature units. It does not copy uniforms.
 
 Completion compares the human side's final score against the opponent's in the
-ordinary Anniversary mode. Objective prose and historical final-score text do
+ordinary NFL Moments mode. Objective prose and historical final-score text do
 not define custom executable win conditions. This editor does not create new
 objective rules.
 

@@ -1,4 +1,4 @@
-# APF 2K8 Mod Studio FAQ, beta 80
+# APF 2K8 Mod Studio FAQ, beta 81
 
 Use the [Getting Started guide](apf2k8_mod_studio_getting_started.md) for the complete page order
 and first build. This studio edits your own USA Xbox 360 **All-Pro Football 2K8** dump.
@@ -47,13 +47,30 @@ those import workflows, not every helmet view or gameplay situation. The source 
 USA Xbox 360 game; importing PS3 content does not turn the studio into a PS3 disc builder.
 Read the mapping and appearance review before applying changes to a roster or team.
 
-## Why can a same-size crest be too large?
+## Is there a size limit for logo, jersey, shoulder and pants art?
 
-Canvas size and compressed size are different. Six crest masks, their smaller images and the
-chosen package's capacity all matter. The import review shows whether the art fits, whether
-shade reduction is needed, or the byte shortfall. Choose a package with room, permit the
-supported shade reduction, or simplify the art. Keep the roster's crest index aligned with the
-chosen destination. Frontend previews do not establish every in-game helmet binding.
+Not for the finished build. Each texture package has a fixed place in the game's archive, and
+the original art nearly fills it, so detailed art used to stop a build even at the right picture
+size. The Studio now moves a package that needs more room to the end of the archive and points
+the game's file directory at it. The art keeps its full detail and every shade. The build
+receipt lists each moved package under `moved_textures`.
+
+Pictures can be PNG files in RGB, RGBA, grayscale or palette format, in any size. The import
+page converts them and tells you what it changed. A logo can come from one picture; the second
+layer is optional.
+
+## Why does my logo have swapped colors or look mirrored?
+
+**Swapped colors.** A logo picture is a mask. The game fills its red, green and blue areas with
+team colors, and every team has its own order: red is silver on one team and black on another. The
+logo import window shows the order for the team that uses the logo. If two colors come out the
+wrong way around, swap them in your picture.
+
+**Mirrored on the helmet.** The helmet has one logo picture for both sides. Its left edge is at
+the front of the helmet on both sides, so an animal faces forward everywhere, but letters and
+numbers read backward on one side. This comes from the helmet model every team shares, and the
+Studio cannot change it for one team. If a logo faces the wrong way on both sides, flip your
+picture left to right.
 
 ## Is every green Editable label an in-game test result?
 

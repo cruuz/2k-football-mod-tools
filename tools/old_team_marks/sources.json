@@ -1,0 +1,109 @@
+{
+ "about": "Primary logos of the clubs in the years given, as sportslogos.net publishes them.",
+ "marks": {
+  "bengals_1981": {
+   "club": "Bengals",
+   "years": [
+    1981,
+    1989
+   ],
+   "page": "https://www.sportslogos.net/logos/view/r6f8p594dpi92pcsg5ushqz5w/Cincinnati-Bengals-Logo/1981/Primary-Logo",
+   "sha256": "f01569e80fa2979435e5f5ab221cb49b3a806fb6f0f772183bbcdce8f8bfd3e0",
+   "ground": "paper",
+   "rim": 3,
+   "colours": [
+    [
+     244,
+     80,
+     36
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     190,
+     190,
+     190
+    ]
+   ]
+  },
+  "giants_1956": {
+   "club": "Giants",
+   "years": [
+    1956,
+    1960
+   ],
+   "page": "https://www.sportslogos.net/logos/view/917/New-York-Giants-Logo/1956/Primary-Logo",
+   "sha256": "f803c8d699febf9b966e528cf261cbc01b94856b96e0c3646ef372cf18786310",
+   "ground": "ink",
+   "rim": 0,
+   "ink": [
+    20,
+    80,
+    154
+   ]
+  },
+  "bears_1955": {
+   "club": "Bears",
+   "years": [
+    1955,
+    1988
+   ],
+   "page": "https://www.sportslogos.net/logos/view/16929211955/Chicago-Bears-Logo/1955/Primary-Logo",
+   "sha256": "2001c32eb652a361abc4df4a83943fcca1024e6d5f23a8d9adb4c455727afdfc",
+   "ground": "clear",
+   "rim": 0
+  },
+  "lions_1948": {
+   "club": "Lions",
+   "years": [
+    1948,
+    1955
+   ],
+   "page": "https://www.sportslogos.net/logos/view/471/Detroit-Lions-Logo/1948/Primary-Logo",
+   "sha256": "8a12956b90cacc782d0d94fb86d3c679469acdd2d179bf961f5d8055f37c1098",
+   "ground": "clear",
+   "rim": 3
+  },
+  "broncos_1970": {
+   "club": "Broncos",
+   "years": [
+    1970,
+    1992
+   ],
+   "page": "https://www.sportslogos.net/logos/view/jo4exfg01jgmyq3y4g9hfep00/Denver-Broncos-Logo/1970/Primary-Logo",
+   "sha256": "d25a28e0736e40a97304b70496e63eda76bdabce81c0520905482e9bbc37eca8",
+   "ground": "paper",
+   "rim": 3,
+   "colours": [
+    [
+     254,
+     75,
+     22
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     12,
+     140
+    ]
+   ]
+  }
+ }
+}

@@ -1,5 +1,5 @@
 {
-  "evidence": "EXPERIMENTAL / UNWITNESSED: sourced data and a documented ratings model; no lab run, not played by Noah",
+  "evidence": "EXPERIMENTAL / UNWITNESSED: sourced data and a documented ratings model; no lab run, not played by the owner",
   "forty_sources_sha256": "39cc65634bfafab8b37817129be309e85f73f35ef7eb5f1f0b2472e5632d5817",
   "generator": "tools/nfl2k5_espn25_more_moments_build.py",
   "ratings_model": "m2-ratings-3",

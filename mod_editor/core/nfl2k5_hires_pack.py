@@ -63,9 +63,38 @@ def _k128_hook(payload):
     The late-form hook replaces the 10-byte compare at 0x327D1 inside the pinned arena init (0x326E0) with a call
     that adds the upper 64 MB after the arena exists and then replays that compare, so the arena, the heaps and
     every address the budget reads stay retail. Its exact bytes are compared as the retail bytes; any other change
-    there, or a hook without the rest of K128, still refuses."""
+    there, or a hook without the rest of K128, still refuses. "previous" is an earlier release's exact install (b81 xbased:
+    a beta 79 or beta 80 disc); its hook is the same call."""
     from . import nfl2k5_k128 as k128
-    return (k128.HOOK2_VA, k128.RETAIL_HOOK2) if k128.status(payload) == "applied" else None
+    return (k128.HOOK2_VA, k128.RETAIL_HOOK2) if k128.status(payload) in ("applied", "previous") else None
+
+
+def _load_guard_tail(payload):
+    """b81 L: the presentation load guard's empty-heap tail, when (and only when) the whole guard owner is installed exactly.
+
+    Every SOFTDRINK preset installs nfl2k5_resource_load_guard; its "empty_heap" site re-encodes the last 90 bytes
+    (0x48699..0x486F3) of the pinned heap initializer (0x48640). For a heap with nonzero capacity the registers, the
+    heap record, its bins and the free-block header come out byte-identical to retail (header and alignment at 0x483D0
+    are untouched); only a zero-capacity heap now keeps its bins empty instead of writing a header past its block. The
+    budget reads none of that, so the exact guard bytes are compared as the retail bytes. A partial, foreign or
+    flipped guard still refuses."""
+    from . import nfl2k5_resource_load_guard as guard
+    if guard.status(payload) != "applied":
+        return None
+    _, va, retail, _ = next(site for site in guard.SITES if site[0] == "empty_heap")
+    return va, retail
+
+
+def _clear_visor(payload):
+    """b81: the colour of the clear visor, when (and only when) the whole equipment owner is installed exactly.
+
+    nfl2k5_equipment_pieces makes the clear visor clearer: four bytes (0x4EF3CC) in the pinned colour table of the helmet
+    (0x4EF390). They are a colour, not a texture address, so they are compared as the retail bytes; any other change in
+    the table, or the colour without the rest of that owner, still refuses."""
+    from . import nfl2k5_equipment_pieces as pieces
+    if pieces.status(payload) != "applied":
+        return None
+    return pieces.CLEAR_VISOR_VA, pieces.CLEAR_VISOR_RETAIL.to_bytes(4, "little")
 
 
 def validate_consumer_xbe(payload, keys):
@@ -74,6 +103,9 @@ def validate_consumer_xbe(payload, keys):
     require(len(payload) <= 16*archive.BLOCK, "Executable exceeds 16 MiB")
     sections = nfl2k5_bump_strength._sections(payload)
     k128_hook = _k128_hook(payload)
+    load_guard = _load_guard_tail(payload)
+    clear_visor = _clear_visor(payload)
+    accepted = tuple(owner for owner in (k128_hook, load_guard, clear_visor) if owner is not None)
     result = []
     for family in dict.fromkeys(("common", "memory", *(texture.BY_KEY[k].consumer for k in keys))):
         for address, size, digest in CONSUMER_RANGES[family]:
@@ -83,14 +115,16 @@ def validate_consumer_xbe(payload, keys):
             s = matches[0]
             at = s.raw_offset+address-s.virtual_address
             window = payload[at:at+size]
-            if k128_hook is not None and address <= k128_hook[0] and k128_hook[0]+len(k128_hook[1]) <= address+size:
-                cut = k128_hook[0]-address
-                window = window[:cut]+k128_hook[1]+window[cut+len(k128_hook[1]):]
+            for va, retail in accepted:
+                if address <= va and va+len(retail) <= address+size:
+                    cut = va-address
+                    window = window[:cut]+retail+window[cut+len(retail):]
             require(sha(window) == digest, f"Foreign {family} consumer at 0x{address:08x}")
             result.append(dict(family=family, address=address, offset=at, size=size, sha256=digest))
     return dict(xbe_sha256=sha(payload), ranges=result, pixel_consumer_in_audited_binders=False,
                 exhaustive_runtime_consumers_proved=False, runtime_witnessed=False,
-                k128_hook_accepted=k128_hook is not None)
+                k128_hook_accepted=k128_hook is not None, load_guard_accepted=load_guard is not None,
+                clear_visor_accepted=clear_visor is not None)
 
 
 def _consumer_check(disc, keys):
@@ -227,6 +261,18 @@ def preflight_budget(folder, *, scale=2, target="xemu-64", families=None):
     return report
 
 
+def _inspect_present(raw, asset):
+    """The texture now on the disc. Artwork this pack didn't write (a finished SOFTDRINK 2K28 disc has its own helmets,
+    jerseys and numbers) refuses with a sentence a player can act on; the exact reason stands behind it."""
+    try:
+        return texture.inspect_span(raw, asset)[0]
+    except ValueError as exc:
+        if sha(raw) == asset.retail_sha256:
+            raise
+        raise ValueError(f"This disc already has other artwork in the place of {asset.key}. The Hi-res pack goes onto the "
+                         f"original pictures only: start from your original disc, without other art for it. ({exc})") from exc
+
+
 def _compile(payload, sources, scale, target):
     require(type(scale) is int and scale in (1, 2), "Only native or 2x output is supported")
     require(target == "xemu-64", "128 MiB target unavailable: the guest memory and GPU address path is unproved")
@@ -234,7 +280,7 @@ def _compile(payload, sources, scale, target):
     require(set(payload) == set(sources), "Resource and selected artwork identities differ")
     # Validate every wrapper/system before any encoding or proposed mutation.
     require(sum(len(raw) for raw in payload.values()) <= 256*archive.BLOCK, "Selected resources exceed 256 MiB host bound")
-    inspected = {a.key: texture.inspect_span(payload[a.key], a)[0] for a in assets}
+    inspected = {a.key: _inspect_present(payload[a.key], a) for a in assets}
     budget.enforce(budget.model(assets, scale))
     output, rows, states = {}, [], set()
     for asset in assets:
@@ -370,6 +416,15 @@ def _verify(source, output, geometry, containers, expected, progress):
             require((extent.byte_offset, extent.size) == (p["offset"], p["size"]), "Pack extent differs")
             nodes.append(dict(pack=p["name"], offset=p["node"], before=old.read(8, p["node"]).hex(),
                               after=new.read(8, p["node"]).hex()))
+        if geometry.get("layout_form") == "per_pack":
+            # b81 L3: the packs' new virtual starts, and every outer still lying in the packs it lay in on the source
+            require([(q.name, q.virtual_start, q.size) for q in new.packs] ==
+                    [(p["name"], p["virtual_start"], p["size"]) for p in geometry["packs"]], "Pack layout differs")
+
+            def spans(disc):
+                packs = [dict(virtual_start=q.virtual_start, size=q.size) for q in disc.packs]
+                return [archive._pack_span(packs, e.virtual_offset, e.size) for e in disc.archive_entries]
+            require(spans(old) == spans(new), "An outer changed packs")
         require(set(old.entries) == set(new.entries), "Named files changed")
         unrelated = 0
         for name, e in old.entries.items():
@@ -388,8 +443,12 @@ def _verify(source, output, geometry, containers, expected, progress):
                     output_sha256=archive.digest(new.read, new.image_size))
 
 
-def build_image(source, output, folder, *, scale=2, target="xemu-64", families=None, overwrite=False, progress=None):
-    """Compile first, then reuse the music grow/shrink writer and publication transaction."""
+def build_image(source, output, folder, *, scale=2, target="xemu-64", families=None, overwrite=False, progress=None,
+                per_pack=False):
+    """Compile first, then reuse the music grow/shrink writer and publication transaction.
+
+    ``per_pack`` (b81 L3): lay the archive out pack by pack (music_archive.layout(per_pack=True)) so no outer changes
+    packs; mod_build passes it only when a later step rewrites outers that must lie inside one pack."""
     start = time.monotonic()
     progress = progress or (lambda *_: None)
     source = Path(source).resolve()
@@ -400,7 +459,7 @@ def build_image(source, output, folder, *, scale=2, target="xemu-64", families=N
         consumers = _consumer_check(disc, tuple(sources))
         replacements, receipt = _compile(spans, sources, scale, target)
         containers = _rewrite(disc, replacements)
-        geometry = archive.layout(disc, {i: len(b) for i, b in containers.items()})
+        geometry = archive.layout(disc, {i: len(b) for i, b in containers.items()}, per_pack=per_pack)
         source_hash = archive.digest(disc.read, disc.image_size)
         require(archive.identity(source) == before_identity, "Source changed while compiling")
         receipt.update(source_sha256=source_hash, source_size=disc.image_size, before_locations=positions,
@@ -418,7 +477,8 @@ def build_image(source, output, folder, *, scale=2, target="xemu-64", families=N
                     for detail in input_details), "Artwork changed before write")
         with archive.Disc(source, descriptors=()) as disc:
             current, _ = _read(disc, sources)
-            require(current == spans and archive.layout(disc, {i: len(b) for i, b in containers.items()}) == geometry,
+            require(current == spans and archive.layout(disc, {i: len(b) for i, b in containers.items()},
+                                                        per_pack=per_pack) == geometry,
                     "Source resources or geometry changed before write")
             fd = os.open(staged, os.O_RDWR | getattr(os, "O_BINARY", 0))
             try:

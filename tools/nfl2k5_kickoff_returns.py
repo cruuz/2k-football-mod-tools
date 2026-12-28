@@ -12,13 +12,14 @@ from mod_editor.core import nfl2k5_kickoff_returns as returns
 
 def status(path):
     with alignment.recode.OuterImage(path) as archive:
-        rows = [{"book": book.name, "status": returns.status(archive.read_entry(book.entry_index))}
-                for book, _ in alignment._load(archive)]
+        books = [(book.name, archive.read_entry(book.entry_index)) for book, _ in alignment._load(archive)]
+    rows = [{"book": name, "status": returns.status(raw), "lanes": returns.has_lanes(raw)} for name, raw in books]
     states = {r["status"] for r in rows}
-    return {"status": next(iter(states)) if len(states) == 1 else "foreign", "books": len(rows), "rows": rows}
+    return {"status": next(iter(states)) if len(states) == 1 else "foreign", "books": len(rows),
+            "lanes": all(r["lanes"] for r in rows), "rows": rows}
 
 
-def apply(path, *, progress=None):
+def apply(path, *, lanes=False, progress=None):
     progress = progress or (lambda _message: None)
     receipts = []
     with alignment.recode.OuterImage(path, writable=True) as archive:
@@ -26,7 +27,7 @@ def apply(path, *, progress=None):
         plans = []
         for book, _ in alignment._load(archive):
             raw = archive.read_entry(book.entry_index)
-            replacement, receipt = returns.apply(raw)
+            replacement, receipt = returns.apply(raw, lanes=lanes)
             plans.append((book, raw, replacement, receipt))
         states = {receipt["status"] for _, _, _, receipt in plans}
         if len(states) != 1:
@@ -44,7 +45,7 @@ def apply(path, *, progress=None):
                 edit["virtual_offset"] = offset
             receipts.append({"book": book.name, **receipt})
     return {"status": "applied", "experimental": True, "witnessed": False,
-            "books": len(receipts), "changed_bytes": sum(r["changed_bytes"] for r in receipts),
+            "lanes": all(r["lanes"] for r in receipts), "books": len(receipts), "changed_bytes": sum(r["changed_bytes"] for r in receipts),
             "receipts": receipts}
 
 
@@ -52,9 +53,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("status", "apply"))
     parser.add_argument("path", help="extracted archive directory or disposable image copy")
+    parser.add_argument("--lanes", action="store_true", help="a lane for each of the three (needs the play calling page)")
     parser.add_argument("--receipt", type=Path)
     args = parser.parse_args(argv)
-    receipt = status(args.path) if args.command == "status" else apply(args.path)
+    receipt = status(args.path) if args.command == "status" else apply(args.path, lanes=args.lanes)
     if args.receipt:
         args.receipt.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps({k: v for k, v in receipt.items() if k not in ("rows", "receipts")}, indent=2))

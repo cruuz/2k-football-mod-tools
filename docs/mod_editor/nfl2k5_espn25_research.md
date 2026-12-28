@@ -138,7 +138,7 @@ the main roster. The native filename format already supports such names, but
 that requires main-ROST descriptor/string growth, new archive entries and a
 proved fallback identity. This session does not invent an extra descriptor or
 claim a selector rewrite alone clones the roster. A shared-resource editor is
-the smallest supported implementation. Noah supplies historical player content.
+the smallest supported implementation. The owner supplies historical player content.
 
 Inputs were read-only. No network, game, display, audio or full-disc build was
 used. Scratch reads were individually bounded; no archive pack was loaded in

@@ -17,6 +17,7 @@ for entry in (ROOT, ROOT / "tests"):
 from PyQt5.QtWidgets import QApplication  # noqa: E402
 
 from mod_editor.core import mod_build  # noqa: E402
+from dataclasses import replace  # noqa: E402  b81 integration: the modern-numbers equivalence
 from mod_editor.core import nfl2k5_abilities_runtime as abilities_patch  # noqa: E402
 from mod_editor.gui.build_panel_qt import BuildPanel  # noqa: E402
 from nfl2k5_throw_tuning_test import _build_synthetic_xbe  # noqa: E402
@@ -196,7 +197,7 @@ class PresetButtonTests(unittest.TestCase):
             self.assertIn("kickoff_alignment", result["skipped"])
             self.assertFalse(plan.widescreen or plan.kickoff_alignment)
             self.assertTrue(plan.arc_by_distance and plan.accel_ramp)
-            self.assertIn("experimental", panel.preset_note.text())
+            self.assertIn("not seen in the game yet", panel.preset_note.text())
             panel.deleteLater()
             self.app.processEvents()
 
@@ -238,8 +239,13 @@ class PresetPlanEqualsPresetTests(unittest.TestCase):
 
     def test_every_preset_on_an_all_retail_source_is_the_preset_plan(self) -> None:
         import dataclasses
+        from mod_editor.core import nfl2k5_espn_marks, nfl2k5_espn_wipes_boards
         from mod_editor.gui.build_panel_qt import ANNIVERSARY_DEPENDENCIES
         fields = {field.name for field in dataclasses.fields(mod_build.BuildPlan)}
+        logo_art = {
+            "espn_marks_2026": nfl2k5_espn_marks.available(),
+            "espn_wipes_boards_2026": nfl2k5_espn_wipes_boards.available(),
+        }
         for name, values in mod_build.PRESETS.items():
             with self.subTest(preset=name):
                 panel = BuildPanel()
@@ -249,11 +255,16 @@ class PresetPlanEqualsPresetTests(unittest.TestCase):
                                  speed_threshold="retail")  # b780-cv5: a number row, not a check box, so not in _boxes()
                     panel.apply_state(state)
                     panel.historic_teams_quick_game_check.setChecked(True)   # a leftover choice the preset must clear
-                    panel.apply_preset(name)
+                    result = panel.apply_preset(name)
                     plan = panel.plan()
                     for key, want in values.items():
                         self.assertIn(key, fields)
                         got = getattr(plan, key)
+                        if key in logo_art:
+                            self.assertIs(want, name == "softdrink_experimental", key)
+                            self.assertIs(got, want and logo_art[key], key)
+                            self.assertIs(key in result["skipped"], want and not logo_art[key], key)
+                            continue
                         if got == want:
                             continue
                         parents = ANNIVERSARY_DEPENDENCIES.get(key, ())
@@ -263,6 +274,17 @@ class PresetPlanEqualsPresetTests(unittest.TestCase):
                         elif key == "xbe_space" and values.get("scorebug_runtime"):
                             # the GUI ticks the space with the scorebug runtime; _apply_all takes either flag the same way
                             self.assertIs(got, True)
+                        elif key == "modern_numbers":
+                            # b81 modern numbers: the box is ticked for True or "modern" and clear for None, False or
+                            # "retail"; the panel reads back True/False, which builds exactly what the preset builds
+                            self.assertEqual(mod_build._modern_numbers_level(plan),
+                                             mod_build._modern_numbers_level(replace(plan, modern_numbers=want)), name)
+                        elif key == "franchise_economy" and values.get("sim_qb_injuries") == "realistic":
+                            # b82: the page checks what simulated injuries need at once; the build adds it by itself
+                            built, _note = mod_build._with_qb_floor_needs(replace(plan, franchise_economy=want))
+                            self.assertIs(built.franchise_economy, got, name)
+                        elif key == "modern_everbank_construction" and not values.get("modern_everbank"):
+                            self.assertIs(got, False)              # it says which form of a stadium this preset leaves off
                         elif key == "indicator_names_folder" and values.get("indicator_names_style") == "retail":
                             # the folder is read only for a non-retail label style
                             self.assertEqual(plan.indicator_names_style, "retail")

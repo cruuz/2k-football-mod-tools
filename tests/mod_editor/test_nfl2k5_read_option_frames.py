@@ -63,7 +63,7 @@ class FrameMachine(ControlsMachine):
             for _ in range(8):
                 self.hits = []
                 self.uc.emu_start(self.uc.reg_read(x86.UC_X86_REG_EIP),
-                                  self.STOP, count=1000000, timeout=2_000_000)
+                                  self.STOP, count=1000000, timeout=300_000_000)  # a hang guard only, as in run()
                 if self.uc.reg_read(x86.UC_X86_REG_EIP) == self.STOP:
                     break
             else:

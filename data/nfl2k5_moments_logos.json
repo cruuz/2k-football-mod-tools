@@ -1,0 +1,299 @@
+{
+ "names": [
+  "49ers_1968",
+  "49ers_2002",
+  "49ers_2009",
+  "bengals_1981",
+  "bengals_2021",
+  "bills_1974",
+  "broncos_1993",
+  "broncos_1997",
+  "broncos_2002",
+  "browns_1986",
+  "buccaneers_1976",
+  "cardinals_1970",
+  "cardinals_2005",
+  "chargers_1974",
+  "chiefs_1970",
+  "chiefs_1972",
+  "colts_1997",
+  "colts_2004",
+  "commanders_1972",
+  "commanders_1983",
+  "cowboys_1967",
+  "cowboys_2002",
+  "dolphins_1970",
+  "dolphins_1973",
+  "dolphins_1980",
+  "eagles_1996",
+  "falcons_1989",
+  "falcons_2003",
+  "giants_1976",
+  "giants_2000",
+  "jets_1963",
+  "lions_2009",
+  "packers_1961",
+  "packers_1980",
+  "panthers_1995",
+  "patriots_2000",
+  "raiders_1963",
+  "raiders_1970",
+  "rams_1995",
+  "rams_2000",
+  "rams_2020",
+  "ravens_1999",
+  "saints_1967",
+  "saints_2002",
+  "saints_2017",
+  "seahawks_2009",
+  "seahawks_2012",
+  "steelers_1967",
+  "steelers_2002",
+  "steelers_2012",
+  "titans_1980",
+  "titans_1999",
+  "vikings_1997",
+  "vikings_2013",
+  "nfl_shield",
+  "sb_XXIII",
+  "sb_XXV",
+  "sb_XXXII",
+  "sb_XXXIV",
+  "sb_XXXVI",
+  "sb_XLII",
+  "sb_XLIII",
+  "sb_XLVI",
+  "sb_LI",
+  "sb_XXXVIII",
+  "sb_XLIV",
+  "sb_XLVII",
+  "sb_XLIX",
+  "sb_LII",
+  "sb_LIV",
+  "sb_LVI",
+  "sb_LVIII"
+ ],
+ "rows": {
+  "1": {
+   "away": "cowboys_1967",
+   "home": "packers_1961"
+  },
+  "2": {
+   "away": "jets_1963",
+   "home": "raiders_1963"
+  },
+  "3": {
+   "away": "dolphins_1970",
+   "home": "chiefs_1970"
+  },
+  "4": {
+   "away": "raiders_1970",
+   "home": "steelers_1967"
+  },
+  "5": {
+   "away": "dolphins_1973",
+   "home": "raiders_1970"
+  },
+  "6": {
+   "away": "commanders_1972",
+   "home": "cowboys_1967"
+  },
+  "7": {
+   "away": "saints_1967",
+   "home": "49ers_1968"
+  },
+  "8": {
+   "away": "chargers_1974",
+   "home": "dolphins_1980"
+  },
+  "9": {
+   "away": "cowboys_1967",
+   "home": "49ers_1968"
+  },
+  "10": {
+   "away": "raiders_1970",
+   "home": "commanders_1983"
+  },
+  "11": {
+   "away": "broncos_1993",
+   "home": "browns_1986"
+  },
+  "12": {
+   "away": "49ers_1968",
+   "home": "bengals_1981"
+  },
+  "13": {
+   "away": "buccaneers_1976",
+   "home": "cardinals_1970"
+  },
+  "14": {
+   "away": "bengals_1981",
+   "home": "49ers_1968",
+   "event": "sb_XXIII"
+  },
+  "15": {
+   "away": "bills_1974",
+   "home": "giants_1976",
+   "event": "sb_XXV"
+  },
+  "16": {
+   "away": "titans_1980",
+   "home": "broncos_1993"
+  },
+  "17": {
+   "away": "chiefs_1972",
+   "home": "broncos_1993"
+  },
+  "18": {
+   "away": "titans_1980",
+   "home": "bills_1974"
+  },
+  "19": {
+   "away": "broncos_1993",
+   "home": "chiefs_1972"
+  },
+  "20": {
+   "away": "colts_1997",
+   "home": "bills_1974"
+  },
+  "21": {
+   "away": "packers_1980",
+   "home": "broncos_1997",
+   "event": "sb_XXXII"
+  },
+  "22": {
+   "away": "rams_1995",
+   "home": "titans_1999",
+   "event": "sb_XXXIV"
+  },
+  "23": {
+   "away": "rams_2000",
+   "home": "patriots_2000",
+   "event": "sb_XXXVI"
+  },
+  "24": {
+   "away": "giants_2000",
+   "home": "49ers_2002"
+  },
+  "25": {
+   "away": "packers_1980",
+   "home": "eagles_1996"
+  },
+  "26": {
+   "away": "falcons_1989",
+   "home": "vikings_1997"
+  },
+  "27": {
+   "away": "giants_2000",
+   "home": "patriots_2000",
+   "event": "sb_XLII"
+  },
+  "28": {
+   "away": "steelers_2002",
+   "home": "cardinals_2005",
+   "event": "sb_XLIII"
+  },
+  "29": {
+   "away": "giants_2000",
+   "home": "patriots_2000",
+   "event": "sb_XLVI"
+  },
+  "30": {
+   "away": "patriots_2000",
+   "home": "falcons_2003",
+   "event": "sb_LI"
+  },
+  "31": {
+   "away": "vikings_2013",
+   "home": "bills_1974"
+  },
+  "32": {
+   "away": "bills_1974",
+   "home": "titans_1999"
+  },
+  "33": {
+   "away": "raiders_1970",
+   "home": "patriots_2000"
+  },
+  "34": {
+   "away": "panthers_1995",
+   "home": "patriots_2000",
+   "event": "sb_XXXVIII"
+  },
+  "35": {
+   "away": "saints_2002",
+   "home": "colts_2004",
+   "event": "sb_XLIV"
+  },
+  "36": {
+   "away": "eagles_1996",
+   "home": "giants_2000"
+  },
+  "37": {
+   "away": "saints_2002",
+   "home": "seahawks_2009"
+  },
+  "38": {
+   "away": "saints_2002",
+   "home": "49ers_2009"
+  },
+  "39": {
+   "away": "ravens_1999",
+   "home": "broncos_2002"
+  },
+  "40": {
+   "away": "ravens_1999",
+   "home": "49ers_2009",
+   "event": "sb_XLVII"
+  },
+  "41": {
+   "away": "cowboys_2002",
+   "home": "packers_1980"
+  },
+  "42": {
+   "away": "patriots_2000",
+   "home": "seahawks_2012",
+   "event": "sb_XLIX"
+  },
+  "43": {
+   "away": "packers_1980",
+   "home": "lions_2009"
+  },
+  "44": {
+   "away": "saints_2017",
+   "home": "vikings_2013"
+  },
+  "45": {
+   "away": "eagles_1996",
+   "home": "patriots_2000",
+   "event": "sb_LII"
+  },
+  "46": {
+   "away": "49ers_2009",
+   "home": "chiefs_1972",
+   "event": "sb_LIV"
+  },
+  "47": {
+   "away": "bills_1974",
+   "home": "chiefs_1972"
+  },
+  "48": {
+   "away": "rams_2020",
+   "home": "bengals_2021",
+   "event": "sb_LVI"
+  },
+  "49": {
+   "away": "colts_2004",
+   "home": "vikings_2013"
+  },
+  "50": {
+   "away": "49ers_2009",
+   "home": "chiefs_1972",
+   "event": "sb_LVIII"
+  },
+  "51": {
+   "away": "steelers_2012",
+   "home": "bengals_2021"
+  }
+ }
+}

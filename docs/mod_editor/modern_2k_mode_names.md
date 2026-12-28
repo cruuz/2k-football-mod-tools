@@ -2,7 +2,7 @@
 
 EXPERIMENTAL / UNWITNESSED. The naming option uses **Play Now**, **MyNFL**, and
 **MyPlayer** for the existing Quick Game, Franchise, and player creation menus.
-MyNFL is Noah's chosen NFL adaptation. It is not a claim that 2K sells an NFL
+MyNFL is this mod's NFL adaptation. It is not a claim that 2K sells an NFL
 mode under that name. Names do not change the rules or add a card mode.
 
 Text & Team Identity has a **Modern mode names** page showing every discovered
@@ -43,7 +43,7 @@ is naming guidance, not evidence of NFL 2K5's screen behavior.
 | NBA 2K26 MyCAREER | Individual player career, commonly written MyCAREER in marketing | The separate new career feature is MyCareer; this pass does not create it |
 | NBA MyPLAYER | Created player identity/customization used by the career ecosystem | Create Player and Player Create become MyPlayer, without suggesting progression was added |
 | NBA MyTEAM | Card collection and fantasy team mode | No mapping to Create Team |
-| NBA MyNBA / MyNBA Eras | Franchise simulation, with Eras as historical starting contexts; successor family to MyLEAGUE and earlier MyGM, not evidence those names vanished everywhere | Franchise becomes MyNFL by Noah's decision; no invented Eras selector |
+| NBA MyNBA / MyNBA Eras | Franchise simulation, with Eras as historical starting contexts; successor family to MyLEAGUE and earlier MyGM, not evidence those names vanished everywhere | Franchise becomes MyNFL by the owner's decision; no invented Eras selector |
 | MyGM / MyLEAGUE | Management and league simulation branding; MyGM is also used by WWE and has distinct implementations | Neither replaces MyNFL |
 | NBA Play Now | Immediate match/exhibition family | Quick Game becomes Play Now |
 | The City / Neighborhood | Social/play hubs, with branding varying by platform and release | Keep The Crib and Coach's Desk; no city or online hub is added |
@@ -53,7 +53,7 @@ is naming guidance, not evidence of NFL 2K5's screen behavior.
 | PGA TOUR 2K25 | MyCAREER and MyPLAYER are appropriate career/avatar brands | Supports the MyCareer/MyPlayer convention; no card-mode implication |
 | TopSpin 2K25 | MyCAREER, MyPLAYER, MyPLAYER Tour, and 2K Tour distinguish career/avatar and online competition; Exhibition is not universally called Play Now across 2K games | Use only the career/avatar analogy, not a tennis tour label |
 
-The shipped text follows Noah's requested mixed case **MyCareer**, **MyPlayer**,
+The shipped text follows the owner's requested mixed case **MyCareer**, **MyPlayer**,
 **MyNFL**, and **Play Now**. Marketing's MyCAREER/MyPLAYER/MyTEAM uppercase
 suffixes are not an instruction to uppercase all NFL labels. Never mechanically
 capitalize ordinary words such as a player's career statistics.
@@ -141,5 +141,5 @@ Source addresses, lookup IDs and fixed spans are proved offline. Screen roles
 inferred from text/descriptor structure are labelled accordingly. No emulator,
 GUI display, audio, game boot or played witness was used. In particular,
 complete dynamic screen routing, pause/load labels, texture-baked ESPN overlays,
-font rendering and clipping require Noah's witnesses. Renaming text does not
+font rendering and clipping require the owner's witnesses. Renaming text does not
 rewrite recorded commentary or raster art.

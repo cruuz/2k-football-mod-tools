@@ -227,7 +227,7 @@ def main():
     with Image.open(args.folder/'template.png') as image:
         spec, shaped = apply(spec, image.convert('RGBA'))
     spec['provenance'][RECORD] = dict(
-        job='b778 sb2 2026-10-22', request='Noah 10/21 stream c2-15: the font on the records',
+        job='b778 sb2 2026-10-22', request='10/21 stream c2-15: the font on the records',
         digits='data/nfl2k5_scorebug_assets/espn_glyphs.png traced broadcast digit medians, levels %d..%d, smoothstep, '
                'area-filtered to 7 rows at 3 layout px per texel' % (LEVEL_LO, LEVEL_HI),
         hyphen='drawn: a bar of the digit stem weight (source px %s)' % json.dumps(HYPHEN),

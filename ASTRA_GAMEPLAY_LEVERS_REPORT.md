@@ -205,7 +205,7 @@ closes every handle, cleans failed stages and never writes its source.
 
 **HYPOTHESIS:** The lower, quicker flight feels better without producing
 unacceptable targeting/lead, interception or catch-timing effects. The old
-80-yard endpoint has Noah's historical witness in the supplied memo; the
+80-yard endpoint has the owner's historical witness in the supplied memo; the
 new speed profile has **no** played witness and does not inherit one.
 
 ## Chop Block: ignored setting, existing detector
@@ -289,7 +289,7 @@ digests. Exact site before/after bytes and allocation receipts explain these
 counts; they are not just instruction-size totals. Proprietary payloads and
 scratch receipts are not committed.
 
-## Noah's required witnesses
+## the owner's required witnesses
 
 None of the following has been completed. Use disposable output copies from
 one original source, record source/output hashes, roster, settings, difficulty,
@@ -343,7 +343,7 @@ full animation interactions and actual penalty calls remain unwitnessed.
 No console boot, full playable-disc build with the protected new controls,
 fresh generated reservation JSON, native Windows/macOS run, or release
 package is claimed. Complete owner byte composition and the existing loader
-architecture do not substitute for Noah's observations. Settings/profile
+architecture do not substitute for the owner's observations. Settings/profile
 calibration and any future preset promotion follow those witnesses.
 
 The explicit-path Git staging check succeeded in this worktree. Deliverable

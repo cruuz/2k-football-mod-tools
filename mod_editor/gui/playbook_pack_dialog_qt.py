@@ -19,6 +19,10 @@ from pathlib import Path
 from typing import Any, Callable, Sequence
 
 from mod_editor.core import nfl2k5_playbook_pack as pack_mod
+from mod_editor.core.errors import ModEditorError
+from mod_editor.core.nfl2k5_project_check import (
+    classic_button_words, classic_choice_words, own_play_words, own_plays_problem,
+)
 
 ProgressSink = Callable[[str, int, int], None]
 
@@ -32,11 +36,11 @@ PLAN_COLUMNS = ("What", "Name", "Replaces", "Status", "Why")
 #: What the format honestly cannot do, shown on every install so nobody ships a
 #: pack promising it (the engine limits, not the studio's).
 ENGINE_LIMITS_TEXT = (
-    "What the engine cannot do, whatever a pack says: no pre-snap motion, no "
-    "give-or-throw RPO (the ball sim walks each chain once, so a quarterback who "
-    "hands off cannot throw later), and no tempo / no-huddle. Option routes and "
-    "keep-or-throw RPOs are accepted by the ported retail validator but have "
-    "never been witnessed in game."
+    "For manual pre-snap motion, close the audible panel. On the left stick or D-pad, "
+    "use up/down to select an eligible player, then left/right to send him in motion. "
+    "The modern books do not script motion. Give-or-throw RPOs are restricted by the one-pass ball simulation. "
+    "A pack can supply a no-huddle menu; the game controls the tempo. "
+    "Option routes and keep-or-throw RPOs pass the retail validator and still need on-field verification."
 )
 
 
@@ -44,12 +48,15 @@ def pack_summary_lines(pack: pack_mod.PlaybookPack) -> tuple[str, ...]:
     """Header lines for one pack: who made it, what it is, what it starts from."""
 
     lines = [
-        f"{pack.book.name}  —  v{pack.book.version} by {pack.book.author}  ({pack.book.license})",
+        f"{pack.book.name}: v{pack.book.version} by {pack.book.author}  ({pack.book.license})",
         f"Authored on {pack.book.team}: {len(pack.formations)} formation(s), {len(pack.plays)} play(s); "
         f"started from a book with {pack.base.donor_formation_count} formations, "
         f"{pack.base.donor_play_count} plays, {pack.base.donor_node_count} nodes "
         f"(fingerprint {pack.base.book_fingerprint[:12]}…)",
     ]
+    if pack.book.offset_toss_flip:
+        lines.append("On an offset shotgun pitch to the back’s side, R3 flips the full play so the exchange follows "
+                     "the back. Black flips the full play on every eligible call.")
     if any(p.play_type == "defense" for p in pack.plays):
         from mod_editor.core import nfl2k5_play_library as lib
         totals = pack_mod.budget_totals(pack)
@@ -69,7 +76,7 @@ def team_choices(pack: pack_mod.PlaybookPack, available: Sequence[str]) -> tuple
 
     choices: list[tuple[str, object]] = []
     if pack.book.team in available:
-        choices.append((f"As authored — {pack.book.team}", pack.book.team))
+        choices.append((f"As authored: {pack.book.team}", pack.book.team))
     if any(p.option_intent for p in pack.plays):
         return tuple(choices)
     for team in available:
@@ -110,7 +117,7 @@ def install_blockers(preview: pack_mod.PackPreview) -> tuple[str, ...]:
     reasons: list[str] = []
     for row in preview.plan.rows:
         if row.status not in ("ok", "retargeted"):
-            reasons.append(f"{row.kind} “{row.name}”: {row.status} — {row.detail}")
+            reasons.append(f"{row.kind} “{row.name}”: {row.status}, {row.detail}")
     reasons.extend(preview.plan.blocked)
     reasons.extend(preview.check.errors)
     return tuple(reasons)
@@ -134,7 +141,7 @@ BOOK_SET_TEAM_NAMES: dict[str, str] = {
 #: One sentence that says what Modern and Classic mean, shown beside both book-set controls.
 BOOK_SET_EXPLAINER = (
     "Modern is the SOFTDRINK 2026 playbook (offense and defense together). Classic is the original "
-    "2004 book. The choice is used when you press Make my disc; for the 2004 books, build from your "
+    "2004 book: a club you set to Classic leaves its 2026 playbook. The choice is used when you press Make my disc; for the 2004 books, build from your "
     "original retail disc."
 )
 
@@ -172,7 +179,7 @@ class PlaybookPackInstallDialog(QDialog):
         self.pack = host.load_playbook_pack(self.path)
         self.preview: pack_mod.PackPreview | None = None
         self.installed_teams: tuple[str, ...] = ()
-        self.setWindowTitle(f"Install Playbook Pack — {self.pack.book.name}")
+        self.setWindowTitle(f"Install Playbook Pack: {self.pack.book.name}")
         self.setMinimumSize(940, 640)
 
         layout = QVBoxLayout(self)
@@ -214,7 +221,7 @@ class PlaybookPackInstallDialog(QDialog):
         self.status = QLabel("")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
-        limits = QLabel(("Defense uses retail front and coverage pairs. New calls are EXPERIMENTAL / UNWITNESSED. "
+        limits = QLabel(("The defense uses the original game's fronts and coverages. The new calls are not seen in the game yet. "
                          + pack_mod.lib.SPY_NOTICE) if any(p.play_type == 'defense' for p in self.pack.plays) else ENGINE_LIMITS_TEXT)
         limits.setWordWrap(True)
         limits.setObjectName("playBoundary")
@@ -279,10 +286,10 @@ class PlaybookPackInstallDialog(QDialog):
             note = self.preview.plan.budget_line()
             if self.preview.retargeted:
                 changed = sum(1 for r in self.preview.resolutions if r.how == "ranked")
-                note += (f"  —  retargeted to {team}"
+                note += (f": retargeted to {team}"
                          + (f", {changed} entry target(s) re-resolved by rank" if changed else ""))
             if multi:
-                note += f"  —  will be staged into all {len(self.selected_teams())} team books"
+                note += f": will be staged into all {len(self.selected_teams())} team books"
             self.status.setText(note)
         self.buttons.button(QDialogButtonBox.Ok).setEnabled(not blockers)
 
@@ -319,11 +326,14 @@ class PlaybookPackExportDialog(QDialog):
         self.result_payload: dict[str, str] | None = None
         layout = QVBoxLayout(self)
         counted = f"{staged} staged edit(s)" if staged else "The formations and plays you designed"
-        layout.addWidget(QLabel(
+        intro = QLabel(
             f"{counted} in {book_name} become a shareable .2k5book recipe. "
             "It carries no game data: only your formations, plays, names and the donor "
             "indices they came from."
-        ))
+        )
+        intro.setWordWrap(True)                      # in one line this window opened 1,588 pixels wide
+        layout.addWidget(intro)
+        self.setMinimumWidth(560)
         form = QFormLayout()
         self.name = QLineEdit(f"{book_name} playbook pack")
         self.author = QLineEdit()
@@ -411,6 +421,66 @@ class BookSetTeamsDialog(QDialog):
 
     def selected_teams(self) -> tuple[str, ...]:
         return tuple(team for team, box in self.checks.items() if box.isChecked())
+
+
+def own_play_conflicts(host: Any) -> tuple[str, ...]:
+    """The clubs whose own plays meet a 2026 playbook, or () when the host cannot say."""
+    ask = getattr(host, "own_play_conflicts", None)
+    if not callable(ask) or not getattr(host, "source_ready", False):
+        return ()
+    try:
+        return tuple(ask())
+    except ModEditorError:
+        return ()
+
+
+def ask_classic(parent: QWidget | None, teams: Sequence[str], other: str = "Not now") -> bool:
+    """Say what the choice costs and offer Classic for ``teams`` with one press; True when it was taken."""
+    box = QMessageBox(QMessageBox.Question, "Your own plays and the 2026 playbook",
+                      own_plays_problem(teams), QMessageBox.NoButton, parent)
+    box.setInformativeText(classic_choice_words(teams))
+    use = box.addButton(classic_button_words(teams), QMessageBox.AcceptRole)
+    keep = box.addButton(other, QMessageBox.RejectRole)
+    box.setDefaultButton(use)
+    box.setEscapeButton(keep)
+    try:
+        box.exec_()
+        return box.clickedButton() is use
+    finally:
+        box.deleteLater()
+
+
+def ask_modern(parent: QWidget | None, counts: dict) -> bool:
+    """The way back to the 2026 playbook of clubs with own plays: they leave the project (Undo brings them back).
+    ``counts``: {club: (own formations, own plays, copied routes)}."""
+    more = len(counts) > 1
+    box = QMessageBox(QMessageBox.Question, "Back to the 2026 playbooks" if more else "Back to the 2026 playbook",
+                      f"Your project has {own_play_words(counts)}. They cannot go into {'2026 playbooks' if more else 'the 2026 playbook'} yet.",
+                      QMessageBox.NoButton, parent)
+    box.setInformativeText(f"Take them out of the project and use the 2026 playbook{'s' if more else ''}? Undo brings them back. To "
+                           "keep a copy, press Cancel and use Export Playbook Pack first.")
+    out = box.addButton("Take my plays out, use 2026", QMessageBox.AcceptRole)
+    keep = box.addButton(QMessageBox.Cancel)
+    box.setDefaultButton(keep)
+    box.setEscapeButton(keep)
+    try:
+        box.exec_()
+        return box.clickedButton() is out
+    finally:
+        box.deleteLater()
+
+
+def leave_own_plays(parent: QWidget | None, host: object, teams=None) -> bool:
+    """Before ``teams`` (None: all 32) get their 2026 playbook: ask once about the own plays in them, and take them out.
+    False when the person keeps them; nothing is changed then."""
+    ask = getattr(host, "own_play_counts", None)
+    counts = {team: count for team, count in (ask() if callable(ask) else {}).items() if teams is None or team in teams}
+    if not counts:
+        return True
+    if not ask_modern(parent, counts):
+        return False
+    host.remove_own_plays(tuple(counts))
+    return True
 
 
 def choose_pack_to_open(parent: QWidget | None = None, directory: str = "") -> Path | None:

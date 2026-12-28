@@ -1,6 +1,7 @@
 """Visual package browser. All archive decoding and staging runs in workers."""
 from __future__ import annotations
 
+import html
 from pathlib import Path
 
 from PyQt5.QtCore import QEvent, QSize, Qt, QTimer, pyqtSignal
@@ -14,6 +15,9 @@ from PyQt5.QtWidgets import (
 
 from .helmet_crest_design import CREST_SIMPLIFICATION_HELP
 from .team_art import FAMILIES, STATUS, package_modifications, thumbnail
+
+PICTURE_SUFFIXES = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".tga")
+PICTURE_FILTER = "Images (" + " ".join("*" + suffix for suffix in PICTURE_SUFFIXES) + ")"
 
 
 class ArtPreview(QLabel):
@@ -45,15 +49,15 @@ class LayerFileButton(QPushButton):
     pathChanged = pyqtSignal(object)
 
     def __init__(self, name):
-        super().__init__("Choose PNG…")
+        super().__init__("Choose picture…")
         self.name, self.path = name, None
         self.setAcceptDrops(True)
         self.setObjectName("secondaryButton")
-        self.setAccessibleName(f"Choose {name} PNG")
+        self.setAccessibleName(f"Choose {name} picture")
         self.clicked.connect(self.choose)
 
     def choose(self):
-        path, _ = QFileDialog.getOpenFileName(self, f"Choose {self.name}", "", "PNG images (*.png)")
+        path, _ = QFileDialog.getOpenFileName(self, f"Choose {self.name}", "", PICTURE_FILTER)
         if path:
             self.set_path(Path(path))
 
@@ -65,7 +69,7 @@ class LayerFileButton(QPushButton):
 
     def dragEnterEvent(self, event):
         urls = event.mimeData().urls()
-        if len(urls) == 1 and urls[0].isLocalFile() and Path(urls[0].toLocalFile()).suffix.casefold() == ".png":
+        if len(urls) == 1 and urls[0].isLocalFile() and Path(urls[0].toLocalFile()).suffix.casefold() in PICTURE_SUFFIXES:
             event.acceptProposedAction()
 
     def dropEvent(self, event):
@@ -76,19 +80,19 @@ class LayerFileButton(QPushButton):
 
 
 class TeamArtReplaceDialog(QDialog):
-    """Each PNG has an explicit semantic destination; pairs cannot be incomplete."""
+    """Each picture has an explicit destination; only a logo's second layer is optional."""
     def __init__(self, package, parent=None):
         super().__init__(parent)
         self.package = package
         self.setWindowTitle(f"Replace {package.label} · entry {package.outer_index}")
         self.resize(800, 530)
         layout = QVBoxLayout(self)
-        self.message = QLabel("Choose or drop a PNG onto each layer. The package and linked cache are resolved for you.")
+        self.message = QLabel("Choose or drop a picture onto each layer. The package and linked cache are resolved for you.")
         self.message.setObjectName("validationBanner")
         self.message.setWordWrap(True)
         layout.addWidget(self.message)
         table = QTableWidget(len(package.layers), 4)
-        table.setHorizontalHeaderLabels(("Layer", "PNG dimensions", "Codec", "Replacement PNG"))
+        table.setHorizontalHeaderLabels(("Layer", "Size in the game", "Codec", "Replacement picture"))
         table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         table.horizontalHeader().setStretchLastSection(True)
         table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -101,17 +105,22 @@ class TeamArtReplaceDialog(QDialog):
             button.pathChanged.connect(self.validate)
             table.setCellWidget(row, 3, button)
         layout.addWidget(table, 1)
-        note = QLabel("Crests keep six separate colour masks across both layers and update Team Select too."
+        note = QLabel("One picture is enough: put it on logo_l0 and the second layer is cleared, so the old logo's "
+                      "details do not show through. Choose logo_l1 too if your logo uses all six colors. "
+                      "Team Select is updated as well."
                       if package.family == "logo" else
-                      "Choose any digits to replace; all staged digits share one package budget, checked before staging."
-                      if package.family == "number" else "The selected layers are staged together as one Undo action.")
+                      "Choose any digits to replace. The whole set is checked before it is staged."
+                      if package.family == "number" else "Any size works; the picture is converted for you. The layers are staged together as one Undo action.")
         note.setWordWrap(True)
         note.setToolTip(STATUS)
         layout.addWidget(note)
+        if package.region_colors:
+            layout.addWidget(self._color_key(package.region_colors))
+        # Kept as a project setting for older projects; builds no longer reduce shades.
         self.allow_simplification = QCheckBox("Allow crest shade reduction to fit (project setting)")
         self.allow_simplification.setChecked(True)
         self.allow_simplification.setToolTip(CREST_SIMPLIFICATION_HELP)
-        self.allow_simplification.setVisible(package.family == "logo")
+        self.allow_simplification.setVisible(False)
         layout.addWidget(self.allow_simplification)
         self.buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         self.buttons.button(QDialogButtonBox.Ok).setText("Stage replacement")
@@ -121,15 +130,32 @@ class TeamArtReplaceDialog(QDialog):
         layout.addWidget(self.buttons)
         self.validate()
 
+    @staticmethod
+    def _color_key(rows):
+        """The game does not show red, green and blue: it fills each area with a team color."""
+        def cell(color):
+            return f'<td bgcolor="{color}">&nbsp;&nbsp;&nbsp;&nbsp;</td><td>{color}&nbsp;&nbsp;</td>'
+        body = "".join(f"<tr><td>{html.escape(team)}&nbsp;&nbsp;</td>" + "".join(map(cell, colors[:3])) + "</tr>"
+                       for team, colors in rows[:4])
+        key = QLabel("What the game paints on each area of logo_l0 at home. Every team has its own order, so if a logo "
+                     "comes out with swapped colors, swap those colors in your picture.<table><tr><td></td>"
+                     '<td colspan="2">Red</td><td colspan="2">Green</td><td colspan="2">Blue</td></tr>'
+                     + body + "</table>")
+        key.setTextFormat(Qt.RichText)
+        key.setWordWrap(True)
+        key.setObjectName("logoColorKey")
+        return key
+
     def paths(self):
         return {name: button.path for name, button in self.inputs.items() if button.path is not None}
 
     def validate(self, *_args):
         paths = self.paths()
-        complete = bool(paths) and (self.package.family == "number" or len(paths) == len(self.inputs))
+        complete = bool(paths) and (self.package.family == "number" or len(paths) == len(self.inputs)
+                                    or self.package.family == "logo" and "logo_l0" in paths)
         self.buttons.button(QDialogButtonBox.Ok).setEnabled(complete)
         self.message.setText(f"{len(paths)} of {len(self.inputs)} layers selected. " +
-                             ("Ready to check and stage." if complete else "Choose the PNGs for the named layers below."))
+                             ("Ready to check and stage." if complete else "Choose the pictures for the named layers below."))
         self.message.setProperty("valid", complete)
         self.message.style().unpolish(self.message)
         self.message.style().polish(self.message)
@@ -398,9 +424,12 @@ class TeamArtBrowser(QWidget):
         dialog.deleteLater()
         def stage():
             def staged(_result):
+                take = getattr(session, "take_import_notes", None)
+                notes = tuple(take()) if take else ()
                 self.modifiedChanged.emit()
                 self.refresh()
-                self.status.setText("Replacement staged. Build Game Folder verifies the final package allocation.")
+                self.status.setText(" ".join(("Replacement staged. It is ready to build.",
+                                              *(note + "." for note in notes))))
             self.run_task("Staging Team Art", lambda progress: self.facade.replace_team_art(package, paths, progress,
                           expected_session=session, allow_simplification=allow_simplification), staged, True)
         window = self.window()

@@ -362,7 +362,7 @@ COMMUNITY_PATCH_KINDS = {
 
 def _atomic_bytes(path: Path, payload: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, name = tempfile.mkstemp(prefix="." + path.name, dir=path.parent)
+    descriptor, name = platform_compat.temporary_file(prefix="." + path.name, dir=path.parent)
     temporary = Path(name)
     try:
         with os.fdopen(descriptor, "wb") as stream:
@@ -487,6 +487,10 @@ class XeniaLauncher:
             from mod_editor.core.apf2k8_situation_mask import canonical_payload
             return (FILENAME, canonical_payload, "Situation exclusion patch",
                     " Per-book ordinary offense exclusions; empty-draw fallback; EXPERIMENTAL. Gameplay UNWITNESSED.")
+        if kind == "gold_abilities":
+            from mod_editor.core import apf2k8_gold_abilities
+            return (apf2k8_gold_abilities.FILENAME, apf2k8_gold_abilities.canonical_payload,
+                    "Five-abilities patch", " Gold created players can have five abilities; Silver and Bronze are unchanged.")
         if kind == "fourth_down":
             from mod_editor.core import apf2k8_fourth_down
             return (apf2k8_fourth_down.FILENAME, apf2k8_fourth_down.canonical_payload,
@@ -619,7 +623,7 @@ class XeniaLauncher:
         folder = storage / "patches"
         if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
             raise LaunchError("The launch patches folder is not a regular directory; move it aside and launch again")
-        for kind in ("pass_fetch", "curves", "situations", "fourth_down", "charge_abilities", *COMMUNITY_PATCH_KINDS):
+        for kind in ("pass_fetch", "curves", "situations", "fourth_down", "charge_abilities", "gold_abilities", *COMMUNITY_PATCH_KINDS):
             filename, validator, _, _ = self._patch_contract(kind)
             source = self.settings.patches_folder / filename
             target = folder / filename
@@ -778,7 +782,7 @@ class XeniaLauncher:
         except OSError as exc:
             raise LaunchError(f"Xenia could not be started: {exc}") from exc
         patch_note = self.pass_fetch_status()["message"]
-        for kind in ("curves", "fourth_down", "charge_abilities", *COMMUNITY_PATCH_KINDS):
+        for kind in ("curves", "fourth_down", "charge_abilities", "gold_abilities", *COMMUNITY_PATCH_KINDS):
             status = self.pass_fetch_status(kind=kind)
             if status["installed"]:
                 patch_note += "\n" + status["message"]

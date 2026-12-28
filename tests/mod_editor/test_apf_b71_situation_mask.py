@@ -81,6 +81,8 @@ class ProjectTests(FacadeFixture):
         self.assertEqual(m.decode_data(m.SituationPatch(m.PROFILES[0],m.encode_data(state.situation_masks)).data),state.situation_masks)
         with tempfile.TemporaryDirectory() as temporary:
             receipt=export_build(Path(temporary),state)
+            from mod_editor.apf_studio.build import files_a_build_would_delete
+            self.assertEqual(files_a_build_would_delete(Path(temporary)),())  # else the next build into this folder is refused
             self.assertEqual(len(receipt['patches']),2)
             for row in receipt['patches']:m.canonical_payload((Path(temporary)/row['file']).read_bytes())
             self.assertEqual(m.decode_data((Path(temporary)/'situation-masks.bin').read_bytes()),state.situation_masks)

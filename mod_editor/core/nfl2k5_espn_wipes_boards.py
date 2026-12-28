@@ -43,8 +43,9 @@ HELP_TEXT = (
     "the replay wipe's flash, streaks, logo glow and rims become the red and silver of the 2026 MNF shield "
     "transition, two more wipes get the red 2026 wordmark and bumper colours, the pause backdrop becomes a "
     "2026 ESPN MNF board, the set monitor behind the helmet bumper turns MNF red and the player card gets the "
-    "current NFL shield. Textures only, each rebuilt inside its own retail space; nothing else changes. Off "
-    "in every preset; needs a disc image. Appearance in game is unwitnessed."
+    "current NFL shield. The cards of a game come with it: coin toss, penalty, injury, player and team "
+    "statistics in the look of the scorebar. On in Experimental, off in Basic and Advanced; needs a disc "
+    "image. Seen in the running game."
 )
 ROOT = Path(__file__).resolve().parents[2]
 ART_DIR = ROOT / "data" / "nfl2k5_espn_wipes_boards"
@@ -62,6 +63,14 @@ RESOURCES = (
     ("helmetbumper", 18, 11, ((0, "helmetbumper_monitor.png"), (1, "helmetbumper_monitorcolors.png"))),
     ("playercard", 3, 57, ((1, "playercard_znfl_shield.png"),)),
 )
+# Material colours (+24, alpha byte kept) of the replay wipe: its letters, flashes and rays were orange and gold.
+MATERIAL_COLOURS = {"replay_wipe": {
+    "orange_flash": 0xB01018, "yellow_burst": 0xFFFFFF, "ESPN01_sides": 0x6E0A10, "ESPN01_front": 0xD0121C,
+    "b_yellow_streak01": 0xE01020, "ESPN02_sides": 0x6E0A10, "ESPN02_front": 0xD0121C, "cruve_rays": 0xFFFFFF,
+    "top_rays": 0xFF6066, "crescent01": 0xFFFFFF, "crescent02": 0xFF6066, "crescent03": 0xFFA0A4,
+}}
+# The flashes and streaks behind the letters carry their orange and yellow in the corner colours of their shapes.
+CORNER_COLOURS = {"replay_wipe": ("c_white_flash", "d_red_flash", "e_pattern_flash", "q_foreground_streaks")}
 # The presentation research's targets this option does not paint, with the reason each receipt carries.
 REFUSED = {
     "logo_coin_wipe": "no embedded texture: a 598-vertex logo mesh and a glow mesh (geometry, out of scope)",
@@ -71,8 +80,6 @@ REFUSED = {
     "enf_logo_wipe": "no embedded texture: shapes and MRKS text (FOOTBALL / NFL / ESPN)",
     "snf_logo_wipe": "no embedded texture: shapes and MRKS text (FOOTBALL / NIGHT / SUNDAY)",
     "overlay_wipe": "no embedded texture: its materials have null texture pointers",
-    "replay_wipe ESPN01/ESPN02 letters": "untextured geometry coloured by material +0x18 (orange front, gold "
-                                         "sides); material colour is a separate lever, not a texture",
     "propsgamecoin": "no clean 2026 source: no coin toss in the 2026 frame sets (the eight unbound coin "
                      "descriptors also stay refused)",
     "sc_studio": "no clean 2026 source: no studio set in the 2026 frame sets",
@@ -219,6 +226,10 @@ def open_span(span: bytes, resource: dict):
 
     require(len(span) == resource["span_size"] and sha(span) == resource["retail_sha256"],
             f"{resource['name']}: the span is not the pinned retail resource")
+    return _parse(span, resource)
+
+
+def _parse(span: bytes, resource: dict):
     scenes = _scenes()
     try:
         parsed = scenes.open_resource(span, outer_index=resource["outer_index"],
@@ -231,6 +242,35 @@ def open_span(span: bytes, resource: dict):
     return parsed
 
 
+def _recolour(name: str, parsed, after: bytes) -> bytes:
+    """The compiled raw resource with its material and corner colours changed; nothing for the other resources."""
+
+    colours = MATERIAL_COLOURS.get(name)
+    if colours is None:
+        return after
+    require(parsed.raw, f"{name}: material colours are changed in raw resources only")
+    out, left = bytearray(after), dict(colours)
+    for row in parsed.scene["materials"]:
+        if row["name"] in left:
+            at = len(after) - parsed.system_bytes - parsed.video_bytes + row["record_offset"] + 24
+            colour = left.pop(row["name"])
+            out[at:at + 3] = bytes((colour & 255, colour >> 8 & 255, colour >> 16))
+    require(not left, f"{name}: missing materials {sorted(left)}")
+    from .nfl2k5_espn_panels import _hot_red
+    base, shapes = len(after) - parsed.system_bytes - parsed.video_bytes, set(CORNER_COLOURS.get(name, ()))
+    for shape in parsed.scene["shapes"]:
+        if shape["name"] in shapes:
+            shapes.remove(shape["name"])
+            row = next(r for r in shape["attribute_descriptors"] if r.get("format_name") == "D3DCOLOR")
+            stream = shape["vertex_streams"][row["stream_index"]]
+            for index in range(shape["vertex_count"]):
+                at = base + stream["offset"] + stream["stride"] * index + row["byte_offset"]
+                if out[at:at + 3] != b"\xff\xff\xff":
+                    out[at:at + 4] = _hot_red(bytes(out[at:at + 4]))
+    require(not shapes, f"{name}: missing shapes {sorted(shapes)}")
+    return bytes(out)
+
+
 def compile_span(span: bytes, resource: dict, *, marks_pack=None) -> tuple[bytes, dict[str, Any]]:
     """The 2026 replacement for one retail resource span (same size, wrapper and scratch word kept)."""
 
@@ -240,21 +280,36 @@ def compile_span(span: bytes, resource: dict, *, marks_pack=None) -> tuple[bytes
     for _index, png in edits:
         require(png.is_file() and not png.is_symlink(), f"{png.name}: the shipped art must be a regular PNG")
     try:
-        return scenes.compile_resource(parsed, edits, pack_name=resource.get("pack_name", ""),
-                                       pack_offset=resource.get("pack_offset", 0))
+        after, detail = scenes.compile_resource(parsed, edits, pack_name=resource.get("pack_name", ""),
+                                                pack_offset=resource.get("pack_offset", 0))
+        return _recolour(resource["name"], parsed, after), detail
     except scenes.PresentationSceneError as exc:
         raise EspnWipesBoardsError(f"{resource['name']}: {exc}") from exc
 
 
 # --- images ---------------------------------------------------------------------------------------------
 
+# The replay wipe as beta 76 to 80 wrote it: the same pictures, the letters still orange.  Only the new colours are missing.
+EARLIER = {"b8ff808dd25eeb52fd935c354cf6e376aa96980808e2773dc67ddfc1d3e917fc": "replay_wipe"}
+
+
 def _state(span: bytes, resource: dict) -> str:
     digest = sha(span)
-    return "retail" if digest == resource["retail_sha256"] else "applied" if digest == resource["applied_sha256"] else "foreign"
+    if resource["name"] == "helmetbumper":
+        from . import nfl2k5_sportscenter_look as show        # the show's new look, installed later, brings its own helmets
+        if digest in show.HELMETS_PINS:
+            return "applied"
+    return ("retail" if digest == resource["retail_sha256"] else "applied" if digest == resource["applied_sha256"]
+            else "earlier" if EARLIER.get(digest) == resource["name"] else "foreign")
+
+
+def _from_earlier(span: bytes, resource: dict) -> bytes:
+    """This version of a resource from the one an earlier beta wrote."""
+    return _recolour(resource["name"], _parse(span, resource), span)
 
 
 def resource_states(source, *, pins: dict | None = None) -> dict[str, str]:
-    """{resource: retail | applied | foreign} for the six pinned spans (foreign when its outer is not the pinned
+    """{resource: retail | applied | earlier | foreign} for the six pinned spans (foreign when its outer is not the pinned
     outer or no longer reaches the span)."""
 
     pins = _check_pins(pins) if pins is not None else _pins()
@@ -271,13 +326,13 @@ def resource_states(source, *, pins: dict | None = None) -> dict[str, str]:
 
 
 def image_status(source, *, pins: dict | None = None) -> str:
-    """retail / applied / mixed / foreign across the six pinned resources."""
+    """retail / applied / mixed / foreign across the six pinned resources; a disc of an earlier beta is mixed."""
 
     states = resource_states(source, pins=pins)
     if "foreign" in states.values():
         return "foreign"
     values = set(states.values())
-    return values.pop() if len(values) == 1 else "mixed"
+    return values.pop() if len(values) == 1 and "earlier" not in values else "mixed"
 
 
 status = image_status
@@ -342,6 +397,11 @@ def apply_to_image(target, *, pins: dict | None = None, progress=None, marks_pac
                 if not detail["raw"]:
                     row.update({key: detail[key] for key in ("retail_consumed", "encoded_bytes", "zero_gap_bytes",
                                                              "minimum_scratch", "opaque_tail_size", "encoder")})
+            elif state == "earlier":
+                after = _from_earlier(before, resource)
+                require(sha(after) == resource["applied_sha256"], f"{resource['name']}: the upgrade differs from its applied pin")
+                plan.append((at, before, after))
+                row.update(written=True, changed_bytes=sum(a != b for a, b in zip(before, after)))
             else:
                 row.update(written=False, changed_bytes=0)
             rows.append(row)
@@ -386,10 +446,10 @@ def revert_image(target, retail_source, *, pins: dict | None = None, progress=No
             before = archive.read(at, resource["span_size"])
             state = _state(before, resource)
             require(state != "foreign", f"{resource['name']}: the span is neither retail nor this option's repaint")
-            if state == "applied":
+            if state in ("applied", "earlier"):
                 say(f"Restoring {resource['name']}", index, len(pins["resources"]))
                 plan.append((at, before, retail[resource["name"]]))
-            rows.append(dict(resource=resource["name"], state_before=state, restored=state == "applied"))
+            rows.append(dict(resource=resource["name"], state_before=state, restored=state != "retail"))
         _write_all(archive, plan)
     state = image_status(target, pins=pins)
     require(state == "retail", "the exact revert failed its read-back")
@@ -439,7 +499,7 @@ def record_pins(source, out_path: Path | str | None = PINS_PATH, *, marks_pack=N
                             retail_sha256=sha(span), textures=textures)
             after, detail = scenes.compile_resource(parsed, [(index, art_path(png, marks_pack)) for index, png in edits],
                                                     pack_name=pack.name, pack_offset=resource["pack_offset"])
-            resource["applied_sha256"] = sha(after)
+            resource["applied_sha256"] = sha(_recolour(name, parsed, after))
             for texture, compiled in zip(resource["textures"], detail["textures"]):
                 texture.update({key: compiled[key] for key in ("decoded_pixel_offset", "decoded_palette_offset",
                                                                "allocation_bytes", "retail_allocation_sha256",

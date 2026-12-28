@@ -24,7 +24,9 @@ LOAN_PREFIX = "s22"
 #: gr3): exactly the lossless loan the tf-v3.1 full-resolution art gave on the v0.6.1 disc (stored 155,280, 149,664,
 #: 174,192 and 146,880 bytes of 175,872), so every field span keeps the size its paint was proved in. tf-v4's
 #: premipped full art no longer compresses that far, its tiled art (about 98 KB at width 15) is filled up to these.
-TILED_NORMAL_LOANS = {"s09": 20592, "s22": 26208, "s29": 1680, "s30": 28992}
+#: b81: Baltimore, Detroit and Cleveland paint two different real ends; the tiled normal (about 98 KB) leaves room to
+#: lend more than the v0.6.1 disc did.
+TILED_NORMAL_LOANS = {"s02": 40032, "s09": 48000, "s22": 26208, "s29": 1680, "s30": 40032}
 
 
 def normal_loan(prefix, span):
@@ -105,7 +107,8 @@ def append_span(span, name, logo):
     added = sb.parse(authored, system, secondary=True)
     overlay = added.shape("D_graphic_overlays")
     positions = bytearray(overlay.streams[0])
-    hx, hz = HALF_EXTENTS[name[:3]]
+    from . import nfl2k5_midfield_centre as midfield_centre
+    hx, hz = midfield_centre.half_extents_m(name[:3], HALF_EXTENTS[name[:3]])
     for i in range(before.shape("D_graphic_overlays").vertex_count, overlay.vertex_count):
         at = overlay.stride(0) * i
         x, y, z = struct.unpack_from("<3f", positions, at)
@@ -216,7 +219,10 @@ def compress_detail_normal(span, *, loan_bytes=None):
                    "normal allocation loan must be a positive aligned byte count")
         requested = chunk.stored_size-loan_bytes
         sb.require(requested >= stored, "normal cannot provide the requested allocation loan")
-        for candidate in _final_read_candidates(encoded, decoded):
+        # b81: a few art and weather pairs (Cleveland in afternoon rain) end on a full flag byte at exactly this size; the
+        # loan then shrinks by 16 bytes at a time, at most 256.
+        for requested, candidate in ((size, c) for size in range(requested, min(chunk.stored_size, requested + 272), 16)
+                                     for c in _final_read_candidates(encoded, decoded)):
             filled, expanded = fill.fill_stream(candidate, decoded, requested, slack=0)
             alias = tx.minimum_vc_lz_overlap_scratch(filled, requested, len(decoded))
             if len(filled) == requested and alias == 0 and len(fill.parse_tokens(filled)[3]) % 8 != 0:

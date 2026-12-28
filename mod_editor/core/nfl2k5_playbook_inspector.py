@@ -664,7 +664,7 @@ def menu_link_problems(resource_or_body: bytes) -> list[str]:
     The play call lists a formation's plays with 0xE1320 (the play in link 0) and 0xE1360 (the play in the link
     after the FIRST link that holds the current play), and its play-page builder 0xACCE0 repeats 0xE1360 with no
     bound until no play comes back. A play linked twice in one formation therefore makes that list endless, and
-    the game hangs the moment the formation is picked (Noah's Practice hang of 2026-09-23: the modern_gun_core
+    the game hangs the moment the formation is picked (the owner's Practice hang of 2026-09-23: the modern_gun_core
     pack had linked its plays a second time in all four gun formations). The walk also stops at the first empty
     slot, so a play listed after an empty slot is never shown. Retail, all 1,533 populated menus of the 37 books:
     no play twice in one menu, groups 0-2 at most once each, no gap, every play in range.

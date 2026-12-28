@@ -8,9 +8,10 @@ layout and per-end field). References (Wikipedia; jaguars.com, 2026-02-25; NFL.c
 s12 scene; the Commons photos; the Esri orthophoto of the 2025 site, reference only) are cited in the st2 report. The
 scene:
 
-* the bowl as the 2016 building stands: the 100 level from the field wall, the 200 level's club rows and glass on the
-  sidelines and at the south end, the 400 level over the sidelines and the north end; crowd billboards in the retail
-  convention, cut at every aisle (u6's method); the ribbons on the fascias;
+* the bowl measured from the retail s12 scene (the same concrete still stands) and checked against three solved 2026
+  broadcast pictures: the lower stand's crescent, the club rows and glass, the 400 level over the sidelines only, the
+  open corners; crowd billboards in the retail convention, cut at every aisle; the ribbons on the fascias; the black
+  field wall with its white names;
 * the two 2014 end zone boards (SOURCED, Wikipedia: 362 ft long, the largest HD LED boards of their kind) on the
   ``jumbo_tron`` material the game draws its live feed into (a crop of the feed at the picture's own aspect, never
   stretched, at the loop gain of about 1) between stat panels, the game's digits on the south board's; the north end's
@@ -19,12 +20,12 @@ scene:
   the stadium; outside the plaza, the shared environment kit (nfl2k5_stadium_environment, st3): the lots with their
   cars, the roads, parks, the St. Johns River, trees and blocks from OpenStreetMap, the far ground to the haze and the
   horizon band;
-* the 2026 construction (``construction``, on by default: the season as it stands, SOURCED from jaguars.com and NFL.com):
-  the 400 level stripped to bare risers (22,005 of its seats offline), the canopy's steel trusses going up round the
-  outside, three tower cranes just outside the stadium, the light banks lowered into the upper section, the north end's
-  pool deck closed behind site fencing, and safety netting along the stripped decks. Off, the model is the 2025 stadium;
-* kept from retail because the engine reads them: the sideline props, pylons, yard markers, the field-level banners
-  (projected onto the new wall), the digit shapes (moved onto the south board's stat panels), the markers and the
+* the 2026 construction (``construction``, on by default: the season as it stands, SOURCED from jaguars.com, NFL.com and
+  the 2026 game pictures): the 400 level stripped to bare risers under big dark cloths (22,005 of its seats offline), the
+  first white steel of the canopy over both side stands, three tower cranes just outside the stadium, the light banks
+  lowered, the north end's pool deck closed behind site fencing. Off, the model is the 2025 stadium;
+* kept from retail because the engine reads them: the sideline props, pylons, yard markers, the fans' own
+  banners (projected onto the new wall), the digit shapes (moved onto the south board's stat panels), the markers and the
   materials the executable looks up by name (``crowd``, ``jumbo_tron``, ``digit_*``).
 
 Geometry is in metres here (x across, +x the east sideline toward bearing 101 degrees, the visitors', and -x the west
@@ -36,6 +37,7 @@ report says otherwise.
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 from . import exact_math as math
@@ -53,10 +55,13 @@ class _LazyNumpy:
 
 np = _LazyNumpy()
 
+from . import nfl2k5_highmark_model as hm
 from . import nfl2k5_metlife_model as mm
+from . import nfl2k5_official_marks as official
 from . import nfl2k5_scne_builder as sb
 from . import nfl2k5_sofi_model as sm
 from . import nfl2k5_stadium_environment as env
+from . import nfl2k5_stadium_places as stadium_places
 
 OWNER = "nfl2k5_everbank_model"
 LABEL = "EXPERIMENTAL / UNWITNESSED"
@@ -93,79 +98,68 @@ class LoopPoint(mm.LoopPoint):
     __slots__ = ("w",)
 
 
-def side_weights(nx, nz):
-    """The four sides in this frame: east +x, west -x, south +z, north -z."""
-    return dict(E=math.pow(max(nx, 0.0), 2), W=math.pow(max(-nx, 0.0), 2), S=math.pow(max(nz, 0.0), 2),
-                N=math.pow(max(-nz, 0.0), 2))
+#: The plan (pass 3, 2026-12-22): the stands are two long crescents, not a rounded rectangle. MEASURED on the game's own 2004
+#: scene of this stadium (the same concrete stands there today) and checked against three solved 2026 game pictures: the
+#: field wall within half a metre, the last lower row at 21 m, the upper fascia and the south end's two ribbons within about
+#: a metre. One quarter, from the sideline's middle to the end zone's middle: every aisle as its field wall point and the
+#: point under the last row of the lower stand, (x, z, x, z).
+SIDE_AISLES = ((43.3, 0.0, 93.0, 0.0), (43.2, 11.0, 92.5, 13.5), (42.5, 22.0, 91.0, 27.0), (41.3, 30.0, 89.0, 37.0),
+               (39.0, 40.0, 85.0, 49.0), (36.2, 47.0, 80.5, 61.0), (33.3, 52.5, 76.0, 71.0), (30.0, 57.6, 70.0, 81.0),
+               (26.8, 60.8, 64.0, 93.0), (22.4, 62.4, 57.0, 106.0))
+SOUTH_AISLES = ((21.6, 62.6, 28.5, 88.5), (11.0, 62.8, 14.0, 88.8), (0.0, 62.8, 0.0, 88.8))
+NORTH_AISLES = ((21.6, 62.4, 38.0, 115.5), (10.5, 62.5, 14.0, 118.0), (0.0, 62.5, 0.0, 118.0))
+#: the last aisle of the sideline crescents that still carries the upper deck (it ends there, open to the sky)
+UPPER_LAST = 7
 
 
-def plan_loop4(xe, xw, zs, zn, R, step=7.0, corner_steps=9):
-    """The field-wall line: a rounded rectangle with its four straights at x = +xe (east), x = -xw (west), z = +zs (south)
-    and z = -zn (north), corner radius R, counter-clockwise from above (+y), starting on the east straight level with
-    the field centre. Each point carries its outward normal, its arc length and the four side weights."""
-    segs = []
+class RayPoint(LoopPoint):
+    """A field wall point with its section's own direction: ``k`` its place in the quarter (an aisle on every whole number),
+    ``zone`` side, corner or end, ``end`` N or S half, ``back`` how far the lower stand reaches."""
+    __slots__ = ("k", "zone", "half", "back")
 
-    def line(p0, p1, n):
-        k = max(1, int(round(math.dist(p0, p1) / step)))
-        for i in range(k):
-            t = i / k
-            segs.append((p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t, n[0], n[1]))
 
-    def arc(cx, cz, a0, a1):
-        for i in range(corner_steps):
-            a = a0 + (a1 - a0) * i / corner_steps
-            segs.append((cx + R * math.cos(a), cz + R * math.sin(a), math.cos(a), math.sin(a)))
-
-    line((xe, 0.0), (xe, zs - R), (1, 0))
-    arc(xe - R, zs - R, 0.0, math.pi / 2)
-    line((xe - R, zs), (-xw + R, zs), (0, 1))
-    arc(-xw + R, zs - R, math.pi / 2, math.pi)
-    line((-xw, zs - R), (-xw, -zn + R), (-1, 0))
-    arc(-xw + R, -zn + R, math.pi, 1.5 * math.pi)
-    line((-xw + R, -zn), (xe - R, -zn), (0, -1))
-    arc(xe - R, -zn + R, 1.5 * math.pi, 2 * math.pi)
-    line((xe, -zn + R), (xe, 0.0), (1, 0))
+def plan_rays():
+    """The whole ring, counter-clockwise from above, from the east sideline's middle: one point on every aisle and one
+    between."""
+    def quarter(end):
+        rows = SIDE_AISLES + end
+        out = []
+        for i, a in enumerate(rows):
+            out.append((float(i), a))
+            if i + 1 < len(rows):
+                out.append((i + 0.5, tuple((u + v) / 2 for u, v in zip(a, rows[i + 1]))))
+        return out
+    south, north = quarter(SOUTH_AISLES), quarter(NORTH_AISLES)
+    turn = [(k, r, 1, 1) for k, r in south] + [(k, r, -1, 1) for k, r in south[-2::-1]] \
+        + [(k, r, -1, -1) for k, r in north[1:]] + [(k, r, 1, -1) for k, r in north[-2::-1]]
     pts, s, prev = [], 0.0, None
-
-    def w(v):
-        v = abs(v)
-        return 1.0 if v > 0.999 else math.pow(float(np.clip((v - 0.55) / 0.4, 0, 1)), 2)
-
-    for x, z, nx, nz in segs + [segs[0]]:
+    for k, (x0, z0, x1, z1), sx, sz in turn:
+        x, z = sx * x0, sz * z0
+        d = math.hypot(x1 - x0, z1 - z0)
+        nx, nz = sx * (x1 - x0) / d, sz * (z1 - z0) / d
         if prev is not None:
             s += math.dist(prev, (x, z))
         prev = (x, z)
-        lp = LoopPoint(x, z, nx, nz, s, w(nx), w(nz))
-        lp.w = side_weights(nx, nz)
+        side = 1.0 if k <= 8.0 else 0.0
+        lp = RayPoint(x, z, nx, nz, s, side, 1.0 - side)
+        lp.k, lp.half, lp.back = k, ("S" if sz > 0 else "N"), d
+        lp.zone = "side" if k <= 9.0 else "end"
+        lp.w = dict(E=float(sx > 0) * side, W=float(sx < 0) * side, S=float(sz > 0) * (1 - side), N=float(sz < 0) * (1 - side))
         pts.append(lp)
     return pts
 
 
 # ------------------------------------------------------------------------------------------------ parameters
 
-#: DESIGN, pass 1. The side keys follow Allegiant's plan loop: E the +x side (here the east sideline), W the -x side (the
-#: west, the Jaguars'), N the -z end (north), S the +z end (south). The field wall stands outside the retail s12 sideline
-#: props (x -40.6 to 40.0) and on the banners' line (x +-43.0, z -60.6 to 61.5, projected onto the wall), PROVED OFFLINE.
-#: The bowl on the 2025 orthophoto (reference only) and the retail scene's heights (the 100 level to about 22 m by x 85,
-#: the club to about 34 m, the 400 level's top about 46 m at x 125): the 100 level all round, the 200 level's club rows
-#: and glass on the sidelines and the south end, the 400 level on the sidelines and the north end.
 PARAMS = dict(
-    loop=dict(xe=43.5, xw=43.5, zs=62.0, zn=62.0, R=16.0, step=7.0, corner_steps=9),
-    wall=dict(height=1.25),
-    sides=dict(
-        W=dict(low_d0=1.0, low_y0=1.8, low_rows=42, low_tread=0.84, low_rise0=0.34, low_rise1=0.52,
-               t2_over=2.0, t2_rows=8, t2_rise=0.60, band_h=5.0,
-               up_d=48.0, up_y=30.0, up_rows=32, up_tread=0.84, up_rise=0.40, back_wall=2.4),
-        E=dict(low_d0=1.0, low_y0=1.8, low_rows=42, low_tread=0.84, low_rise0=0.34, low_rise1=0.52,
-               t2_over=2.0, t2_rows=8, t2_rise=0.60, band_h=5.0,
-               up_d=48.0, up_y=30.0, up_rows=32, up_tread=0.84, up_rise=0.40, back_wall=2.4),
-        N=dict(low_d0=1.0, low_y0=1.8, low_rows=42, low_tread=0.84, low_rise0=0.32, low_rise1=0.48,
-               t2_over=2.0, t2_rows=0, t2_rise=0.55, band_h=0.0,
-               up_d=44.0, up_y=24.0, up_rows=24, up_tread=0.84, up_rise=0.52, back_wall=2.4),
-        S=dict(low_d0=1.0, low_y0=1.8, low_rows=40, low_tread=0.84, low_rise0=0.32, low_rise1=0.48,
-               t2_over=2.0, t2_rows=4, t2_rise=0.58, band_h=6.0,
-               up_d=48.0, up_y=30.0, up_rows=0, up_tread=0.84, up_rise=0.55, back_wall=2.4),
-    ),
+    loop=dict(xe=43.3, xw=43.3, zs=62.8, zn=62.5),
+    wall=dict(height=2.4),
+    #: the stands' section (SOURCED: the 2004 scene's rows and the 2026 pictures): the front stand to ``mid`` of the depth and
+    #: its height there, the rows behind it to the last one; the shelf in front of the middle sections
+    stand=dict(d0=1.0, y0=2.9, shelf=3.7, shelf_to=4.0, mid=0.52, mid_y=11.2, top_y=19.6, rows_front=28, rows_back=26,
+               south_y=11.2),
+    #: the club windows between the lower stand and the upper fascia, the fascia with its ribbon, the upper deck's rows
+    upper=dict(glass_over=2.6, front=2.0, y0=24.6, y1=26.9, first=27.7, rows=30, tread=0.88, rise=0.40, back_wall=1.2),
     tier=dict(tread=0.84, fascia_h=1.25, gap=0.45),
     rim=dict(back_wall=2.4, walk=4.0),
     crowd=dict(rows_per_band=2, lift=0.20, extra=1.0, v_per_m=1 / 9.14, lean=0.35, aisle=1.2),
@@ -176,15 +170,30 @@ PARAMS = dict(
     #: high, the Jaguars' 2014 figures): 110.3 x 18.3 m each over the end stands, a feed over their middle between stat
     #: panels, a dark housing behind; their bottoms and places DESIGN on the orthophoto (the north one over the north
     #: 400 level, the south one on the south end building)
-    boards=dict(w=110.3, h=18.3, north_bottom=40.0, north_z=-139.0, south_bottom=38.5, south_z=112.0, feed=0.62, depth=5.0,
-                back_sign_w=40.0, back_sign_h=5.0),
+    #: pass 3 (SOURCED: the solved 2026 pictures): both stand on open steel legs, the picture about four tenths of the width
+    #: between two stat panels, a partner panel at either end, the venue's name in letters on the top edge
+    boards=dict(w=110.3, h=18.288, north_bottom=33.0, north_z=-127.0, south_bottom=32.4, south_z=124.0, feed=0.40, stat=0.19,
+                depth=3.0, sign_w=40.0, sign_h=3.4, back_sign_w=40.0, back_sign_h=5.0),
+    #: the south end's club terrace (SOURCED: the solved 2026 pictures): two ribbons, a few rows between them, a thin roof
+    #: over the upper level, the two concrete towers in the open corners and the narrow bridges to the side stands
+    terrace=dict(x0=47.0, z0=91.6, y0=12.2, y1=14.2, rows=6, x1=55.0, z1=99.0, y2=17.7, y3=19.2, roof_y=23.4, roof_x=50.0,
+                 roof_z0=103.0, roof_z1=116.0, tower_x=54.0, tower_z=103.0, tower_y=31.5, bridge_y=21.6),
+    #: the canopy's first steel, standing on the side stands in the 2026 season (MEASURED on the solved picture): the front
+    #: beam, the back chord and the chord between, each as its points (x, z) in one quarter and its height
+    frame=dict(beam=((91.0, 0.0), (90.3, 14.5), (88.7, 29.0), (86.7, 43.0), (82.8, 57.0), (78.7, 71.5), (73.0, 84.0),
+                     (63.0, 96.0), (48.0, 105.0)),
+               middle=((111.0, 0.0), (110.5, 14.0), (108.0, 29.0), (103.0, 44.0), (97.5, 58.0), (89.0, 72.0), (79.5, 83.0),
+                       (64.5, 94.5), (49.0, 103.0)),
+               low=((124.0, 0.0), (123.5, 15.0), (121.0, 31.0), (116.0, 45.0), (108.5, 58.0), (98.0, 71.5), (84.0, 82.0),
+                    (67.0, 91.0), (50.0, 100.0)),
+               y=(56.0, 52.0, 45.8), tube=0.38, beam_w=1.0, beam_h=0.6),
     #: the end structures under the boards (DESIGN): the north one behind the 400 level, the south end building
-    north=dict(x=58.0, z0=-133.0, z1=-146.0, top=38.0),
-    south=dict(x=60.0, z0=100.0, z1=124.0, top=34.0),
+    north=dict(x=60.0, z0=-121.0, z1=-132.0, top=24.0),
+    south=dict(x=57.0, z0=99.2, z1=126.0, top=19.1),
     #: the building on the OpenStreetMap outline (way 27258894; DESIGN heights)
-    facade=dict(top=26.0),
+    facade=dict(top=11.0, names=(-52.0, 0.0, 52.0), name_w=15.0),
     #: the north end's platform (2014, SOURCED: two wading pools; DESIGN place and size on the orthophoto)
-    pools=dict(x0=22.0, x1=66.0, z0=-120.0, z1=-100.0, y=24.5, pools=((32.0, -112.0, 7.0, 4.0), (52.0, -110.0, 7.0, 4.0))),
+    pools=dict(x0=20.0, x1=56.0, z0=-131.0, z1=-121.5, y=24.2, pools=((29.0, -126.5, 6.0, 3.0), (46.0, -126.5, 6.0, 3.0))),
     #: Daily's Place (2017): the amphitheatre south of the stadium on its OpenStreetMap outline (way 628324216), its white
     #: fabric roof (DESIGN height)
     daily=dict(top=24.0),
@@ -192,20 +201,15 @@ PARAMS = dict(
     #: upper section (SOURCED, NFL.com: "secured in the upper section")
     #: pass 2 (the 2010 to 2020 exteriors on Commons): the 2025 stadium's lights stand on great white lattice towers
     #: over the sideline decks' backs, leaning in over the stands, three a side (``towers``: z, and the lean at the top)
-    lights=dict(z=(-60.0, -20.0, 20.0, 60.0), w=14.0, h=5.0, y=60.0, x=124.0, mast_y0=48.0, low_y=44.0, low_x=112.0,
+    lights=dict(z=(-87.0, -43.0, 43.0, 87.0), w=14.0, h=4.0, y=60.0, x=124.0, mast_y0=48.0, low_y=42.6, low_d=27.0,
                 towers=(-48.0, 0.0, 48.0), tower_base=(128.0, 46.0), tower_top=(116.0, 78.0), tower_w=12.0,
                 tower_d=3.0, tower_bank_w=24.0, tower_bank_h=7.0),
-    #: the 2026 construction (SOURCED: jaguars.com 2026-02-25 and NFL.com August 2026; DESIGN geometry): the canopy's
-    #: steel trusses round the outside, three tower cranes just outside the stadium, safety netting along the stripped
-    #: decks, site fencing round the closed north pool deck
-    construction=dict(trusses=18, truss_w=3.0, truss_top=58.0, truss_out=5.0, arm=10.0,
-                      cranes=((-152.0, 40.0, 30.0), (92.0, -176.0, 120.0), (168.0, 64.0, 200.0)), crane_top=86.0,
-                      mast_w=2.2, jib=55.0, counter=18.0, netting_h=5.0, fence_h=2.0),
+    #: the 2026 construction (SOURCED: jaguars.com 2026-02-25, NFL.com August 2026 and the 2026 game pictures; the cranes'
+    #: places DESIGN on the pictures): three tower cranes just outside the stadium, site fencing round the closed north pool
+    #: deck; the canopy's steel is ``frame`` above
+    construction=dict(cranes=((-152.0, 40.0, 30.0), (92.0, -176.0, 120.0), (160.0, 97.0, 200.0)), crane_top=72.0,
+                      mast_w=2.2, jib=55.0, counter=18.0, fence_h=2.0),
 )
-
-
-def _side_blend(lp, key, p):
-    return sum(lp.w[s] * p["sides"][s][key] for s in "WENS")
 
 
 def rounded_rect(hx, hz, r, n):
@@ -235,8 +239,7 @@ class EverBank(sm.SoFi):
             else:
                 p[k].update(v)
         self.p, self.venue = p, venue
-        q = p["loop"]
-        self.loop = plan_loop4(q["xe"], q["xw"], q["zs"], q["zn"], q["R"], q["step"], q["corner_steps"])
+        self.loop = plan_rays()
         self.aisles = self._aisle_positions()
         self.meshes = {}
         self.markers = {}
@@ -273,91 +276,53 @@ class EverBank(sm.SoFi):
                 out.append((t, b))
         return out
 
-    def section(self, lp):
-        p = self.p
-        return self._stack(lambda key: _side_blend(lp, key, p), lp)
+    def _aisle_positions(self):
+        """The aisles as measured: one on every whole step of the plan."""
+        return [lp.s for lp in self.loop if abs(lp.k - round(lp.k)) < 1e-6]
 
-    def _stack(self, g, lp):
-        p = self.p
+    def section(self, lp):
+        """One section of the stands: the front rows and the rows behind them, the club windows and the upper deck on the
+        two sides, the walk behind the last row where the stand is open to the sky."""
+        q, u = self.p["stand"], self.p["upper"]
         out = {}
-        rows = int(round(g("low_rows")))
-        d, y = g("low_d0"), g("low_y0")
-        lower = [(d, y)]
-        r0, r1, tread = g("low_rise0"), g("low_rise1"), g("low_tread")
-        for i in range(rows):
-            t = i / max(1, rows - 1)
-            d += tread
-            y += r0 + (r1 - r0) * t * t
-            lower.append((d, y))
+        south = lp.zone == "end" and lp.half == "S"
+        full = lp.back - 0.4
+        dm = full if south else q["mid"] * lp.back
+        ym = q["south_y"] if south else q["mid_y"]
+        # the middle sections start on a shelf over the benches
+        t = float(np.clip((q["shelf_to"] + 0.5 - lp.k) / 0.5, 0.0, 1.0)) if lp.zone == "side" else 0.0
+        y0 = q["y0"] + (q["shelf"] - q["y0"]) * t
+        n = q["rows_front"]
+        lower = [(q["d0"] + (dm - q["d0"]) * i / n, y0 + (ym - y0) * i / n) for i in range(n + 1)]
         out["lower"] = lower
-        fh, gap = p["tier"]["fascia_h"], p["tier"]["gap"]
-        d2 = lower[-1][0] - g("t2_over")
-        y2 = lower[-1][1] + 1.1
-        out["ribbon"] = (d2, y2, y2 + fh)
-        out["lower_back"] = (lower[-1][0] + 0.6, lower[-1][1], y2 - 0.02)
-        out["soffit2"] = (d2 + 0.02, lower[-1][0] + 0.6, y2)
-        rows2 = int(round(g("t2_rows")))
-        d, y = d2 + 0.4, y2 + fh + gap
-        t2 = [(d, y)]
-        for _i in range(rows2):
-            d += p["tier"]["tread"]
-            y += g("t2_rise")
-            t2.append((d, y))
-        out["t2"] = t2
-        bh = g("band_h")
-        yb = t2[-1][1] + 0.3
-        db = t2[-1][0] + 1.0
-        if bh > 0.2:
-            out["band"] = (db, yb, yb + bh)
-            out["band_floor"] = (t2[-1][0], db, t2[-1][1])
-        prev = t2
-        du = g("up_d")
-        yu = max(g("up_y"), (yb + bh if bh > 0.2 else prev[-1][1]) + 2.5
-                 - max(0.0, prev[-1][0] - du) * g("up_rise") / g("up_tread"))
-        rowsu = int(round(g("up_rows")))
-        hits = self.board_hits(lp) if lp is not None else []
-        if lp is not None:
-            room = self.facade_depth(lp) - 1.0 - p["rim"]["walk"] * 0.5 - 0.7 - (du + 0.4)
-            rowsu = max(0, min(rowsu, int(room / g("up_tread"))))
-            if self.lanai_zone(lp):
-                rowsu = 0
-            # under a board the seats stop a metre below it (the photos: the corner seats run up to the north boards'
-            # bottoms, the south upper deck's front rows sit under the primary board)
-            for _t, b in hits:
-                rowsu = min(rowsu, max(0, int((b["bottom"] - 1.0 - (yu + fh + gap)) / g("up_rise"))))
-        if rowsu < 2:
-            # no upper deck (the lanai end): the club tier's back wall and a walk behind it, where the glass stands
-            y = t2[-1][1]
-            dback = t2[-1][0] + 0.3
-            walk_end = dback + p["rim"]["walk"]
-            if lp is not None:
-                for t, b in hits:
-                    walk_end = max(walk_end, t + b["depth"] + 0.5)
-                walk_end = min(walk_end, self.facade_depth(lp) - 1.0)
-            out["rim"] = (dback, y, y + g("back_wall"), max(dback + 0.3, walk_end))
+        if south:
+            out["rim"] = (dm + 0.1, ym, ym + 1.0, dm + 1.5)
             return out
-        out["up_fascia"] = (du, yu, yu + fh)
-        slope = g("up_rise") / g("up_tread")
-        dback = max(prev[-1][0] + 0.5, du + 0.5)
-        yback = yu + (dback - du) * slope - 1.4 * (1.0 if dback > du + 2.0 else 0.0)
-        yback = max(yback, prev[-1][1] + 2.2)
-        out["back3"] = (dback, prev[-1][1], yback - 0.02)
-        out["up_soffit_slope"] = ((du + 0.02, yu), (dback, yback))
-        d, y = du + 0.4, yu + fh + gap
+        n = q["rows_back"]
+        out["rail"] = (dm, ym, ym + 0.75)
+        back = [(dm + 0.3 + (full - dm - 0.3) * i / n, ym + 0.75 + (q["top_y"] - ym - 0.75) * i / n) for i in range(n + 1)]
+        out["t2"] = back
+        d, y = back[-1]
+        if lp.zone == "end" or lp.k > UPPER_LAST + 1e-6:
+            out["rim"] = (d + 0.3, y, y + (3.4 if lp.zone == "end" else 1.2), d + 3.0)
+            return out
+        out["band_floor"] = (d, d + u["glass_over"], y)
+        out["band"] = (d + u["glass_over"], y, u["y0"] + 0.02)
+        du = d + u["front"]
+        out["up_fascia"] = (du, u["y0"], u["y1"])
+        out["up_ledge"] = (du, du + 0.8, u["y1"])
+        out["up_soffit_slope"] = ((du + 0.02, u["y0"]), (du + 1.4, u["y0"]))
+        d, y = du + 0.8, u["first"]
+        out["up_front"] = (d, u["y1"], y)
         upd = [(d, y)]
-        for _i in range(rowsu):
-            d += g("up_tread")
-            y += g("up_rise")
+        # the mapped outline is the limit: near the open corners the rows are a little shallower
+        tread = min(u["tread"], (self.facade_depth(lp) - 2.0 - d) / u["rows"])
+        for _i in range(u["rows"]):
+            d += tread
+            y += u["rise"]
             upd.append((d, y))
         out["upper"] = upd
-        rim = p["rim"]
-        walk_end = d + 0.3 + rim["walk"]
-        if lp is not None:
-            # the wall from the top walk up to the roof stands behind any board over these seats
-            for t, b in hits:
-                walk_end = max(walk_end, t + b["depth"] + 0.5)
-            walk_end = min(walk_end, self.facade_depth(lp) - 1.0)
-        out["rim"] = (d + 0.3, y, y + g("back_wall"), max(d + 0.6, walk_end))
+        out["rim"] = (d + 0.2, y, y + u["back_wall"], d + 1.6)
         return out
 
     def facade_depth(self, lp):
@@ -448,66 +413,400 @@ class EverBank(sm.SoFi):
         self.stripped.append((loop, profiles))
 
     def _bowl(self, loop, secs):
-        p = self.p
+        """One sector of the stands."""
         m = self.mesh("jx_bowl_a")
-        wall = p["wall"]["height"]
-        m.grid("jx_wall", [[(lp.x, 0.0, lp.z) for lp in loop], [(lp.x, wall, lp.z) for lp in loop]],
-               [[(lp.s / (8 * wall), 1.0) for lp in loop], [(lp.s / (8 * wall), 0.0) for lp in loop]], facing=toward_field)
+        wall = self.p["wall"]["height"]
         first = [self.at(lp, *sec["lower"][0]) for lp, sec in zip(loop, secs)]
-        wall_top = [(lp.x, wall, lp.z) for lp in loop]
-        m.grid("jx_concrete", [wall_top, first], [[(lp.s / 8, 0) for lp in loop], [(lp.s / 8, 0.15) for lp in loop]],
-               facing=up_toward_field)
-        lower = [sec["lower"] for sec in secs]
-        self._rows_surface(m, "jx_seat", loop, lower, 2)
-        self._crowd(m, loop, lower, ceiling=self.soffit_ceiling(secs))
-        self._portals(m, loop, secs, "lower", p["portals"]["lower_row"])
-        self._band(m, "LIGHT_jx_concourse", loop, secs, "lower_back", 0.0, 1.0, u_per_m=1 / 8.0)
+        for a, b, fa, fb in zip(loop[:-1], loop[1:], first[:-1], first[1:]):
+            end = min(a.k, b.k) >= 8.9
+            if self._in_tunnel(a, b) != "gap":
+                self._wall_part(m, a, b, wall, end)
+            if not self._in_tunnel(a, b):
+                m.grid("jx_concrete", [[(a.x, wall, a.z), (b.x, wall, b.z)], [fa, fb]],
+                       [[(a.s / 8, 0.0), (b.s / 8, 0.0)], [(a.s / 8, 0.2), (b.s / 8, 0.2)]], facing=up_toward_field)
+        # the stand is cut open over the players' tunnels: there its rows begin behind the recess
+        i = 0
+        while i < len(loop) - 1:
+            j, cut = i + 1, bool(self._in_tunnel(loop[i], loop[i + 1]))
+            while j < len(loop) - 1 and bool(self._in_tunnel(loop[j], loop[j + 1])) == cut:
+                j += 1
+            part, lower = loop[i:j + 1], [sec["lower"][self.TUNNEL_ROWS if cut else 0:] for sec in secs[i:j + 1]]
+            self._rows_surface(m, "jx_seat", part, lower, 2)
+            self._crowd(m, part, lower)
+            i = j
         m2 = self.mesh("jx_bowl_b")
-        self._ledge(m2, "jx_concrete", loop, secs, "soffit2", down)
-        self._band(m2, "LIGHT_jx_ribbon", loop, secs, "ribbon", 0.0, 0.5, u_per_m=1 / (8 * p["tier"]["fascia_h"]))
+        self._band(m2, "jx_concrete", loop, secs, "rail", 0.0, 0.1, u_per_m=1 / 8.0)
         self._rows_runs(m2, loop, secs, "t2")
-        self._band(m2, "LIGHT_jx_glass", loop, secs, "band", 0.0, 1.0, u_per_m=1 / 8.0)
         self._ledge(m2, "jx_concrete", loop, secs, "band_floor", up)
+        for i, (a, b) in enumerate(zip(loop[:-1], loop[1:])):
+            if "band" in secs[i] and "band" in secs[i + 1]:
+                # the west side carries the press level: two storeys of windows; the east side one row of openings
+                v0, v1 = (0.0, 0.5) if a.x + b.x < 0 else (0.5, 1.0)
+                pa, pb = secs[i]["band"], secs[i + 1]["band"]
+                L = math.dist(self.at(a, pa[0], 0.0), self.at(b, pb[0], 0.0))
+                u0 = round(a.k * 2)
+                m2.quad("LIGHT_jx_glass", self.at(a, pa[0], pa[1]), self.at(b, pb[0], pb[1]), self.at(b, pb[0], pb[2]),
+                        self.at(a, pa[0], pa[2]), (u0, v1), (u0 + max(1, round(L / 8.0)), v1),
+                        (u0 + max(1, round(L / 8.0)), v0), (u0, v0), facing=toward_field)
         m4 = self.mesh("jx_bowl_d")
-        self._band(m4, "LIGHT_jx_concourse", loop, secs, "back3", 0.0, 1.0, u_per_m=1 / 8.0)
         for run in self._runs(secs, "up_soffit_slope"):
             lps = [loop[i] for i in run]
             ss = [secs[i]["up_soffit_slope"] for i in run]
             m4.grid("jx_concrete", [[self.at(lp, *a) for lp, (a, b) in zip(lps, ss)],
                                     [self.at(lp, *b) for lp, (a, b) in zip(lps, ss)]],
-                    [[(lp.s / 8.0, 0.0) for lp in lps], [(lp.s / 8.0, 0.4) for lp in lps]], facing=down)
-        self._band(m4, "LIGHT_jx_ribbon", loop, secs, "up_fascia", 0.5, 1.0, u_per_m=1 / (8 * p["tier"]["fascia_h"]))
+                    [[(lp.s / 8.0, 0.0) for lp in lps], [(lp.s / 8.0, 0.1) for lp in lps]], facing=down)
+            self._ribbon_run(m4, lps, [secs[i]["up_fascia"] for i in run])
+        self._ledge(m4, "jx_concrete", loop, secs, "up_ledge", up)
+        self._band(m4, "jx_concrete", loop, secs, "up_front", 0.0, 0.1, u_per_m=1 / 8.0)
         self._rows_runs(m4, loop, secs, "upper")
-        for run in self._runs(secs, "upper", lambda sec: len(sec["upper"]) > p["portals"]["upper_row"] + 1):
-            self._portals(m4, [loop[i] for i in run], [secs[i] for i in run], "upper", p["portals"]["upper_row"])
-        # the rim: the top concourse's back wall and its walk, and behind them the concourse levels up to the roof
-        # (the building is enclosed: from inside, a dark concourse band closes the gap under the roof)
         for run in self._runs(secs, "rim"):
             lps = [loop[i] for i in run]
             rims = [secs[i]["rim"] for i in run]
-            m4.grid("LIGHT_jx_concourse", [[self.at(lp, r[0], r[1]) for lp, r in zip(lps, rims)],
-                                           [self.at(lp, r[0], r[2]) for lp, r in zip(lps, rims)]],
-                    [[(lp.s / 8, 1.0) for lp in lps], [(lp.s / 8, 0.0) for lp in lps]], facing=toward_field)
-            m4.grid("jx_concrete", [[self.at(lp, r[0], r[2]) for lp, r in zip(lps, rims)],
+            m4.grid("jx_concrete", [[self.at(lp, r[0], r[1]) for lp, r in zip(lps, rims)],
+                                    [self.at(lp, r[0], r[2]) for lp, r in zip(lps, rims)],
                                     [self.at(lp, r[3], r[2]) for lp, r in zip(lps, rims)]],
-                    [[(lp.s / 8, 0) for lp in lps], [(lp.s / 8, 0.4) for lp in lps]], facing=up)
-            # the wall from the walk up to the roof, everywhere but where the lanai's glass stands
-            sub = []
-            for lp, r in list(zip(lps, rims)) + [(None, None)]:
-                if lp is not None and not self.lanai_glass(lp):
-                    sub.append((lp, r))
-                    continue
-                if len(sub) >= 2 and self.roof_height(*self.at(sub[0][0], sub[0][1][3], 0.0)[::2]) > sub[0][1][2] + 0.5:
-                    tops = [self.roof_height(*self.at(q_, r_[3], 0.0)[::2]) - 0.3 for q_, r_ in sub]
-                    m4.grid("jx_dark", [[self.at(q_, r_[3], r_[2]) for q_, r_ in sub],
-                                        [self.at(q_, r_[3], t) for (q_, r_), t in zip(sub, tops)]],
-                            [[(q_.s / 8, 1.0) for q_, _r in sub], [(q_.s / 8, 0.0) for q_, _r in sub]], facing=toward_field)
-                sub = []
+                    [[(lp.s / 8, 0.0) for lp in lps], [(lp.s / 8, 0.25) for lp in lps], [(lp.s / 8, 0.5) for lp in lps]],
+                    facing=up_toward_field)
+
+    def _wall_part(self, m, a, b, wall, end):
+        """The field wall between two plan points: teal cloth behind the end zones, black along the sides. The names sit on
+        it at their measured places (see ``_wall_names``)."""
+        L = math.dist((a.x, a.z), (b.x, b.z))
+        v0, v1 = (0.5, 1.0) if end else (0.0, 0.5)
+        m.quad("jx_wall", (a.x, 0.0, a.z), (b.x, 0.0, b.z), (b.x, wall, b.z), (a.x, wall, a.z),
+               (0.0, v1), (L / 8.0, v1), (L / 8.0, v0), (0.0, v0), facing=toward_field)
+
+    def _flat(self, m, mat, a, b, y0, y1, box):
+        """A sign on a standing surface between two ground points, read from the field: ``box`` its part of the picture."""
+        u0, v0, u1, v1 = box
+        P, Q = np.array([a[0], 0.0, a[1]]), np.array([b[0], 0.0, b[1]])
+        mid = (P + Q) / 2
+        # the reader stands on the field side: his right hand must meet the picture's right edge
+        n = np.cross(Q - P, (0.0, 1.0, 0.0))
+        if float(math.np_dot(n, -mid)) < 0:
+            P, Q = Q, P
+        m.quad(mat, P + [0, y0, 0], Q + [0, y0, 0], Q + [0, y1, 0], P + [0, y1, 0], (u0, v1), (u1, v1), (u1, v0), (u0, v0),
+               facing=lambda p_, c=mid: -np.array([c[0], 0.0, c[2]]))
+
+    #: the names on the wall in one sideline half, SOURCED (the solved broadcast picture of the east side, 2026): part of
+    #: the picture (u0, v0, u1, v1), its middle along the wall (z on the straight side) and its length in metres
+    WALL_NAMES = (("duuuval", (0.0, 0.0, 0.5, 0.25), 50.5, 5.6), ("head", (0.5, 0.0, 0.75, 0.25), 27.7, 4.0),
+                  ("stripes", (0.75, 0.0, 0.875, 0.25), 17.3, 1.1), ("jacksonville", (0.0, 0.25, 0.75, 0.5), -10.6, 6.6),
+                  ("jaguars", (0.0, 0.5, 0.5, 0.75), 9.6, 4.2))
+
+    def _wall_names(self):
+        """The painted names and marks on the sideline walls and the gold and white stripes at the end cloths' corners."""
+        m = self.meshes.setdefault("jx_wall_names", Mesh("jx_wall_names"))
+        h = self.p["wall"]["height"]
+        W = [(lp.x, lp.z) for lp in self.loop[:-1]]
+        for sx in (1, -1):
+            side = sorted((z, x) for x, z in W if x * sx > 22.0)
+            zs, xs = [z for z, _x in side], [x for _z, x in side]
+            for name, box, z, w in self.WALL_NAMES:
+                for sz in ((-1, 1) if name in ("duuuval", "head", "stripes") else (sx,)):
+                    zc = z * sz
+                    x = lambda v: float(np.interp(v, zs, xs)) - sx * 0.06  # noqa: E731
+                    slope = (x(zc + 0.5) - x(zc - 0.5))
+                    dz = w / 2 / math.hypot(1.0, slope)
+                    y0, y1 = (0.45, h - 0.35) if name != "head" else (0.25, h - 0.15)
+                    self._flat(m, "jx_wall_names", (x(zc - dz), zc - dz), (x(zc + dz), zc + dz), y0, y1, box)
+        for z in (self.p["loop"]["zs"], -self.p["loop"]["zn"]):
+            for sx in (1, -1):
+                zz = z - math.copysign(0.08, z)
+                self._flat(m, "jx_wall_names", (sx * 19.6, zz), (sx * 20.9, zz), 0.02, h, (0.875, 0.0, 1.0, 0.25))
+
+    def _play_clocks(self):
+        m = self.meshes.setdefault("jx_play_clocks", Mesh("jx_play_clocks"))
+        q = PLAY_CLOCK
+        for zs in (1, -1):
+            zw = zs * ((self.p["loop"]["zs"] if zs > 0 else self.p["loop"]["zn"]) - q["out"] / 2 + 0.2)
+            m.box("jx_black", np.array([-zs * q["x"], q["y"], zw]), ((1, 0, 0), (0, 1, 0), (0, 0, 1)),
+                  (q["hw"], q["hh"], q["out"] / 2 + 0.2), uvscale=0.1, bottom=True)
+
+    def _corner_screens(self):
+        """The two small screens on the concrete behind the last row in the north corners (SOURCED: a 2026 game picture)."""
+        m = self.meshes.setdefault("jx_corner_screens", Mesh("jx_corner_screens"))
+        P = {(p_.k, p_.x > 0): (p_, sec["rim"]) for p_, sec in zip(self.loop[:-1], self.secs) if p_.half == "N"}
+        for east in (True, False):
+            for k0, k1, box in ((9.5, 10.0, (0.5, 0.1667, 1.0, 0.5)), (10.0, 10.5, (0.5, 0.75, 1.0, 1.0))):
+                (a, ra), (b, rb) = P[(k0, east)], P[(k1, east)]
+                A, B = np.array(self.at(a, ra[0] - 0.12, 0.0)), np.array(self.at(b, rb[0] - 0.12, 0.0))
+                c, d = (A + B) / 2, (B - A) / math.np_norm(B - A) * 3.4
+                self._flat(m, "LIGHT_jx_board_panel", (c - d)[[0, 2]], (c + d)[[0, 2]], ra[1] + 0.4, ra[2] - 0.2, box)
+
+    #: the players' tunnels (SOURCED: the solved broadcast picture, z -28 to -38 there; here on the nearest plan points): the
+    #: stand's first rows are cut away over 9 m, the ramp comes up through the wall's gap in the part farther from midfield
+    TUNNEL_K, TUNNEL_ROWS = (2.5, 3.0, 3.5), 6
+
+    def _in_tunnel(self, a, b):
+        """"gap" where the wall between two plan points opens for the ramp, "recess" beside it, else None."""
+        k0, k1, k2 = self.TUNNEL_K
+        if a.half != "N" or b.half != "N":
+            return None
+        lo, hi = min(a.k, b.k), max(a.k, b.k)
+        return "gap" if lo >= k1 - 1e-6 and hi <= k2 + 1e-6 else "recess" if lo >= k0 - 1e-6 and hi <= k1 + 1e-6 else None
+
+    def _tunnels(self):
+        """The players' tunnels in the two north corners (SOURCED: the solved broadcast picture): a black recess cut into the
+        stand, the ramp through the gap in the wall, a low wall beside it, the bank's sign on the beam over the opening."""
+        m = self.meshes.setdefault("jx_tunnels", Mesh("jx_tunnels"))
+        wall = self.p["wall"]["height"]
+        for sx in (1, -1):
+            lps = [next(p_ for p_ in self.loop if p_.half == "N" and p_.k == k and p_.x * sx > 0) for k in self.TUNNEL_K]
+            rows = [self.section(lp)["lower"][self.TUNNEL_ROWS] for lp in lps]
+            at = lambda i, d, y: np.array(self.at(lps[i], d, y))  # noqa: E731
+            back = [r_[0] for r_ in rows]
+            beam, y0, y1 = 1.5, 3.35, 4.95
+            # the back wall, the sides, the floor
+            m.grid("jx_black", [[at(i, back[i], 0.0) for i in range(3)], [at(i, back[i], rows[i][1]) for i in range(3)]],
+                   [[(i * 0.5, 1.0) for i in range(3)], [(i * 0.5, 0.0) for i in range(3)]], facing=toward_field)
+            m.grid("jx_dark", [[at(i, 0.0, 0.03) for i in range(3)], [at(i, back[i], 0.03) for i in range(3)]],
+                   [[(i * 0.5, 0.0) for i in range(3)], [(i * 0.5, 1.0) for i in range(3)]], facing=up)
+            for i, o in ((0, 2), (2, 0)):
+                low = self.section(lps[i])["lower"][:self.TUNNEL_ROWS + 1]
+                line = [(0.0, wall)] + [tuple(low[k]) for k in (0, self.TUNNEL_ROWS)]
+                inward = at(o, 0.0, 0.0) - at(i, 0.0, 0.0)
+                m.grid("jx_black", [[at(i, d, 0.0) for d, _y in line], [at(i, d, y) for d, y in line]],
+                       [[(d / 5, 1.0) for d, _y in line], [(d / 5, 0.0) for d, _y in line]], facing=lambda p_, v=inward: v)
+            along = at(2, 0.0, 0.0) - at(1, 0.0, 0.0)
+            for f in (1.0, -1.0):
+                m.quad("jx_black", at(1, 0.0, 0.0), at(1, back[1], 0.0), at(1, back[1], wall), at(1, 0.0, wall), (0, 1), (1, 1), (1, 0), (0, 0),
+                       facing=lambda p_, v=along * f: v)
+            m.quad("jx_portal", at(1, back[1] - 0.05, 0.0), at(2, back[2] - 0.05, 0.0), at(2, back[2] - 0.05, 3.2), at(1, back[1] - 0.05, 3.2),
+                   (0, 1), (1, 1), (1, 0), (0, 0), facing=toward_field)
+            # the beam with the sign, its underside and its top
+            front = [b_ - beam for b_ in back]
+            m.grid("jx_black", [[at(i, back[i], y0) for i in range(3)], [at(i, front[i], y0) for i in range(3)]],
+                   [[(i * 0.5, 1.0) for i in range(3)], [(i * 0.5, 0.0) for i in range(3)]], facing=down)
+            m.grid("jx_black", [[at(i, front[i], y0) for i in range(3)], [at(i, front[i], y1) for i in range(3)]],
+                   [[(i * 0.5, 1.0) for i in range(3)], [(i * 0.5, 0.0) for i in range(3)]], facing=toward_field)
+            m.grid("jx_concrete", [[at(i, front[i], y1) for i in range(3)], [at(i, back[i], rows[i][1]) for i in range(3)]],
+                   [[(i * 0.5, 0.0) for i in range(3)], [(i * 0.5, 0.2) for i in range(3)]], facing=up_toward_field)
+            a, b = at(0, front[0] - 0.08, 0.0), at(2, front[2] - 0.08, 0.0)
+            c, d = (a + b) / 2, (b - a) / math.np_norm(b - a) * 3.3
+            mid = at(1, front[1], 0.0) - (a + b) / 2                      # the beam bends a little at its middle
+            n = np.array([-lps[1].nx, 0.0, -lps[1].nz])
+            c = c + n * max(0.0, float(math.np_dot(mid, n)) + 0.06)
+            self._flat(m, "jx_wall_names", (c - d)[[0, 2]], (c + d)[[0, 2]], y0 + 0.25, y1 - 0.25, (0.5, 0.5, 1.0, 0.75))
+
+    def _ribbon_run(self, m, lps, bands):
+        """The LED ribbon along one run of the upper fascia: the picture reads left to right from the field, one repeat
+        about every 40 m, never mirrored."""
+        P = [self.at(lp, d, 0.0) for lp, (d, _a, _b) in zip(lps, bands)]
+        s = [0.0]
+        for a, b in zip(P[:-1], P[1:]):
+            s.append(s[-1] + math.dist(a, b))
+        sign = 1.0                       # the ring runs counter-clockwise from above: seen from inside, to the left
+        # each sideline's band comes in four runs: the picture goes through them without a break, counted from midfield (k = 0)
+        k0, k1 = lps[0].k, lps[-1].k
+        if k0 == 0:
+            base, self.ribbon_half = 0.0, s[-1]
+        else:
+            base = s[-1] / 40.0 if k1 == 0 else (s[-1] + self.ribbon_half) / 40.0 if k0 > k1 else -self.ribbon_half / 40.0
+        U = [base - sign * v / 40.0 for v in s]
+        m.grid("LIGHT_jx_ribbon", [[self.at(lp, d, a) for lp, (d, a, b) in zip(lps, bands)],
+                                   [self.at(lp, d, b) for lp, (d, a, b) in zip(lps, bands)]],
+               [[(-u, 1.0) for u in U], [(-u, 0.0) for u in U]], facing=toward_field)
+
+    def _deck_ends(self):
+        """The upper decks and the side stands end in the open corners: their cut faces and the last rows' sides."""
+        m = self.meshes.setdefault("jx_deck_ends", Mesh("jx_deck_ends"))
+        for lp, sec in zip(self.loop[:-1], self.secs):
+            if "upper" in sec and abs(lp.k - UPPER_LAST) < 1e-6:
+                up_ = sec["upper"]
+                du, y0, y1 = sec["up_fascia"]
+                line = [(du, y0, y1), (up_[0][0], y0, up_[0][1])] + [(d, y0 + 0.0 * d, y) for d, y in up_[6::6]]
+                last = sec["rim"]
+                line.append((last[3], y0, last[2]))
+            elif lp.half == "S" and abs(lp.k - 9.0) < 1e-6:
+                r = [(d, GRADE, y) for d, y in sec["t2"][::6]]
+                line = [(sec["lower"][-1][0], GRADE, sec["lower"][-1][1])] + r + [(sec["rim"][3], GRADE, sec["rim"][2])]
+            else:
+                continue
+            bot = [self.at(lp, d, a) for d, a, _b in line]
+            topl = [self.at(lp, d, b) for d, _a, b in line]
+            uvb = [(d / 8.0, a / 8.0) for d, a, _b in line]
+            uvt = [(d / 8.0, b / 8.0) for d, _a, b in line]
+            m.grid("jx_concrete", [bot, topl], [uvb, uvt], facing=None)
+            m.grid("jx_concrete", [bot[::-1], topl[::-1]], [uvb[::-1], uvt[::-1]], facing=None)
+
+    #: the big cloths over the stripped upper decks (SOURCED: every 2026 picture shows them on both sides): the first and last
+    #: place on the plan, one quarter
+    CLOTHS = ((1.0, 2.0), (4.0, 6.5))
+
+    def _cloths(self):
+        m = self.meshes.setdefault("jx_cloths", Mesh("jx_cloths"))
+        pts = [(lp, sec) for lp, sec in zip(self.loop[:-1], self.secs) if "upper" in sec]
+        for k0, k1 in self.CLOTHS:
+            for sx in (1, -1):
+                for sz in (1, -1):
+                    run = [(lp, sec) for lp, sec in pts if k0 - 1e-6 <= lp.k <= k1 + 1e-6 and lp.x * sx > 0
+                           and (lp.half == "S") == (sz > 0) and abs(lp.z) > 1.0]
+                    if len(run) < 2:
+                        continue
+                    rows = []
+                    for i in (4, 27):
+                        rows.append([self.at(lp, sec["upper"][i][0], sec["upper"][i][1] + 0.45) for lp, sec in run])
+                    n = len(run) - 1
+                    m.grid("jx_cloth", rows, [[(i / n, 1.0) for i in range(n + 1)], [(i / n, 0.0) for i in range(n + 1)]],
+                           facing=up_toward_field)
+
+    def _terrace(self):
+        """The south end's club terrace: the two ribbons with the rows between them, the open upper level under its thin
+        roof, the two concrete towers in the corners and the bridges to the side stands."""
+        q = self.p["terrace"]
+        m = self.meshes.setdefault("jx_terrace", Mesh("jx_terrace"))
+        ax = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
+        to_field = lambda p_: np.array([0.0, 0.0, -1.0])  # noqa: E731
+
+        def ribbon(x, z, y0, y1):
+            u = x / 20.0
+            # seen from the field (looking to +z) the picture's left edge is at +x
+            m.quad("LIGHT_jx_ribbon", (x, y0, z), (-x, y0, z), (-x, y1, z), (x, y1, z), (0, 1.0), (2 * u, 1.0), (2 * u, 0.0),
+                   (0, 0.0), facing=to_field)
+        x0, x1 = q["x0"], q["x1"]
+        ribbon(x0, q["z0"], q["y0"], q["y1"])
+        m.quad("jx_concrete", (x0, q["y0"], q["z0"]), (-x0, q["y0"], q["z0"]), (-x0, q["y0"], q["z0"] + 2.5),
+               (x0, q["y0"], q["z0"] + 2.5), (0, 0), (12, 0), (12, 0.3), (0, 0.3), facing=down)
+        m.quad("LIGHT_jx_glass", (x0, 9.5, q["z0"] + 2.4), (-x0, 9.5, q["z0"] + 2.4), (-x0, q["y0"], q["z0"] + 2.4),
+               (x0, q["y0"], q["z0"] + 2.4), (0, 1.0), (12, 1.0), (12, 0.5), (0, 0.5), facing=to_field)
+        # the rows between the ribbons: a flat loop of their own
+        rows = q["rows"]
+        dz = (q["z1"] - 0.6 - q["z0"] - 0.4) / rows
+        prof = [(0.4 + dz * i, q["y1"] + 0.3 + 0.42 * i) for i in range(rows + 1)]
+        xs = [x0 - 2 * x0 * i / 8 for i in range(9)]
+        lps, s = [], 0.0
+        for i, x in enumerate(xs):
+            lp = RayPoint(x, q["z0"], 0.0, 1.0, self.aisles[0] + s, 0.0, 1.0)
+            lps.append(lp)
+            s += 2 * x0 / 8
+        keep = self.aisles
+        self.aisles = [lp.s for lp in lps]
+        base = self.loop
+        self.loop = lps
+        self._rows_surface(m, "jx_seat", lps, [prof] * 9, 2)
+        self._crowd(m, lps, [prof] * 9)
+        self.aisles, self.loop = keep, base
+        zb = q["z0"] + prof[-1][0]
+        m.quad("jx_dark", (x1, prof[-1][1], zb), (-x1, prof[-1][1], zb), (-x1, q["y2"], zb), (x1, q["y2"], zb),
+               (0, 1), (14, 1), (14, 0), (0, 0), facing=to_field)
+        ribbon(x1, q["z1"], q["y2"], q["y3"])
+        for sx in (1, -1):               # the terrace's ends
+            m.box("jx_concrete", (sx * (x0 + 0.4), (GRADE + q["y1"]) / 2 + 1.3, (q["z0"] + q["z1"]) / 2), ax,
+                  (0.4, (q["y1"] - GRADE) / 2 + 1.3, (q["z1"] - q["z0"]) / 2 + 0.2), uvscale=1 / 8.0)
+        # the upper level: its dark back wall, the columns and the thin roof
+        rz0, rz1, ry = q["roof_z0"], q["roof_z1"], q["roof_y"]
+        m.quad("LIGHT_jx_concourse", (q["roof_x"], q["y3"] - 0.1, rz0 + 6), (-q["roof_x"], q["y3"] - 0.1, rz0 + 6),
+               (-q["roof_x"], ry, rz0 + 6), (q["roof_x"], ry, rz0 + 6), (0, 1), (12, 1), (12, 0), (0, 0), facing=to_field)
+        m.box("jx_roof_edge", (0.0, ry + 0.35, (rz0 + rz1) / 2), ax, (q["roof_x"], 0.35, (rz1 - rz0) / 2), uvscale=1 / 8.0,
+              bottom=True)
+        for sx in (1, -1):
+            tx, tz = sx * q["tower_x"], q["tower_z"]
+            m.box("jx_concrete", (tx, (q["tower_y"] + GRADE) / 2, tz), ax, (2.3, (q["tower_y"] - GRADE) / 2, 3.2), uvscale=1 / 8.0)
+            # the stair's landings at the tower's side
+            for k in range(3):
+                y = 20.0 + 3.6 * k
+                m.box("jx_steel", (tx + sx * 3.6, y, tz), ax, (1.4, 0.25, 2.6), uvscale=0.2, bottom=True)
+            # the bridge to the side stand's last row
+            lp = [p_ for p_ in self.loop if p_.half == "S" and p_.k == 9.0 and p_.x * sx > 0][0]
+            ex, _y, ez = self.at(lp, lp.back + 1.2, 0.0)
+            a, b = np.array([tx, q["bridge_y"], tz]), np.array([ex, q["bridge_y"], ez])
+            d = b - a
+            L = float(math.np_norm(d))
+            if L > 5.0:
+                d = d / L
+                m.box("jx_steel", (a + b) / 2, (d, (0, 1, 0), np.cross(d, (0.0, 1.0, 0.0))), (L / 2, 0.45, 1.2), uvscale=0.2,
+                      bottom=True)
+
+    def _tube(self, m, a, b, r, mat="jx_pipe"):
+        """A round steel tube drawn as a three-sided prism."""
+        a, b = np.array(a, float), np.array(b, float)
+        d = b - a
+        L = float(math.np_norm(d))
+        if L < 0.05:
+            return
+        d = d / L
+        u = np.cross(d, (0.0, 1.0, 0.0) if abs(d[1]) < 0.9 else (1.0, 0.0, 0.0)); u = u / math.np_norm(u)
+        v = np.cross(d, u)
+        ring = [u * (r * math.cos(t)) + v * (r * math.sin(t)) for t in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6)]
+        ring.append(ring[0])
+        us = [0.0, 1.0, 2.0, 3.0]                                      # the sides share their edges: 8 points a tube, not 12
+        m.grid(mat, [[tuple(a + o) for o in ring], [tuple(b + o) for o in ring]], [[(u_, 0.0) for u_ in us], [(u_, 1.0) for u_ in us]],
+               facing=lambda p_: (np.array(p_, float) - a) - d * float(math.np_dot(np.array(p_, float) - a, d)))
+
+    def frame_nodes(self):
+        """The canopy frame's nodes on the east side from the north end to the south end: [(beam, middle, low)]."""
+        q = self.p["frame"]
+        out = []
+        for sz, rng_ in ((-1, range(len(q["beam"]) - 1, 0, -1)), (1, range(len(q["beam"])))):
+            for i in rng_:
+                drop = 3.0 if i == len(q["beam"]) - 1 else 0.0
+                out.append(tuple(np.array([q[key][i][0], y - drop * f, sz * q[key][i][1]])
+                                 for key, y, f in zip(("beam", "middle", "low"), q["y"], (1.0, 0.4, 0.0))))
+        return out
+
+    def leg_foot(self, sx, node):
+        """Where a leg of the frame stands: on the ground 1.6 m outside the wall (MEASURED on the August 2026 street photo:
+        the white legs run down in front of the concourses)."""
+        x, z = abs(float(node[0])), float(node[2])
+        if x <= 90.0:
+            return (sx * x, GRADE, z)
+        P = np.array(self.facade_ring(192)[0], float)
+        a, b = P, np.roll(P, -1, axis=0)
+        walls = [x]
+        for zz in (z - 14.0, z - 7.0, z, z + 7.0, z + 14.0):          # in front of the wall's bulges between two legs as well
+            cut = (a[:, 1] > zz) != (b[:, 1] > zz)
+            p, q = a[cut], b[cut]
+            if len(p):
+                walls.append(float(((p[:, 0] + (zz - p[:, 1]) * (q[:, 0] - p[:, 0]) / (q[:, 1] - p[:, 1])) * sx).max()))
+        return (sx * (max(walls) + 1.6), GRADE, z)
+
+    def _frame(self):
+        """The canopy's first steel (SOURCED: the 2026 game pictures; MEASURED on the solved one): on each side a long curved
+        space frame on posts along the upper deck's back, its front beam high over the stand; past the deck's ends it
+        stands on tall legs beside the end boards."""
+        q = self.p["frame"]
+        r = q["tube"]
+        N = self.frame_nodes()
+        for sx in (1, -1):
+            m = self.meshes.setdefault("jx_frame_e" if sx > 0 else "jx_frame_w", Mesh("jx_frame_e" if sx > 0 else "jx_frame_w"))
+            S = np.array([sx, 1.0, 1.0])
+            nodes = [tuple(p_ * S for p_ in n) for n in N]
+            for i, (b, c, l) in enumerate(nodes):
+                self._tube(m, l, b, r)
+                self._tube(m, l, c, r * 0.7)
+                self._tube(m, c, b, r * 0.7)
+                # the posts: on the deck's back, or down to the ground past its ends
+                j = abs(i - (len(q["beam"]) - 1))
+                foot = self.leg_foot(sx, l)
+                head = (foot[0], l[1], l[2])
+                self._tube(m, head, foot, r)
+                if abs(foot[0] - l[0]) > 0.5:
+                    self._tube(m, l, head, r * 0.8)
+                if j >= 6:
+                    self._tube(m, (b[0], b[1], b[2]) if j == 8 else c, (l[0] - sx * 1.5, GRADE, l[2] + math.copysign(3.0, l[2])), r * 0.8)
+                if i + 1 == len(nodes):
+                    break
+                b2, c2, l2 = nodes[i + 1]
+                if i % 2 == 0 and 4 <= i <= 12:                    # the long braces outside the wall, two outside legs in a pair
+                    f2 = self.leg_foot(sx, l2)
+                    self._tube(m, head, f2, r * 0.8)
+                    self._tube(m, (f2[0], l2[1], l2[2]), foot, r * 0.8)
+                d = b2 - b
+                L = float(math.np_norm(d)); d = d / L
+                side = np.cross(d, (0.0, 1.0, 0.0)); side = side / math.np_norm(side)
+                m.box("jx_beam", (b + b2) / 2, (d, np.cross(side, d), side), (L / 2 + 0.2, q["beam_h"], q["beam_w"]), uvscale=0.2,
+                      bottom=True)
+                self._tube(m, c, c2, r * 0.7)
+                self._tube(m, l, l2, r * 0.8)
+                cm = (c + c2) / 2
+                self._tube(m, b, cm, r * 0.55); self._tube(m, b2, cm, r * 0.55)
+                self._tube(m, l, cm, r * 0.55); self._tube(m, l2, cm, r * 0.55)
 
     def _portals(self, m, loop, secs, key, row):
         q = self.p["portals"]
         if not q.get("draw", False):
-            # b778 sd1: the flat dark opening read as a black square in the crowd (Noah's 2026-10-21 stream at
+            # b778 sd1: the flat dark opening read as a black square in the crowd (seen 2026-10-21 at
             # EverBank, also Gillette, AT&T and MetLife), so no model draws it; "draw": True brings it back
             return
         every = q["every_m"]
@@ -568,17 +867,29 @@ class EverBank(sm.SoFi):
         m.quad("jumbo_tron", A, B, B + hv, A + hv, (U0, V1), (U1, V1), (U1, V0), (U0, V0), facing=lambda p_, f=face: f)
         panels = []
         if feed:
-            pw = W * (1.0 - feed) / 2
+            pw = W * q["stat"]
+            ew = (W * (1.0 - feed) - 2 * pw) / 2
             for s_ in (-1, 1):
                 pc = fc + right * s_ * (fw + pw / 2)
-                ph = right * (pw / 2 - 0.2)
-                m.quad("LIGHT_jx_board_panel", pc - ph, pc + ph, pc + ph + hv, pc - ph + hv, (0, 1), (1, 1), (1, 0),
-                       (0, 0), facing=lambda p_, f=face: f)
+                ec = fc + right * s_ * (fw + pw + ew / 2)
+                for ctr, half, u0 in ((pc, pw / 2 - 0.12, 0.0), (ec, ew / 2 - 0.12, 0.5)):
+                    ph = right * half
+                    v0 = 0.0 if s_ < 0 else 0.5
+                    m.quad("LIGHT_jx_board_panel", ctr - ph, ctr + ph, ctr + ph + hv, ctr - ph + hv, (u0, v0 + 0.5),
+                           (u0 + 0.5, v0 + 0.5), (u0 + 0.5, v0), (u0, v0), facing=lambda p_, f=face: f)
                 panels.append(pc)
+            sh, sw = q["sign_h"] / 2, right * (q["sign_w"] / 2)
+            tc = fc + hv - face * 0.6 + np.array([0.0, sh + 0.7, 0.0])
+            m.quad("jx_letters", tc - sw - [0, sh, 0], tc + sw - [0, sh, 0], tc + sw + [0, sh, 0], tc - sw + [0, sh, 0],
+                   (0, 1), (1, 1), (1, 0), (0, 0), facing=lambda p_, f=face: f)
+            # from behind a dark board covers the sign, so it never reads backwards (one-sided: from the field the sky shows)
+            bc = tc - face * 0.3
+            m.quad("jx_board_back", bc - sw - [0, sh, 0], bc + sw - [0, sh, 0], bc + sw + [0, sh, 0], bc - sw + [0, sh, 0],
+                   (0, 1), (5, 1), (5, 0), (0, 0), facing=lambda p_, f=face: -f)
         self.markers["jumbo"].append(tuple(fc + hv / 2))
         if frames is not None:
             frames.append(dict(centre=c, right=right, face=face, width=W, height=H, panels=panels,
-                               panel_w=W * (1.0 - feed) / 2 if feed else 0.0))
+                               panel_w=W * q["stat"] if feed else 0.0))
 
     def _exterior(self):
         ring, _pos = self.facade_ring(72)
@@ -643,27 +954,14 @@ class EverBank(sm.SoFi):
         b = np.array([0.0, sy, zb]) + right * (sw / 2)
         m.quad("jx_letters", a, b, b + np.array([0.0, sh, 0.0]), a + np.array([0.0, sh, 0.0]),
                (0, 1), (1, 1), (1, 0), (0, 0), facing=lambda p_, o=out: o)
-        # the white lattice frame the housing stands in, seen from outside (the 2010 to 2020 exteriors)
-        fr = self.meshes.setdefault("jx_board_frames", Mesh("jx_board_frames"))
         qs = self.p["north" if end == "north" else "south"]
-        z0 = zc - face[2] * (d + 0.9)
-        z1 = z0 - face[2] * 6.0
-        y0, y1 = qs["top"], bottom + q["h"] + 2.0
-        for xa, xb in ((-q["w"] / 2 - 1.0, q["w"] / 2 + 1.0),):
-            corners = [(xa, z0), (xb, z0), (xb, z1), (xa, z1)]
-            for (ax, az), (bx_, bz) in zip(corners, corners[1:] + corners[:1]):
-                self._quad2(fr, "jx_truss", (ax, y0, az), (bx_, y0, bz), (bx_, y1, bz), (ax, y1, az),
-                            ((0, (y1 - y0) / 3.0), (math.hypot(bx_ - ax, bz - az) / 3.0, (y1 - y0) / 3.0),
-                             (math.hypot(bx_ - ax, bz - az) / 3.0, 0), (0, 0)))
         st = self.meshes.setdefault("jx_ends", Mesh("jx_ends"))
         cz = (qs["z0"] + qs["z1"]) / 2
-        st.box("jx_facade", np.array([0.0, (qs["top"] + GRADE) / 2, cz]), ((1, 0, 0), (0, 1, 0), (0, 0, 1)),
+        st.box("jx_concrete", np.array([0.0, (qs["top"] + GRADE) / 2, cz]), ((1, 0, 0), (0, 1, 0), (0, 0, 1)),
                (qs["x"], (qs["top"] - GRADE) / 2 + 0.01, abs(qs["z0"] - qs["z1"]) / 2), uvscale=1 / 12.0)
-        for sx in (-1, 1):
-            for fx in (0.18, 0.42):
-                leg = np.array([sx * q["w"] * fx, (bottom + qs["top"]) / 2, zc - face[2] * (d / 2)])
-                st.box("jx_steel", leg, ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.8, max(0.2, (bottom - qs["top"]) / 2), 0.8),
-                       uvscale=0.2)
+        # the open lattice legs between the building and the board
+        for x in (-46.0, -28.0, -10.0, 10.0, 28.0, 46.0):
+            self._lattice_column(st, x, zc - face[2] * 0.5, qs["top"], bottom, 1.1, "jx_truss")
 
     def _lights(self):
         """The lights, facing the field; each lamp joins ``light_points``. The 2025 stadium: the great white lattice towers
@@ -684,14 +982,18 @@ class EverBank(sm.SoFi):
                 self.light_points.append(tuple(ctr + along * (k * w / 5)))
         along = np.array([0.0, 0.0, 1.0])
         if self.construction:
-            y, x = q["low_y"], q["low_x"]
+            y = q["low_y"]
             for sx in (1, -1):
                 for zc in q["z"]:
+                    x = float(np.interp(abs(zc), (0.0, 43.0, 87.0), (121.0, 114.5, 98.0)))
                     bank(np.array([sx * x, y, zc]), sx, q["w"], q["h"], along)
                     # the lowered banks stand on temporary frames on the stripped risers
                     m.box("jx_truss", np.array([sx * (x + 1.0), (y - q["h"] / 2 + 36.0) / 2, zc]),
                           ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.6, max(0.3, (y - q["h"] / 2 - 36.0) / 2), q["w"] * 0.4),
                           uvscale=1 / 3.0)
+                    m.quad("jx_dark", np.array([sx * (x + 0.4), y - 2.4, zc - 7.0]), np.array([sx * (x + 0.4), y - 2.4, zc + 7.0]),
+                           np.array([sx * (x + 0.4), y + 2.0, zc + 7.0]), np.array([sx * (x + 0.4), y + 2.0, zc - 7.0]),
+                           (0, 1), (2, 1), (2, 0), (0, 0), facing=lambda p_, sx_=sx: np.array([sx_, 0.0, 0.0]))
             return
         (bx, by), (tx, ty) = q["tower_base"], q["tower_top"]
         for sx in (1, -1):
@@ -754,7 +1056,8 @@ class EverBank(sm.SoFi):
             angs, tops = [], []
             for lp in self.loop:
                 r = self.section(lp)["rim"]
-                angs.append(math.atan2(lp.z, lp.x))
+                x, _y, z = self.at(lp, r[3], 0.0)              # where the stand's back is, not its front row
+                angs.append(math.atan2(z, x))
                 tops.append(r[2])
             order = np.argsort(angs)
             cache = (np.array(angs)[order], np.array(tops)[order])
@@ -772,13 +1075,30 @@ class EverBank(sm.SoFi):
             L.append(L[-1] + math.dist(a, b))
         tops = [self.wall_top(x, z) for x, z in R]
         m = self.meshes.setdefault("jx_facade", Mesh("jx_facade"))
-        # the texture's levels keep their size up the taller walls: one repeat every 24 m of height
+        # the picture runs once from the ground to the highest rim (41.4 m) and 77 m along: the open concourses, the glass, the
+        # stands' underside on its raker beams, the dark band at the top (the August 2026 street photo)
+        H = max(tops) - GRADE + 0.5
         m.grid("jx_facade", [[(x, GRADE - 0.5, z) for x, z in R], [(x, t, z) for (x, z), t in zip(R, tops)]],
-               [[(s / 24.0, (t - GRADE + 0.5) / 24.0) for s, t in zip(L, tops)], [(s / 24.0, 0.0) for s in L]],
+               [[(s / 77.0, 1.0) for s in L], [(s / 77.0, 1.0 - (t - GRADE + 0.5) / H) for s, t in zip(L, tops)]],
                facing=lambda p_: np.array([p_[0], 0.0, p_[2]]))
         inner = [(x * 0.992, z * 0.992) for x, z in R]
         m.grid("jx_concrete", [[(x, t, z) for (x, z), t in zip(R, tops)], [(x, t, z) for (x, z), t in zip(inner, tops)]],
                [[(s / 24.0, 0.0) for s in L], [(s / 24.0, 0.1) for s in L]], facing=up)
+        # EverBank Stadium on the dark band, three times on each side
+        q = self.p["facade"]
+        for i, ((ax, az), (bx, bz)) in enumerate(zip(R[:-1], R[1:])):
+            mid = np.array([(ax + bx) / 2, 0.0, (az + bz) / 2])
+            if not (tops[i] > 41.0 and tops[(i + 1) % len(tops)] > 41.0) or min(abs(mid[2] - z) for z in q["names"]) > 2.6:
+                continue
+            d = np.array([bx - ax, 0.0, bz - az])
+            d = d / math.np_norm(d)
+            n = np.array([d[2], 0.0, -d[0]])
+            n = n if n[0] * mid[0] + n[2] * mid[2] > 0 else -n
+            r = np.cross((0.0, 1.0, 0.0), n)                 # the reader's right, standing outside
+            c = mid + n * 0.35 + np.array([0.0, max(tops) - H * 0.085, 0.0])
+            w, h = q["name_w"] / 2, q["name_w"] / 16
+            m.quad("jx_letters", c - r * w - [0, h, 0], c + r * w - [0, h, 0], c + r * w + [0, h, 0], c - r * w + [0, h, 0],
+                   (0, 1), (1, 1), (1, 0), (0, 0), facing=lambda _p, n=n: n)
 
     def _decks(self):
         """The building's roofs between the bowl's back and the outer walls (DESIGN; the 2025 orthophoto's pale roofs):
@@ -816,7 +1136,7 @@ class EverBank(sm.SoFi):
             return
         m = self.meshes.setdefault("jx_daily", Mesh("jx_daily"))
         top = GRADE + self.p["daily"]["top"]
-        self._extrude(m, pts, GRADE, top - 4.0, "jx_facade", "jx_fabric")
+        self._extrude(m, pts, GRADE, top - 4.0, "jx_concrete", "jx_fabric")
         c = np.mean(np.array(pts, float), axis=0)
         ring = [tuple(p) for p in pts]
         for (x0, z0), (x1, z1) in zip(ring, ring[1:] + ring[:1]):
@@ -831,51 +1151,15 @@ class EverBank(sm.SoFi):
             m.strip("jx_fabric", ids)
 
     def _construction(self):
-        """The 2026 construction (SOURCED: jaguars.com 2026-02-25 and NFL.com August 2026; DESIGN geometry): the canopy's
-        steel trusses round the outside (square lattice columns standing off the facade, each with its arm reaching in
-        over the roof), three tower cranes just outside the stadium (lattice masts, jibs, counter-jibs with their weights,
-        cabs), and safety netting along the stripped 400 level's back."""
+        """The 2026 construction's cranes (SOURCED: jaguars.com 2026-02-25, NFL.com August 2026, the 2026 game pictures;
+        DESIGN geometry): three tower cranes just outside the stadium (lattice masts, jibs, counter-jibs with their
+        weights, cabs). The canopy's first steel is ``_frame``, the cloths over the stripped rows ``_cloths``."""
         q = self.p["construction"]
         m = self.meshes.setdefault("jx_site", Mesh("jx_site"))
-        ring, _pos = self.facade_ring(q["trusses"])
-        dense, _dp = self.facade_ring(360)
-        cx, cz = np.mean(np.array(dense), axis=0)
-        w = q["truss_w"] / 2
-        from . import nfl2k5_sofi_model as sm_
-        outline = [tuple(p_) for p_ in footprint()["facade"]]
-        for x, z in ring:
-            # out along the outline's own normal there (the outline is not convex), clear of the wall by the column's
-            # half width
-            j = int(np.argmin([math.pow(x - a, 2) + math.pow(z - b, 2) for a, b in dense]))
-            a, b = np.array(dense[(j - 3) % len(dense)]), np.array(dense[(j + 3) % len(dense)])
-            t = b - a
-            v = np.array([t[1], -t[0]]); v /= max(1e-9, math.np_norm(v))
-            if float(math.np_matmul(v, np.array([x, z]) - np.array([cx, cz]))) < 0:
-                v = -v
-            px, pz = x + v[0] * q["truss_out"], z + v[1] * q["truss_out"]
-            while any(sm_._point_in_poly(px + dx, pz + dz, outline) for dx in (-w, w) for dz in (-w, w)):
-                px, pz = px + v[0], pz + v[1]
-            self._lattice_column(m, px, pz, GRADE, q["truss_top"], w, "jx_truss")
-            # the arm toward the bowl at the top (the future canopy's support)
-            a0 = np.array([px, q["truss_top"] - 1.5, pz])
-            a1 = np.array([px - v[0] * q["arm"], q["truss_top"] - 1.5, pz - v[1] * q["arm"]])
-            side = np.array([-v[1], 0.0, v[0]]) * w
-            self._quad2(m, "jx_truss", a0 - side, a1 - side, a1 + side, a0 + side, ((0, 1), (3, 1), (3, 0), (0, 0)))
-            self._quad2(m, "jx_truss", a0 - side + [0, 1.5, 0], a1 - side + [0, 1.5, 0], a1 - side, a0 - side,
-                        ((0, 1), (3, 1), (3, 0), (0, 0)))
+        self._frame()
+        self._cloths()
         for x, z, heading in q["cranes"]:
             self._crane(m, x, z, math.radians(heading))
-        # safety netting along the stripped decks' back: a curtain from the top walk up, following the rows' last line
-        for loop, profiles in getattr(self, "stripped", []):
-            bot = [self.at(lp, pr[-1][0] + 0.4, pr[-1][1]) for lp, pr in zip(loop, profiles)]
-            topl = [(p_[0], p_[1] + q["netting_h"], p_[2]) for p_ in bot]
-            L = [0.0]
-            for a, b in zip(bot[:-1], bot[1:]):
-                L.append(L[-1] + math.dist(a, b))
-            uvs = [[(s / 6.0, 1.0) for s in L], [(s / 6.0, 0.0) for s in L]]
-            m.grid("jx_netting", [bot, topl], uvs, facing=None)
-            m.grid("jx_netting", [bot[::-1], topl[::-1]], [uvs[0][::-1], uvs[1][::-1]], facing=None)
-
     @staticmethod
     def _quad2(m, mat, a, b, c, d, uv):
         """A thin part seen from both sides (the game culls back faces): the quad and its mirror winding."""
@@ -924,7 +1208,7 @@ class EverBank(sm.SoFi):
     #: ``mm.place_cutaway``): in free air over the front of the +x lower bowl, where every fan of the 180 retail crowd
     #: cutscenes stands clear of the stands and every cutscene camera clear of the model (chosen by the sd2 search, 0.5 m
     #: over the lowest clear point; held by test_b778_crowd_cutaway). It stood on an upper-deck row: the fans stood in
-    #: the seats (Noah's 2026-10-21 stream at Lucas Oil Stadium).
+    #: the seats (seen 2026-10-21 at Lucas Oil Stadium).
     CUTAWAY = (52.0, 11.5, 0.00)
 
     def build(self):
@@ -941,6 +1225,12 @@ class EverBank(sm.SoFi):
         self.prefix = "jx"
         self.markers["jumbo"] = []
         self.board_frames = []
+        self._deck_ends()
+        self._terrace()
+        self._wall_names()
+        self._tunnels()
+        self._corner_screens()
+        self._play_clocks()
         self._end_board("south")
         self._end_board("north")
         self._lights()
@@ -953,7 +1243,50 @@ class EverBank(sm.SoFi):
             self._construction()
         self._exterior()
         self._clear_crowd()               # b778 sd2: no crowd billboard through other geometry
+        self._late_floor()                # last, so that every earlier shape and the light baked for it stay as they are
         return self
+
+    def _late_floor(self):
+        """The walk between the first and the second stand: no camera looks down through the step to the lawn."""
+        m = Mesh("late_sign_floor")
+        self.meshes[m.name] = m
+        # the yard in the four corners between the decks and the ramps, out to 4 m before the outer wall (a square reached 20 m
+        # past it and lay black on the plaza in the pregame's outside shot)
+        ring = [tuple(float(c) for c in p) for p in self.facade_ring(192)[0]]
+        for sx in (-1.0, 1.0):
+            for sz in (-1.0, 1.0):
+                rays = []
+                for k in range(19):
+                    a = math.radians(90.0 * k / 18)
+                    dx, dz, reach = math.cos(a) * sx, math.sin(a) * sz, 64.0 / max(math.cos(a), math.sin(a))
+                    for (x0, z0), (x1, z1) in zip(ring, ring[1:] + ring[:1]):
+                        ex, ez = x1 - x0, z1 - z0
+                        det = ex * dz - ez * dx
+                        if abs(det) > 1e-9:
+                            r = (ex * (z0 - 62.0 * sz) - ez * (x0 - 62.0 * sx)) / det
+                            t = (dx * (z0 - 62.0 * sz) - dz * (x0 - 62.0 * sx)) / det
+                            if r > 0.0 and 0.0 <= t <= 1.0:
+                                reach = min(reach, r - 4.0)
+                    rays.append((dx, dz, reach))
+                lim = [r for _dx, _dz, r in rays]             # no points into the stair towers
+                for k in list(range(1, 19)) + list(range(17, -1, -1)) + list(range(1, 19)):
+                    lim[k] = min(lim[k], min(lim[max(k - 1, 0)], lim[min(k + 1, 18)]) + 3.0)
+                edge = [(62.0 * sx + dx * r, 3.05, 62.0 * sz + dz * r) for (dx, dz, _r), r in zip(rays, lim)]
+                m.grid("jx_dark", [[(62.0 * sx, 3.05, 62.0 * sz)] * 19, edge],
+                       [[(0.0, 0.0)] * 19, [(abs(x) / 4.0 - 15.5, abs(z) / 4.0 - 15.5) for x, _y, z in edge]], facing=up)
+        for z0, z1 in ((86.5, 124.0), (-124.0, -86.5)):     # under the walk behind the end stands
+            m.quad("jx_dark", (-46.0, 8.6, z0), (46.0, 8.6, z0), (46.0, 8.6, z1), (-46.0, 8.6, z1), (0, 0), (23, 0), (23, 10), (0, 10), facing=up)
+        parts, cur = [], []
+        for lp, sec in zip(self.loop, self.secs):
+            if "rail" in sec:
+                cur.append((lp, sec["rail"][0], sec["rail"][1]))
+            elif cur:
+                parts.append(cur)
+                cur = []
+        for run in parts + ([cur] if cur else []):
+            if len(run) > 1:
+                m.grid("jx_dark", [[self.at(lp, d + e, y - 0.05) for lp, d, y in run] for e in (-0.1, 7.0)],
+                       [[(k / 2.0, v) for k in range(len(run))] for v in (0.0, 0.5)], facing=up)
 
 
 def _min_rect(A):
@@ -978,7 +1311,7 @@ def build(venue=VENUE, params=None, construction=True):
 
 # ------------------------------------------------------------------------------------------------ assembly
 
-KEEP_PREFIXES = ("sideline_", "pyG", "banners_")
+KEEP_PREFIXES = ("sideline_", "pyG", "banners_fan")   # the 2004 boxes on the wall (Riddell, NFL.com) go: no 2026 picture has them
 KEEP_YARD = {"yardfront", "yardside"}
 KEEP_MATERIALS_BY_CODE = {"crowd", "jumbo_tron"}
 CLASS_OPAQUE, CLASS_ALPHA = sm.CLASS_OPAQUE, sm.CLASS_ALPHA
@@ -997,7 +1330,8 @@ MATERIALS = {
     "jx_deck": ("jx_deck", CLASS_OPAQUE), "jx_water": ("jx_water", CLASS_OPAQUE), "jx_drained": ("jx_drained", CLASS_OPAQUE),
     "jx_fence": ("jx_fence", CLASS_ALPHA), "jx_fabric": ("jx_fabric", CLASS_OPAQUE),
     "jx_truss": ("jx_truss", CLASS_ALPHA), "jx_crane": ("jx_crane", CLASS_ALPHA), "jx_cab": ("jx_cab", CLASS_OPAQUE),
-    "jx_netting": ("jx_netting", CLASS_ALPHA),
+    "jx_wall_names": ("jx_wall_names", CLASS_ALPHA), "jx_cloth": ("jx_cloth", CLASS_OPAQUE), "jx_pipe": ("jx_pipe", CLASS_OPAQUE),
+    "jx_beam": ("jx_beam", CLASS_OPAQUE), "jx_roof_edge": ("jx_roof_edge", CLASS_OPAQUE),
     "jx_plaza": ("jx_plaza", CLASS_OPAQUE),
     **env.materials(VENUE),
 }
@@ -1013,7 +1347,8 @@ BASE = {
     "jx_letters": (255, 255, 255), "jx_facade": (226, 212, 120), "jx_board_back": (220, 208, 110),
     "jx_roof": (226, 214, 110), "jx_riser": (212, 204, 160), "jx_deck": (220, 210, 150), "jx_water": (232, 224, 200),
     "jx_drained": (210, 202, 150), "jx_fence": (220, 210, 150), "jx_fabric": (234, 224, 130),
-    "jx_truss": (220, 210, 140), "jx_crane": (232, 222, 150), "jx_cab": (220, 210, 140), "jx_netting": (200, 196, 150),
+    "jx_truss": (220, 210, 140), "jx_crane": (232, 222, 150), "jx_cab": (220, 210, 140), "jx_wall_names": (240, 234, 230), "jx_cloth": (214, 206, 190),
+    "jx_pipe": (236, 226, 190), "jx_beam": (224, 214, 180), "jx_roof_edge": (214, 206, 170),
     "jx_plaza": (226, 210, 120),
 }
 #: the sun over Jacksonville (DESIGN): by day high in the south (bearing 180: +z, high), in the afternoon low in the
@@ -1022,7 +1357,7 @@ SUN = {"d": (0.03, 0.84, 0.54), "a": (-0.76, 0.52, 0.28), "n": None}
 TINT = {"d": (1.0, 1.0, 1.0), "a": (1.0, 0.95, 0.88), "n": (0.97, 0.99, 1.03)}
 #: rain and snow grey what is outside
 OVERCAST = {"r": (0.80, 0.83, 0.88), "s": (0.90, 0.92, 0.96)}
-OUTSIDE = {"jx_steel", "jx_letters", "jx_facade", "jx_board_back", "jx_roof", "jx_fabric", "jx_truss", "jx_crane",
+OUTSIDE = {"jx_steel", "jx_pipe", "jx_beam", "jx_letters", "jx_facade", "jx_board_back", "jx_roof", "jx_fabric", "jx_truss", "jx_crane",
            "jx_cab", "jx_fence", "jx_plaza"}
 #: the bowl: one level for every surface there (the stands are lit evenly in the retail scenes too)
 INSIDE_LIGHT = 0.94
@@ -1065,13 +1400,14 @@ def light(mat, P, N, tod, weather, outside=False, occlusion=None):
     for k in range(3):
         out[:, k] = np.clip(base * f * tint[k], 0, 255)
     out[:, 3] = 255
-    if mat in ("jx_facade", "jx_board_back", "jx_steel", "jx_truss", "jx_fabric") and tod == "n":
+    if mat in ("jx_facade", "jx_board_back", "jx_steel", "jx_truss", "jx_fabric") and outside and tod == "n":
         k = np.clip((P[:, 1] - GRADE) / 60.0, 0, 1)
         out[:, 0] = np.clip(140 - 60 * k, 0, 255); out[:, 1] = np.clip(138 - 60 * k, 0, 255); out[:, 2] = np.clip(136 - 50 * k, 0, 255)
     return out
 
 
 def _rgba(path):
+    path = official.resolve_path(path)
     from PIL import Image
     return np.asarray(Image.open(path).convert("RGBA"))
 
@@ -1085,19 +1421,21 @@ def _textures(venue, tod, weather):
     return out
 
 
-#: the game's digits on the south board's two stat panels (slot spacing, half width, half height, metres) and their height
+#: the game's digits on both boards' two stat panels (slot spacing, half width, half height, metres) and their height
 #: on the panel (a fraction of the board's height)
-DIGIT_SLOT, DIGIT_HW, DIGIT_HH, DIGIT_Y = 0.8, 0.36, 0.64, 0.66
+#: the play clocks' black boxes over the end walls, right of the goal post as the offense looks at them (their middle's height,
+#: half size, and how far they stand before the wall; DESIGN places)
+PLAY_CLOCK = dict(x=7.5, y=3.7, hw=1.5, hh=1.12, out=0.25)
+DIGIT_SLOT, DIGIT_HW, DIGIT_HH, DIGIT_Y = 1.6, 0.66, 1.05, 0.66
 
 
 def adjust_digits(shape, sc, model):
-    """The score and clock digits onto the south board's two stat panels (the game's own digits: two strips, one per
-    panel, in each panel's dark window); the play clocks onto the end walls."""
+    """The score and clock digits onto the two stat panels of both boards (the game's own digits: a strip in each panel's dark
+    window); the play clocks onto the end walls."""
     P, _C, UV = sm._vertices(shape)
     P = P.copy()
-    b = model.board_frames[0]
     strips = [dict(centre=pc + b["face"] * 0.12 + np.array([0.0, b["height"] * DIGIT_Y, 0.0]), right=b["right"])
-              for pc in b["panels"]]
+              for b in model.board_frames[:2] for pc in b["panels"]]
     counters = {}
     for sm_ in shape.submeshes:
         mname = sc.materials[sm_.material].name
@@ -1110,17 +1448,18 @@ def adjust_digits(shape, sc, model):
                 zs = 1 if n % 2 == 0 else -1
                 side = -1 if mname.endswith("_L") else 1
                 wall_z = model.p["loop"]["zs"] if zs > 0 else model.p["loop"]["zn"]
-                centre = np.array([-side * 0.9 * zs, 2.7, zs * (wall_z - 0.08)])
-                sm._place_quad(P, UV, quad, centre, np.array([-zs, 0.0, 0.0]), np.array([0.0, 1.0, 0.0]), 0.75, 1.1)
+                right = np.array([-zs, 0.0, 0.0])
+                centre = np.array([0.0, PLAY_CLOCK["y"], zs * (wall_z - PLAY_CLOCK["out"] - 0.03)]) + right * (PLAY_CLOCK["x"] + side * 0.68)
+                sm._place_quad(P, UV, quad, centre, right, np.array([0.0, 1.0, 0.0]), 0.54, 0.84)
             else:
-                s_ = strips[n % 2]
+                s_ = strips[n % len(strips)]
                 slot = sm.DIGIT_SLOTS.get(mname, 5)
                 centre = s_["centre"] + s_["right"] * ((slot - 5) * DIGIT_SLOT)
                 sm._place_quad(P, UV, quad, centre, s_["right"], np.array([0.0, 1.0, 0.0]), DIGIT_HW, DIGIT_HH)
     sb.set_positions(shape, [tuple(v * 100.0) for v in P])
 
 
-def nudge_props(shape, limit_x):
+def nudge_props(shape, limit_x, ring=None):
     """Move each connected piece of a retail sideline prop whose far edge passes ``limit_x`` (in metres, on the +x side)
     back in along x until it ends there (Allegiant's rule, kept: an apron narrower than the retail props would need it; the
     bench area reached x 51.0). Returns the pieces moved."""
@@ -1148,6 +1487,14 @@ def nudge_props(shape, limit_x):
             for i in idx:
                 P[i] = P[i] - np.array([far - limit_x, 0.0, 0.0])
             moved += 1
+        # a piece that reaches the field wall steps in toward the field until all of it stands before the wall
+        for _step in range(12):
+            if ring is None or all(sm._point_in_poly(P[i][0], P[i][2], ring) for i in idx):
+                break
+            side = 1.0 if sum(P[i][0] for i in idx) > 0 else -1.0
+            for i in idx:
+                P[i] = P[i] - np.array([0.25 * side, 0.0, 0.0])
+            moved += _step == 0
     if moved:
         sb.set_positions(shape, [tuple(p * 100.0) for p in P])
     return moved
@@ -1227,11 +1574,24 @@ def build_scene(retail_bundle, filename, model, dry_bundle=None):
     tmpl_shape, tmpl_node = sm._template_shape(sc)
     tex_tmpl = next(t for t in sc.textures)
     yard = sm.extract(sc, sc.shapes, lambda n: n in KEEP_YARD, "jx_yard", tmpl_shape)
-    digits = sm.extract(sc, sc.shapes, lambda n: n.startswith("digit_"), "jx_digits", tmpl_shape)
+    # the score once more for the other board (2004 has two faces of each score digit and six of each clock digit): the game
+    # changes a digit's material, so every face with it shows the same number
+    again = []
+    for shp in sc.shapes:
+        faces = [f for f in shp.submeshes if "_score_" in sc.materials[f.material].name]
+        if faces:
+            again.append(copy.copy(shp))
+            again[-1].submeshes = faces
+    digits = sm.extract(sc, list(sc.shapes) + again, lambda n: n.startswith("digit_"), "jx_digits", tmpl_shape)
     sc.shapes = [s for s in sc.shapes if s.name.startswith(KEEP_PREFIXES)]
+    ring = [(lp.x, lp.z) for lp in model.loop[:-1]]
     for s in sc.shapes:
-        if s.name.startswith("sideline_away"):
-            nudge_props(s, PROP_LIMIT_X)
+        if s.name.startswith("sideline_"):
+            s.submeshes = [q for q in s.submeshes if sc.materials[q.material].name != "Snow"]    # 2004 heaps of snow: this is Florida
+            s.record = bytearray(s.record)
+            struct.pack_into("<H", s.record, 0x54, len(s.submeshes))
+            nudge_props(s, PROP_LIMIT_X if s.name.startswith("sideline_away") else 1e9, ring)
+    hm.gear_colours(sc, {"lambert1_new": (44, 44, 48), "lambert3": (44, 44, 48)})   # the green rolled cover in charcoal
     names = {s.name for s in sc.shapes}
     sc.nodes = [n for n in sc.nodes if n.shape_name in names]
     for shp in (yard, digits):
@@ -1304,10 +1664,11 @@ def build_scene(retail_bundle, filename, model, dry_bundle=None):
     if banner is not None and banner[0] in remap_t:
         sc.textures[remap_t[banner[0]]] = sb.p8_texture(sc.textures[remap_t[banner[0]]], banner[1])
     for i in sorted({m.texture for m in sc.materials if m.name.startswith("digit_") and m.texture is not None}):
-        sc.textures[i] = sb.p8_texture(sc.textures[i], sm.led_segment())
+        sc.textures[i] = sb.p8_texture(sc.textures[i], sm.colon_cell(sm.colon_part(retail_bundle)))
     for s in sc.shapes:
         for sm_ in s.submeshes:
             struct.pack_into("<H", sm_.record, 0, remap_m[sm_.material])
+    stadium_places.place(sc, filename)                          # people and cloths clear of these walls
     return sc
 
 
@@ -1378,7 +1739,7 @@ def model_bundle(retail_bundle, filename, model=None, *, cameras=None, dry_bundl
 FIELD_ART = ART_DIR / "field"
 GRASS_MATERIAL, OUTSIDE_MATERIAL = "color_premipped", "grass_outside_premipped"
 ENDZONE_TEXTURES = ("endzone_N_L", "endzone_N_M", "endzone_N_R", "endzone_S_L", "endzone_S_M", "endzone_S_R")
-TEAM_FIELD = ENDZONE_TEXTURES + ("center_logo",)
+TEAM_FIELD = ENDZONE_TEXTURES + ("center_logo", "numbers")
 
 
 def _weather_look(rgba, weather):
@@ -1453,8 +1814,11 @@ def paint_field(decoded, rec, system, weather, *, team=None, cap=256, half=False
         a = art if art.shape[:2] == (row["height"], row["width"]) else sm._resample(art, row["width"], row["height"])
         if mat in ENDZONE_TEXTURES:
             a = _weather_look(over_grass(a), weather)
-        ml.write_p8(out, system, row, detail(a), maximum=cap)
+        ml.write_p8(out, system, row, a if mat == "numbers" else detail(a), maximum=cap)
     remap_grass_uv(out, rec)
+    if "center_logo" in team:
+        from . import nfl2k5_midfield_centre as midfield_centre
+        midfield_centre.place(out, rec, VENUE)      # b81: the measured 2026 size
     return bytes(out)
 
 
@@ -1468,7 +1832,7 @@ CAMERA_COMPONENTS_PRESENT = ({"x", "y", "z", "pitch", "yaw"}, {"x", "y", "z", "y
 
 #: DESIGN, pass 1: the EverBank Stadium flyover, one shot per retail camera, each wanting 0 wherever its camera carries
 #: nothing.
-#: 1: outside from the west over the lots, the cranes and the canopy's trusses against the west side, drifting north;
+#: 1: outside from the west over the lots, the cranes and the canopy's white steel over the west side, drifting north;
 #: 2 (level): over the south end building looking north down the bowl to the north board and the stripped 400 level;
 #: 3 (on the axis, looking north): a crane in the south end zone rising toward the north board;
 #: 4 (on the axis): outside from the south over Daily's Place's roof toward the south board's back, turning;
@@ -1478,7 +1842,15 @@ _SOUTH = dict(eye=(-20.0, 34.0, 96.0), target=(10.0, 34.0, -130.0), fov=46.0, ra
 _CRANE = dict(eye=(0.0, 6.0, 54.0), target=(0.0, 32.0, -140.0), fov=46.0, rates=dict(y=2.2, pitch=0.3))
 _DAILY = dict(eye=(0.0, 80.0, 360.0), target=(0.0, 30.0, 100.0), fov=40.0, rates=dict(z=-8.0, yaw=0.8))
 _FIELD_NORTH = dict(eye=(0.0, 2.5, -54.0), target=(0.0, 30.0, 150.0), fov=44.0, rates=dict(z=3.0))
-JX_SHOTS = [_OUTSIDE, _SOUTH, _CRANE, _DAILY, _FIELD_NORTH]
+#: what the game plays over each shot's 8 s (``mm.write_curve``): the 2004 cameras' kind of speed; None keeps ``rates``
+JX_MOVES = [
+    dict(at=4, x=-2.5, y=-5, z=5, yaw=-3.5),
+    dict(at=4, x=-5, yaw=2.8),
+    dict(at=0, y=5),
+    dict(at=4, yaw=4),
+    dict(at=4, x=3.5, yaw=1.4),
+]
+JX_SHOTS = mm.with_moves([_OUTSIDE, _SOUTH, _CRANE, _DAILY, _FIELD_NORTH], JX_MOVES)
 
 
 def everbank_shots():
@@ -1623,15 +1995,15 @@ HELP_TEXT = (
     "levels and upper decks, the two 2014 end zone boards (362 ft long) with the live feed and the score, the north "
     "end's pool deck, the light banks, the building, Daily's Place, the lots, roads and river round it, and a new "
     "pregame flyover with exterior passes. The 2026 construction (its own switch, on by default) strips the 400 level "
-    "to bare risers and adds the canopy's steel trusses, three tower cranes, the lowered lights and safety netting; "
+    "to bare risers and adds the canopy's white steel on its legs outside the walls, three tower cranes, the lowered lights and the big cloths; "
     "off, it is the 2025 stadium. The field is grass mown in 5-yard bands with the 2026 venue art's Jaguars end zones "
     "and midfield when that option is on. The row reads EverBank Stadium, Jacksonville, FL, with the season's capacity. "
     "The 2026 venue art leaves the Jaguars' packages to it. Off in every preset; appearance in game is unwitnessed."
 )
 CONSTRUCTION_CAPTION = "EverBank Stadium: the 2026 construction (on: the season as it stands; off: the 2025 stadium)"
 CONSTRUCTION_HELP = (
-    "With EverBank Stadium on: the 2026 season's construction (the 400 level stripped to bare risers, the canopy's steel "
-    "trusses round the outside, three tower cranes, the lights lowered into the upper section, safety netting, the north "
+    "With EverBank Stadium on: the 2026 season's construction (the 400 level stripped to bare risers, the canopy's white "
+    "steel over the side stands, three tower cranes, the lights lowered, big cloths over the empty rows, the north "
     "pool deck closed) and the season's capacity (42,507). Off gives the 2025 stadium and its 67,814 seats. On by "
     "default with the stadium; appearance in game is unwitnessed."
 )
@@ -1758,6 +2130,7 @@ def verify(source, *, enabled=True):
     return dict(state=state, enabled=enabled, label=LABEL, runtime_witnessed=False, bundles=len(VARIANTS))
 
 
+@official.requires_pack("modern_everbank")
 def check_request(source):
     """The build's quick check before any copy: the stretches and the row are retail (or already EverBank Stadium)."""
     state = image_status(source)
@@ -1782,6 +2155,7 @@ def _compose(job):
     return name, bytes(out), dict(info, field=finfo)
 
 
+@official.requires_pack("modern_everbank")
 def apply_to_image(target, *, retail_source, art_root=None, progress=None, workers=None, construction=True):
     """Build step (after Modern colour and the 2026 venue art, which leaves s12 to it): the EverBank Stadium field, stadium,
     cameras and collapsed cityscape of the nine bundles, and the s12 row. The retail bundles come from ``retail_source``;

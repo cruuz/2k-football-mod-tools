@@ -1,420 +1,1659 @@
 {
-  "boards": [
-    {
-      "frame": {
-        "border": 0.25,
-        "colour": [
-          30,
-          30,
-          34
-        ],
-        "depth": 0.1,
-        "material": "roof01"
-      },
-      "inset": 0.3,
-      "name": "bk_board_n",
-      "path": [
-        [
-          -15.0,
-          -89.9
-        ],
-        [
-          15.0,
-          -89.9
-        ]
-      ],
-      "width": 28.986,
-      "y": [
-        9.6,
-        17.921
-      ]
-    },
-    {
-      "frame": {
-        "border": 0.25,
-        "colour": [
-          30,
-          30,
-          34
-        ],
-        "depth": 0.1,
-        "material": "roof01"
-      },
-      "inset": 0.3,
-      "name": "bk_board_s",
-      "path": [
-        [
-          -15.0,
-          89.9
-        ],
-        [
-          15.0,
-          89.9
-        ]
-      ],
-      "width": 28.986,
-      "y": [
-        9.6,
-        17.921
-      ]
-    }
-  ],
-  "cut": [
-    {
-      "box": {
-        "x": [
-          -23.3,
-          -13.9
-        ],
-        "y": [
-          9.5,
-          17.9
-        ],
-        "z_abs": [
-          89.9,
-          91.4
-        ]
-      },
-      "materials": [
-        "ad_bb01",
-        "ad_bb02"
-      ]
-    },
-    {
-      "box": {
-        "x": [
-          13.9,
-          23.3
-        ],
-        "y": [
-          9.5,
-          17.9
-        ],
-        "z_abs": [
-          89.9,
-          91.4
-        ]
-      },
-      "materials": [
-        "ad_bb01",
-        "ad_bb02"
-      ]
-    },
-    {
-      "box": {
-        "x": [
-          -14.0,
-          14.0
-        ],
-        "y": [
-          9.5,
-          17.9
-        ],
-        "z_abs": [
-          89.9,
-          90.0
-        ]
-      },
-      "materials": [
-        "LIGHT_ad_bb01",
-        "ad_bb01",
-        "ad_bb02"
-      ]
-    }
-  ],
-  "drop": [
-    {
-      "materials": [
-        "jumbo_tron"
-      ],
-      "shape": "group46"
-    },
-    {
-      "materials": [
-        "jumbo_tron"
-      ],
-      "shape": "group58"
-    }
-  ],
-  "env": null,
-  "help": "the 2023 end-zone boards, 95.1 x 27.3 ft",
-  "markers": {
-    "jumboMarkerAShape": "bk_board_n",
-    "jumboMarkerCShape": "bk_board_s"
+ "art": [
+  {
+   "like": "wall01",
+   "name": "bk_name",
+   "png": "s29_name.png"
   },
-  "name": "Northwest Stadium",
-  "panels": [
+  {
+   "colours": 64,
+   "like": "wall01",
+   "name": "bk_wallart",
+   "png": "s29_wall.png"
+  },
+  {
+   "colours": 32,
+   "like": "wall01",
+   "name": "bk_wallcorner",
+   "png": "s29_wallcorner.png"
+  }
+ ],
+ "boards": [
+  {
+   "frame": {
+    "border": 0.25,
+    "colour": [
+     30,
+     30,
+     34
+    ],
+    "depth": 0.1,
+    "material": "roof01"
+   },
+   "inset": 0.3,
+   "name": "bk_board_n",
+   "path": [
+    [
+     -15.0,
+     -89.9
+    ],
+    [
+     15.0,
+     -89.9
+    ]
+   ],
+   "width": 28.986,
+   "y": [
+    9.6,
+    17.921
+   ]
+  },
+  {
+   "frame": {
+    "border": 0.25,
+    "colour": [
+     30,
+     30,
+     34
+    ],
+    "depth": 0.1,
+    "material": "roof01"
+   },
+   "inset": 0.3,
+   "name": "bk_board_s",
+   "path": [
+    [
+     -15.0,
+     89.9
+    ],
+    [
+     15.0,
+     89.9
+    ]
+   ],
+   "width": 28.986,
+   "y": [
+    9.6,
+    17.921
+   ]
+  }
+ ],
+ "compact": {
+  "colour": 8,
+  "grid_cm": 0.5,
+  "uv": 8
+ },
+ "cut": [
+  {
+   "box": {
+    "x": [
+     -23.3,
+     -13.9
+    ],
+    "y": [
+     9.5,
+     17.9
+    ],
+    "z_abs": [
+     89.9,
+     91.4
+    ]
+   },
+   "materials": [
+    "ad_bb01",
+    "ad_bb02"
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     13.9,
+     23.3
+    ],
+    "y": [
+     9.5,
+     17.9
+    ],
+    "z_abs": [
+     89.9,
+     91.4
+    ]
+   },
+   "materials": [
+    "ad_bb01",
+    "ad_bb02"
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     -14.0,
+     14.0
+    ],
+    "y": [
+     9.5,
+     17.9
+    ],
+    "z_abs": [
+     89.9,
+     90.0
+    ]
+   },
+   "materials": [
+    "LIGHT_ad_bb01",
+    "ad_bb01",
+    "ad_bb02"
+   ]
+  }
+ ],
+ "drop": [
+  {
+   "materials": [
+    "jumbo_tron"
+   ],
+   "shape": "group46"
+  },
+  {
+   "materials": [
+    "jumbo_tron"
+   ],
+   "shape": "group58"
+  }
+ ],
+ "env": null,
+ "help": "the 2023 end-zone boards, 95.1 x 27.3 ft",
+ "markers": {
+  "jumboMarkerAShape": "bk_board_n",
+  "jumboMarkerCShape": "bk_board_s"
+ },
+ "name": "Northwest Stadium",
+ "panels": [
+  {
+   "name": "bk_band_sides",
+   "parts": [
     {
-      "name": "bk_band_sides",
-      "parts": [
-        {
-          "colour_from": "cement03",
-          "material": "cement03",
-          "quad": [
-            [
-              -23.22,
-              17.86,
-              -89.93
-            ],
-            [
-              -13.93,
-              17.86,
-              -89.93
-            ],
-            [
-              -13.93,
-              9.57,
-              -89.93
-            ],
-            [
-              -23.22,
-              9.57,
-              -89.93
-            ]
-          ],
-          "toward": [
-            0.0,
-            13.0,
-            0.0
-          ],
-          "uv_m": 4.0
-        },
-        {
-          "colour_from": "cement03",
-          "material": "cement03",
-          "quad": [
-            [
-              -23.22,
-              17.86,
-              -89.93
-            ],
-            [
-              -23.22,
-              17.86,
-              -91.39
-            ],
-            [
-              -23.22,
-              9.57,
-              -91.39
-            ],
-            [
-              -23.22,
-              9.57,
-              -89.93
-            ]
-          ],
-          "toward": [
-            -40.0,
-            13.0,
-            -90.66
-          ],
-          "uv_m": 4.0
-        },
-        {
-          "colour_from": "cement03",
-          "material": "cement03",
-          "quad": [
-            [
-              23.22,
-              17.86,
-              -89.93
-            ],
-            [
-              13.93,
-              17.86,
-              -89.93
-            ],
-            [
-              13.93,
-              9.57,
-              -89.93
-            ],
-            [
-              23.22,
-              9.57,
-              -89.93
-            ]
-          ],
-          "toward": [
-            0.0,
-            13.0,
-            0.0
-          ],
-          "uv_m": 4.0
-        },
-        {
-          "colour_from": "cement03",
-          "material": "cement03",
-          "quad": [
-            [
-              23.22,
-              17.86,
-              -89.93
-            ],
-            [
-              23.22,
-              17.86,
-              -91.39
-            ],
-            [
-              23.22,
-              9.57,
-              -91.39
-            ],
-            [
-              23.22,
-              9.57,
-              -89.93
-            ]
-          ],
-          "toward": [
-            40.0,
-            13.0,
-            -90.66
-          ],
-          "uv_m": 4.0
-        },
-        {
-          "colour_from": "cement03",
-          "material": "cement03",
-          "quad": [
-            [
-              -23.22,
-              17.86,
-              89.93
-            ],
-            [
-              -13.93,
-              17.86,
-              89.93
-            ],
-            [
-              -13.93,
-              9.57,
-              89.93
-            ],
-            [
-              -23.22,
-              9.57,
-              89.93
-            ]
-          ],
-          "toward": [
-            0.0,
-            13.0,
-            0.0
-          ],
-          "uv_m": 4.0
-        },
-        {
-          "colour_from": "cement03",
-          "material": "cement03",
-          "quad": [
-            [
-              -23.22,
-              17.86,
-              89.93
-            ],
-            [
-              -23.22,
-              17.86,
-              91.39
-            ],
-            [
-              -23.22,
-              9.57,
-              91.39
-            ],
-            [
-              -23.22,
-              9.57,
-              89.93
-            ]
-          ],
-          "toward": [
-            -40.0,
-            13.0,
-            90.66
-          ],
-          "uv_m": 4.0
-        },
-        {
-          "colour_from": "cement03",
-          "material": "cement03",
-          "quad": [
-            [
-              23.22,
-              17.86,
-              89.93
-            ],
-            [
-              13.93,
-              17.86,
-              89.93
-            ],
-            [
-              13.93,
-              9.57,
-              89.93
-            ],
-            [
-              23.22,
-              9.57,
-              89.93
-            ]
-          ],
-          "toward": [
-            0.0,
-            13.0,
-            0.0
-          ],
-          "uv_m": 4.0
-        },
-        {
-          "colour_from": "cement03",
-          "material": "cement03",
-          "quad": [
-            [
-              23.22,
-              17.86,
-              89.93
-            ],
-            [
-              23.22,
-              17.86,
-              91.39
-            ],
-            [
-              23.22,
-              9.57,
-              91.39
-            ],
-            [
-              23.22,
-              9.57,
-              89.93
-            ]
-          ],
-          "toward": [
-            40.0,
-            13.0,
-            90.66
-          ],
-          "uv_m": 4.0
-        }
+     "colour_from": "cement03",
+     "material": "cement03",
+     "quad": [
+      [
+       -23.22,
+       17.86,
+       -89.93
+      ],
+      [
+       -13.93,
+       17.86,
+       -89.93
+      ],
+      [
+       -13.93,
+       9.57,
+       -89.93
+      ],
+      [
+       -23.22,
+       9.57,
+       -89.93
       ]
+     ],
+     "toward": [
+      0.0,
+      13.0,
+      0.0
+     ],
+     "uv_m": 4.0
+    },
+    {
+     "colour_from": "cement03",
+     "material": "cement03",
+     "quad": [
+      [
+       -23.22,
+       17.86,
+       -89.93
+      ],
+      [
+       -23.22,
+       17.86,
+       -91.39
+      ],
+      [
+       -23.22,
+       9.57,
+       -91.39
+      ],
+      [
+       -23.22,
+       9.57,
+       -89.93
+      ]
+     ],
+     "toward": [
+      -40.0,
+      13.0,
+      -90.66
+     ],
+     "uv_m": 4.0
+    },
+    {
+     "colour_from": "cement03",
+     "material": "cement03",
+     "quad": [
+      [
+       23.22,
+       17.86,
+       -89.93
+      ],
+      [
+       13.93,
+       17.86,
+       -89.93
+      ],
+      [
+       13.93,
+       9.57,
+       -89.93
+      ],
+      [
+       23.22,
+       9.57,
+       -89.93
+      ]
+     ],
+     "toward": [
+      0.0,
+      13.0,
+      0.0
+     ],
+     "uv_m": 4.0
+    },
+    {
+     "colour_from": "cement03",
+     "material": "cement03",
+     "quad": [
+      [
+       23.22,
+       17.86,
+       -89.93
+      ],
+      [
+       23.22,
+       17.86,
+       -91.39
+      ],
+      [
+       23.22,
+       9.57,
+       -91.39
+      ],
+      [
+       23.22,
+       9.57,
+       -89.93
+      ]
+     ],
+     "toward": [
+      40.0,
+      13.0,
+      -90.66
+     ],
+     "uv_m": 4.0
+    },
+    {
+     "colour_from": "cement03",
+     "material": "cement03",
+     "quad": [
+      [
+       -23.22,
+       17.86,
+       89.93
+      ],
+      [
+       -13.93,
+       17.86,
+       89.93
+      ],
+      [
+       -13.93,
+       9.57,
+       89.93
+      ],
+      [
+       -23.22,
+       9.57,
+       89.93
+      ]
+     ],
+     "toward": [
+      0.0,
+      13.0,
+      0.0
+     ],
+     "uv_m": 4.0
+    },
+    {
+     "colour_from": "cement03",
+     "material": "cement03",
+     "quad": [
+      [
+       -23.22,
+       17.86,
+       89.93
+      ],
+      [
+       -23.22,
+       17.86,
+       91.39
+      ],
+      [
+       -23.22,
+       9.57,
+       91.39
+      ],
+      [
+       -23.22,
+       9.57,
+       89.93
+      ]
+     ],
+     "toward": [
+      -40.0,
+      13.0,
+      90.66
+     ],
+     "uv_m": 4.0
+    },
+    {
+     "colour_from": "cement03",
+     "material": "cement03",
+     "quad": [
+      [
+       23.22,
+       17.86,
+       89.93
+      ],
+      [
+       13.93,
+       17.86,
+       89.93
+      ],
+      [
+       13.93,
+       9.57,
+       89.93
+      ],
+      [
+       23.22,
+       9.57,
+       89.93
+      ]
+     ],
+     "toward": [
+      0.0,
+      13.0,
+      0.0
+     ],
+     "uv_m": 4.0
+    },
+    {
+     "colour_from": "cement03",
+     "material": "cement03",
+     "quad": [
+      [
+       23.22,
+       17.86,
+       89.93
+      ],
+      [
+       23.22,
+       17.86,
+       91.39
+      ],
+      [
+       23.22,
+       9.57,
+       91.39
+      ],
+      [
+       23.22,
+       9.57,
+       89.93
+      ]
+     ],
+     "toward": [
+      40.0,
+      13.0,
+      90.66
+     ],
+     "uv_m": 4.0
     }
-  ],
-  "schema": "nfl2k5_board_kit/v1",
-  "sources": [
-    "Anthony James Partners (owner's representative), 'Washington Commanders, Northwest Stadium': '(2) Endzone Primary LED Displays: High definition, 8mm LED Display measuring 95.1'W x 27.3'H'; '(4) Game in Progress LED Ribbon Displays: (2 per endzone flanking the main display) ... 31.2'W x 4.4'H'; '(2) Sideline Ribbon Displays ... 3.6'H x 655'W'; the displays debuted 30 July 2023.",
-    "Commons photos of the 9 November 2025 game (the 251109 set) show each end board in the end stands' fascia, NORTHWEST STADIUM over it, between the flanking panels.",
-    "The retail s29 scene (PROVED OFFLINE): each end's fascia band (ad_bb01, x +-23.2, y 9.6 to 17.9, z +-89.9 to 91.4) carries a 9.3 x 7.9 m feed quad (group46 at -z, group58 at +z) beside a lit ad panel; the band is the new board's height (8.3 m), so the boards stand in it, centred, at z +-89.6.",
-    "DESIGN: the frames are dark (roof01 at a dark vertex colour). The 2004 flanking panels beside each board (the band's outer face quads and its end returns, ad_bb01 and ad_bb02: Gatorade, ESPN, ESPN VIDEOGAMES with the flag, ESPN THE MAGAZINE and Reebok) belonged to the housing the 2023 board replaced, so they are cut and the band there is closed in the stand's own fascia material (cement03, the burgundy the band's ends and the end wall carry, at its retail colour), so it recedes like the rest of the end wall; the dark frame stays the board's thin border (main, 2026-09-28).",
-    "Known difference (main, 2026-09-28): the four 31.2 x 4.4 ft Game in Progress ribbons are not placed. The 2025 photos (g026) put them on the club fascia above each board, two flanking the play clock (the retail band at y 29.3 to 30.7), where u4's 2026 venue art already carries plain Commanders type that stands in for them (as Cleveland's sideline ribbons are left out). The sideline ribbons and the upper deck's removed rows also wait.",
-    "The retail band's panels behind each new board (PROVED OFFLINE, st3's coverage sweep with st5's covered_venue_art: group46's ad_bb01 and LIGHT_ad_bb01, group58's ad_bb01, LIGHT_ad_bb01 and ad_bb02, on the band's front plane at z +-89.93, x -13.93 to 13.93, 0.3 m behind the board's face) belonged to the 2004 scoreboard housing, so they are cut too (main's rule, 2026-09-28: a venue-art panel of a replaced housing is cut, not left behind a new surface); the band's top cap stays."
-  ],
-  "team": "WAS",
-  "venue": "s29"
+   ]
+  },
+  {
+   "name": "late_sign_name",
+   "parts": [
+    {
+     "colour": [
+      232,
+      232,
+      232
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       13.0,
+       18.05,
+       89.5
+      ],
+      [
+       -13.0,
+       18.05,
+       89.5
+      ],
+      [
+       -13.0,
+       19.7,
+       89.5
+      ],
+      [
+       13.0,
+       19.7,
+       89.5
+      ]
+     ],
+     "toward": [
+      0.0,
+      18.88,
+      39.5
+     ],
+     "uv": [
+      0.0009765625,
+      0.015625,
+      0.9990234375,
+      0.984375
+     ]
+    },
+    {
+     "colour": [
+      232,
+      232,
+      232
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       -13.0,
+       18.05,
+       89.62
+      ],
+      [
+       13.0,
+       18.05,
+       89.62
+      ],
+      [
+       13.0,
+       19.7,
+       89.62
+      ],
+      [
+       -13.0,
+       19.7,
+       89.62
+      ]
+     ],
+     "toward": [
+      0.0,
+      18.88,
+      139.5
+     ],
+     "uv": [
+      0.0009765625,
+      0.015625,
+      0.0068359375,
+      0.109375
+     ]
+    },
+    {
+     "colour": [
+      232,
+      232,
+      232
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       -13.0,
+       18.05,
+       -89.5
+      ],
+      [
+       13.0,
+       18.05,
+       -89.5
+      ],
+      [
+       13.0,
+       19.7,
+       -89.5
+      ],
+      [
+       -13.0,
+       19.7,
+       -89.5
+      ]
+     ],
+     "toward": [
+      0.0,
+      18.88,
+      -39.5
+     ],
+     "uv": [
+      0.0009765625,
+      0.015625,
+      0.9990234375,
+      0.984375
+     ]
+    },
+    {
+     "colour": [
+      232,
+      232,
+      232
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       13.0,
+       18.05,
+       -89.62
+      ],
+      [
+       -13.0,
+       18.05,
+       -89.62
+      ],
+      [
+       -13.0,
+       19.7,
+       -89.62
+      ],
+      [
+       13.0,
+       19.7,
+       -89.62
+      ]
+     ],
+     "toward": [
+      0.0,
+      18.88,
+      -139.5
+     ],
+     "uv": [
+      0.0009765625,
+      0.015625,
+      0.0068359375,
+      0.109375
+     ]
+    }
+   ]
+  },
+  {
+   "name": "late_sign_ads",
+   "parts": [
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       -23.2,
+       10.75,
+       -89.7
+      ],
+      [
+       -14.78,
+       10.75,
+       -89.7
+      ],
+      [
+       -14.78,
+       17.77,
+       -89.7
+      ],
+      [
+       -23.2,
+       17.77,
+       -89.7
+      ]
+     ],
+     "toward": [
+      -18.99,
+      14.26,
+      -39.7
+     ],
+     "uv": [
+      0.978515625,
+      0.48046875,
+      0.990234375,
+      0.51953125
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       -23.12,
+       14.31,
+       -89.66
+      ],
+      [
+       -14.86,
+       14.31,
+       -89.66
+      ],
+      [
+       -14.86,
+       17.69,
+       -89.66
+      ],
+      [
+       -23.12,
+       17.69,
+       -89.66
+      ]
+     ],
+     "toward": [
+      -18.99,
+      16.0,
+      -39.66
+     ],
+     "uv": [
+      0.916015625,
+      0.32421875,
+      0.927734375,
+      0.36328125
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       -22.79,
+       15.125,
+       -89.62
+      ],
+      [
+       -15.19,
+       15.125,
+       -89.62
+      ],
+      [
+       -15.19,
+       16.875,
+       -89.62
+      ],
+      [
+       -22.79,
+       16.875,
+       -89.62
+      ]
+     ],
+     "toward": [
+      -18.99,
+      16.0,
+      -39.620000000000005
+     ],
+     "uv": [
+      0.001953125,
+      0.775390625,
+      0.494140625,
+      0.927734375
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       -23.12,
+       10.83,
+       -89.66
+      ],
+      [
+       -14.86,
+       10.83,
+       -89.66
+      ],
+      [
+       -14.86,
+       14.23,
+       -89.66
+      ],
+      [
+       -23.12,
+       14.23,
+       -89.66
+      ]
+     ],
+     "toward": [
+      -18.99,
+      12.53,
+      -39.66
+     ],
+     "uv": [
+      0.947265625,
+      0.32421875,
+      0.958984375,
+      0.36328125
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       -22.74,
+       11.68,
+       -89.62
+      ],
+      [
+       -15.24,
+       11.68,
+       -89.62
+      ],
+      [
+       -15.24,
+       13.38,
+       -89.62
+      ],
+      [
+       -22.74,
+       13.38,
+       -89.62
+      ]
+     ],
+     "toward": [
+      -18.99,
+      12.53,
+      -39.620000000000005
+     ],
+     "uv": [
+      0.501953125,
+      0.775390625,
+      0.998046875,
+      0.927734375
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       14.78,
+       10.75,
+       -89.7
+      ],
+      [
+       23.2,
+       10.75,
+       -89.7
+      ],
+      [
+       23.2,
+       17.77,
+       -89.7
+      ],
+      [
+       14.78,
+       17.77,
+       -89.7
+      ]
+     ],
+     "toward": [
+      18.99,
+      14.26,
+      -39.7
+     ],
+     "uv": [
+      0.978515625,
+      0.48046875,
+      0.990234375,
+      0.51953125
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       14.86,
+       14.31,
+       -89.66
+      ],
+      [
+       23.12,
+       14.31,
+       -89.66
+      ],
+      [
+       23.12,
+       17.69,
+       -89.66
+      ],
+      [
+       14.86,
+       17.69,
+       -89.66
+      ]
+     ],
+     "toward": [
+      18.99,
+      16.0,
+      -39.66
+     ],
+     "uv": [
+      0.978515625,
+      0.32421875,
+      0.990234375,
+      0.36328125
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       16.89,
+       14.575,
+       -89.62
+      ],
+      [
+       21.09,
+       14.575,
+       -89.62
+      ],
+      [
+       21.09,
+       17.425,
+       -89.62
+      ],
+      [
+       16.89,
+       17.425,
+       -89.62
+      ]
+     ],
+     "toward": [
+      18.99,
+      16.0,
+      -39.620000000000005
+     ],
+     "uv": [
+      0.642578125,
+      0.056640625,
+      0.998046875,
+      0.294921875
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       14.86,
+       10.83,
+       -89.66
+      ],
+      [
+       23.12,
+       10.83,
+       -89.66
+      ],
+      [
+       23.12,
+       14.23,
+       -89.66
+      ],
+      [
+       14.86,
+       14.23,
+       -89.66
+      ]
+     ],
+     "toward": [
+      18.99,
+      12.53,
+      -39.66
+     ],
+     "uv": [
+      0.001953125,
+      0.056640625,
+      0.630859375,
+      0.294921875
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       23.2,
+       10.75,
+       89.7
+      ],
+      [
+       14.78,
+       10.75,
+       89.7
+      ],
+      [
+       14.78,
+       17.77,
+       89.7
+      ],
+      [
+       23.2,
+       17.77,
+       89.7
+      ]
+     ],
+     "toward": [
+      18.99,
+      14.26,
+      39.7
+     ],
+     "uv": [
+      0.978515625,
+      0.48046875,
+      0.990234375,
+      0.51953125
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       23.12,
+       14.31,
+       89.66
+      ],
+      [
+       14.86,
+       14.31,
+       89.66
+      ],
+      [
+       14.86,
+       17.69,
+       89.66
+      ],
+      [
+       23.12,
+       17.69,
+       89.66
+      ]
+     ],
+     "toward": [
+      18.99,
+      16.0,
+      39.66
+     ],
+     "uv": [
+      0.947265625,
+      0.40234375,
+      0.958984375,
+      0.44140625
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       21.79,
+       14.7,
+       89.62
+      ],
+      [
+       16.19,
+       14.7,
+       89.62
+      ],
+      [
+       16.19,
+       17.3,
+       89.62
+      ],
+      [
+       21.79,
+       17.3,
+       89.62
+      ]
+     ],
+     "toward": [
+      18.99,
+      16.0,
+      39.620000000000005
+     ],
+     "uv": [
+      0.439453125,
+      0.306640625,
+      0.896484375,
+      0.533203125
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       23.12,
+       10.83,
+       89.66
+      ],
+      [
+       14.86,
+       10.83,
+       89.66
+      ],
+      [
+       14.86,
+       14.23,
+       89.66
+      ],
+      [
+       23.12,
+       14.23,
+       89.66
+      ]
+     ],
+     "toward": [
+      18.99,
+      12.53,
+      39.66
+     ],
+     "uv": [
+      0.978515625,
+      0.40234375,
+      0.990234375,
+      0.44140625
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       22.84,
+       11.305,
+       89.62
+      ],
+      [
+       15.14,
+       11.305,
+       89.62
+      ],
+      [
+       15.14,
+       13.755,
+       89.62
+      ],
+      [
+       22.84,
+       13.755,
+       89.62
+      ]
+     ],
+     "toward": [
+      18.99,
+      12.53,
+      39.620000000000005
+     ],
+     "uv": [
+      0.001953125,
+      0.544921875,
+      0.521484375,
+      0.759765625
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       -14.78,
+       10.75,
+       89.7
+      ],
+      [
+       -23.2,
+       10.75,
+       89.7
+      ],
+      [
+       -23.2,
+       17.77,
+       89.7
+      ],
+      [
+       -14.78,
+       17.77,
+       89.7
+      ]
+     ],
+     "toward": [
+      -18.99,
+      14.26,
+      39.7
+     ],
+     "uv": [
+      0.978515625,
+      0.48046875,
+      0.990234375,
+      0.51953125
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       -14.86,
+       14.31,
+       89.66
+      ],
+      [
+       -23.12,
+       14.31,
+       89.66
+      ],
+      [
+       -23.12,
+       17.69,
+       89.66
+      ],
+      [
+       -14.86,
+       17.69,
+       89.66
+      ]
+     ],
+     "toward": [
+      -18.99,
+      16.0,
+      39.66
+     ],
+     "uv": [
+      0.916015625,
+      0.48046875,
+      0.927734375,
+      0.51953125
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       -16.74,
+       15.25,
+       89.62
+      ],
+      [
+       -21.24,
+       15.25,
+       89.62
+      ],
+      [
+       -21.24,
+       16.75,
+       89.62
+      ],
+      [
+       -16.74,
+       16.75,
+       89.62
+      ]
+     ],
+     "toward": [
+      -18.99,
+      16.0,
+      39.620000000000005
+     ],
+     "uv": [
+      0.533203125,
+      0.544921875,
+      0.998046875,
+      0.701171875
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       -14.86,
+       10.83,
+       89.66
+      ],
+      [
+       -23.12,
+       10.83,
+       89.66
+      ],
+      [
+       -23.12,
+       14.23,
+       89.66
+      ],
+      [
+       -14.86,
+       14.23,
+       89.66
+      ]
+     ],
+     "toward": [
+      -18.99,
+      12.53,
+      39.66
+     ],
+     "uv": [
+      0.947265625,
+      0.48046875,
+      0.958984375,
+      0.51953125
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "ad_bb01",
+     "quad": [
+      [
+       -16.64,
+       11.255,
+       89.62
+      ],
+      [
+       -21.34,
+       11.255,
+       89.62
+      ],
+      [
+       -21.34,
+       13.805,
+       89.62
+      ],
+      [
+       -16.64,
+       13.805,
+       89.62
+      ]
+     ],
+     "toward": [
+      -18.99,
+      12.53,
+      39.620000000000005
+     ],
+     "uv": [
+      0.001953125,
+      0.306640625,
+      0.427734375,
+      0.533203125
+     ]
+    }
+   ]
+  }
+ ],
+ "reduce": {
+  "clear_unused": true
+ },
+ "repaint": [
+  {
+   "material": "ad_bb01",
+   "png": "s29_sign_ad_bb01.png"
+  },
+  {
+   "material": "banner01",
+   "png": "s29_sign_banner01.png"
+  },
+  {
+   "material": "banner03",
+   "png": "s29_sign_banner03.png"
+  },
+  {
+   "material": "exit01",
+   "png": "s29_sign_exit01.png"
+  },
+  {
+   "material": "suite02",
+   "png": "s29_sign_suite02.png"
+  }
+ ],
+ "replace": [
+  {
+   "keep": [],
+   "shape": "banners_corp01"
+  },
+  {
+   "keep": [],
+   "shape": "banners_fan01"
+  }
+ ],
+ "schema": "nfl2k5_board_kit/v1",
+ "shrink": true,
+ "sources": [
+  "Anthony James Partners (owner's representative), 'Washington Commanders, Northwest Stadium': '(2) Endzone Primary LED Displays: High definition, 8mm LED Display measuring 95.1'W x 27.3'H'; '(4) Game in Progress LED Ribbon Displays: (2 per endzone flanking the main display) ... 31.2'W x 4.4'H'; '(2) Sideline Ribbon Displays ... 3.6'H x 655'W'; the displays debuted 30 July 2023.",
+  "Commons photos of the 9 November 2025 game (the 251109 set) show each end board in the end stands' fascia, NORTHWEST STADIUM over it, between the flanking panels.",
+  "The retail s29 scene (PROVED OFFLINE): each end's fascia band (ad_bb01, x +-23.2, y 9.6 to 17.9, z +-89.9 to 91.4) carries a 9.3 x 7.9 m feed quad (group46 at -z, group58 at +z) beside a lit ad panel; the band is the new board's height (8.3 m), so the boards stand in it, centred, at z +-89.6.",
+  "DESIGN: the frames are dark (roof01 at a dark vertex colour). The 2004 flanking panels beside each board (the band's outer face quads and its end returns, ad_bb01 and ad_bb02: Gatorade, ESPN, ESPN VIDEOGAMES with the flag, ESPN THE MAGAZINE and Reebok) belonged to the housing the 2023 board replaced, so they are cut and the band there is closed in the stand's own fascia material (cement03, the burgundy the band's ends and the end wall carry, at its retail colour), so it recedes like the rest of the end wall; the dark frame stays the board's thin border (main, 2026-09-28).",
+  "Known difference (main, 2026-09-28): the four 31.2 x 4.4 ft Game in Progress ribbons are not placed. The 2025 photos (g026) put them on the club fascia above each board, two flanking the play clock (the retail band at y 29.3 to 30.7), where u4's 2026 venue art already carries plain Commanders type that stands in for them (as Cleveland's sideline ribbons are left out). The sideline ribbons and the upper deck's removed rows also wait.",
+  "The retail band's panels behind each new board (PROVED OFFLINE, st3's coverage sweep with st5's covered_venue_art: group46's ad_bb01 and LIGHT_ad_bb01, group58's ad_bb01, LIGHT_ad_bb01 and ad_bb02, on the band's front plane at z +-89.93, x -13.93 to 13.93, 0.3 m behind the board's face) belonged to the 2004 scoreboard housing, so they are cut too (main's rule, 2026-09-28: a venue-art panel of a replaced housing is cut, not left behind a new surface); the band's top cap stays.",
+  "The field wall: 2026 broadcast frames of the home games (words, places and colours), the marks from the club files",
+  "NAME SIGN: NW NORTHWEST STADIUM in one line, white, over the end boards (fan video u39J4WqPsfA k0275, one end seen; the boards are twins), the three pieces from official/WAS/northwest_stadium.png.",
+  "ADS BESIDE THE BOARDS, week 14 of 2026 (fieldart/real/signs/WAS_w14_2026_a.jpg, _b.jpg): seen from the field, at the -z end (right end on TV) BigBear.ai over Bud Light on the left and Northwest Federal Credit Union over Pepsi on the right; at the +z end GDIT over LiUNA! on the left and Visa over Bank of America on the right. The panels are LED; BigBear.ai changes with OrthoVirginia. Over them runs a live strip with clock and score; it is left out and the ads stand in its place at the top of the band, clear of the crowd. The marks lie on the building's own sheet ad_bb01, in the part no triangle shows. Marks from the companies' own files (official/WAS/SOURCES.txt).",
+  "END WALLS, weeks 3, 14 and 15 of 2026, the same at both ends: club seal, W, one yellow slash, RAISE, the seal's disc in gold right of the post, HAIL, slash, play clock, W, seal; places measured against the goal post and widened by about a tenth. The club seal file is the one of 2022 with the seasons' game years; at this size they cannot be read."
+ ],
+ "team": "WAS",
+ "venue": "s29",
+ "wrap": [
+  {
+   "box": {
+    "x": [
+     -34,
+     34
+    ],
+    "y": [
+     -0.3,
+     3.0
+    ],
+    "z": [
+     -90,
+     -54
+    ]
+   },
+   "facing": [
+    0,
+    -1
+   ],
+   "from": [
+    "wall01"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_n",
+   "plain": "bk_wallcorner",
+   "runs": [
+    [
+     0,
+     65.55,
+     0.05903,
+     0.96944
+    ]
+   ],
+   "u_m": 72,
+   "v": [
+    0.504,
+    0.996
+   ],
+   "y": [
+    0,
+    2.6
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     -34,
+     34
+    ],
+    "y": [
+     -0.3,
+     3.0
+    ],
+    "z": [
+     54,
+     90
+    ]
+   },
+   "facing": [
+    0,
+    1
+   ],
+   "from": [
+    "wall01"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_s",
+   "plain": "bk_wallcorner",
+   "runs": [
+    [
+     0,
+     64.55,
+     0.06597,
+     0.9625
+    ]
+   ],
+   "u_m": 72,
+   "v": [
+    0.504,
+    0.996
+   ],
+   "y": [
+    0,
+    2.6
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     24,
+     60
+    ],
+    "y": [
+     -0.3,
+     3.0
+    ],
+    "z": [
+     -52,
+     52
+    ]
+   },
+   "facing": [
+    1,
+    0
+   ],
+   "from": [
+    "wall01"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_e",
+   "plain": "bk_wallcorner",
+   "runs": [
+    [
+     8.6,
+     31.9,
+     0.0516,
+     0.5176
+    ],
+    [
+     77.565,
+     93.185,
+     0.5838,
+     0.8962
+    ]
+   ],
+   "u_m": 50,
+   "v": [
+    0.004,
+    0.496
+   ],
+   "y": [
+    0,
+    2.6
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     -60,
+     -24
+    ],
+    "y": [
+     -0.3,
+     3.0
+    ],
+    "z": [
+     -52,
+     52
+    ]
+   },
+   "facing": [
+    -1,
+    0
+   ],
+   "from": [
+    "wall01"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_w",
+   "plain": "bk_wallcorner",
+   "runs": [
+    [
+     8.6,
+     31.9,
+     0.0516,
+     0.5176
+    ],
+    [
+     63.887,
+     79.507,
+     0.5838,
+     0.8962
+    ],
+    [
+     81.993,
+     97.613,
+     0.5838,
+     0.8962
+    ]
+   ],
+   "u_m": 50,
+   "v": [
+    0.004,
+    0.496
+   ],
+   "y": [
+    0,
+    2.6
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     -60,
+     60
+    ],
+    "y": [
+     -0.3,
+     3.0
+    ],
+    "z": [
+     -90,
+     90
+    ]
+   },
+   "from": [
+    "wall01"
+   ],
+   "material": "bk_wallcorner",
+   "name": "bk_wall_c",
+   "u_m": 4,
+   "v": [
+    0,
+    1
+   ],
+   "y": [
+    0,
+    2.6
+   ]
+  }
+ ]
 }

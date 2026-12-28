@@ -118,6 +118,21 @@ class ImageTests(unittest.TestCase):
         self.assertEqual(loader.apply(after)[0], after)
         self.assertEqual(home.check_static(after), home.check_static(before))
 
+    def test_the_gate_follows_the_section_header_when_a_later_page_moves_it(self):
+        """b81 review: few options, then the simulated outcomes' own page: the image turns from v3 to v4, the pool's
+        section header goes in front of Career Home's, and the gate would have loaded the pool instead."""
+        from mod_editor.core import nfl2k5_sim_outcomes as outcomes
+        self.assertEqual(space.scale_version(self.loaded), 3)
+        paged = outcomes.apply(self.loaded)[0]
+        self.assertEqual(space.scale_version(paged), 4)
+        self.assertEqual(loader.header_va(paged), loader.header_va(self.loaded) + 56)
+        self.assertEqual([loader.status(paged), home.status(paged), outcomes.status(paged)], ["applied"] * 3)
+        body = XbeImage(paged).read(loader.allocation(paged)[0]["va"], loader.CODE_SIZE)
+        self.assertIn(b"\x68" + struct.pack("<I", loader.header_va(paged)), body)
+        header = XbeImage(paged).read(loader.header_va(paged), 8)
+        self.assertEqual(struct.unpack("<II", header), (home.FLAGS & ~0x02, home.VA))
+        self.assertEqual(loader.apply(paged)[0], paged)
+
     def test_refusals(self):
         with self.assertRaises(ValueError):
             loader.apply(self.career)          # no Career Home

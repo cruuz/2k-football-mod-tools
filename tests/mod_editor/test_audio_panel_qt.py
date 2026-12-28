@@ -46,6 +46,7 @@ from mod_editor.gui.audio_panel_qt import (
     filter_audio_ranges,
     paginate_audio_assets,
 )
+from mod_editor.gui.studio_style import shell_stylesheet
 from mod_editor.studio import facade as facade_module
 from mod_editor.studio.facade import Nfl2k5StudioFacade, StudioAudioPage
 from mod_editor.studio.session import StudioSession
@@ -1210,9 +1211,8 @@ class AudioPanelOffscreenTests(unittest.TestCase):
             self.assertTrue(panel.subtitle_label.wordWrap())
             self.assertIn("replace a sound marked Editable", panel.subtitle_label.text())
             self.assertEqual(panel.layout().itemAt(0).layout().stretch(0), 1)
-            self.assertIn(
-                "QPushButton#audioPrimaryButton:disabled", panel.styleSheet()
-            )
+            self.assertEqual(panel.styleSheet(), "")        # beta 81: every page uses the Studio's one style sheet
+            self.assertIn("QPushButton#audioPrimaryButton", shell_stylesheet("dark"))
             self.assertEqual(panel.table.rowCount(), 1)
             self.assertEqual(panel.page.total, 4)
             self.assertEqual(
@@ -1463,7 +1463,7 @@ class AudioPanelOffscreenTests(unittest.TestCase):
                 browse_calls[-1]["meaning_status"],
                 "reviewed_label_runtime_meaning_unproved",
             )
-            self.assertIn("★ Selected", panel.table.item(0, 5).text())
+            self.assertIn("Selected", panel.table.item(0, 5).text())
             self.assertEqual(project_mutations, [])
             self.assertEqual(host._replacements, {})
 
@@ -2955,7 +2955,7 @@ class AudioPanelOffscreenTests(unittest.TestCase):
             first_id = panel._selected_asset().asset_id
             panel._toggle_audio_shortlist()
             self.assertEqual(panel._shortlisted_audio_ids(), (first_id,))
-            self.assertIn("★ Selected", panel.table.item(0, 5).text())
+            self.assertIn("Selected", panel.table.item(0, 5).text())
             panel._next_page()
             second_id = panel._selected_asset().asset_id
             panel._toggle_audio_shortlist()

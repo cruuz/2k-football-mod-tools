@@ -22,7 +22,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from mod_editor.core import mod_build as build, nfl2k5_throw_tuning as tt
 from mod_editor.core import nfl2k5_weather as weather, nfl2k5_weather_haze as haze
-from mod_editor.core import nfl2k5_build_settings as saved
+from mod_editor.core import nfl2k5_build_settings as saved, nfl2k5_moments_name as moments_name, nfl2k5_trade_story_guard as trade_story
 from tests.mod_editor.test_nfl2k5_weather import synthetic
 from tests.mod_editor.test_nfl2k5_owner_pairwise_composition import retail_xbe
 from tests.mod_editor.test_shipped_tools_posix_only import simulated_non_posix
@@ -119,7 +119,7 @@ class PanelTests(unittest.TestCase):
             self.assertEqual(self.build.plan().cpu_scrambles,'retail')
             self.gameplay.decided_clock_margin.setCurrentIndex(0)
             self.assertEqual(self.build.plan().decided_clock_margin,9)
-            self.assertIn('CPU winners only', self.build.coin_defer_check.text())
+            self.assertIn('When the computer wins the toss', self.build.coin_defer_check.accessibleDescription())
             self.assertTrue(self.build.has_work())
             self.assertIn('Climate plan: climate.json',self.build.confirmation_text(self.build.plan()))
         # Source reinspection followed by normal project restore preserves path and selection.
@@ -139,7 +139,7 @@ class PanelTests(unittest.TestCase):
             self.assertTrue(plan.coin_defer and plan.decided_clock)
             self.assertEqual((plan.decided_clock_margin,plan.decided_clock_seconds,plan.cpu_scrambles),(33,120,'modern'))
             self.assertFalse(self.build.decided_clock_margin.isEnabled())
-            self.assertIn('Restore retail dry-weather haze response',self.build.selected_labels())
+            self.assertIn('Original haze on dry days',self.build.selected_labels())
         self.gameplay.checks['weather_haze'].setChecked(False)
         self.assertTrue(self.gameplay._weather_haze_changed())
 
@@ -169,6 +169,9 @@ class CompactBuildTests(unittest.TestCase):
         weather.write_json(self.plan_file,self.document)
 
     def test_off_build_is_byte_identical_and_new_choices_each_build(self):
+        # b81: every build of the game's own disc carries the name NFL Moments in the program's texts and, where SportsCenter
+        # news is not installed, the trade story's repair
+        named=trade_story.apply(moments_name.apply(self.retail)[0])[0]
         for key,value in DEFAULTS.items():
             if key in ('decided_clock_margin','decided_clock_seconds'):continue
             selected={'weather_plan':str(self.plan_file),'weather_haze':True,'coin_defer':True,
@@ -178,11 +181,12 @@ class CompactBuildTests(unittest.TestCase):
                 receipt=build.build(build.BuildPlan(str(self.source),str(target),**{key:selected}))
             if key=='weather_plan':
                 self.assertEqual(weather.status(weather.load_resource(target),self.document),'applied')
-                self.assertEqual(build._xbe_bytes(target),self.retail)
+                self.assertEqual(build._xbe_bytes(target),named)
             else:self.assertEqual(receipt['result'][key],'applied')
         target=self.root/'off.iso'
         with simulated_non_posix():build.build(build.BuildPlan(str(self.source),str(target)))
-        self.assertEqual(target.read_bytes(),self.source.read_bytes())
+        source=self.source.read_bytes();self.assertEqual(source.count(self.retail),1)
+        self.assertEqual(target.read_bytes(),source.replace(self.retail,named))
 
     def test_new_options_compose_with_career_and_relocated_climate_then_replay(self):
         target=self.root/'composed.iso'
@@ -197,8 +201,9 @@ class CompactBuildTests(unittest.TestCase):
             self.assertEqual(owner.status(result),'applied')
         tt.decided_clock_patch.verify(result,margin=25,seconds=90)
         self.assertTrue(receipt['plan']['depth_locks'])
-        # b773-ic1: the Denver miniature check is the last image step of every build
-        self.assertEqual([row['step'] for row in receipt['steps']][-2:],['weather_plan','menu_icon_orientation'])
+        # b773-ic1: the Denver miniature check is the last art step of every build; b81 sb-booth: only the pregame
+        # welcome and the stale booth lines (speech, no art) follow it; b82: then the program's two repairs without an option
+        self.assertEqual([row['step'] for row in receipt['steps']][-7:],['weather_plan','menu_icon_orientation','stadium_welcome','stale_speech','moments_name','trade_story_guard','save_room'])
         weather.verify(weather.load_resource(target),self.document,before=self.resource)
         self.assertEqual(hashlib.sha256(self.source.read_bytes()).hexdigest(),original)
         repeat=self.root/'repeated.iso'
@@ -234,11 +239,14 @@ class CompactBuildTests(unittest.TestCase):
         applied=haze.apply(self.retail)[0];self.source.write_bytes(compact_image(applied,self.resource))
         target=self.root/'restored.iso'
         receipt=build.build(build.BuildPlan(str(self.source),str(target)))
-        self.assertEqual(build._xbe_bytes(target),self.retail)
+        self.assertEqual(build._xbe_bytes(target),trade_story.apply(moments_name.apply(self.retail)[0])[0])   # b81: the mode's name and the trade story's repair
         # b778 uf2 added nameplate_fixes_2026 between the Carolina uniforms and the icon owner, so the closing window is
         # four rows: the haze restore still sits directly before the uniform, nameplate and icon owners that end the build.
-        self.assertEqual([row['step'] for row in receipt['steps']][-4:],
-                         ['weather_haze', 'unc_bowl_uniforms', 'nameplate_fixes_2026', 'menu_icon_orientation'])
+        # b81 stream-art (I29 uniform fixes): kit_fixes_2026_b81s runs between the nameplate fixes and the icon owner
+        # when it writes a kit; 351ef98a6 (honest receipt): this kit-less fixture records no such step
+        self.assertEqual([row['step'] for row in receipt['steps']][-8:],   # b81 sb-booth: the two booth steps, then the mode's name and the trade story
+                         ['weather_haze', 'unc_bowl_uniforms', 'nameplate_fixes_2026',
+                          'menu_icon_orientation', 'stadium_welcome', 'stale_speech', 'moments_name', 'trade_story_guard'])
         target.write_bytes(b'KEEP DESTINATION')
         with patch.object(weather,'apply_to_image',side_effect=OSError('simulated final write failure')):
             with self.assertRaises(OSError):build.build(build.BuildPlan(str(self.source),str(target),overwrite=True,weather_plan=str(self.plan_file)))

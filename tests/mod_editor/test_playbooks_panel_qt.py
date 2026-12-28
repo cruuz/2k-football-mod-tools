@@ -172,7 +172,7 @@ class PlaybooksPanelModelTests(unittest.TestCase):
         self.assertIn("+0x0D", line)
         self.assertIn("5, 0, 2, 3, 1, 7, 8, 9, 4, 6, 10", line)
         self.assertIn("G1", line)
-        self.assertIn("unproved", line.casefold())
+        self.assertIn("not seen in the game yet", line.casefold())
         empty = format_formation_package_map_line("Dime", ())
         self.assertIn("not present", empty.casefold())
         ace = format_formation_package_map_line(

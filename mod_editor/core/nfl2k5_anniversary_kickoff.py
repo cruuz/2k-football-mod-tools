@@ -1,7 +1,6 @@
 """ESPN 25th Anniversary moments keep the retail kickoff (USA Xbox). EXPERIMENTAL / UNWITNESSED.
 
-Noah's recording of 2026-09-23 [v2 11:21]: "we have the new kickoff in this mode where we're playing an old game
-so that needs to be fixed". The 2024-2026 kickoff is four owners: the kick rules (kickoff from the 35, touchback
+The old games of this mode had the new kickoff (seen 2026-09-23). The 2024-2026 kickoff is four owners: the kick rules (kickoff from the 35, touchback
 to the 35), the kickoff alignment and the return assignments (playbook data in every book), and the dynamic
 kickoff mechanics. All four are global, so the 25th Anniversary moments got them too.
 
@@ -62,8 +61,8 @@ OWNER = "nfl2k5_anniversary_kickoff"
 CODE_SIZE = 3584                   # b76-vb3 E1: + the return blocking rule (nfl2k5_kickoff_blocking)
 DATA_SIZE = 736                    # eight saved return plays: record pointer + 11 (descriptor, chain) pairs
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16), (OWNER, "data", DATA_SIZE, 16))
-UI_LABEL = "25th Anniversary: retail kickoff"
-BUILD_CAPTION = "the retail kickoff in the 25th Anniversary moments"
+UI_LABEL = "NFL Moments: retail kickoff"
+BUILD_CAPTION = "the retail kickoff in the NFL Moments"
 
 MODE_VA = 0xE5FF80
 ANNIVERSARY_MODE = 8
@@ -160,12 +159,12 @@ class DiscTables:
         return h.hexdigest()
 
 
-def disc_tables(source):
+def disc_tables(source, *, lanes=False):
     """The retail special-teams data from a user's disc image or extraction (read only).
 
     The Kickoff and Kick Return slot blocks must agree in every book once x and depth are read as retail (the
     alignment tool only rewrites those columns). The three return plays must be at their retail pins in every
-    book; the 2026 fingerprints are the chains nfl2k5_kickoff_returns compiles from them."""
+    book; the 2026 fingerprints are the chains nfl2k5_kickoff_returns compiles from them (``lanes``: with a lane each)."""
     from tools import nfl2k5_kickoff_alignment as alignment
     from . import nfl2k5_kickoff_returns as returns
     from . import nfl2k5_play_codec as codec
@@ -184,7 +183,7 @@ def disc_tables(source):
                 record = ref.body_offset - SLOT_BASE
                 slots = alignment.with_xz(ref.slots, xz)
                 shadows[name].add(bytes(4) + body[record + 4:record + SLOT_BASE] + slots)
-            parsed, rows, state = returns._inspect(raw)
+            parsed, rows, state = returns._inspect(raw, lanes)
             require(state == "retail", f"{book.name}: the return plays are {state}; read the retail source disc")
             for play, _state, target in rows:
                 flags, chains = lib.play_chains(body, play.index)
@@ -243,7 +242,7 @@ def code_for(code_va, data_va, forwards, touchback, tables, *, e1=False):
 
     ``forwards`` maps each kickoff hook name to the cave label its site jumped to; ``touchback`` is kick_rules'
     touchback label. The tables follow the code in the same RX allocation. ``e1`` adds the kickoff return blocking
-    rule (nfl2k5_kickoff_blocking, a Build option for Noah's feel test): without it the block_target trampoline
+    rule (nfl2k5_kickoff_blocking, a Build option for the owner's feel test): without it the block_target trampoline
     forwards to the cave's own rule outside mode 8, exactly as before E1."""
     kr = _kick_rules()
     a = _Asm(code_va)
@@ -348,7 +347,7 @@ def _finish(a, code_va, data_va, tables):
         t.items.append(("label_at", name, offset))
     t.items.append(blob["bytes"])
     out = _assemble(t, code_va)
-    require(len(out[0]) <= CODE_SIZE, f"the 25th Anniversary kickoff code is {len(out[0])} bytes, over {CODE_SIZE}")
+    require(len(out[0]) <= CODE_SIZE, f"the NFL Moments kickoff code is {len(out[0])} bytes, over {CODE_SIZE}")
     return out[0].ljust(CODE_SIZE, b"\xcc"), out[1]
 
 
@@ -442,7 +441,7 @@ def build_code(code_va, data_va, forwards, touchback, tables, *, e1=False, legac
     require(labels["k_launch"] == code_va, "the first trampoline must open the allocation")
     code = _patch_pointers(code, labels, tables)
     if not legacy:
-        require(len(code.rstrip(b'\xcc')) <= ERA_TEST_OFFSET, 'modern Anniversary condition exceeds owner space')
+        require(len(code.rstrip(b'\xcc')) <= ERA_TEST_OFFSET, 'modern NFL Moments condition exceeds owner space')
         buf = bytearray(code)
         cursor = 0
         tests = 0
@@ -450,7 +449,7 @@ def build_code(code_va, data_va, forwards, touchback, tables, *, e1=False, legac
             buf[at:at+7] = b'\xe8' + struct.pack('<i', ERA_TEST_OFFSET - at - 5) + b'\x90\x90'
             cursor = at + 7
             tests += 1
-        require(tests == 26, 'Anniversary condition count differs')
+        require(tests == 26, 'NFL Moments condition count differs')
         test = ERA_TEST if era_test is None else era_test
         buf[ERA_TEST_OFFSET:ERA_TEST_OFFSET+len(test)] = test
         code = bytes(buf)
@@ -485,7 +484,7 @@ def _owned(payload):
     if len(code) != 1 or len(data) != 1 or len(rows) != 2:
         return None
     require(code[0]["size"] == CODE_SIZE and data[0]["size"] == DATA_SIZE,
-            "foreign 25th Anniversary kickoff allocation sizes")
+            "foreign NFL Moments kickoff allocation sizes")
     return code[0], data[0]
 
 
@@ -647,9 +646,9 @@ def _ungated(payload, views):
 
 def _prerequisites(payload):
     state = _kickoff().status(payload)
-    require(state == "applied", f"the dynamic kickoff is {state}; the 25th Anniversary gate follows it")
+    require(state == "applied", f"the dynamic kickoff is {state}; the NFL Moments gate follows it")
     rules = _kick_rules().status(payload)
-    require(rules == "applied", f"the kick rules are {rules}; the 25th Anniversary gate needs the 2026 spots")
+    require(rules == "applied", f"the kick rules are {rules}; the NFL Moments gate needs the 2026 spots")
     image = XbeImage(payload)
     va, pin = MOMENT_SELECT_MODE_STORE
     require(image.read(va, len(pin)) == pin, "the moment selection no longer stores game mode 8")
@@ -759,14 +758,14 @@ def apply(payload, tables, *, blocking=False):
     require(isinstance(tables, DiscTables), "pass the DiscTables read from the user's retail disc")
     require(type(blocking) is bool, "blocking must be a boolean")
     state = status(payload)
-    require(state in ("retail", "applied"), f"the 25th Anniversary kickoff gate is {state}")
+    require(state in ("retail", "applied"), f"the NFL Moments kickoff gate is {state}")
     common = dict(owner=OWNER, experimental=True, runtime_witnessed=False, label=UI_LABEL,
                   rx_bytes=CODE_SIZE, rw_bytes=DATA_SIZE, mode_va=hex(MODE_VA), mode=ANNIVERSARY_MODE,
                   tables_sha256=tables.digest(), kickoff_return_blocking=blocking)
     if state == "applied":
         require(installed_blocking(payload) is blocking,
-                "an installed 25th Anniversary gate has the other return-blocking setting; rebuild from base")
-        require(installed_tables(payload) == tables, "an installed 25th Anniversary gate carries different disc data; rebuild")
+                "an installed NFL Moments gate has the other return-blocking setting; rebuild from base")
+        require(installed_tables(payload) == tables, "an installed NFL Moments gate carries different disc data; rebuild")
         code, data = _owned(payload)
         if payload[code['raw']+ERA_TEST_OFFSET:code['raw']+ERA_TEST_OFFSET+len(ERA_TEST)] == ERA_TEST:
             return payload, dict(common, status="already_applied", changed_bytes=0, edits=[])
@@ -775,7 +774,7 @@ def apply(payload, tables, *, blocking=False):
             # every hook and every table stay where they are.
             buf = bytearray(payload)
             at = code['raw'] + ERA_TEST_OFFSET
-            require(payload[at + len(ERA_TEST_B776):at + 48] == b'\xcc' * (48 - len(ERA_TEST_B776)), 'foreign Anniversary test tail')
+            require(payload[at + len(ERA_TEST_B776):at + 48] == b'\xcc' * (48 - len(ERA_TEST_B776)), 'foreign NFL Moments test tail')
             buf[at:at + 48] = ERA_TEST.ljust(48, b'\xcc')
             if space.is_scaleout(payload):
                 space._seal_scaleout(buf, space._read_scale_directory(payload))
@@ -800,7 +799,7 @@ def apply(payload, tables, *, blocking=False):
         edits = []
         for at, (before, after) in enumerate(zip(old, new)):
             if before != after:
-                require(buf[code['raw']+at] == before, 'foreign legacy Anniversary condition')
+                require(buf[code['raw']+at] == before, 'foreign legacy NFL Moments condition')
                 buf[code['raw']+at] = after
                 edits.append(code['raw']+at)
         if space.is_scaleout(payload):
@@ -812,7 +811,7 @@ def apply(payload, tables, *, blocking=False):
             buf[section.header_offset+36:section.header_offset+56] = section_digest(buf, section)
         result = bytes(buf)
         require(status(result) == 'applied' and _kickoff().status(result) == 'applied'
-                and _kick_rules().status(result) == 'applied', 'modern Anniversary gate upgrade postcondition')
+                and _kick_rules().status(result) == 'applied', 'modern NFL Moments gate upgrade postcondition')
         return result, dict(common, status='upgraded', modern_moment=MODERN_MOMENT,
                             changed_bytes=sum(a!=b for a,b in zip(payload,result)), owned_changed_offsets=edits)
     _prerequisites(payload)
@@ -824,7 +823,7 @@ def apply(payload, tables, *, blocking=False):
     if space.status(payload) == "retail":
         allocated, receipt = space.apply(payload, REQUESTS)
     else:
-        require(_owned(payload) is not None, "reserve the 25th Anniversary kickoff gate with the complete owner union")
+        require(_owned(payload) is not None, "reserve the NFL Moments kickoff gate with the complete owner union")
         allocated, receipt = payload, {}
     code, data = _owned(allocated)
     content, labels = build_code(code["va"], data["va"], forwards, touchback, tables, e1=blocking)
@@ -838,7 +837,7 @@ def apply(payload, tables, *, blocking=False):
     for section in _sections(buffer):
         buffer[section.header_offset + 36:section.header_offset + 56] = section_digest(buffer, section)
     result = bytes(buffer)
-    require(status(result) == "applied", "25th Anniversary kickoff gate postcondition failed")
+    require(status(result) == "applied", "NFL Moments kickoff gate postcondition failed")
     require(_kickoff().status(result) == "applied" and _kick_rules().status(result) == "applied",
             "the gated owners no longer read as applied")
     return result, dict(common, status="applied", allocation=receipt,

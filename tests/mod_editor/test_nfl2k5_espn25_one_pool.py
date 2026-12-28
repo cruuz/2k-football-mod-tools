@@ -254,10 +254,21 @@ class NativeTwentyFiveMomentsTests(unittest.TestCase):
     @unittest.skipUnless(BUILT_DISC and Path(BUILT_DISC).is_file(),
                          "optional built real-rosters disc absent (NFL2K5_E1_REAL_ROSTERS_DISC)")
     def test_built_disc_status_and_all_moments(self):
-        self.assertEqual(e.image_status(BUILT_DISC), "applied")
         payload = e.read_xbe(BUILT_DISC)
         resources, context, ids = evidence(BUILT_DISC)
-        self.assertIn(e.status({o: resources[o] for o in self.retail}), e.APPLIED_STATES)
+        self.assertEqual(e.xbe_status(payload), "applied")
+        if e.image_status(BUILT_DISC) != "applied":
+            # The whole-file pin is that of this option alone. A finished disc has later steps on the same men: only the
+            # fields those steps own may differ, everybody's name, number, college, build and ratings must be ours.
+            later = {"pbp_id", "depth_side", "depth_rank", "position", "pass_arm_strength", "helmet", "face_mask"}
+            for outer in self.retail:
+                wanted = rr.RosterDocument(bytes(self.applied[outer])[32:]).players
+                found = rr.RosterDocument(resources[outer][32:]).players
+                self.assertEqual(len(wanted), len(found), outer)
+                for a, b in zip(wanted, found):
+                    a, b = a.record.values, b.record.values
+                    self.assertEqual({k: v for k, v in a.items() if k not in later},
+                                     {k: v for k, v in b.items() if k not in later}, outer)
         cpu = LiveCPU(payload, resources, context, ids)
         for index in (*range(25), 0, 14):
             with self.subTest(moment=index):

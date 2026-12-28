@@ -1,4 +1,5 @@
 """PROVED OFFLINE: pc patch bytes, source pins, build gating and native projection."""
+import hashlib
 import os
 from pathlib import Path
 import struct
@@ -89,11 +90,43 @@ class PatchTests(unittest.TestCase):
         self.assertEqual(owner.status(replace_at(self.retail,pc.STRIP_HOOK[0],applied)),'foreign')
 
     def test_build_option_off_does_not_call_owner_or_change_bytes(self):
+        from mod_editor.core import nfl2k5_b81_text_fit as b81_text_fit
         from mod_editor.core import nfl2k5_throw_tuning as tuning
         with mock.patch.object(owner,'apply',wraps=owner.apply) as apply:
             unchanged,_ = tuning._apply_all(self.retail,None,catch_slider=False,scorebug_runtime=False)
             apply.assert_not_called()
-        self.assertEqual(unchanged,self.retail)
+        # The one named exception: the always-on text fit (nfl2k5_b81_text_fit), which no option carries. Three parts, each by
+        # place and value. Part 1 (eba400864) corrects faults the original has with every option off (SportsCenter's injury
+        # box cuts its reasons at 18 characters): 335 bytes, 243 text, 3 Injuries title, 30 penalty banner distance, 59
+        # section digests. Part 2 (d0497c653) is no fault of the original but a wish: no window names the game of 2004.
+        # 456 bytes, all inside the five texts named here; the digests change with them, at the same 59 places.
+        # Part 3 is the module's own list of later words (XBE_WORDS_SITES): 429 bytes, the capitals of First Person's words,
+        # the preseason's weeks in the inbox and the draft's year in a trade; the digests again at the same 59 places.
+        changes = lambda image: [(at,new) for at,(old,new) in enumerate(zip(self.retail,image)) if old!=new]
+        with mock.patch.object(b81_text_fit,'XBE_WORDS_SITES',()):
+            changed = changes(b81_text_fit.apply(self.retail)[0])          # parts 1 and 2
+        every = changes(unchanged)
+        self.assertEqual((len(every),len({at for at,_ in every}-{at for at,_ in changed})),(335+456+429,429))
+        self.assertEqual(hashlib.sha256(repr(every).encode()).hexdigest(),
+                         'c3a1dce5a77fa4386dfa66f8dbfa293a73d73695145a1db76cd9ec99fb5761e0')
+        self.assertEqual(len(unchanged),len(self.retail))
+        self.assertEqual(len(changed),335+456)
+        self.assertEqual(hashlib.sha256(repr(changed).encode()).hexdigest(),
+                         '9537d8325eac4cd6a4c8f544e3e791180bcd4600f61322b921c8d824fa6abf90')
+        names = {'basic_training_welcome':149,'basic_training_completed':81,'basic_training_tip':14,
+                 'saves_full_dashboard':168,'saves_full_delete':44}
+        later = b81_text_fit.XBE_LATER_SITES
+        with mock.patch.object(b81_text_fit,'XBE_WORDS_SITES',()), \
+             mock.patch.object(b81_text_fit,'XBE_LATER_SITES',tuple(site for site in later if site[0] not in names)):
+            first = changes(b81_text_fit.apply(self.retail)[0])
+        self.assertEqual(len(first),335)
+        self.assertEqual(hashlib.sha256(repr(first).encode()).hexdigest(),
+                         'eee4971c1bedcc655d62cb31b9570c6de500774e1b18774cd98baea436f9024e')
+        added = {at for at,_ in changed}-{at for at,_ in first}
+        self.assertEqual({name:sum(at<=i<at+2*len(old)+2 for i in added) for name,old,_,at in later if name in names},names)
+        self.assertEqual(len(added),456)
+        self.assertEqual({at for at,_ in first}-{at for at,_ in changed},set())
+        self.assertEqual(unchanged,b81_text_fit.apply(self.retail)[0])
 
     def test_build_option_on_installs_layout(self):
         from mod_editor.core import nfl2k5_throw_tuning as tuning
@@ -119,11 +152,9 @@ class PatchTests(unittest.TestCase):
     def test_code_budget_and_full_manifest_site_reservations(self):
         from mod_editor.core.nfl2k5_cave_manifest import Recorder
         code,_ = owner.code_for(0x5100000,0x5200000)
-        self.assertEqual((owner.CODE_SIZE,owner.DATA_SIZE,owner.REVISION),(6336,128,17))  # b780 p2: RX 5376 -> 5920 (+544), revision 15; b780 gc1: 16; b780 pres2: RX 6336 (+416, the pause-screen bar), revision 17
-        # b773-hd1: +10 bytes; b778 sb2: engine 3583 -> 3613 B; b780 p2: engine 3613 -> 4065 B (+452: the ball spot and slot-free
-        # spaces) and the page strip fit (+125: box cave 107, prologue cave 18), 5327 -> 5904 of the 5920 allocated; b780 pres2:
-        # engine 4065 -> 4428 B (+363: the pause-screen bar) and its 47-byte hook stub, 5904 -> 6314 of the 6336 allocated.
-        self.assertEqual(len(code.rstrip(b'\xcc')),6314)
+        self.assertEqual((owner.CODE_SIZE, owner.DATA_SIZE, owner.REVISION), (6336, 128, 19))
+        # 44 of the 6,336 bytes are spare (test_nfl2k5_scorebug_mnf pins the same).
+        self.assertEqual(len(code.rstrip(b'\xcc')), 6292)
         self.assertEqual(len(pc.code_for(0x5100000)),129)
         self.assertEqual(len(pc.strip_code_for(0x5100000,0x5200000)),107)
         self.assertEqual(len(pc.strip_entry_code_for(0x5100000,0x5200000)),18)

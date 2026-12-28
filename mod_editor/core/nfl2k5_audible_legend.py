@@ -373,10 +373,11 @@ def allocation(payload: bytes) -> dict:
 
 
 def guards_valid(payload: bytes) -> bool:
+    from . import nfl2k5_menu_look as menu_look            # b82: its places in the text function
     image = XbeImage(payload)
     normal = [(LIFT_SITE[1], LIFT_SITE[2]), (LEGEND_SITE[1], LEGEND_SITE[2])]
     for start, size, digest, _label in GUARDS:
-        body = bytearray(image.read(start, size))
+        body = bytearray(menu_look.canonical_context(payload, start, image.read(start, size)))
         for va, old in normal:
             if start <= va and va + len(old) <= start + size and body[va - start] == 0xE8:
                 body[va - start:va - start + len(old)] = old

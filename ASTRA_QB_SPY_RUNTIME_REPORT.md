@@ -189,7 +189,7 @@ man/rush pointer afterward. Authored man/rush intent would require an explicit
 versioned authoring/table schema extension; v1 here accepts only zone fallback.
 Acceptance must execute all three native initializers, their live delegates,
 late/repeat commands and unflagged ABI paths, in addition to the current suite,
-all-owner gates and Noah's man/rush witness cases. This is a specification,
+all-owner gates and the owner's man/rush witness cases. This is a specification,
 not delivered tier-2 gameplay support.
 
 ## Validation and corrections
@@ -232,7 +232,7 @@ Each reports 353,313 changed/appended bytes, including allocator growth and
 its relocated boot bitmap. These are evidence identities, not distributed
 XBE assets. No game bytes are included in the commit.
 
-## Noah's witness list and remaining hypotheses
+## the owner's witness list and remaining hypotheses
 
 All gameplay below is **HYPOTHESIS / UNWITNESSED**. Use paired otherwise
 identical Spy-off/on builds/plays. Record the exact build/XBE/table hashes,

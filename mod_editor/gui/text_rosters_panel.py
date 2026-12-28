@@ -63,9 +63,8 @@ TEXT_STATUSES = frozenset(
     {STATUS_ALL, STATUS_EDITABLE, STATUS_READ_ONLY, STATUS_MODIFIED}
 )
 ESPN_25TH_COMING_SOON_NOTE = (
-    "Edit Anniversary setup and shared historic rosters in Rosters > ESPN Anniversary. "
-    "Experimental and unwitnessed. Extra moments can be validated for research; "
-    "installation is unavailable."
+    "Edit NFL Moments setup and shared historic rosters in Rosters > NFL Moments. "
+    "Not seen in the game yet."
 )
 # The four-string editor below (moment title, history, objective, date) stays fixed at 25 moments
 # and shares SITU (outer 22) with the Anniversary plan; the shell reports a pending edit on both
@@ -792,7 +791,7 @@ class CurrentPlayerTableModel(QAbstractTableModel):
     """Table model for all current primary and secondary roster players."""
 
     HEADERS = (
-        "Resource", "Pool", "Player", "#", "Face shield", "Position", "Status", "★ Star",
+        "Resource", "Pool", "Player", "#", "Face shield", "Position", "Status", "Star",
     )
     STAR_COLUMN = 7
 
@@ -921,7 +920,7 @@ class CurrentPlayerTableModel(QAbstractTableModel):
 class TextRosterPanel(QWidget):
     """Universal text browser plus complete current/historical roster editor."""
 
-    #: (tags, display names) whenever the ★ Star ticks change; the Build tab reads it.
+    #: (tags, display names) whenever the Star ticks change; the Build tab reads it.
     star_players_changed = pyqtSignal(list, list)
 
     def __init__(
@@ -945,7 +944,7 @@ class TextRosterPanel(QWidget):
         self.catalog: Nfl2k5TextCatalog | None = None
         self.resources: tuple[HistoricalResource, ...] = ()
         self.current_rows: tuple[CurrentPlayerRow, ...] = ()
-        #: ★ Star: the BuildPlan.player_tags entries ticked in the current-roster table
+        #: Star: the BuildPlan.player_tags entries ticked in the current-roster table
         self.star_tags: set[str] = set()
         self.selected_asset: TextAsset | None = None
         self.selected_current_row: CurrentPlayerRow | None = None
@@ -954,11 +953,10 @@ class TextRosterPanel(QWidget):
         self._building = True
         self.setObjectName("textRosterPanel")
         self._build_ui()
-        self._apply_style()
         self._building = False
         self.reload()
 
-    # -- ★ Star ------------------------------------------------------------------
+    # -- Star ------------------------------------------------------------------
     def star_players(self) -> list[str]:
         """The ticked players as ``BuildPlan.player_tags`` entries, in roster order."""
 
@@ -1011,7 +1009,7 @@ class TextRosterPanel(QWidget):
             "rosters": (
                 "Edit current and historical player names, jersey numbers and face shields "
                 "in the disc project. Some names are view only. For ratings, contracts, "
-                "equipment and roster saves, use ★ Rosters."
+                "equipment and roster saves, use Rosters."
             ),
         }
         heading = QLabel(heading_copy[self.view])
@@ -2662,49 +2660,6 @@ class TextRosterPanel(QWidget):
         else:
             self._status(stage)
 
-    def _apply_style(self) -> None:
-        self.setStyleSheet(
-            """
-            QWidget#textRosterPanel { background: #0a111d; color: #e4ebf6; }
-            QLabel#textPanelHeading { font-size: 22px; font-weight: 800; }
-            QLabel#textEditorTitle { font-size: 15px; font-weight: 750; }
-            QLabel#textPanelMuted { color: #91a0b5; }
-            QLabel#textPanelSummary { color: #5de2d2; font-weight: 750; }
-            QLabel#textPanelCallout {
-                color: #f0d997; background: #261f17; border: 1px solid #594728;
-                border-radius: 7px; padding: 8px 10px;
-            }
-            QLabel#textPanelStatus {
-                color: #b8c7da; background: #111b2c; border: 1px solid #253653;
-                border-radius: 7px; padding: 7px 10px;
-            }
-            QFrame#textEditorCard, QGroupBox {
-                background: #111b2c; border: 1px solid #253653;
-                border-radius: 9px; margin-top: 7px;
-            }
-            QGroupBox { font-weight: 700; padding-top: 8px; }
-            QLineEdit, QPlainTextEdit, QComboBox, QTableView {
-                background: #0e1625; color: #e4ebf6; border: 1px solid #2b3a53;
-                border-radius: 5px; selection-background-color: #24425c;
-            }
-            QLineEdit, QComboBox { min-height: 30px; padding: 2px 7px; }
-            QPlainTextEdit { padding: 6px; }
-            QHeaderView::section {
-                background: #18243a; color: #c9d6e7; border: 0;
-                border-right: 1px solid #2b3a53; padding: 7px;
-            }
-            QPushButton {
-                background: #1e6e70; color: white; border: 1px solid #2b9290;
-                border-radius: 6px; min-height: 30px; padding: 3px 12px;
-                font-weight: 650;
-            }
-            QPushButton:disabled { background: #202a3a; color: #69778c; border-color: #303d51; }
-            QPushButton:hover:!disabled { background: #278285; }
-            QTabWidget::pane { border: 1px solid #253653; border-radius: 7px; }
-            QTabBar::tab { background: #111b2c; padding: 8px 16px; }
-            QTabBar::tab:selected { background: #1b3147; color: #5de2d2; }
-            """
-        )
 
 
 __all__ = [

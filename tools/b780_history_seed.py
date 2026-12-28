@@ -45,7 +45,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "nfl2k5_history_2026.json"
 SCHEMA = "nfl2k5_history_seed/v1"
 BASE_YEAR = 2026
-FIRST_SEASON, LAST_SEASON = 2002, 2025
+FIRST_SEASON, LAST_SEASON = 1966, 2025
+NFLVERSE_FIRST_SEASON = 2002
 USER_AGENT = "2k5-mod-studio-history-seed/1.0 (https://github.com/cruuz/2k-football-mod-tools; data builder)"
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -225,7 +226,7 @@ def strip_markup(text: str) -> str:
 
     def sortname(m: re.Match) -> str:
         return f"{m.group(1).strip()} {m.group(2).strip()}".strip()
-    text = re.sub(r"\{\{\s*sortname\s*\|\s*([^|}]*)\|\s*([^|}]*)(?:\|[^}]*)?\}\}", sortname, text, flags=re.I)
+    text = re.sub(r"\{\{\s*sort\s*name\s*\|\s*([^|}]*)\|\s*([^|}]*)(?:\|[^}]*)?\}\}", sortname, text, flags=re.I)
     text = re.sub(r"\{\{\s*(?:NFL year|nfly)\s*\|\s*(\d{4})\s*\|\s*(\d{4})[^}]*\}\}", "\\1\u2013\\2", text, flags=re.I)
     text = re.sub(r"\{\{\s*(?:NFL year|nfly)\s*\|\s*(\d{4})[^}]*\}\}", r"\1", text, flags=re.I)
     text = re.sub(r"\{\{\s*(?:dagger|double-dagger)\s*\}\}", "\u2020", text, flags=re.I)
@@ -236,7 +237,7 @@ def strip_markup(text: str) -> str:
         text = re.sub(r"\{\{\s*(?:%s)\s*\|([^{}]*)\}\}" % "|".join(ARG_TEMPLATES), lambda m: m.group(1).split("|")[-1],
                       text, flags=re.I)
     text = re.sub(r"\{\{\s*(?:%s)\s*\|" % "|".join(ARG_TEMPLATES), "", text, flags=re.I)      # an opener never closed
-    text = re.sub(r"<br\s*/?>", " / ", text, flags=re.I)
+    text = re.sub(r"<(?:br|hr)\s*/?>", " / ", text, flags=re.I)
     text = re.sub(r"<[^>]+>", "", text)
     text = re.sub(r"'{2,}", "", text)
     for entity, char in ENTITIES.items():
@@ -418,10 +419,24 @@ CLUB_NAMES = {
     "SEA": "Seattle Seahawks", "SF": "San Francisco 49ers", "TB": "Tampa Bay Buccaneers", "TEN": "Tennessee Titans",
 }
 CLUB_NAME_CHANGES = {
-    "LAR": ((2002, 2015, "St. Louis Rams"), (2016, 2025, "Los Angeles Rams")),
-    "LAC": ((2002, 2016, "San Diego Chargers"), (2017, 2025, "Los Angeles Chargers")),
-    "LV": ((2002, 2019, "Oakland Raiders"), (2020, 2025, "Las Vegas Raiders")),
-    "WAS": ((2002, 2019, "Washington Redskins"), (2020, 2021, "Washington Football Team"),
+    "ARI": ((1966, 1987, "St. Louis Cardinals"), (1988, 1993, "Phoenix Cardinals"), (1994, 2025, "Arizona Cardinals")),
+    "BAL": ((1996, 2025, "Baltimore Ravens"),),
+    "CAR": ((1995, 2025, "Carolina Panthers"),),
+    "CIN": ((1968, 2025, "Cincinnati Bengals"),),
+    "CLE": ((1966, 1995, "Cleveland Browns"), (1999, 2025, "Cleveland Browns")),
+    "HOU": ((2002, 2025, "Houston Texans"),),
+    "IND": ((1966, 1983, "Baltimore Colts"), (1984, 2025, "Indianapolis Colts")),
+    "JAX": ((1995, 2025, "Jacksonville Jaguars"),),
+    "LAR": ((1966, 1994, "Los Angeles Rams"), (1995, 2015, "St. Louis Rams"), (2016, 2025, "Los Angeles Rams")),
+    "LAC": ((1966, 2016, "San Diego Chargers"), (2017, 2025, "Los Angeles Chargers")),
+    "LV": ((1966, 1981, "Oakland Raiders"), (1982, 1994, "Los Angeles Raiders"), (1995, 2019, "Oakland Raiders"),
+           (2020, 2025, "Las Vegas Raiders")),
+    "NE": ((1966, 1970, "Boston Patriots"), (1971, 2025, "New England Patriots")),
+    "NO": ((1967, 2025, "New Orleans Saints"),),
+    "SEA": ((1976, 2025, "Seattle Seahawks"),),
+    "TB": ((1976, 2025, "Tampa Bay Buccaneers"),),
+    "TEN": ((1966, 1996, "Houston Oilers"), (1997, 1998, "Tennessee Oilers"), (1999, 2025, "Tennessee Titans")),
+    "WAS": ((1966, 2019, "Washington Redskins"), (2020, 2021, "Washington Football Team"),
             (2022, 2025, "Washington Commanders")),
 }
 CLUB_NAMES_ALL = {c: ((FIRST_SEASON, LAST_SEASON, n),) for c, n in CLUB_NAMES.items()}
@@ -474,7 +489,7 @@ def games_subset_digest(rows: list[dict[str, str]], fields: Iterable[str]) -> st
     fields = tuple(fields)
     out = hashlib.sha256()
     for row in rows:
-        if FIRST_SEASON <= int(row["season"]) <= LAST_SEASON:
+        if NFLVERSE_FIRST_SEASON <= int(row["season"]) <= LAST_SEASON:
             out.update(("\t".join(row[f] for f in fields) + "\n").encode("utf-8"))
     return out.hexdigest()
 
@@ -492,7 +507,7 @@ def load_games(path: Path) -> tuple[list[Game], list[dict[str, str]], str]:
     rows = list(csv.DictReader(io.StringIO(raw.decode("utf-8"), newline="")))
     games = []
     for row in rows:
-        if FIRST_SEASON <= int(row["season"]) <= LAST_SEASON:
+        if NFLVERSE_FIRST_SEASON <= int(row["season"]) <= LAST_SEASON:
             if row["home_score"] in ("", "NA") or row["away_score"] in ("", "NA"):
                 raise SystemExit(f"{row['game_id']}: no score")
             games.append(Game(row))
@@ -658,7 +673,7 @@ def build_seasons(games: list[Game]) -> tuple[list[dict], dict[str, dict]]:
     """The 24 season blocks and the per-club totals over them."""
 
     seasons = []
-    for season in range(FIRST_SEASON, LAST_SEASON + 1):
+    for season in range(NFLVERSE_FIRST_SEASON, LAST_SEASON + 1):
         table = SeasonTable(season, games)
         stands = table.standings()
         post = collections.defaultdict(list)
@@ -832,7 +847,157 @@ def verify_standings(seasons: list[dict], wiki: "WikiSources") -> dict[str, Any]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Awards 2002..2025
+# Pre-2002 Super Bowl era seasons (1966..2001) from the 32 pinned Wikipedia "List of <Club> seasons" pages (W8)
+# ---------------------------------------------------------------------------------------------------------------------
+def _classify_wiki_playoffs(text: str) -> str:
+    t = text.lower().strip()
+    if not t or t in ("—", "-", "–", "none", "did not qualify", "dnq"):
+        return "missed"
+    if re.search(r"won\s+super\s+bowl", t):
+        return "champion"
+    if re.search(r"lost\s+super\s+bowl", t):
+        return "lost_super_bowl"
+    if re.search(r"lost\s+(?:afc|nfc|nfl|afl|conference)\s+championship", t):
+        return "lost_conference"
+    if re.search(r"lost\s+(?:divisional|conference\s+playoff|second\s+round|2nd\s+round|second-round)", t):
+        return "lost_divisional"
+    if re.search(r"lost\s+(?:wild\s*card|first\s+round|1st\s+round|first-round)", t):
+        return "lost_wild_card"
+    if "playoff bowl" in t and "championship" not in t and "super bowl" not in t and "conference" not in t:
+        return "missed"
+    raise SystemExit(f"unclassified playoff result: {text!r}")
+
+
+def _clean_wiki_coach(text: str) -> str:
+    t = re.sub(r"\([^)]*\)", "", text)
+    t = re.sub(r"\[[^\]]*\]", "", t)
+    t = re.sub(r"\}\}", " / ", t)
+    t = re.sub(r"[†‡*~^§#]", "", t)
+    parts = [p.strip() for p in re.split(r"\s*/\s*|\s*,\s*|\s*;\s*", t) if p.strip()]
+    names = []
+    for p in parts:
+        p = re.sub(r"\binterim\b", "", p, flags=re.I).strip(" -–—")
+        if p and not re.match(r"^\d+[–-]\d+", p):
+            names.append(p)
+    name = names[-1] if names else ""
+    return "Jim Mora" if name == "Jim E. Mora" else name
+
+
+def _pre2002_label(club: str, season: int) -> str:
+    if club == "LAR":
+        return "LA" if season <= 1994 else "STL"
+    if club == "LAC":
+        return "SD"
+    if club == "LV":
+        return "LA" if 1982 <= season <= 1994 else "OAK"
+    if club == "IND":
+        return "BAL" if season <= 1983 else "IND"
+    if club == "TEN":
+        return "HOU" if season <= 1996 else "TEN"
+    if club == "ARI":
+        return "STL" if season <= 1987 else ("PHX" if season <= 1993 else "ARI")
+    if club == "NE":
+        return "BOS" if season <= 1970 else "NE"
+    return club
+
+
+def build_pre2002_seasons(wiki: WikiSources, nflverse_seasons: list[dict]) -> list[dict]:
+    """Parse 1966..2001 club seasons from the 32 pinned Wikipedia club season pages and cross-check 2002..2025
+    against the nflverse seasons."""
+
+    parsed: dict[tuple[int, str], dict[str, Any]] = {}
+    for club in CLUB_IDS:
+        tables = parse_tables(wiki.text(f"wiki_seasons_{club.lower()}"))
+        target, hdr_idx = None, None
+        for tbl in tables:
+            if len(tbl) < 20:
+                continue
+            for hi in range(min(3, len(tbl))):
+                hs = [c.text.lower() for c in tbl[hi]]
+                if (any("season" in h or h == "year" for h in hs) and any("finish" in h for h in hs)
+                        and any("coach" in h for h in hs)):
+                    target, hdr_idx = tbl, hi
+                    break
+            if target:
+                break
+        if target is None or hdr_idx is None:
+            raise SystemExit(f"{club}: no seasons table found")
+        h0 = [c.text.lower() for c in target[hdr_idx]]
+
+        def find_col(preds):
+            for i, h in enumerate(h0):
+                if any(p(h) for p in preds):
+                    return i
+            return None
+
+        c_yr = find_col([lambda h: h == "season", lambda h: h == "year", lambda h: "season" in h])
+        c_fin = find_col([lambda h: "finish" in h])
+        c_w = find_col([lambda h: h in ("w", "wins")]) or (c_fin + 1)
+        c_l = find_col([lambda h: h in ("l", "losses")]) or (c_fin + 2)
+        c_t = find_col([lambda h: h in ("t", "ties")]) or (c_fin + 3)
+        c_po = find_col([lambda h: "postseason" in h or "playoff" in h])
+        c_hc = find_col([lambda h: "coach" in h])
+        for row in target[hdr_idx + 1:]:
+            if len(row) <= max(c_yr, c_fin, c_w, c_l, c_po, c_hc):
+                continue
+            yr_m = re.search(r"\b(19\d\d|20\d\d)\b", row[c_yr].text)
+            if not yr_m:
+                continue
+            yr = int(yr_m.group(1))
+            if not (FIRST_SEASON <= yr <= LAST_SEASON) or (yr, club) in parsed:
+                continue
+            w_s, l_s = row[c_w].text.strip(), row[c_l].text.strip()
+            t_s = row[c_t].text.strip() if c_t < len(row) else "0"
+            if not w_s.isdigit() or not l_s.isdigit():
+                if club == "CLE" and yr in (1996, 1997, 1998):
+                    continue
+                raise SystemExit(f"{club} {yr}: non-numeric W/L {w_s!r}/{l_s!r}")
+            fin_m = re.search(r"(\d+)", row[c_fin].text)
+            place = int(fin_m.group(1)) if fin_m else 0
+            coach = _clean_wiki_coach(row[c_hc].text)
+            if not place or not coach:
+                raise SystemExit(f"{club} {yr}: missing place={place} or coach={coach!r}")
+            parsed[(yr, club)] = {"w": int(w_s), "l": int(l_s), "t": int(t_s) if t_s.isdigit() else 0,
+                                  "place": place, "playoffs": _classify_wiki_playoffs(row[c_po].text), "coach": coach}
+
+    # Cross-check every 2002..2025 club-season against nflverse
+    for blk in nflverse_seasons:
+        yr = blk["season"]
+        for row in blk["teams"]:
+            got = parsed.get((yr, row["club"]))
+            if not got:
+                raise SystemExit(f"club seasons cross-check: missing {(yr, row['club'])}")
+            for key in ("w", "l", "t", "place", "playoffs"):
+                if got[key] != row[key]:
+                    raise SystemExit(f"club seasons cross-check mismatch {(yr, row['club'])} {key}: "
+                                     f"wiki={got[key]} vs nflverse={row[key]}")
+
+    out = []
+    for yr in range(FIRST_SEASON, NFLVERSE_FIRST_SEASON):
+        teams = []
+        for club in CLUB_IDS:
+            entry = parsed.get((yr, club))
+            if not entry:
+                continue
+            teams.append({"club": club, "label": _pre2002_label(club, yr), "name": club_name(club, yr),
+                          "w": entry["w"], "l": entry["l"], "t": entry["t"],
+                          "place": entry["place"], "playoffs": entry["playoffs"], "coach": entry["coach"]})
+        if sum(t["w"] for t in teams) != sum(t["l"] for t in teams) or sum(t["t"] for t in teams) % 2 != 0:
+            raise SystemExit(f"season {yr}: W/L/T totals do not balance")
+        champs = [t["club"] for t in teams if t["playoffs"] == "champion"]
+        runners = [t["club"] for t in teams if t["playoffs"] == "lost_super_bowl"]
+        if len(champs) != 1 or len(runners) != 1:
+            raise SystemExit(f"season {yr}: expected 1 champion & 1 runner-up, got {champs} / {runners}")
+        reg_games = 9 if yr == 1982 else (15 if yr == 1987 else (14 if yr <= 1977 else 16))
+        po_teams = sum(1 for t in teams if t["playoffs"] != "missed")
+        out.append({"season": yr, "regular_season_games": reg_games, "playoff_teams": po_teams,
+                    "super_bowl": SUPER_BOWL_NUMERALS[yr - 1966], "super_bowl_number": yr - 1965,
+                    "champion": champs[0], "runner_up": runners[0], "teams": teams})
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Awards 1966..2025
 # ---------------------------------------------------------------------------------------------------------------------
 # award id -> (label, source key, which table of the page: 0-based among the winner tables, or a heading to cut at)
 AWARDS = (
@@ -845,6 +1010,9 @@ AWARDS = (
     ("coy", "AP NFL Coach of the Year", "wiki_coy", None),
     ("sb_mvp", "Super Bowl Most Valuable Player (the game that ends the season)", "wiki_sbmvp", None),
 )
+# First season in 1966..2025 where AP / Super Bowl presented each award.
+AWARD_FIRST_SEASON = {"mvp": 1966, "opoy": 1972, "dpoy": 1971, "oroy": 1966, "droy": 1967,
+                      "cpoy": 1998, "coy": 1966, "sb_mvp": 1966}
 POSITIONS = ("QB", "K", "P", "WR", "CB", "FS", "SS", "HB", "FB", "TE", "OLB", "ILB", "C", "G", "T", "DT", "DE")
 POSITION_WORDS = {
     "quarterback": "QB", "qb": "QB", "running back": "HB", "rb": "HB", "halfback": "HB", "hb": "HB", "fullback": "FB",
@@ -915,6 +1083,7 @@ def club_of(raw: str, season: int | None = None) -> str | None:
 
     for target in re.findall(r"\[\[([^\]|]+)", raw):
         t = re.sub(r"^\d{4}(?:[–-]\d{2,4})?\s+", "", target.strip())
+        t = re.sub(r"\s*\(NFL\)\s*season$", "", t, flags=re.I)
         t = re.sub(r"\s+season$", "", t, flags=re.I)
         if t.lower() in NAME_INDEX:
             return NAME_INDEX[t.lower()]
@@ -991,6 +1160,8 @@ def build_awards(wiki: WikiSources) -> list[dict]:
     out = []
     for season in range(FIRST_SEASON, LAST_SEASON + 1):
         for award, *_ in AWARDS:
+            if season < AWARD_FIRST_SEASON[award]:
+                continue
             got = winners.get((season, award))
             if not got:
                 raise SystemExit(f"{award} {season}: no winner found")
@@ -1721,7 +1892,7 @@ def load_f5() -> Any:
 
 
 def honor_page_keys() -> list[str]:
-    return [f"wiki_{kind}_{season}" for season in range(FIRST_SEASON, LAST_SEASON + 1) for kind in ("allpro", "probowl")]
+    return [f"wiki_{kind}_{season}" for season in range(NFLVERSE_FIRST_SEASON, LAST_SEASON + 1) for kind in ("allpro", "probowl")]
 
 
 def career_keys(group: str | None, honors: dict, c: collections.Counter, qb_wins: int) -> dict[str, Any] | None:
@@ -1836,14 +2007,14 @@ def build_pending_candidates(wiki: WikiSources, stats: Stats, awards: list[dict]
             honor_clubs[gsis][club] += 1
 
     for entry in awards:
-        if entry["award"] == "coy":
+        if entry["award"] == "coy" or entry["season"] < NFLVERSE_FIRST_SEASON:
             continue
         for w in entry["winners"]:
             add("super_bowl_mvp" if entry["award"] == "sb_mvp" else entry["award"], entry["season"], w["name"], w["club"])
     for row in annual_rushing:
-        if FIRST_SEASON <= row["season"] <= LAST_SEASON:
+        if NFLVERSE_FIRST_SEASON <= row["season"] <= LAST_SEASON:
             add("rushing_title", row["season"], row["name"], row["club"])
-    for season in range(FIRST_SEASON, LAST_SEASON + 1):
+    for season in range(NFLVERSE_FIRST_SEASON, LAST_SEASON + 1):
         for r in f5.allpro(wiki.text(f"wiki_allpro_{season}"), season):
             add("all_pro", season, r["name"], team_club(r.get("team")))
         for r in f5.probowl(wiki.text(f"wiki_probowl_{season}"), season):
@@ -1937,7 +2108,7 @@ def pages_manifest(pins: dict, prefixes: tuple[str, ...], pattern: str, note: st
 
 def standings_manifest(pins: dict) -> dict[str, Any]:
     return {**pages_manifest(pins, ("standings_",), "standings_<season>_<division>", "Template:<season> <division> standings"),
-            "seasons": f"{FIRST_SEASON}-{LAST_SEASON}"}
+            "seasons": f"{NFLVERSE_FIRST_SEASON}-{LAST_SEASON}"}
 
 
 SOURCE_NOTES = {
@@ -2029,14 +2200,16 @@ def split_known(problems: list[dict]) -> tuple[list[dict], list[dict]]:
 def build(games_path: Path, nflverse_dir: Path, cache: Path | None, pins: dict) -> dict:
     wiki = WikiSources(wiki_pins(pins), cache)
     games, rows, _digest = load_games(games_path)
-    seasons, totals = build_seasons(games)
-    standings = verify_standings(seasons, wiki)
+    seasons_modern, totals = build_seasons(games)
+    standings = verify_standings(seasons_modern, wiki)
     explained, unexplained = split_known(standings["problems"])
     if unexplained:
         raise SystemExit("standings differ from Wikipedia:\n  " + "\n  ".join(json.dumps(p) for p in unexplained))
     seeds = standings["seeds"]
-    for block in seasons:
+    for block in seasons_modern:
         block["teams"] = [with_seed(row, seeds.get((block["season"], row["club"]))) for row in block["teams"]]
+    seasons_pre2002 = build_pre2002_seasons(wiki, seasons_modern)
+    seasons = seasons_pre2002 + seasons_modern
     awards = build_awards(wiki)
     records = build_records(wiki)
     leaders = build_leaders(wiki)
@@ -2051,14 +2224,17 @@ def build(games_path: Path, nflverse_dir: Path, cache: Path | None, pins: dict) 
     if bad:
         raise SystemExit("second-source mismatches:\n  " + "\n  ".join(f"{c['id']}: {c['detail']}" for c in bad))
     sources: dict[str, Any] = {"nflverse_games": {
-        **NFLVERSE_GAMES, "used_rows": f"seasons {FIRST_SEASON}..{LAST_SEASON}",
+        **NFLVERSE_GAMES, "used_rows": f"seasons {NFLVERSE_FIRST_SEASON}..{LAST_SEASON}",
         "used_rows_sha256": games_subset_digest(rows, USED_FIELDS), "used_fields": list(USED_FIELDS)}}
     described = wiki.describe()
-    for key in sorted(k for k in wiki.used if not k.startswith(("standings_", "wiki_allpro_", "wiki_probowl_"))):
+    for key in sorted(k for k in wiki.used if not k.startswith(("standings_", "wiki_allpro_", "wiki_probowl_", "wiki_seasons_"))):
         sources[key] = {**described[key], **({"note": SOURCE_NOTES[key]} if key in SOURCE_NOTES else {})}
+    sources["wiki_club_seasons"] = {**pages_manifest(pins, ("wiki_seasons_",), "wiki_seasons_<club>",
+                                                     "List of <Club> seasons (1966..2001 Super Bowl era, cross-checked 2002..2025)"),
+                                    "publisher": "Wikipedia", "license": "CC BY-SA 4.0"}
     annual_rush = annual["rushing_yards"]
     qb_wins = quarterback_wins(rows)
-    champions = super_bowl_champions(nflverse_dir, pins["nflverse"], seasons)
+    champions = super_bowl_champions(nflverse_dir, pins["nflverse"], seasons_modern)
     candidates = build_pending_candidates(wiki, stats, awards, annual_rush, hof, qb_wins, champions)
     used_honor_pages = {k for k in wiki.used if k.startswith(("wiki_allpro_", "wiki_probowl_"))}
     assert used_honor_pages == set(honor_page_keys()), "every honor page is read"
@@ -2102,6 +2278,35 @@ def ensure_games(cache: Path, given: Path | None) -> Path:
     return path
 
 
+def extend_super_bowl_era(base: dict, cache: Path | None, pins: dict) -> dict:
+    """Extend a committed 2002..2025 (or already extended) seed document back to 1966 using only the pinned
+    Wikipedia club-season and AP award revisions, leaving 2002..2025 seasons, nfl_records, nfl_career_leaders,
+    hall_of_fame, pending_candidates, and checks byte-identical."""
+
+    wiki = WikiSources(wiki_pins(pins), cache)
+    seasons_modern = [s for s in base["seasons"] if s["season"] >= NFLVERSE_FIRST_SEASON]
+    seasons_pre2002 = build_pre2002_seasons(wiki, seasons_modern)
+    awards = build_awards(wiki)
+    # Cross-check 2002..2025 awards stay identical to the committed base
+    old_modern_aw = [w for w in base["awards"]["winners"] if w["season"] >= NFLVERSE_FIRST_SEASON]
+    new_modern_aw = [w for w in awards if w["season"] >= NFLVERSE_FIRST_SEASON]
+    if old_modern_aw != new_modern_aw:
+        raise SystemExit("2002..2025 awards changed during 1966..2001 extension")
+    out = dict(base)
+    out["first_season"] = FIRST_SEASON
+    out["last_season"] = LAST_SEASON
+    out["clubs"] = [{**c, "names": [{"first": a, "last": b, "name": n} for a, b, n in CLUB_NAMES_ALL[c["id"]]]}
+                    for c in base["clubs"]]
+    out["seasons"] = seasons_pre2002 + seasons_modern
+    out["awards"] = {**base["awards"], "winners": awards}
+    sources = dict(base["sources"])
+    sources["wiki_club_seasons"] = {**pages_manifest(pins, ("wiki_seasons_",), "wiki_seasons_<club>",
+                                                     "List of <Club> seasons (1966..2001 Super Bowl era, cross-checked 2002..2025)"),
+                                    "publisher": "Wikipedia", "license": "CC BY-SA 4.0"}
+    out["sources"] = sources
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     import tempfile
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -2110,12 +2315,18 @@ def main(argv: list[str] | None = None) -> int:
                         help="folder for the pinned Wikipedia texts and nflverse files (network on a miss)")
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--pins", type=Path, default=PINS_PATH)
+    parser.add_argument("--extend-super-bowl-era", action="store_true",
+                        help="extend the committed 2002..2025 seed back to 1966 using pinned Wikipedia pages only")
     parser.add_argument("--check", action="store_true", help="rebuild and compare with the committed file; write nothing")
     args = parser.parse_args(argv)
     pins = load_pins(args.pins)
     cache = Path(args.cache)
-    games = ensure_games(cache, args.games)
-    document = build(games, cache / "nflverse", cache / "wikipedia", pins)
+    if args.extend_super_bowl_era:
+        base = json.loads(Path(args.out).read_text(encoding="utf-8"))
+        document = extend_super_bowl_era(base, cache / "wikipedia", pins)
+    else:
+        games = ensure_games(cache, args.games)
+        document = build(games, cache / "nflverse", cache / "wikipedia", pins)
     text = dumps(document) + "\n"
     if args.check:
         have = json.loads(Path(args.out).read_text(encoding="utf-8"))

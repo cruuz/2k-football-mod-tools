@@ -64,6 +64,17 @@ def validate_feature(feature, root=None):
             asset_path(row["name"], root)
 
 
+def tone_table(points):
+    """The 256 steps of a curve through [from, to] points, in whole numbers only: the same table on every system."""
+    if points[0][0] != 0 or points[-1][0] != 255:
+        raise ValueError("Official marks tone must run from 0 to 255")
+    table = [points[0][1]]
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        width = x1 - x0
+        table += [y0 + (2 * step * (y1 - y0) + width) // (2 * width) for step in range(1, width + 1)]
+    return table
+
+
 def rgba(path, root=None):
     """Reassemble a lossless split, taking only the marked region from the pack."""
     import numpy as np
@@ -76,6 +87,14 @@ def rgba(path, root=None):
     except ValueError:
         return np.asarray(original)
     row = CATALOG.get(relative, {})
+    if "tone" in row:
+        # The pack's own picture with a lighter ground: one curve of [from, to] points each for red, green and blue.
+        result = np.array(original)
+        for channel, points in enumerate(row["tone"]):
+            result[..., channel] = np.array(tone_table(points), np.uint8)[result[..., channel]]
+        if hashlib.sha256(result.tobytes()).hexdigest() != row["rgba_sha256"]:
+            raise ValueError("Official marks tone does not give the reviewed pixels")
+        return result
     if "public_base" not in row:
         return np.asarray(original)
     public = ROOT / row["public_base"]

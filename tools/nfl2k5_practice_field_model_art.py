@@ -28,12 +28,13 @@ from PIL import Image, ImageDraw, ImageFont
 
 FONT = "/usr/share/fonts/truetype/roboto/unhinted/RobotoCondensed-Bold.ttf"
 SCALE = 4
+ART_DIR = Path(__file__).resolve().parents[1] / "data" / "nfl2k5_practice_field_model" / "art"
 
 #: natural grass (Kentucky bluegrass, the practice fields of the references) in two mown tones, and synthetic turf. The
 #: stadium scene draws texture x vertex colour, so the side fields aim at the main field's on-screen colour (job tf's G-A
 #: day target (88, 110, 64)) through the model's baked light (214/255): a mean of about (105, 131, 76) (DESIGN)
-GRASS_LIGHT, GRASS_DARK = (114, 140, 82), (96, 122, 70)
-TURF_LIGHT, TURF_DARK = (100, 130, 74), (90, 118, 68)
+GRASS_LIGHT, GRASS_DARK = (112, 138, 80), (107, 133, 77)     # weak bands, as on the 2026 practice fields
+TURF_LIGHT, TURF_DARK = (100, 130, 74), (96, 126, 72)
 PAINT = (236, 238, 234)
 #: the NFL's goalposts are bright gold (the practice fields in the references: yellow single-post goalposts)
 GOAL_YELLOW = (246, 202, 28)
@@ -253,36 +254,40 @@ def door(size=64):
 
 
 def curtain(size=(128, 128), lit=False):
-    """The headquarters' glass front (Halas Hall's entrance, R03; the Dolphins' complex, R00): one storey per v repeat,
-    eight 0.75 m panes per u repeat between slim dark mullions, a thin light slab edge at the floor line; blue-grey
-    glass by day with a soft sky reflection per pane (no gradient across the storey, so the storeys do not band), the
-    offices lit warm at night with some panes dark."""
+    """The headquarters' front, one storey per v repeat and 6 m per u repeat: light-grey ribbed metal panels with a band of
+    dark blue glass in slim frames, eight panes, a soft sky reflection in each; the offices lit warm at night with some
+    panes dark. The front looks away from the sun, so the metal is drawn nearly white: a glass wall read as a black block
+    behind the goal in the running game (12/22)."""
     W, H = size[0] * SCALE, size[1] * SCALE
     a = np.zeros((H, W, 3), np.float32)
     r = rng(38 if lit else 39)
     panes = 8
     pw = W / panes
-    slab = int(H * 0.08)
+    a[:] = (62, 66, 76) if lit else (236, 239, 242)              # the metal; at night this texture is drawn at full light
+    x = np.arange(W)
+    a *= (1.0 - 0.07 * ((x % (W // 32)) < SCALE))[None, :, None]
+    a *= (1.0 - 0.16 * ((x % (W // 2)) < SCALE))[None, :, None]
+    top, bottom = int(H * 0.30), int(H * 0.76)                   # the glass band
     for k in range(panes):
         x0, x1 = int(k * pw), int((k + 1) * pw)
         if lit:
-            on = r.random() < 0.78
-            base = np.array([222, 204, 160] if on else [44, 44, 50], np.float32)
+            base = np.array([222, 204, 160] if r.random() < 0.78 else [30, 32, 40], np.float32)
             tone = 0.88 + 0.18 * r.random()
         else:
-            base = np.array([70, 88, 106], np.float32)
+            base = np.array([54, 76, 104], np.float32)
             tone = 0.90 + 0.16 * r.random()
-        a[:, x0:x1] = base * tone
+        a[top:bottom, x0:x1] = base * tone
         if not lit:
-            # a faint diagonal sheen of the sky in each pane
-            yy, xx = np.mgrid[0:H, x0:x1]
-            sheen = np.clip(1.0 - np.abs((xx - x0) * 1.6 + yy * 0.35 - pw * 0.8) / (pw * 0.9), 0, 1) * 0.16
-            a[:, x0:x1] *= (1.0 + sheen)[..., None]
-    a[:slab] = (196, 198, 200) if not lit else (120, 118, 112)
+            yy, xx = np.mgrid[0:bottom - top, x0:x1]
+            sheen = np.clip(1.0 - np.abs((xx - x0) * 1.6 + yy * 0.7 - pw * 0.9) / (pw * 0.9), 0, 1) * 0.45
+            a[top:bottom, x0:x1] *= (1.0 + sheen)[..., None]
+    frame = (40, 42, 48) if lit else (164, 170, 176)
     for k in range(panes + 1):
-        x = int(k * pw)
-        a[:, max(0, x - SCALE // 2):x + SCALE // 2] = (48, 52, 58)
-    a[int(H * 0.55):int(H * 0.55) + SCALE // 2] = (58, 62, 68)
+        c = int(k * pw)
+        a[top:bottom, max(0, c - SCALE // 2):c + SCALE // 2] = frame
+    for y in (top, bottom):
+        a[y - SCALE:y + SCALE] = frame
+    a[:SCALE * 2] = (48, 50, 56) if lit else (178, 183, 188)      # the joint at the floor line
     return _rgb(a)
 
 
@@ -324,21 +329,36 @@ def led(size=32, lit=False):
     return im
 
 
-def windscreen(size=(128, 32)):
-    """The perimeter fence: dark green windscreen mesh on a chain-link fence (the 49ers' and Chargers' camps, R08 to R10,
-    R23 to R27; no marks), a galvanised post every 3 m (u runs 12 m), the top rail along the top (v 0 at the top)."""
+def windscreen(size=(256, 32)):
+    """The perimeter fence: dark windscreen mesh on a chain-link fence, a galvanised post every 3 m (u runs 24 m) and
+    the top rail along the top (v 0 at the top). Once per repeat the mesh carries plain lettering, as the team-lettered
+    screens at the 2026 camps do (Vikings, Ravens, Dolphins); no team or league marks (every club practises here)."""
     W, H = size[0] * SCALE, size[1] * SCALE
     a = np.zeros((H, W, 3), np.float32)
-    a[:] = (30, 46, 38)
+    a[:] = (32, 38, 46)
     weave = _noise((H, W), 47, radius=1, cell=1)
     a *= (0.88 + 0.20 * weave)[..., None]
     fold = _noise((H, W), 48, radius=4, cell=16)
     a *= (0.92 + 0.12 * fold)[..., None]
+    ink = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(ink)
+    f = font(int(H * 0.52))
+    text = "TRAINING CAMP"
+    w = d.textlength(text, font=f)
+    d.text((int(W / 2 - w / 2), int(H * 0.20)), text, font=f, fill=255)
+    k = (np.asarray(ink, np.float32) / 255.0 * (0.80 + 0.12 * weave))[..., None]
+    a = a * (1 - k) + np.array((214, 217, 220), np.float32) * k
     a[:SCALE * 2] = (164, 168, 172)
-    for k in range(4):
-        x = int(k * W / 4)
-        a[:, max(0, x - SCALE):x + SCALE] = (150, 154, 158)
+    for k in range(8):
+        x = int(k * W / 8)
+        a[:, max(0, x - SCALE // 2):x + SCALE // 2] = (120, 124, 128)
     return _rgb(a)
+
+
+#: art cut from a photograph, not drawn here: the finished file stays as it is in the art folder. ``pf_woods``: the broadleaf
+#: tree and a spruce behind the Vikings' practice fence (team video, spring 2026), cut out; 128, 64 and 64 texels wide, the
+#: third a darker mirrored spruce.
+PHOTO_ART = {"pf_woods": (256, 128)}
 
 
 def scissor(size=64):
@@ -389,17 +409,25 @@ def pad(size=64):
     return im
 
 
-def clock_face(size=(128, 64)):
-    """A portable practice scoreboard's face: black, with the labels in plain type; the game's own digits sit in the
-    windows (the model places them)."""
+def lettering(size=(256, 64)):
+    """The practice facility's lettering, white on near-black, four rows of 16 texels (the model places the cells: the
+    headquarters' sign, the scoreboard's header, its four labels and the padded wall's sign). Plain type, no marks."""
     W, H = size[0] * SCALE, size[1] * SCALE
-    im = Image.new("RGB", (W, H), (10, 10, 12))
+    im = Image.new("RGB", (W, H), (12, 13, 16))
     d = ImageDraw.Draw(im)
-    d.rectangle([0, 0, W - 1, H - 1], outline=(96, 98, 102), width=SCALE * 2)
-    f = font(int(H * 0.11))
-    for text, x, y in (("PERIOD TIME", 0.50, 0.06), ("HOME", 0.19, 0.64), ("PLAY", 0.50, 0.64), ("AWAY", 0.81, 0.64)):
+    row = H // 4
+    f = font(int(row * 0.86))
+    def put(text, x0, x1, k):
         w = d.textlength(text, font=f)
-        d.text((int(W * x - w / 2), int(H * y)), text, font=f, fill=(236, 236, 232))
+        box = d.textbbox((0, 0), text, font=f)
+        d.text((int((x0 + x1) / 2 - w / 2), int(row * (k + 0.5) - (box[1] + box[3]) / 2)), text, font=f,
+               fill=(238, 238, 234))
+    d.rectangle([0, 0, W, row - 1], fill=(20, 32, 50))             # the headquarters' sign board
+    put("PERFORMANCE CENTER", 0, W, 0)
+    put("PRACTICE FIELD", 0, W, 1)
+    for k, text in enumerate(("HOME", "PLAY", "AWAY", "TIME")):
+        put(text, k * W / 4, (k + 1) * W / 4, 2)
+    put("TRAINING CAMP", 0, W, 3)
     return im
 
 
@@ -418,9 +446,11 @@ def drawings():
         "pf_white": (flat((236, 236, 232)), (32, 32)), "pf_roof": (flat((150, 152, 150)), (32, 32)),
         "pf_steel": (steel(), (32, 32)), "pf_dark": (flat((34, 36, 40)), (32, 32)),
         "pf_yellow": (flat(GOAL_YELLOW), (32, 32)), "LIGHT_pf_led": (led(), (32, 32)),
-        "LIGHT_pf_led_night": (led(lit=True), (32, 32)), "pf_windscreen": (windscreen(), (128, 32)),
+        "LIGHT_pf_led_night": (led(lit=True), (32, 32)), "pf_windscreen": (windscreen(), (256, 32)),
         "pf_scissor": (scissor(), (64, 64)), "pf_bleacher": (bleacher(), (64, 64)), "pf_canvas": (canvas(), (32, 32)),
-        "pf_pad": (pad(), (64, 64)), "pf_clock": (clock_face(), (128, 64)), "pf_numbers": (field_numbers(), (64, 128)),
+        "pf_pad": (pad(), (64, 64)), "pf_clock": (lettering(), (256, 64)),
+        "pf_red": (flat((186, 30, 38), 8), (8, 8)),
+        "pf_blue": (flat((28, 62, 140), 8), (8, 8)), "pf_orange": (flat((236, 96, 24), 8), (8, 8)), "pf_numbers": (field_numbers(), (64, 128)),
         "field/pf_clear": (clear(), (128, 128)),
     }
 
@@ -443,6 +473,11 @@ def main(argv=None):
         manifest[name] = dict(size=list(size), sha256=hashlib.sha256(p.read_bytes()).hexdigest())
         if masters:
             master.save(masters / f"{name}.png", optimize=True)
+    for name, size in PHOTO_ART.items():
+        data = (ART_DIR / f"{name}.png").read_bytes()
+        if out.resolve() != ART_DIR.resolve():
+            (out / f"{name}.png").write_bytes(data)
+        manifest[name] = dict(size=list(size), sha256=hashlib.sha256(data).hexdigest())
     (out / "art.json").write_text(json.dumps(dict(schema="nfl2k5_practice_field_model_art/v1", art=manifest),
                                              indent=2, sort_keys=True) + "\n")
     print("PRACTICE_FIELD_ART_OK", len(manifest))

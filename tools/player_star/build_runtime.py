@@ -4,17 +4,26 @@ from pathlib import Path
 import argparse
 import re
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from tools.player_star import shape  # noqa: E402
 OUT = ROOT / 'mod_editor/core/nfl2k5_player_star.py'
 # Start, capacity, section. Entries and entire spans pass audit.py.
 LAYOUT = (
     (0x372D40, 118, 'star_frame'),
-    (0x3DDD50, 83, 'star_setup'),
-    (0x38B0D0, 83, 'star_position'),
-    (0x2C9110, 106, 'star_vertex'),
-    (0x31E650, 84, 'star_points'),
+    (0x3DDD50, 83, 'star_begin'),
+    (0x38B0D0, 83, 'star_arms'),
+    (0x2C9110, 106, 'star_shape'),
+    (0x31E650, 84, 'star_glow'),
+    # beta 81's arrowhead star: five more unreferenced retail routines
+    (0x3F4640, 350, 'star_colour'),
+    (0x397E50, 217, 'star_player'),
+    (0x387BD0, 208, 'star_vertices'),
+    (0x3DE4B0, 173, 'star_solid'),
+    (0x3E2070, 168, 'star_steps'),
 )
 START = '# BEGIN GENERATED RUNTIME\n'
 END = '# END GENERATED RUNTIME\n'
@@ -27,7 +36,10 @@ def run(args):
 def build():
     with tempfile.TemporaryDirectory(prefix='player-star-') as tmp:
         d = Path(tmp)
-        run(['as', '--32', Path(__file__).with_name('runtime.S'), '-o', d/'runtime.o'])
+        for name, text in shape.includes().items():
+            (d/name).write_text(text)
+        run(['as', '--32', '--defsym', f'STAR_SCALE_BITS={shape.scale_bits():#x}', '-I', d,
+             Path(__file__).with_name('runtime.S'), '-o', d/'runtime.o'])
         script = ['SECTIONS {']
         for va, size, name in LAYOUT:
             script.append(f'.{name} {va:#x} : {{ *(.{name}) }}')

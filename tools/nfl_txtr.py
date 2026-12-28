@@ -9,7 +9,7 @@ not yet interpret the decompressed Xbox texture descriptors or untile pixels.
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict, deque
+import functools
 import hashlib
 import json
 import re
@@ -201,6 +201,242 @@ def parse_chunks(data: bytes, allow_trailing: bool = False) -> list[Chunk]:
     return chunks
 
 
+# -- VC-LZ on whole arrays (beta 81 build speed) -----------------------------------------------------------------
+#
+# A build packs and checks thousands of these streams. The functions below read and write all tokens of a stream at
+# once with numpy; every choice (longest match, nearest tie, no overlap) is the one the byte loops made, so the
+# bytes are the same. Anything they do not recognize goes to the original loops, which report the exact fault.
+
+_FLAG_STEP = tuple(9 + bin(value).count("1") for value in range(256))
+
+
+def _token_layout(stream, output_size: int, offset_bits: int):
+    """Arrays of the tokens that fill ``output_size`` bytes, or None when the stream is not plainly well formed.
+
+    (is_match, code, end, after): the flag, the literal byte or match word, the output offset behind the token, and
+    the stream offset behind it. Match distances are not judged here.
+    """
+    import numpy as np
+    total = len(stream)
+    if output_size <= 0 or total < 10:
+        return None
+    step, at, starts = _FLAG_STEP, 9, []
+    append = starts.append
+    while at < total:
+        append(at)
+        at += step[stream[at]]
+    raw = np.frombuffer(bytes(stream) + bytes(24), dtype=np.uint8)
+    groups = np.array(starts, dtype=np.int64)
+    is_match = np.unpackbits(raw[groups], bitorder="little").reshape(-1, 8)
+    sizes = is_match.astype(np.int64) + 1
+    after = (np.cumsum(sizes, axis=1) + (groups + 1)[:, None]).ravel()
+    is_match = is_match.ravel().astype(bool)
+    first = after - sizes.ravel()
+    code = raw[first].astype(np.int64)
+    code[is_match] |= raw[first[is_match] + 1].astype(np.int64) << 8
+    end = np.cumsum(np.where(is_match, (code >> offset_bits) + 3, 1))
+    last = int(np.searchsorted(end, output_size))
+    if last >= len(end) or int(end[last]) != output_size or int(after[last]) > total:
+        return None
+    last += 1
+    return is_match[:last], code[:last], end[:last], after[:last]
+
+
+def _match_columns(layout, offset_bits: int):
+    """(token numbers, destination, distance, length) of the matches, or None when a distance is not usable."""
+    import numpy as np
+    is_match, code, end, _after = layout
+    where = np.flatnonzero(is_match)
+    words = code[where]
+    distance = words & ((1 << offset_bits) - 1)
+    length = (words >> offset_bits) + 3
+    start = end[where] - length
+    if len(where) and (int(distance.min()) == 0 or bool((distance > start).any())):
+        return None
+    return where, start, distance, length
+
+
+def _expand_layout(layout, columns, output_size: int) -> bytearray:
+    """The output of a token layout. A slice copy equals the title's high-to-low copy: neither reads a new byte."""
+    import numpy as np
+    is_match, code, end, _after = layout
+    literal = ~is_match
+    base = np.zeros(output_size, dtype=np.uint8)
+    base[end[literal] - 1] = code[literal]
+    out = bytearray(base.tobytes())
+    _where, start, distance, length = columns
+    source = start - distance
+    for at, stop, begin, finish in zip(start.tolist(), (start + length).tolist(), source.tolist(),
+                                       (source + length).tolist()):
+        out[at:stop] = out[begin:finish]
+    return out
+
+
+def longest_matches(source: bytes, maximum_distance: int, maximum_length: int, chain_limit: int | None = None,
+                    heartbeat=None):
+    """(length, distance) arrays: the longest earlier match of every position, the nearest one among equals.
+
+    A match never reaches past its own start (distance >= length), has at least three bytes and lies within
+    ``maximum_distance``. ``chain_limit`` admits only that many nearest earlier positions with the same three bytes.
+    Positions are grouped by their first 3, 4, 5 ... bytes; the last fit found for a position is its longest.
+    ``heartbeat`` runs before every one of these rounds (a caller's time limit).
+    """
+    import numpy as np
+    count = len(source)
+    best_length = np.zeros(count, dtype=np.int64)
+    best_distance = np.zeros(count, dtype=np.int64)
+    if count < 4:
+        return best_length, best_distance
+    raw = np.frombuffer(source, dtype=np.uint8)
+    bits = max(1, count.bit_length())
+    low = (1 << bits) - 1
+    wide = raw.astype(np.int64)
+    keys = ((wide[:-2] << 16 | wide[1:-1] << 8 | wide[2:]) << bits) | np.arange(count - 2, dtype=np.int64)
+    rank = None
+    length = 3
+    while True:
+        if heartbeat is not None:
+            heartbeat()
+        keys.sort()
+        position = keys & low
+        group = keys >> bits
+        fresh = np.ones(len(keys), dtype=bool)
+        np.not_equal(group[1:], group[:-1], out=fresh[1:])
+        if chain_limit is not None and rank is None:
+            rank = np.zeros(count, dtype=np.int64)
+            rank[position] = np.arange(len(position))
+        # A gap wider than the window parts a group: nothing behind it is reachable from the front.
+        fresh[1:] |= position[1:] - position[:-1] > maximum_distance
+        chained = np.flatnonzero(~fresh)
+        if not len(chained):
+            break
+        number = np.cumsum(fresh, dtype=np.int64)
+        at = position[chained]
+        earlier = position[chained - 1]
+        near = at - earlier < length
+        if near.any():
+            # Too close to be free of overlap: the nearest position of the group that is far enough.
+            index = np.flatnonzero(near)
+            packed = (number << bits) | position
+            own = number[chained[index]]
+            found = np.searchsorted(packed, (own << bits) | np.maximum(at[index] - length, 0), side="right") - 1
+            good = (found >= 0) & (at[index] >= length)
+            good &= number[np.maximum(found, 0)] == own
+            earlier[index] = np.where(good, position[np.maximum(found, 0)], -1 - maximum_distance)
+        distance = at - earlier
+        valid = distance <= maximum_distance
+        if chain_limit is not None:
+            valid &= rank[at] - rank[np.maximum(earlier, 0)] <= chain_limit
+        best_length[at[valid]] = length
+        best_distance[at[valid]] = distance[valid]
+        if length >= maximum_length:
+            break
+        keep = ~fresh
+        keep[:-1] |= ~fresh[1:]         # a source stays while a later position of its group can still use it
+        keep &= position + length < count
+        position = position[keep]
+        if len(position) < 2:
+            break
+        keys = ((number[keep] << 8 | raw[position + length]) << bits) | position
+        length += 1
+    return best_length, best_distance
+
+
+def _greedy_search(source: bytes, maximum_distance: int, maximum_length: int):
+    """(offsets, lengths, distances) of a greedy parse, the same choices as ``longest_matches``.
+
+    One search from behind per question. This is the faster way when the window is small and matches may be long.
+    A match found from behind is the nearest one; every longer match lies at the same place or further back, and a
+    search that ends at the offset itself never overlaps it.
+    """
+    count, at, search = len(source), 0, source.rfind
+    offsets, lengths, distances = [], [], []
+    while at < count:
+        offsets.append(at)
+        oldest = max(at - maximum_distance, 0)
+        full = min(maximum_length, count - at)
+        found = search(source[at:at + 3], oldest, at) if full >= 3 else -1
+        if found < 0:
+            lengths.append(0)
+            distances.append(0)
+            at += 1
+            continue
+        length = 3
+        if full > 3:
+            further = search(source[at:at + full], oldest, min(found + full, at))
+            if further >= 0:
+                length, found = full, further
+            while length < full - 1:
+                longer = length
+                while longer < full - 1 and found + longer < at and source[found + longer] == source[at + longer]:
+                    longer += 1
+                if longer > length:
+                    length = longer
+                    continue
+                longer += 1
+                further = search(source[at:at + longer], oldest, min(found + longer, at))
+                if further < 0:
+                    break
+                length, found = longer, further
+        lengths.append(length)
+        distances.append(at - found)
+        at += length
+    return offsets, lengths, distances
+
+
+def pack_tokens(output_size: int, tag: int, offset_bits: int, literal, start, length, distance) -> bytes:
+    """The VC-LZ stream of a token list: ``length`` 0 is a literal, taken from ``literal[start]``."""
+    import numpy as np
+    prefix = struct.pack("<IIB", output_size, tag, offset_bits)
+    count = len(start)
+    if not count:
+        return prefix
+    is_match = length > 0
+    sizes = is_match.astype(np.int64) + 1
+    first = 9 + np.arange(count) // 8 + 1 + np.cumsum(sizes) - sizes
+    out = np.zeros(int(first[-1] + sizes[-1]), dtype=np.uint8)
+    out[:9] = np.frombuffer(prefix, dtype=np.uint8)
+    out[first[::8] - 1] = np.packbits(is_match, bitorder="little")
+    plain = ~is_match
+    out[first[plain]] = literal[start[plain]]
+    words = distance[is_match] | ((length[is_match] - 3) << offset_bits)
+    at = first[is_match]
+    out[at] = words & 255
+    out[at + 1] = words >> 8
+    return out.tobytes()
+
+
+def _walk(steps) -> list[int]:
+    """The offsets a parse visits: 0, then each time ``steps[offset]`` further."""
+    count, at, visited = len(steps), 0, []
+    append = visited.append
+    while at < count:
+        append(at)
+        at += steps[at]
+    return visited
+
+
+def _greedy_comparisons(source, visited, length, distance, maximum_distance, maximum_length):
+    """What the nearest-first search charges per visited offset: every candidate up to the first full match."""
+    import numpy as np
+    count = len(source)
+    charged = np.zeros(len(visited), dtype=np.int64)
+    if count < 4:
+        return charged
+    wide = np.frombuffer(source, dtype=np.uint8).astype(np.int64)
+    bits = count.bit_length()
+    key = wide[:-2] << 16 | wide[1:-1] << 8 | wide[2:]
+    keys = (key << bits) | np.arange(count - 2, dtype=np.int64)
+    keys.sort()
+    use = np.flatnonzero((visited + 2 < count) & (visited >= 3))
+    at = visited[use]
+    own = key[at] << bits
+    oldest = np.where(length[use] == maximum_length, at - distance[use], np.maximum(at - maximum_distance, 0))
+    charged[use] = np.maximum(np.searchsorted(keys, own | (at - 3), side="right")
+                              - np.searchsorted(keys, own | oldest, side="left"), 0)
+    return charged
+
+
 def decompress_vc_lz(stream: bytes, expected_size: int | None = None) -> tuple[bytes, DecodeInfo]:
     """Port the x86 decoder at default.xbe:0x004DC00.
 
@@ -225,6 +461,20 @@ def decompress_vc_lz(stream: bytes, expected_size: int | None = None) -> tuple[b
     length_bits = 16 - offset_bits
     distance_mask = (1 << offset_bits) - 1
     length_mask = (1 << length_bits) - 1
+
+    layout = _token_layout(stream, output_size, offset_bits)
+    columns = None if layout is None else _match_columns(layout, offset_bits)
+    if columns is not None:
+        matches = len(columns[0])
+        return bytes(_expand_layout(layout, columns, output_size)), DecodeInfo(
+            declared_output_size=output_size,
+            stream_tag=stream_tag,
+            offset_bits=offset_bits,
+            length_bits=length_bits,
+            consumed_bytes=int(layout[3][-1]),
+            literal_count=len(layout[0]) - matches,
+            match_count=matches,
+        )
 
     out = bytearray(output_size)
     src = 9
@@ -313,6 +563,10 @@ def minimum_vc_lz_overlap_scratch(
         raise TxtrError(f"invalid offset bit count {offset_bits}")
     distance_mask = (1 << offset_bits) - 1
     length_mask = (1 << (16 - offset_bits)) - 1
+    layout = _token_layout(stream, output_size, offset_bits)
+    if layout is not None and _match_columns(layout, offset_bits) is not None:
+        ahead = layout[2][:-1] - layout[3][:-1]
+        return max(0, stored_size - output_size + int(ahead.max())) if len(ahead) else 0
     source = 10
     flags = stream[9]
     flag_mask = 1
@@ -373,6 +627,20 @@ def check_vc_lz_native(stream: bytes, stored_size: int, scratch: int, expected: 
     start = allocation - stored_size
     if start < 0 or struct.unpack_from("<I", stream)[0] != size or not 1 <= stream[8] <= 15:
         raise TxtrError("native decoder: invalid prefix or allocation")
+    layout = _token_layout(stream, size, stream[8])
+    columns = None if layout is None else _match_columns(layout, stream[8])
+    if columns is not None and not bool((columns[2] < columns[3]).any()):
+        # No written byte passes the next unread one before the last token, so decoding in place equals decoding
+        # apart; the flag byte behind a full last group is still fetched and has to lie inside the allocation.
+        _where, at, distance, length = columns
+        written, consumed = layout[2], layout[3]
+        final = start + int(consumed[-1]) + (len(written) % 8 == 0)
+        if final <= allocation and not bool((written[:-1] > start + consumed[:-1]).any()):
+            if _expand_layout(layout, columns, size) != expected:
+                raise TxtrError("native decoder: in-place output differs")
+            reach = int((at - distance + length).max()) if len(at) else 0
+            return dict(exact_native_model_output=True, max_read=max(final, reach),
+                        max_write=size, allocation=allocation)
     memory = bytearray(b"\xcc") * allocation
     memory[start:] = stream
     source, destination = start + 10, 0
@@ -454,153 +722,43 @@ def compress_vc_lz(
     if max_candidate_comparisons <= 0:
         raise TxtrError("VC-LZ candidate-comparison bound must be positive")
 
-    # Vectorize the exact three-byte keys once. All token decisions remain
-    # nearest-first and integer-only, including comparison-bound accounting.
     import numpy as np
-    from bisect import bisect_left, bisect_right
-    pixels = np.frombuffer(source, dtype=np.uint8).astype(np.uint32)
-    keys = (pixels[:-2] | (pixels[1:-1] << 8) | (pixels[2:] << 16)).tolist()
     length_bits = 16 - offset_bits
     maximum_distance = (1 << offset_bits) - 1
     maximum_length = ((1 << length_bits) - 1) + 3
-    minimum_match = 3
-    chains: dict[int, deque[int]] = defaultdict(deque)
-    encoded = bytearray(struct.pack("<IIB", len(source), stream_tag, offset_bits))
-    pending: list[tuple[bool, int, int]] = []
-    position = 0
-    literal_count = 0
-    match_count = 0
-    flag_bytes = 0
-    maximum_distance_used = 0
-    maximum_length_used = 0
-    candidate_comparisons = 0
-
-    def key_at(offset: int) -> int:
-        return keys[offset]
-
-    def add_position(offset: int) -> None:
-        if offset + minimum_match <= len(source):
-            chains[key_at(offset)].append(offset)
-
-    def flush_tokens() -> None:
-        nonlocal flag_bytes
-        if not pending:
-            return
-        flags = 0
-        payload = bytearray()
-        for token_index, (is_match, first, second) in enumerate(pending):
-            if is_match:
-                flags |= 1 << token_index
-                code = first | ((second - minimum_match) << offset_bits)
-                payload.extend(struct.pack("<H", code))
-            else:
-                payload.append(first)
-        required = 1 + len(payload)
-        if max_encoded_size is not None and len(encoded) + required > max_encoded_size:
+    if offset_bits <= 11:
+        visited, length, distance = (np.array(values, dtype=np.int64) for values in _greedy_search(
+            bytes(source), maximum_distance, maximum_length))
+    else:
+        longest, nearest = longest_matches(source, maximum_distance, maximum_length)
+        visited = np.array(_walk(np.maximum(longest, 1).tolist()), dtype=np.int64)
+        length, distance = longest[visited], nearest[visited]
+    encoded = pack_tokens(len(source), stream_tag, offset_bits, np.frombuffer(source, dtype=np.uint8),
+                          visited, length, distance)
+    # The two bounds stop at the token, or at the group of eight, where the search itself would have stopped.
+    compared = np.cumsum(_greedy_comparisons(source, visited, length, distance, maximum_distance, maximum_length))
+    candidate_comparisons = int(compared[-1])
+    over = (int(np.searchsorted(compared, max_candidate_comparisons, side="right"))
+            if candidate_comparisons > max_candidate_comparisons else None)
+    if max_encoded_size is not None and len(encoded) > max_encoded_size:
+        written = 9 + np.cumsum((length > 0).astype(np.int64) + 1) + np.arange(len(visited)) // 8 + 1
+        full = int(np.flatnonzero(written[np.minimum(np.arange(7, len(visited) + 7, 8), len(visited) - 1)]
+                                  > max_encoded_size)[0])
+        if over is None or over // 8 > full:
             raise TxtrError(
                 f"VC-LZ stream needs more than the {max_encoded_size}-byte bound"
             )
-        encoded.append(flags)
-        encoded.extend(payload)
-        flag_bytes += 1
-        pending.clear()
-
-    while position < len(source):
-        best_length = 0
-        best_distance = 0
-        remaining = len(source) - position
-        if remaining >= minimum_match:
-            candidates = chains.get(key_at(position))
-            if candidates:
-                cutoff = position - maximum_distance
-                while candidates and candidates[0] < cutoff:
-                    candidates.popleft()
-                # Search the same window in C when the hash chain is long.
-                # Binary search finds the longest legal non-overlapping match;
-                # rfind retains the nearest tie. Charge the original traversal's
-                # full comparison count, including skipped short candidates.
-                searched = len(candidates) > 16
-                if searched:
-                    upper = min(maximum_length, remaining)
-                    low, high, nearest = 2, upper + 1, -1
-                    fragment = source[position:position + upper]
-                    full = source.rfind(fragment, max(0, cutoff), position)
-                    if full >= 0:
-                        low, nearest = upper, full
-                    else:
-                        high = upper
-                        while low + 1 < high:
-                            middle = (low + high) // 2
-                            found = source.rfind(fragment[:middle], max(0, cutoff), position)
-                            if found >= 0:
-                                low, nearest = middle, found
-                            else:
-                                high = middle
-                    charged = bisect_right(candidates, position - minimum_match)
-                    if low == maximum_length:
-                        charged -= bisect_left(candidates, nearest)
-                    candidate_comparisons += charged
-                    if candidate_comparisons > max_candidate_comparisons:
-                        raise TxtrError("VC-LZ candidate-comparison bound exceeded")
-                    if low >= minimum_match:
-                        best_length, best_distance = low, position - nearest
-                for candidate in (() if searched else reversed(candidates)):
-                    distance = position - candidate
-                    if distance < minimum_match:
-                        # A minimum three-byte non-overlapping match is
-                        # impossible at distance one or two.
-                        continue
-                    candidate_comparisons += 1
-                    if candidate_comparisons > max_candidate_comparisons:
-                        raise TxtrError(
-                            "VC-LZ candidate-comparison bound exceeded"
-                        )
-                    limit = min(maximum_length, remaining, distance)
-                    fragment = source[position:position + limit]
-                    if source.startswith(fragment, candidate):
-                        length = limit
-                    else:
-                        low, high = minimum_match, limit
-                        while low + 1 < high:
-                            middle = (low + high) // 2
-                            if source.startswith(fragment[:middle], candidate):
-                                low = middle
-                            else:
-                                high = middle
-                        length = low
-                    if length > best_length:
-                        best_length = length
-                        best_distance = distance
-                    # No candidate can exceed the format's maximum length.
-                    if best_length == maximum_length:
-                        break
-
-        if best_length >= minimum_match:
-            pending.append((True, best_distance, best_length))
-            consumed = best_length
-            match_count += 1
-            maximum_distance_used = max(maximum_distance_used, best_distance)
-            maximum_length_used = max(maximum_length_used, best_length)
-        else:
-            pending.append((False, source[position], 0))
-            consumed = 1
-            literal_count += 1
-
-        for consumed_offset in range(position, position + consumed):
-            add_position(consumed_offset)
-        position += consumed
-        if len(pending) == 8:
-            flush_tokens()
-
-    flush_tokens()
-    if max_encoded_size is not None and len(encoded) > max_encoded_size:
-        raise TxtrError(
-            f"VC-LZ stream is {len(encoded)} bytes, exceeds {max_encoded_size}"
-        )
+    if over is not None:
+        raise TxtrError("VC-LZ candidate-comparison bound exceeded")
+    match_count = int(np.count_nonzero(length))
+    literal_count = len(visited) - match_count
+    flag_bytes = (len(visited) + 7) // 8
+    maximum_distance_used = int(distance.max())
+    maximum_length_used = int(length.max())
 
     verified = False
     if verify_roundtrip:
-        decoded, decode_info = decompress_vc_lz(bytes(encoded), len(source))
+        decoded, decode_info = decompress_vc_lz(encoded, len(source))
         if decoded != source:
             raise TxtrError("VC-LZ encoder failed its internal round-trip check")
         if decode_info.consumed_bytes != len(encoded):
@@ -622,7 +780,7 @@ def compress_vc_lz(
         candidate_comparisons=candidate_comparisons,
         verified_roundtrip=verified,
     )
-    return bytes(encoded), info
+    return encoded, info
 
 
 def rebuild_compressed_chunk_fixed_span(
@@ -856,6 +1014,39 @@ def parse_texture(output: bytes, chunk: Chunk) -> TextureInfo:
     )
 
 
+@functools.lru_cache(maxsize=48)
+def _swizzle_index(width: int, height: int):
+    """Swizzled pixel number of every linear pixel, or None when the layout leaves the ``width * height`` pixels or
+    numpy is not installed: the callers then go pixel by pixel."""
+    try:
+        import numpy as np
+    except ImportError:
+        return None
+    mask_x = 0
+    mask_y = 0
+    interleaved_bit = 1
+    dimension_bit = 1
+    while dimension_bit < width or dimension_bit < height:
+        if dimension_bit < width:
+            mask_x |= interleaved_bit
+            interleaved_bit <<= 1
+        if dimension_bit < height:
+            mask_y |= interleaved_bit
+            interleaved_bit <<= 1
+        dimension_bit <<= 1
+    if width * height >= 1 << 28 or (mask_x | mask_y) >= width * height:
+        return None
+
+    def ramp(count, mask):
+        values, value = [], 0
+        for _ in range(count):
+            values.append(value)
+            value = (value - mask) & mask
+        return np.array(values, dtype=np.int32)
+
+    return (ramp(height, mask_y)[:, None] | ramp(width, mask_x)[None, :]).ravel()
+
+
 def unswizzle_2d(source: bytes, width: int, height: int, bytes_per_pixel: int) -> bytes:
     if width <= 0 or height <= 0 or bytes_per_pixel <= 0:
         raise TxtrError("unswizzle dimensions and bytes-per-pixel must be positive")
@@ -864,6 +1055,14 @@ def unswizzle_2d(source: bytes, width: int, height: int, bytes_per_pixel: int) -
         raise TxtrError(
             f"swizzled buffer has 0x{len(source):x} bytes; needs 0x{required:x}"
         )
+
+    order = _swizzle_index(width, height)
+    if order is not None:
+        import numpy as np
+        pixels = np.frombuffer(source, dtype=np.uint8, count=required)
+        if bytes_per_pixel == 1:
+            return pixels[order].tobytes()
+        return pixels.reshape(-1, bytes_per_pixel)[order].tobytes()
 
     mask_x = 0
     mask_y = 0
@@ -903,6 +1102,14 @@ def swizzle_2d(source: bytes, width: int, height: int, bytes_per_pixel: int) -> 
         raise TxtrError(
             f"linear buffer has 0x{len(source):x} bytes; requires exactly 0x{required:x}"
         )
+
+    order = _swizzle_index(width, height)
+    if order is not None:
+        import numpy as np
+        pixels = np.frombuffer(source, dtype=np.uint8).reshape(-1, bytes_per_pixel)
+        swizzled = np.empty_like(pixels)
+        swizzled[order] = pixels
+        return swizzled.tobytes()
 
     mask_x = 0
     mask_y = 0
@@ -972,27 +1179,17 @@ def texture_to_rgba(output: bytes, chunk: Chunk, texture: TextureInfo) -> bytes:
             pixels = unswizzle_2d(
                 pixels, texture.width, texture.height, bytes_per_pixel
             )
-        rgba = bytearray(texture.width * texture.height * 4)
+        import numpy as np
         if texture.format_code == 0x02:
-            for pixel in range(texture.width * texture.height):
-                value = struct.unpack_from("<H", pixels, pixel * 2)[0]
-                alpha = 255 if value & 0x8000 else 0
-                red5 = (value >> 10) & 0x1F
-                green5 = (value >> 5) & 0x1F
-                blue5 = value & 0x1F
-                rgba[pixel * 4 : pixel * 4 + 4] = bytes(
-                    (
-                        (red5 << 3) | (red5 >> 2),
-                        (green5 << 3) | (green5 >> 2),
-                        (blue5 << 3) | (blue5 >> 2),
-                        alpha,
-                    )
-                )
+            value = np.frombuffer(pixels, dtype="<u2", count=texture.width * texture.height)
+            rgba = np.empty((len(value), 4), dtype=np.uint8)
+            for channel, shift in enumerate((10, 5, 0)):
+                five = (value >> shift) & 0x1F
+                rgba[:, channel] = (five << 3) | (five >> 2)
+            rgba[:, 3] = np.where(value & 0x8000, 255, 0)
         else:
-            for pixel in range(texture.width * texture.height):
-                blue, green, red, alpha = pixels[pixel * 4 : pixel * 4 + 4]
-                rgba[pixel * 4 : pixel * 4 + 4] = bytes((red, green, blue, alpha))
-        return bytes(rgba)
+            rgba = np.frombuffer(pixels, dtype=np.uint8, count=byte_count).reshape(-1, 4)[:, [2, 1, 0, 3]]
+        return rgba.tobytes()
 
     if texture.format_code == 0x7F:
         if texture.packed_size == 0 or texture.palette_offset == 0:
@@ -1012,11 +1209,9 @@ def texture_to_rgba(output: bytes, chunk: Chunk, texture: TextureInfo) -> bytes:
     if texture.format_code == 0x0B:
         indices = unswizzle_2d(indices, texture.width, texture.height, 1)
     palette = video[texture.palette_offset:palette_end]
-    rgba = bytearray(pixel_count * 4)
-    for pixel, palette_index in enumerate(indices):
-        blue, green, red, alpha = palette[palette_index * 4 : palette_index * 4 + 4]
-        rgba[pixel * 4 : pixel * 4 + 4] = bytes((red, green, blue, alpha))
-    return bytes(rgba)
+    import numpy as np
+    colours = np.frombuffer(palette, dtype=np.uint8).reshape(256, 4)[:, [2, 1, 0, 3]].copy().view(np.uint32).ravel()
+    return colours[np.frombuffer(indices, dtype=np.uint8)].tobytes().ljust(pixel_count * 4, b"\0")
 
 
 def rgb565(value: int) -> tuple[int, int, int, int]:
@@ -1039,33 +1234,25 @@ def decode_dxt1(source: bytes, width: int, height: int) -> bytes:
         raise TxtrError(
             f"DXT1 buffer has 0x{len(source):x} bytes; needs 0x{required:x}"
         )
-    rgba = bytearray(width * height * 4)
-    position = 0
-    for block_y in range(block_height):
-        for block_x in range(block_width):
-            color0, color1, selectors = struct.unpack_from("<HHI", source, position)
-            position += 8
-            first = rgb565(color0)
-            second = rgb565(color1)
-            if color0 > color1:
-                third = tuple((2 * first[i] + second[i]) // 3 for i in range(3)) + (255,)
-                fourth = tuple((first[i] + 2 * second[i]) // 3 for i in range(3)) + (255,)
-            else:
-                third = tuple((first[i] + second[i]) // 2 for i in range(3)) + (255,)
-                fourth = (0, 0, 0, 0)
-            colors = (first, second, third, fourth)
-            for local_y in range(4):
-                y = block_y * 4 + local_y
-                if y >= height:
-                    continue
-                for local_x in range(4):
-                    x = block_x * 4 + local_x
-                    if x >= width:
-                        continue
-                    selector = (selectors >> (2 * (local_y * 4 + local_x))) & 3
-                    target = (y * width + x) * 4
-                    rgba[target : target + 4] = bytes(colors[selector])
-    return bytes(rgba)
+    import numpy as np
+    blocks = np.frombuffer(source, dtype=np.dtype([("ends", "<u2", (2,)), ("selectors", "<u4")]),
+                           count=block_width * block_height)
+    ends = blocks["ends"].astype(np.int64)
+    colours = np.zeros((len(blocks), 4, 4), dtype=np.int64)
+    red5, green6, blue5 = (ends >> 11) & 0x1F, (ends >> 5) & 0x3F, ends & 0x1F
+    colours[:, :2, 0] = (red5 << 3) | (red5 >> 2)
+    colours[:, :2, 1] = (green6 << 2) | (green6 >> 4)
+    colours[:, :2, 2] = (blue5 << 3) | (blue5 >> 2)
+    colours[:, :3, 3] = 255
+    first, second = colours[:, 0, :3], colours[:, 1, :3]
+    four = (ends[:, 0] > ends[:, 1])[:, None]
+    colours[:, 2, :3] = np.where(four, (2 * first + second) // 3, (first + second) // 2)
+    colours[:, 3, :3] = np.where(four, (first + 2 * second) // 3, 0)
+    colours[:, 3, 3] = np.where(four[:, 0], 255, 0)
+    choice = (blocks["selectors"][:, None] >> (2 * np.arange(16, dtype=np.uint32))) & 3
+    texels = colours.astype(np.uint8)[np.arange(len(blocks))[:, None], choice]
+    rgba = texels.reshape(block_height, block_width, 4, 4, 4).transpose(0, 2, 1, 3, 4)
+    return rgba.reshape(block_height * 4, block_width * 4, 4)[:height, :width].tobytes()
 
 
 def png_chunk(kind: bytes, payload: bytes) -> bytes:

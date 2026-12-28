@@ -100,7 +100,7 @@ class CameraPatchTests(unittest.TestCase):
         self.assertEqual(c.option_default_status(again), 'standard')
         self.assertNotEqual(c.read_standard(again), c.read_standard(self.retail))
         self.assertEqual(c.read_preset_table(again)[:7], c.read_preset_table(self.retail)[:7])
-        self.assertEqual(len(self.receipt['edits']), 47)
+        self.assertEqual(len(self.receipt['edits']), 52)   # b82: five places for games without a person
         for edit in self.receipt['edits']:
             off, size = int(edit['file_offset'], 0), edit['size']
             self.assertEqual(again[off:off+size], bytes.fromhex(edit['after']))
@@ -291,6 +291,7 @@ class SelectionProofTests(unittest.TestCase):
             for row in (c.STANDARD_ROW,c.FAR_ROW,c.BROADCAST_ROW):
                 for state in range(29):
                     self.put(uc,0xB665F0,row)
+                    self.put(uc,c.OPTION_GLOBAL_VA,row)   # b82: row 7 is Broadcast while it is the choice
                     uc.reg_write(r.UC_X86_REG_EAX,self.get(uc,0xB665F0))
                     uc.reg_write(r.UC_X86_REG_ESI,state)
                     uc.reg_write(r.UC_X86_REG_EBX,0x3F800000)
@@ -464,7 +465,15 @@ class SelectionProofTests(unittest.TestCase):
             source.write_bytes(self.retail)
             receipt=mod_build.build(mod_build.BuildPlan(str(source),str(target),camera=True,
                 name='Far selection',notes='EXPERIMENTAL / UNWITNESSED'))
-            self.assertEqual(target.read_bytes(),self.patched)
+            # Since eba400864 (12/03) every build also applies the b81 text fit (fixed clipped-text strings in .string_,
+            # no option; TextFitWiringTests in test_b81_ui_text_stream pins it in throw_tuning._apply_all). So a
+            # camera-only plan is exactly the direct camera patch plus that fit and, without SportsCenter news, the trade
+            # story's repair (nfl2k5_trade_story_guard), and nothing else.
+            from mod_editor.core import nfl2k5_b81_text_fit as b81_text_fit, nfl2k5_trade_story_guard as trade_story
+            self.assertEqual(target.read_bytes(),trade_story.apply(b81_text_fit.apply(self.patched)[0])[0])
+            fit=next(step['b81_text_fit_patch'] for step in receipt['steps'] if 'b81_text_fit_patch' in step)
+            self.assertEqual((fit['status'],fit['upgraded_from']),('applied','retail'))
+            self.assertGreater(fit['changed_bytes'],0)
             self.assertEqual(source.read_bytes(),self.retail)
             # camera rides the final grown pass with the allocator, so its receipt is on that step
             self.assertEqual(next(step['camera'] for step in receipt['steps'] if 'camera' in step),'applied')

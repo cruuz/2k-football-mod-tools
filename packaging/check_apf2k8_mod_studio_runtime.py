@@ -25,7 +25,7 @@ sys.dont_write_bytecode = True
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "tools"
-EXPECTED_PRODUCT_VERSION = "0.1.0-alpha.111"
+EXPECTED_PRODUCT_VERSION = "0.1.0-alpha.112"
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 if str(TOOLS) not in sys.path:
@@ -77,6 +77,9 @@ PRODUCT_MODULES = (
     "mod_editor.core.apf2k8_common_compiler",
     "mod_editor.core.apf2k8_community_patches",
     "mod_editor.apf_studio.community_patches_qt",
+    "mod_editor.core.apf2k8_gold_abilities",
+    "mod_editor.apf_studio.gold_abilities_qt",
+    "mod_editor.apf_studio.texture_import",
     'mod_editor.core.apf_field_material_writer',
     'mod_editor.apf_studio.field_material_service',
     'mod_editor.apf_studio.field_material_qt',
@@ -172,6 +175,7 @@ PRODUCT_MODULES = (
     "mod_editor.apf_studio.stadium_material_findings",
     "mod_editor.apf_studio.text_sheet",
     "mod_editor.apf_studio.textlogo_authoring",
+    "mod_editor.apf_studio.unfinished_builds",
     "mod_editor.apf_studio.uniform_targets",
     "mod_editor.apf_studio.uniform_equipment_colors_qt",
     "mod_editor.apf_studio.uniform_independence",
@@ -209,6 +213,7 @@ TOOL_MODULES = (
     "apf_pants_color_transport",
     "apf_player_rating_patch",
     "apf_player_position_patch",
+    "apf_room",
     "apf_roster",
     "apf_roster_composite_patch",
     "apf_roster_identity_patch",
@@ -383,23 +388,24 @@ def _check_desktop_contract() -> None:
     environment["PYTHONDONTWRITEBYTECODE"] = "1"
     environment["PYTHONNOUSERSITE"] = "1"
     environment["PYTHONPATH"] = str(ROOT)
-    version = subprocess.run(
-        [sys.executable, "-m", "mod_editor.apf_studio", "--version"],
-        cwd=ROOT,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        env=environment,
-        check=False,
-    )
-    require(
-        version.returncode == 0
-        and "APF 2K8 Mod Studio alpha" in version.stdout
-        and f"({EXPECTED_PRODUCT_VERSION})" in version.stdout
-        and "QApplication" not in version.stderr,
-        f"headless APF GUI entry point failed: {version.stderr.strip()}",
-    )
+    for module in ("mod_editor.apf_studio", "mod_editor"):
+        version = subprocess.run(
+            [sys.executable, "-m", module, "--version"],
+            cwd=ROOT,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            env=environment,
+            check=False,
+        )
+        require(
+            version.returncode == 0
+            and "APF 2K8 Mod Studio alpha" in version.stdout
+            and f"({EXPECTED_PRODUCT_VERSION})" in version.stdout
+            and "QApplication" not in version.stderr,
+            f"headless APF GUI entry point {module} failed: {version.stderr.strip()}",
+        )
 
 
 def _load_installer_module() -> object:
@@ -1403,7 +1409,7 @@ def _check_static_product_contract(modules: dict[str, object]) -> int:
         check_files=False,
     )
     require(
-        len(registry.capabilities) == 226  # b780-int: + coach_carousel (c6), franchise_history (j23), history_screen (j4); c2's duplicate rosters.coaching_staff row dropped (c4's rosters.coach_staff covers the Coaches tab); b77-f5: shared Player Card honors capability
+        len(registry.capabilities) == 228  # b780-int: + coach_carousel (c6), franchise_history (j23), history_screen (j4); c2's duplicate rosters.coaching_staff row dropped (c4's rosters.coach_staff covers the Coaches tab); b77-f5: shared Player Card honors capability
         and len(registry.for_game(core_model.GameId.APF2K8)) == 74,
         "shared/APF capability registry counts changed",
     )

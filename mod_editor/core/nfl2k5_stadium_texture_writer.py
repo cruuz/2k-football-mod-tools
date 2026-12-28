@@ -141,6 +141,7 @@ from nfl_tset_png_import import (  # noqa: E402
     ImportError as PngImportError,
     MipLevel,
     decode_rgba_png,
+    halved_rgba,
     palette_bytes,
     quantize_levels,
     rgba_from_indices,
@@ -712,21 +713,7 @@ def _generate_mips(rgba: bytes) -> list[MipLevel]:
     for level in range(1, len(MIP_DIMENSIONS)):
         next_width = width // 2
         next_height = height // 2
-        output = bytearray(next_width * next_height * 4)
-        for y in range(next_height):
-            for x in range(next_width):
-                inputs = (
-                    ((y * 2) * width + x * 2) * 4,
-                    ((y * 2) * width + x * 2 + 1) * 4,
-                    (((y * 2) + 1) * width + x * 2) * 4,
-                    (((y * 2) + 1) * width + x * 2 + 1) * 4,
-                )
-                target = (y * next_width + x) * 4
-                for channel in range(4):
-                    output[target + channel] = (
-                        sum(current[source + channel] for source in inputs) + 2
-                    ) // 4
-        current = bytes(output)
+        current = halved_rgba(current, width, height, next_width, next_height)
         width = next_width
         height = next_height
         levels.append(MipLevel(level, width, height, current))
@@ -756,7 +743,7 @@ def _decode_p8_mips(decoded: bytes) -> tuple[bytes, ...]:
     for width, height in MIP_DIMENSIONS:
         size = width * height
         linear = unswizzle_2d(decoded[cursor:cursor + size], width, height, 1)
-        result.append(b"".join(bytes(palette[value]) for value in linear))
+        result.append(rgba_from_indices(linear, palette))
         cursor += size
     return tuple(result)
 
@@ -790,7 +777,9 @@ def _difference_ledger(before: bytes, after: bytes) -> dict[str, object]:
 
 # Retail STRG venue labels, joined to archive records by the engine's filename CRC.
 # Names describe source packages; they make no claim about an edited game's venue.
-_STADIUM_VENUES = {'s00': 'Arizona Stadium', 's01': 'Georgia Dome', 's02': 'M&T Bank Stadium', 's03': 'Ralph Wilson Stadium', 's04': 'B of A Stadium', 's05': 'Chicago Field', 's06': 'Paul Brown Stadium', 's07': 'Texas Stadium', 's08': 'INVESCO Field', 's09': 'Ford Field', 's10': 'Lambeau Field', 's11': 'RCA Dome', 's12': 'ALLTEL Stadium', 's13': 'Arrowhead Stadium', 's14': 'Pro Player Stadium', 's15': 'H. H. H. Metrodome', 's16': 'Gillette Stadium', 's17': 'Louisiana Super Dome', 's18': 'Giants Stadium', 's19': 'Jets Stadium', 's20': 'Network Associates', 's21': 'Lincoln Financial Field', 's22': 'Heinz Field', 's23': 'Edward Jones Dome', 's24': 'QUALCOMM Stadium', 's25': 'San Francisco Park', 's26': 'Qwest Field', 's27': 'Tampa Bay Stadium', 's28': 'Titans Coliseum', 's29': 'Washington Field', 's30': 'Cleveland Stadium', 's31': 'Aloha Stadium', 's32': 'Practice Facility', 's36': 'Visual Concepts Dome', 's37': 'Reliant Stadium', 's39': 'Future Aloha Stadium', 's40': 'Super Bowl 2005', 's41': 'Super Bowl 2008', 's42': 'Super Bowl 2006', 's43': 'Super Bowl 2007', 's44': 'Super Bowl Future', 's45': 'Ulterior Super Bowl', 's48': 'ESPN Stadium', 's50': 'Royal Arena', 's51': 'Alien Arena', 's52': 'Atomic Dome', 's53': 'Metro Field', 's54': 'Cheesesteak Dome', 's55': 'Loco Arena', 's56': 'Electra Coliseum', 's57': 'Funk Field', 's58': 'Dream Superdome', 's59': 'Cobra Field'}
+# b82: s49 is not a retail code; it is the Majestic 13 venue's own (nfl2k5_majestic13_venue: nine new bundles, with
+# stadium row 48, retail's Alien Arena, re-coded from s51, which Dragon Dome and Firecracker Dome keep).
+_STADIUM_VENUES = {'s00': 'Arizona Stadium', 's01': 'Georgia Dome', 's02': 'M&T Bank Stadium', 's03': 'Ralph Wilson Stadium', 's04': 'B of A Stadium', 's05': 'Chicago Field', 's06': 'Paul Brown Stadium', 's07': 'Texas Stadium', 's08': 'INVESCO Field', 's09': 'Ford Field', 's10': 'Lambeau Field', 's11': 'RCA Dome', 's12': 'ALLTEL Stadium', 's13': 'Arrowhead Stadium', 's14': 'Pro Player Stadium', 's15': 'H. H. H. Metrodome', 's16': 'Gillette Stadium', 's17': 'Louisiana Super Dome', 's18': 'Giants Stadium', 's19': 'Jets Stadium', 's20': 'Network Associates', 's21': 'Lincoln Financial Field', 's22': 'Heinz Field', 's23': 'Edward Jones Dome', 's24': 'QUALCOMM Stadium', 's25': 'San Francisco Park', 's26': 'Qwest Field', 's27': 'Tampa Bay Stadium', 's28': 'Titans Coliseum', 's29': 'Washington Field', 's30': 'Cleveland Stadium', 's31': 'Aloha Stadium', 's32': 'Practice Facility', 's36': 'Visual Concepts Dome', 's37': 'Reliant Stadium', 's39': 'Future Aloha Stadium', 's40': 'Super Bowl 2005', 's41': 'Super Bowl 2008', 's42': 'Super Bowl 2006', 's43': 'Super Bowl 2007', 's44': 'Super Bowl Future', 's45': 'Ulterior Super Bowl', 's48': 'ESPN Stadium', 's49': 'Majestic 13', 's50': 'Royal Arena', 's51': 'Alien Arena', 's52': 'Atomic Dome', 's53': 'Metro Field', 's54': 'Cheesesteak Dome', 's55': 'Loco Arena', 's56': 'Electra Coliseum', 's57': 'Funk Field', 's58': 'Dream Superdome', 's59': 'Cobra Field'}
 
 
 def stadium_package_identity(outer_id: str) -> dict[str, str]:
@@ -865,25 +854,7 @@ def _generate_dynamic_mips(
             and next_height == max(1, height // 2),
             "Stadium texture mip dimensions are not a complete halving chain",
         )
-        output = bytearray(next_width * next_height * 4)
-        for y in range(next_height):
-            y0 = min(height - 1, y * 2)
-            y1 = min(height - 1, y * 2 + 1)
-            for x in range(next_width):
-                x0 = min(width - 1, x * 2)
-                x1 = min(width - 1, x * 2 + 1)
-                inputs = (
-                    (y0 * width + x0) * 4,
-                    (y0 * width + x1) * 4,
-                    (y1 * width + x0) * 4,
-                    (y1 * width + x1) * 4,
-                )
-                target = (y * next_width + x) * 4
-                for channel in range(4):
-                    output[target + channel] = (
-                        sum(current[source + channel] for source in inputs) + 2
-                    ) // 4
-        current = bytes(output)
+        current = halved_rgba(current, width, height, next_width, next_height)
         width, height = next_width, next_height
         levels.append(MipLevel(level, width, height, current))
     return levels
@@ -921,7 +892,7 @@ def _decode_dynamic_p8_mips(
             raise StadiumTextureWriterError(
                 f"The Stadium P8 mip layout is unsupported ({exc})."
             ) from exc
-        result.append(b"".join(bytes(palette[value]) for value in linear))
+        result.append(rgba_from_indices(linear, palette))
         cursor += size
     return tuple(result)
 

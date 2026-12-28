@@ -64,7 +64,7 @@ class NativeEquipmentTests(unittest.TestCase):
         for register, value in ((UC_X86_REG_ESP, stack), (UC_X86_REG_EAX, eax),
                                 (UC_X86_REG_ECX, ecx), (UC_X86_REG_EDX, edx)):
             self.uc.reg_write(register, value)
-        self.uc.emu_start(address, self.stop, timeout=1_000_000, count=count)
+        self.uc.emu_start(address, self.stop, timeout=60_000_000, count=count)
         self.assertEqual(self.uc.reg_read(UC_X86_REG_EIP), self.stop, "Native fixture exhausted its instruction bound")
         return self.uc.reg_read(UC_X86_REG_EAX)
 

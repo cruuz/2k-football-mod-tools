@@ -94,7 +94,7 @@ class CustomNameDraftTests(unittest.TestCase):
             saved = m.native_save(budget=500000000)
             self.assertEqual(saved[-128 + 36], 3)
         with self.reload(saved) as cold:
-            self.assertNotIn(('notice', 'Career load failed.'), cold.events)
+            self.assertNotIn(('notice', 'Not a valid career.'), cold.events)
             self.assertEqual(cold.top(), m.labels['apartment'])
             self.assertEqual(cold.call('primary'), p)
             self.assertEqual(cold.get(cold.state + 56), club)
@@ -113,7 +113,7 @@ class CustomNameDraftTests(unittest.TestCase):
             self.assertEqual(saved[-128 + 36], 6)
             self.assertEqual(struct.unpack_from('<I', saved, len(saved) - 128 + 56)[0], stale)
         with self.reload(saved) as cold:
-            self.assertNotIn(('notice', 'Career load failed.'), cold.events)
+            self.assertNotIn(('notice', 'Not a valid career.'), cold.events)
             self.assertEqual(cold.call('primary'), p)
             self.assertEqual(cold.get(cold.state + 24), 3)
             self.assertEqual(cold.top(), m.labels['m3_draft_menu'])

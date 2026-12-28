@@ -20,6 +20,7 @@ import tempfile
 import zlib
 
 from . import nfl2k5_roster_records as rr
+from .nfl2k5_moments_name import retail_title
 from .nfl2k5_safe_text_banks import encode_fixed_utf16le
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -273,7 +274,7 @@ class Catalog:
 
     def _validate_situ(self, raw):
         pin = self.manifest["situ"]
-        require(len(raw) == pin["size"] and masked_sha(raw, situ_mask(raw, pin)) == pin["guard_sha256"],
+        require(len(raw) == pin["size"] and masked_sha(retail_title(raw), situ_mask(raw, pin)) == pin["guard_sha256"],
                 "foreign SITU layout, wrapper or sibling resource")
         body = raw[32:32 + 29104]
         for start, size in pin["strings"]:

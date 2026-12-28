@@ -58,6 +58,20 @@ class InspectionTests(unittest.TestCase):
             self.assertEqual(studio_inspection.inspect_source(Path('user sources é/disc.iso')), {})
         self.assertEqual(Path(run.call_args.args[0][-2]).name, 'disc.iso')
 
+    def test_a_wrong_file_is_told_in_plain_words(self):
+        """The child's traceback never reaches the user, and he learns which file to choose."""
+        import tempfile
+        from mod_editor.gui import ux_text
+        with tempfile.TemporaryDirectory() as folder:
+            wrong = Path(folder) / "holiday.iso"
+            wrong.write_bytes(b"not a disc" * 5000)
+            with self.assertRaises(ValueError) as caught:
+                studio_inspection.inspect_source(wrong)
+        text = ux_text.plain_error(str(caught.exception))
+        self.assertNotIn("Traceback", text)
+        self.assertEqual(len(text.splitlines()), 1)
+        self.assertIn("ESPN NFL 2K5 (USA)", ux_text.fix_hint(text))
+
 
 if __name__ == '__main__':
     unittest.main()

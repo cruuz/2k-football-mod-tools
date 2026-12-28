@@ -5,7 +5,7 @@ replaced while this is on. Only Detroit current away (09A0.IFF) receives the
 neutral quilt repaint; other uniforms retain their existing helmet02 artwork.
 
 This resource pass has no executable, roster-bit, practice-mode or per-player
-selection patch. Geometry, animation clearance and matte rendering need Noah's
+selection patch. Geometry, animation clearance and matte rendering need the owner's
 witness. The retail material's reflection/lighting behavior is retained.
 """
 

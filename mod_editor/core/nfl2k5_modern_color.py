@@ -88,6 +88,14 @@ RAIN_FOG = ("rain_fog", 0xA86804, 20, "b50f5815a1afaed2e7e77ccabf577d2d188c73d1e
 RAIN_FOG_MODERN = dict(start=7000.0, end=21000.0)
 FOG_SIZE = 20
 RETAIL_FOG = bytes.fromhex("cdcc4c3f6666663f00803b450080bb45616161ff")
+# b82: the snow fog row, same layout, near white (241). Beta 77 moved only the rain row; in snow the Broadcast camera and
+# every long-lens view (highlights, close views between plays) still stood behind the retail 30 m to 60 m, where the fog
+# takes about three quarters of each colour (0.6 to 0.8 by weather strength). Start and end move like the rain row's.
+SNOW_FOG = ("snow_fog", 0xA86818, 20, "fc85ec8834cea1d7c29780664ac3e59f72e5bbc26ebee7bbe4a210f795b0bf68")
+SNOW_FOG_MODERN = dict(start=7000.0, end=21000.0)
+RETAIL_SNOW_FOG = bytes.fromhex("9a99193fcdcc4c3f00803b450080bb45f1f1f1ff")
+# (row, retail bytes, Broadcast distances, the light rig whose switch it follows)
+FOG_ROWS = ((RAIN_FOG, RETAIL_FOG, RAIN_FOG_MODERN, "rain"), (SNOW_FOG, RETAIL_SNOW_FOG, SNOW_FOG_MODERN, "snow"))
 # The haze reader and the fog installer decide what the row's floats mean (shared with nfl2k5_weather_haze).
 FOG_GUARDS = (
     (0x85EF0, 160, "9a6c2b318862584e4831c20c289a3686cf206dc63df001a3cc57bf0758944777"),
@@ -117,6 +125,13 @@ MODERN_RIGS = {
     "afternoon": dict(ambient=(1.00, 0.96, 1.00), ambient_intensity=0.60, shadow=0.22,
                       lights=(((1.00, 0.91, 0.78), 1.20), ((0.40, 0.445, 1.00), 1.04), ((0.40, 0.445, 1.00), 1.04))),
 }
+# Beta 81 (12/23), players under roofs and on dry nights. The game multiplies a jersey by the sum of ambient and lamps
+# and cuts at white. All three lamps of this table stand overhead (one straight down, two at 45 degrees), so the top of a
+# shoulder got about 2.25 times its colour and the chest about 0.6: gold shoulder numbers turned lemon yellow, Honolulu
+# blue ones cyan and red ones orange, each beside a chest number in the right colour. These factors move light from the
+# lamps to the ambient at the default strength (less at lower strengths, none at 0). Only the table in the program changes:
+# frozen game moments drawn both ways show the same turf and stands, so the field colour model keeps the plain rig.
+OVERHEAD_CALM = {"night_indoor": dict(ambient=1.45, lamps=0.40)}
 # Day/afternoon desaturation is in the channel gains, not the shared grass map.
 # Cool sky fill restores blue while the direct sun stays warm. C5 keeps every
 # field map and all seven C4 rigs; only outside-grass bundle data changes.
@@ -369,8 +384,19 @@ def corrected_tint_word(word, settings=None):
 
 # --- executable light rigs ---------------------------------------------------
 
-def modern_table(retail, settings=None):
-    """Return the broadcast table for one retail 0x120-byte light table."""
+def calm_overhead(name, rig, settings=None):
+    """The rig as the players get it: OVERHEAD_CALM, faded in with the overall strength up to the default."""
+    calm = OVERHEAD_CALM.get(name)
+    if calm is None:
+        return rig
+    k = min(1.0, strength(normalize_settings(settings)) / STRENGTH_DEFAULT)
+    return dict(rig, ambient_intensity=rig["ambient_intensity"] * blend(1.0, calm["ambient"], k),
+                lights=tuple((colour, power * blend(1.0, calm["lamps"], k)) for colour, power in rig["lights"]))
+
+
+def modern_table(retail, settings=None, *, calm=True):
+    """Return the broadcast table for one retail 0x120-byte light table. ``calm=False`` gives the table of the releases
+    before beta 81, so that a disc built by them is still recognised and can be rebuilt or restored."""
     require(len(retail) == TABLE_SIZE, "light table size")
     name = next((n for n, _va, digest in LIGHT_TABLES if digest == sha(retail)), None)
     require(name is not None, "not a retail light table")
@@ -378,6 +404,7 @@ def modern_table(retail, settings=None):
     if not doc["enabled"]["rig_" + name]:
         return bytes(retail)
     rig = configured_rig(name, doc)
+    rig = calm_overhead(name, rig, doc) if calm else rig
     count = struct.unpack_from("<I", retail, 0x14)[0]
     require(count == len(rig["lights"]), f"{name}: light count {count} differs from the rig")
     out = bytearray(retail)
@@ -391,35 +418,55 @@ def modern_table(retail, settings=None):
     return bytes(out)
 
 
-def modern_fog(settings=None):
-    """The rain fog row for these settings: retail with start and end blended toward the Broadcast values."""
+def modern_fog(settings=None, rig="rain"):
+    """The rain (or snow) fog row for these settings: retail with start and end blended toward the Broadcast values."""
+    _row, retail, modern = next((row, raw, far) for row, raw, far, name in FOG_ROWS if name == rig)
     doc = normalize_settings(settings)
-    if not doc["enabled"]["rig_rain"]:
-        return bytes(RETAIL_FOG)
+    if not doc["enabled"]["rig_" + rig]:
+        return bytes(retail)
     k = strength(doc)
-    out = bytearray(RETAIL_FOG)
-    struct.pack_into("<2f", out, 8, blend(struct.unpack_from("<f", RETAIL_FOG, 8)[0], RAIN_FOG_MODERN["start"], k),
-                     blend(struct.unpack_from("<f", RETAIL_FOG, 12)[0], RAIN_FOG_MODERN["end"], k))
+    out = bytearray(retail)
+    struct.pack_into("<2f", out, 8, blend(struct.unpack_from("<f", retail, 8)[0], modern["start"], k),
+                     blend(struct.unpack_from("<f", retail, 12)[0], modern["end"], k))
     return bytes(out)
 
 
-def _fog_state(image, settings=None):
+def _fog_states(image, settings=None):
+    """One state per fog row, rain first."""
     for va, size, digest in FOG_GUARDS:
         require(sha(image.read(va, size)) == digest, f"Fog reader changed at {va:#x}; rebuild from a supported base")
-    require(image.section(RAIN_FOG[1]).name == ".data", "rain fog row is not in .data")
-    have = image.read(RAIN_FOG[1], FOG_SIZE)
-    if have == RETAIL_FOG:
-        return "retail"
-    if have == modern_fog():
-        return "applied"
-    if settings is not None and have == modern_fog(settings):
-        return "applied (custom)"
-    return "foreign"
+    states = []
+    for (label, va, size, _digest), retail, _modern, rig in FOG_ROWS:
+        require(image.section(va).name == ".data", f"{label} row is not in .data")
+        have = image.read(va, size)
+        if have == retail:
+            states.append("retail")
+        elif have == modern_fog(rig=rig):
+            states.append("applied")
+        elif settings is not None and have == modern_fog(settings, rig):
+            states.append("applied (custom)")
+        else:
+            states.append("foreign")
+    return states
 
 
-def _table_states(image, settings=None):
+def _selector_companion(payload):
+    """b82 Majestic 13 (HANDOFF_B82 7c): the venue's own light rig hooks three table loads in the selector (0x641C0).
+    Accepted exactly when nfl2k5_majestic13_rig reads applied; every table this owner grades stays where it was."""
+    if payload is None:
+        return False
+    from . import nfl2k5_majestic13_rig as majestic_rig
+    return majestic_rig.selector_companion(payload)
+
+
+def _table_states(image, settings=None, payload=None):
+    from . import nfl2k5_stadium_sun as stadium_sun             # its one jump in the selector picks a table by stadium number
+    by_number = payload is not None and stadium_sun.sun_status(payload) == "applied"
     for va, size, digest in GUARDS:
-        require(sha(image.read(va, size)) == digest, f"Light selector changed at {va:#x}; rebuild from a supported base")
+        code = image.read(va, size)
+        code = stadium_sun.retail_selector(va, code) if by_number else code
+        require(sha(code) == digest or (va == 0x641c0 and _selector_companion(payload)),
+                f"Light selector changed at {va:#x}; rebuild from a supported base")
     states = []
     for name, va, digest in LIGHT_TABLES:
         require(image.section(va).name == ".rdata", "light table is not in .rdata")
@@ -432,10 +479,17 @@ def _table_states(image, settings=None):
             states.append("applied")
         elif retail is not None and settings is not None and have == modern_table(retail, settings):
             states.append("applied (custom)")
+        elif retail is not None and have == modern_table(retail, calm=False):
+            states.append("previous")
+        elif retail is not None and settings is not None and have == modern_table(retail, settings, calm=False):
+            states.append("previous (custom)")
         else:
             states.append("foreign")
-    states.append(_fog_state(image, settings))
-    return states
+    fog = _fog_states(image, settings)
+    # Betas 77 to 81 wrote the rain row only: a graded disc with the retail snow row is an earlier beta, not a foreign one.
+    if fog[1] == "retail" and any(s != "retail" for s in states + fog[:1]) and modern_fog(settings, "snow") != RETAIL_SNOW_FOG:
+        fog[1] = "previous"
+    return states + fog
 
 
 _RETAIL_TABLES = {}
@@ -454,16 +508,18 @@ def _retail_table(name):
 def xbe_status(payload, settings=None):
     try:
         image = XbeImage(payload)
-        states = _table_states(image, settings)
+        states = _table_states(image, settings, payload)
         if settings is not None and is_custom(settings) and all(
-                image.read(va, TABLE_SIZE) == modern_table(_retail_table(name), settings) for name, va, _ in LIGHT_TABLES) \
-                and image.read(RAIN_FOG[1], FOG_SIZE) == modern_fog(settings):
+                image.read(va, TABLE_SIZE) in (modern_table(_retail_table(name), settings), modern_table(_retail_table(name), settings, calm=False))
+                for name, va, _ in LIGHT_TABLES) \
+                and image.read(RAIN_FOG[1], FOG_SIZE) == modern_fog(settings) \
+                and image.read(SNOW_FOG[1], FOG_SIZE) in (modern_fog(settings, "snow"), RETAIL_SNOW_FOG):
             return "applied (custom)"
     except (ValueError, TypeError, IndexError, struct.error):
         return "foreign"
     if all(s == "retail" for s in states):
         return "retail"
-    if all(s == "applied" for s in states):
+    if all(s in ("applied", "previous") for s in states):       # "previous": a disc of an earlier beta; apply renews it
         return "applied"
     return "foreign"
 
@@ -477,10 +533,13 @@ def verify(payload, *, enabled=True, settings=None):
     state = xbe_status(payload, settings if enabled else None)
     expected = ("applied (custom)" if is_custom(settings) else "applied") if enabled else "retail"
     require(state == expected, "Light rigs do not match the requested option")
+    require(not enabled or not any(s.startswith("previous") for s in _table_states(XbeImage(payload), settings, payload)),
+            "The light rigs are those of an earlier beta; build again")
     return dict(state=state, enabled=enabled, label=LABEL, runtime_witnessed=False,
                 schema=RECEIPT_SCHEMA, settings=settings, settings_sha256=settings_id(settings),
                 tables=[dict(name=n, va=hex(va)) for n, va, _ in LIGHT_TABLES],
-                fog=dict(name=RAIN_FOG[0], va=hex(RAIN_FOG[1]), size=FOG_SIZE))
+                fog=dict(name=RAIN_FOG[0], va=hex(RAIN_FOG[1]), size=FOG_SIZE),
+                snow_fog=dict(name=SNOW_FOG[0], va=hex(SNOW_FOG[1]), size=FOG_SIZE))
 
 
 def apply(payload, *, enabled=True, settings=None, previous_settings=None):
@@ -488,7 +547,7 @@ def apply(payload, *, enabled=True, settings=None, previous_settings=None):
     require(type(enabled) is bool, "Modern colour and lighting must be Off or On")
     image = XbeImage(payload)
     settings = normalize_settings(settings)
-    states = _table_states(image, previous_settings if previous_settings is not None else settings)
+    states = _table_states(image, previous_settings if previous_settings is not None else settings, payload)
     require("foreign" not in states, "Foreign light tables; rebuild from a supported base")
     result = bytearray(payload)
     edits = []
@@ -500,11 +559,12 @@ def apply(payload, *, enabled=True, settings=None, previous_settings=None):
         if bytes(result[at:at + TABLE_SIZE]) != after:
             result[at:at + TABLE_SIZE] = after
             edits.append(dict(label=name, va=hex(va), size=TABLE_SIZE))
-    fog_after = modern_fog(settings) if enabled else bytes(RETAIL_FOG)
-    at = image.offset(RAIN_FOG[1], FOG_SIZE)
-    if bytes(result[at:at + FOG_SIZE]) != fog_after:
-        result[at:at + FOG_SIZE] = fog_after
-        edits.append(dict(label=RAIN_FOG[0], va=hex(RAIN_FOG[1]), size=FOG_SIZE))
+    for (label, va, size, _digest), retail, _modern, rig in FOG_ROWS:
+        fog_after = modern_fog(settings, rig) if enabled else bytes(retail)
+        at = image.offset(va, size)
+        if bytes(result[at:at + size]) != fog_after:
+            result[at:at + size] = fog_after
+            edits.append(dict(label=label, va=hex(va), size=size))
     headers = {image.section(LIGHT_TABLES[0][1]).header, image.section(RAIN_FOG[1]).header}
     for s in _sections(result):
         if s.header_offset in headers:
@@ -519,8 +579,9 @@ def reservations(payload):
     return [dict(owner=OWNER, start=hex(va), end=hex(va + TABLE_SIZE), size=TABLE_SIZE,
                  basis=f"pinned existing .rdata light rig '{name}' rewritten in place; no runtime space")
             for name, va, _ in LIGHT_TABLES] + [
-        dict(owner=OWNER, start=hex(RAIN_FOG[1]), end=hex(RAIN_FOG[1] + FOG_SIZE), size=FOG_SIZE,
-             basis="pinned existing .data rain fog row (start and end) rewritten in place; no runtime space")]
+        dict(owner=OWNER, start=hex(va), end=hex(va + size), size=size,
+             basis=f"pinned existing .data {label.replace('_', ' ')} row (start and end) rewritten in place; no runtime space")
+        for (label, va, size, _digest), _retail, _modern, _rig in FOG_ROWS]
 
 
 # --- palettes, tints, bump map -----------------------------------------------
@@ -1325,8 +1386,10 @@ def _outer_image():
 
 
 def _bundle_state(archive, pin):
+    from . import nfl2k5_stadium_room as room    # b81: a full-size stadium scene lies behind every pinned span
     entry = archive.entries[pin["outer"]]
-    require(entry.name_id == pin["name_id"] and entry.size == pin["size"], f"{pin['name']}: archive entry differs from the pin")
+    require(entry.name_id == pin["name_id"] and room.known_size(pin["name"], entry.size, pin["size"]),
+            f"{pin['name']}: archive entry differs from the pin")
     states = set()
     for site in pin["sites"]:
         have = sha(archive.read(entry.virtual_offset + site["offset"], site["size"]))
@@ -1369,8 +1432,10 @@ def _receipt_bundle_state(archive, pin, receipt):
     row = rows.get(pin["name"], {})
     require(type(row) is dict and row.get("retail_sha256") == pin["retail_sha256"] and row.get("size") == pin["size"]
             and row.get("outer") == pin["outer"], f"{pin['name']}: custom receipt scope differs")
+    from . import nfl2k5_stadium_room as room    # b81: a full-size stadium scene lies behind every pinned span
     entry = archive.entries[pin["outer"]]
-    require(entry.name_id == pin["name_id"] and entry.size == pin["size"], f"{pin['name']}: archive entry differs")
+    require(entry.name_id == pin["name_id"] and room.known_size(pin["name"], entry.size, pin["size"]),
+            f"{pin['name']}: archive entry differs")
     data = archive.read(entry.virtual_offset, entry.size)
     if sha(data) != row.get("applied_sha256"):
         return "foreign"
@@ -1552,7 +1617,8 @@ def _refit_fields(spans, *, progress, workers=None, settings=None):
     # Longest spans first: the pool's stragglers were its biggest scenes at the
     # end of the queue (one batch 68 s behind the rest, 2026-09-20).
     jobs.sort(key=lambda job: len(job[2]), reverse=True)
-    count = workers or min(8, max(1, (os.cpu_count() or 2) - 1))
+    from . import nfl2k5_late_steps as late
+    count = workers or late.worker_count(len(jobs), per_worker_mb=600)     # free memory bounds the helpers
     say(f"Modern colour: refitting {len(jobs)} distinct field scenes, bump maps and divot layers"
         + (f" ({hits} cached)" if hits else ""), 0, len(jobs))
 
@@ -1565,11 +1631,9 @@ def _refit_fields(spans, *, progress, workers=None, settings=None):
                                                     receipt=receipt))
 
     if count > 1 and len(jobs) > 1:
-        from concurrent.futures import ProcessPoolExecutor
-        with ProcessPoolExecutor(max_workers=count) as pool:
-            for index, (key, after_hex, receipt) in enumerate(pool.map(_worker, jobs, chunksize=1)):
-                keep(key, after_hex, receipt)
-                say(f"Modern colour: {index + 1} of {len(jobs)} field scenes refit", index + 1, len(jobs))
+        for index, (key, after_hex, receipt) in enumerate(late.ordered_map(_worker, jobs, count)):
+            keep(key, after_hex, receipt)
+            say(f"Modern colour: {index + 1} of {len(jobs)} field scenes refit", index + 1, len(jobs))
     else:
         for index, job in enumerate(jobs):
             key, after_hex, receipt = _worker(job)

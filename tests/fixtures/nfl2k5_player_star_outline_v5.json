@@ -1,0 +1,31 @@
+{
+  "description": "Exact beta-76 job km2 outline star (outline_star_v5: white outline over a thin dark under-edge, betas 76 to 81 candidates): original generated runtime and immutable geometry, excluding retail code. The outline-only variant is the same with the byte at outline_alpha_va zero.",
+  "outline_alpha_va": "0x31e682",
+  "caves": [
+    {
+      "va": "0x372d40",
+      "capacity": 118,
+      "code": "e8db65d8ff833d1828ba00007457833d1c28ba0000744ee864faceff85c07409e8cbabd0ff85c0743c5657538b356802e6006a165f85f67429837e4800751d8b463c85c07416f64053017410837e0400740abb6fe63100e9b4b8faff8b76304f75d35b5f5ec3"
+    },
+    {
+      "va": "0x3ddd50",
+      "capacity": 83,
+      "code": "5589e553565783e4f081eca00000008b56048b35ac28ba008d7c24206a2059f3a58b431089442438836424500080a42483000000f08b431489442404e93fd3faff"
+    },
+    {
+      "va": "0x38b0d0",
+      "capacity": 83,
+      "code": "d98230010000d88230020000d80d84414e00d95c2410d98238010000d88238020000d80d84414e00d95c24148d4424206a00506a0631c9ba01000000e88f21caff31ffe9f8dff3ff"
+    },
+    {
+      "va": "0x2c9110",
+      "capacity": 106,
+      "code": "897c2418db442418d80d6be63100d9fbd95c2418d95c241c89f883e0018d0483e81b00000083c008e8130000004783ff0a76cde8b838d6ff8d65f45f5e5b5dc350d900d9c0d84c2424d8442418d95c2408d84c2420d86c241cd95c24108d4c2408e8fa38d6ff58c3"
+    },
+    {
+      "va": "0x31e650",
+      "capacity": 84,
+      "code": "807b13007405e8f5f60b0083c31881fb9fe6310072eae9314705007cd9203f229dbf42214c024266903b424d167f41100e0ec80000a040cdccac420c02eb41113161425d219941ffffffff0000b040"
+    }
+  ]
+}

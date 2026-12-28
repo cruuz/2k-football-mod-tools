@@ -28,7 +28,7 @@
   ],
   "portme": [
     "Integrate BuildPlan, dispatcher, Gameplay/Build controls, packaging and registry from WIRING.md; regenerate the protected production cave manifest.",
-    "Run Noah's scorebug, clock-stoppage, two-minute, no-huddle, CPU and full-game witness list in ASTRA_REPORT.md."
+    "Run the owner's scorebug, clock-stoppage, two-minute, no-huddle, CPU and full-game witness list in ASTRA_REPORT.md."
   ],
   "public_distribution": {
     "game_data": "never-bundle-retail-data",

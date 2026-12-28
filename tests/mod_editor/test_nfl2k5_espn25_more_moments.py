@@ -196,7 +196,7 @@ class WiringTests(unittest.TestCase):
             plan = mod_build.BuildPlan(source=str(source), target=str(target), espn25_more_moments=True,
                                        espn25_plan=str(Path(folder) / "plan.json"))
             with patch.object(mod_build.tt, "is_disc_image", return_value=True):
-                with self.assertRaisesRegex(ValueError, "expanded Anniversary collection or a saved ESPN Anniversary plan"):
+                with self.assertRaisesRegex(ValueError, "expanded NFL Moments collection or a saved NFL Moments plan"):
                     mod_build.build(plan)
             self.assertFalse(target.exists())
 
@@ -417,6 +417,36 @@ class RetailCompileTests(unittest.TestCase):
                 kr1 = rows[order.index(role[mm.KR1].offset)]
                 backups = [r for r in rows if r["position"] in mm.KR_POSITIONS and not mm._starter(r)]
                 self.assertEqual(mm.returner_score(kr1), max(mm.returner_score(r) for r in backups))
+
+    def test_a_named_returner_stands_before_the_best_backup(self):
+        real = mm.Data.load()
+        for key, named in mm.NAMED_RETURNERS.items():
+            rows = real.rosters[key]
+            slots = [0x1000 + 84 * i for i in range(len(rows))]
+            chosen = mm.special_teams(slots, dict(zip(slots, rows)), {}, named)
+            default = mm.special_teams(slots, dict(zip(slots, rows)), {})
+            for at in mm.SPECIAL_TEAMS:
+                who = f"{rows[chosen[at]]['first']} {rows[chosen[at]]['last']}"
+                with self.subTest(team=key, at=hex(at)):
+                    if at in named:
+                        self.assertEqual(who, named[at])
+                    elif at != mm.KR2:
+                        self.assertEqual(chosen[at], default[at])
+            self.assertNotEqual(chosen[mm.KR1], chosen[mm.KR2])
+        with self.assertRaises(ValueError):
+            mm.special_teams(slots, dict(zip(slots, rows)), {}, {mm.PR: "Nobody Here"})
+
+    def test_a_disc_with_the_goal_text_of_an_earlier_beta_is_recognized(self):
+        real = mm.Data.load()
+        collection = mm.compile_situ(self.situ, real, self.main, named=True)
+        self.assertEqual(mm.situ_rows(collection, real), "applied")
+        for old, new in mm.PREVIOUS_GOALS.items():
+            self.assertEqual(len(old), len(new))
+            self.assertEqual(collection.count(new.encode("utf-16le")), 1)
+            before = collection.replace(new.encode("utf-16le"), old.encode("utf-16le"))
+            self.assertEqual(mm.situ_rows(before, real), "applied")
+            other = collection.replace(new.encode("utf-16le"), ("X" + new[1:]).encode("utf-16le"))
+            self.assertEqual(mm.situ_rows(other, real), "foreign")
 
     def test_the_last_file_ends_on_a_sector_inside_its_own_wrapper(self):
         files = mm.compile_files(self.main, self.templates, self.data)
@@ -887,9 +917,9 @@ class AnniversaryQcTests(unittest.TestCase):
             self.assertIsNone(mm._load_appearance(Path(folder) / "absent.json", data.rosters))
 
     def test_import_tail_completes_the_record_and_replays_the_retail_tail(self):
-        """b780 (b3-moments): the C1030 site copies the dword +0x0C..+0x0F of the file record and the owned tail copies
-        the whole +0x52 word, so an imported player keeps none of the spare record's earlier hair style, depth locks,
-        ability flags, ability tier, star tag or Guardian flag. Run under Unicorn from the site to the resume point."""
+        """b780 and beta 81: the C1030 site copies the dword +0x0C..+0x0F of the file record and the owned tail copies
+        the word +0x52 (inside the dword +0x50) and +0x09, so an imported player keeps none of the spare record's
+        earlier hair, headband, sleeves, gear, helmet, depth locks, ability flags, star tag or Guardian flag. Run under Unicorn from the site to the resume point."""
         try:
             from unicorn import Uc, UC_ARCH_X86, UC_MODE_32
             from unicorn import x86_const as x86
@@ -917,7 +947,8 @@ class AnniversaryQcTests(unittest.TestCase):
                 struct.pack_into("<H", record, 0x52, src_word)
                 target = bytearray(b"\xee" * 0x54)
                 struct.pack_into("<H", target, 0x52, dst_word)
-                target[0x0C] = record[0x0C]                      # the clone has written +0x0C before the site
+                target[0x0C] = record[0x0C]                      # the clone has written these before the site
+                target[0x50:0x52] = record[0x50:0x52]
                 uc.mem_write(src, bytes(record))
                 uc.mem_write(dst, bytes(target))
                 uc.mem_write(esi + 0x11C, bytes([0x35]))
@@ -929,6 +960,7 @@ class AnniversaryQcTests(unittest.TestCase):
                     uc.reg_write(reg, value)
                 uc.emu_start(mm.STAR_VA, mm.STAR_RESUME)
                 expected = bytearray(target)
+                expected[0x09] = record[0x09]
                 expected[0x0C:0x10] = record[0x0C:0x10]
                 expected[0x52:0x54] = record[0x52:0x54]
                 with self.subTest(src=hex(src_word), dst=hex(dst_word)):
@@ -1095,6 +1127,32 @@ class AnniversaryQcRetailTests(unittest.TestCase):
                 mixed = build(tail, site)
                 self.assertEqual(mm.status(mixed, self.data), "foreign")
                 self.assertEqual(mm.import_status(mixed, self.data), "foreign")
+
+    def test_a_beta_80_install_reads_applied_and_gains_the_hair_byte(self):
+        """Beta 81: a beta 80 disc has the same import site and a tail without +0x09. It reads applied, apply()
+        rewrites only that tail, and the result equals a fresh install."""
+        from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
+        current, _ = mm.apply(self.retail, self.data)
+        code, _dat = mm.allocations(current)
+        tail = mm.beta80_star_code(code["va"] + mm.STAR_OFFSET)
+        self.assertEqual(len(tail), mm.TABLE_OFFSET - mm.STAR_OFFSET)
+        out = bytearray(current)
+        at = code["raw"] + mm.STAR_OFFSET
+        out[at:at + len(tail)] = tail
+        if space.is_scaleout(current):
+            space._seal_scaleout(out, space._read_scale_directory(current))
+        else:
+            requests = space._read_directory(current)
+            out[space.DIRECTORY:space._directory_end(requests)] = space._directory(
+                requests, space._code_bytes(out, requests))
+        for sec in _sections(out):
+            out[sec.header_offset + 36:sec.header_offset + 56] = section_digest(out, sec)
+        beta80 = bytes(out)
+        self.assertEqual((mm.status(beta80, self.data), mm.import_status(beta80, self.data)), ("applied", "beta80"))
+        upgraded, receipt = mm.apply(beta80, self.data)
+        self.assertEqual(receipt["status"], "upgraded")
+        self.assertEqual(upgraded, current)
+        self.assertEqual(mm.apply(upgraded, self.data)[1]["status"], "already_applied")
 
     def test_a_beta_765_install_gets_its_row_hooks_and_the_whole_import_in_one_pass(self):
         """b780: a real beta 76.5 disc has neither the beta 77 row hooks nor the b780 import tail (it carries the

@@ -346,7 +346,8 @@ class ReadDwellTests(unittest.TestCase):
         cls.patched, _ = passer.apply(cls.retail)
 
     def test_native_read_advance_uses_the_faster_dwell(self):
-        expected = {0.0: (2.0, 1.0), 0.3: (1.0, 0.8), 0.5: (0.5, 0.6), 0.7: (0.45, 0.475), 0.9: (0.4, 0.35), 1.0: (0.2, 0.25)}
+        # (retail, b81 I37) seconds per read at each Pass Read Coverage; the curve is 1.0 / 0.6 / 0.4 / 0.25 / 0.16
+        expected = {0.0: (2.0, 1.0), 0.3: (1.0, 0.6), 0.5: (0.5, 0.4), 0.7: (0.45, 0.325), 0.9: (0.4, 0.25), 1.0: (0.2, 0.16)}
         old, new = AdvanceMachine(self.retail), AdvanceMachine(self.patched)
         for prc, (a, b) in expected.items():
             got_a, row_a = old.dwell(prc)
@@ -354,9 +355,8 @@ class ReadDwellTests(unittest.TestCase):
             self.assertAlmostEqual(got_a, a, places=4, msg=prc)
             self.assertAlmostEqual(got_b, b, places=4, msg=prc)
             self.assertEqual((row_a, row_b), (1, 1))
-        # a weak reader (0.4) cycles four reads in 0.5 + 3 x 0.7 = 2.6 s instead of 0.5 + 3 x 0.75 = 2.75 s; an
-        # average one (0.75) in 0.5 + 3 x 0.444 = 1.83 s (retail 0.5 + 3 x 0.4375 = 1.81 s)
-        self.assertAlmostEqual(new.cycle(0.4, 4), 0.5 + 3 * 0.7, places=3)
+        # a weak reader (0.4) cycles four reads in 0.5 + 3 x 0.5 = 2.0 s instead of 0.5 + 3 x 0.75 = 2.75 s
+        self.assertAlmostEqual(new.cycle(0.4, 4), 0.5 + 3 * 0.5, places=3)
         self.assertAlmostEqual(old.cycle(0.4, 4), 0.5 + 3 * 0.75, places=3)
         self.assertAlmostEqual(new.cycle(0.0, 3), 0.5 + 2 * 1.0, places=3)
         self.assertAlmostEqual(old.cycle(0.0, 3), 0.5 + 2 * 2.0, places=3)

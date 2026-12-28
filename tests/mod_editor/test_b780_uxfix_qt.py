@@ -13,7 +13,7 @@ that look broken to everybody and wording that sends a beginner the wrong way. E
 * roster, staff and franchise edits count as unsaved work (title, close, open another);
 * startup Recover Edits hands the disc to the pages;
 * the Number sheet layout box fits on screen;
-* Getting Started offers Install SOFTDRINK 2K28 first; the Share tab is Install & Share;
+* Home offers Install SOFTDRINK 2K28 first; the Share tab is Install & Share;
 * Disc ready offers Play in xemu and Show in folder, and says where the xemu settings are;
 * Help leads with the 5-step install and the xemu settings, shown inside the Studio;
 * the installer names a wrong file in plain words right after step 1;
@@ -41,7 +41,7 @@ for entry in (ROOT, ROOT / "tools", ROOT / "tests", ROOT / "tests" / "mod_editor
     if str(entry) not in sys.path:
         sys.path.insert(0, str(entry))
 
-from PyQt5.QtCore import QUrl  # noqa: E402
+from PyQt5.QtCore import Qt, QUrl  # noqa: E402
 from PyQt5.QtWidgets import QApplication, QFileDialog, QInputDialog, QLabel, QMessageBox, QPushButton, QWidget  # noqa: E402
 from PyQt5.QtGui import QFont  # noqa: E402  b780 CI: Windows-like wide font
 
@@ -190,7 +190,7 @@ class WordingTests(unittest.TestCase):
 
     def test_the_saves_and_sliders_title_shows_one_ampersand(self):
         source = (ROOT / "mod_editor/gui/save_panel_qt.py").read_text(encoding="utf-8")
-        self.assertIn('QLabel("Xbox save: sliders & franchise year (experimental)")', source)
+        self.assertIn('QLabel("Xbox save: sliders & franchise year")', source)
         self.assertNotIn("sliders && franchise", source)
 
     def test_one_name_for_the_middle_preset(self):
@@ -483,19 +483,19 @@ class HelpTests(unittest.TestCase):
 
 class RosterPromptWordingTests(unittest.TestCase):
     def test_the_verb_and_pronoun_follow_the_count(self):
-        # b780-uxfix2: "★ Rosters has 1 edited player that are not saved yet"
+        # b780-uxfix2: "Rosters has 1 edited player that are not saved yet"
         from mod_editor.gui.studio_qt import roster_work_sentences
         text, more, summary = roster_work_sentences(1, 0, "Closing Mod Studio")
-        self.assertEqual(text, "★ Rosters has 1 edited player that is not saved yet.")
+        self.assertEqual(text, "Rosters has 1 edited player that is not saved yet.")
         self.assertTrue(more.startswith("Closing Mod Studio loses it. To keep it, choose Cancel"))
         self.assertEqual(summary, "1 edited player")
-        self.assertEqual(roster_work_sentences(0, 1, "x")[0], "★ Rosters has 1 staff change that is not saved yet.")
+        self.assertEqual(roster_work_sentences(0, 1, "x")[0], "Rosters has 1 staff change that is not saved yet.")
         text, more, _ = roster_work_sentences(3, 0, "Opening another disc")
-        self.assertEqual(text, "★ Rosters has 3 edited players that are not saved yet.")
+        self.assertEqual(text, "Rosters has 3 edited players that are not saved yet.")
         self.assertTrue(more.startswith("Opening another disc loses them. To keep them,"))
         self.assertEqual(roster_work_sentences(1, 1, "x")[0],
-                         "★ Rosters has 1 edited player and 1 staff change that are not saved yet.")
-        self.assertEqual(roster_work_sentences(0, 0, "x")[0], "★ Rosters has edits that are not saved yet.")
+                         "Rosters has 1 edited player and 1 staff change that are not saved yet.")
+        self.assertEqual(roster_work_sentences(0, 0, "x")[0], "Rosters has edits that are not saved yet.")
 
 
 class CueLabelCountTests(unittest.TestCase):
@@ -535,6 +535,10 @@ class StudioWindowTests(unittest.TestCase):
         from mod_editor.gui.studio_qt import FOOTER_MAX_HEIGHT
         window = self.window
         window.navigation.setCurrentRow(0)
+        _pump(self.app)
+        footer = window.operation_status.parentWidget()
+        self.assertFalse(footer.isVisible())           # beta 81: Home has no project bars, every other page has them
+        window._open_customize()
         self._size(1280, 720)
         _shot(window, "after_first_launch_1280x720")
         footer = window.operation_status.parentWidget()
@@ -558,38 +562,38 @@ class StudioWindowTests(unittest.TestCase):
             self.assertLessEqual(footer.height(), FOOTER_MAX_HEIGHT, (width, height))
         self._size(1280, 720)
 
-    def test_2_getting_started_leads_with_install_softdrink(self):
+    def test_2_home_leads_with_install_softdrink(self):
+        # Beta 81: the first page has ONE main button. It asks for the game file right there and downloads the rest,
+        # so the download links and the detour through Install & Share are gone (test_softdrink_setup_qt covers the rest).
+        from PyQt5.QtWidgets import QFileDialog
         window = self.window
         window.navigation.setCurrentRow(0)
         _pump(self.app)
-        first = window.welcome_install_button
-        self.assertEqual(first.text(), "Install SOFTDRINK 2K28…")
-        self.assertEqual(first.objectName(), "primaryButton")
-        self.assertEqual(window.welcome_open_button.objectName(), "secondaryButton")
-        captions = [b.text() for b in window.welcome_task_buttons]
-        self.assertIn("Make my own disc (fixes only)  →", captions)
-        self.assertIn("does not install SOFTDRINK 2K28", window.welcome_task_buttons[0].toolTip())
-        from mod_editor.gui.share_panel_qt import SharePanel
-        with mock.patch.object(SharePanel, "install_softdrink") as install:
-            first.click()
-            deadline = time.monotonic() + 120
-            while not install.called and time.monotonic() < deadline:
-                self.app.processEvents()
-                time.sleep(0.01)
-        install.assert_called_once()
-        self.assertEqual(window.page_title.text(), "Build & Share")
+        page = window.home_page
+        self.assertEqual(page.install_button.text(), "Install SOFTDRINK 2K28")
+        self.assertEqual(page.install_button.objectName(), "heroButton")
+        self.assertEqual([b.text() for b in page.findChildren(QPushButton) if b.isVisible()
+                          and b.objectName() in ("heroButton", "primaryButton")], ["Install SOFTDRINK 2K28"])
+        with mock.patch.object(QFileDialog, "getOpenFileName", return_value=("", "")) as asked:
+            page.install_button.click()
+        asked.assert_called_once()
+        self.assertIs(page.faces.currentWidget(), page.start_face)        # Cancel in the file question changes nothing
+        # the same installer stays reachable from Build & Share
+        window._go_to_build_share()
+        deadline = time.monotonic() + 120
+        while getattr(window, "_share_panel", None) is None and time.monotonic() < deadline:
+            self.app.processEvents()
+            time.sleep(0.01)
         tabs = window._build_share_page
-        self.assertIs(tabs.currentWidget(), window._share_panel)
-        self.assertEqual(tabs.tabText(tabs.currentIndex()).replace("&&", "&"), "Install & Share")
-        _shot(window, "after_install_and_share_tab")
+        self.assertIn("Install & Share", [tabs.tabText(i).replace("&&", "&") for i in range(tabs.count())])
         window.navigation.setCurrentRow(0)
         _pump(self.app)
 
     def test_3_the_header_says_beta_80(self):
         from PyQt5.QtWidgets import QLabel
         from mod_editor.core.update_check import BUILD_RELEASE_TAG
-        label = next(w for w in self.window.findChildren(QLabel) if w.text().endswith("• Xbox Edition"))
-        self.assertEqual(label.text(), BUILD_RELEASE_TAG.replace("-", " ").title() + " • Xbox Edition")
+        label = next(w for w in self.window.findChildren(QLabel) if w.text().startswith("NFL 2K5, "))
+        self.assertEqual(label.text(), "NFL 2K5, " + BUILD_RELEASE_TAG.replace("-", " ").title())
         self.assertIn("RC", label.toolTip())
         self.assertIn(BUILD_RELEASE_TAG, label.toolTip())
 
@@ -650,7 +654,7 @@ class StudioWindowTests(unittest.TestCase):
         self.assertEqual(order, ["project", ("prefill", disc.resolve())])   # the disc reaches the pages after recovery
 
     def _start_buttons_fit(self, window, tag=""):
-        """Every Getting Started button fits at 1280/1366/1920 with Continue showing, and Continue opens its file."""
+        """Every Home button fits at 1280/1366/1920 with Continue showing, and Continue opens its file."""
         folder = Path(tempfile.mkdtemp(prefix="uxfix-wide-"))
         last = folder / ("ESPN NFL 2K5 (USA) " + "very long dump name " * 6 + ".xiso.iso")
         last.write_bytes(b"x")
@@ -662,10 +666,10 @@ class StudioWindowTests(unittest.TestCase):
             with mock.patch.object(window, "_workspace_state", return_value=state):
                 window._refresh_welcome_state()
             _pump(self.app, 10)
-            continue_button = window.welcome_continue_button
+            page = window.home_page
+            continue_button = page.continue_button
             self.assertFalse(continue_button.isHidden())
-            buttons = [window.welcome_install_button, window.welcome_open_button, *window.welcome_task_buttons,
-                       continue_button]
+            buttons = [page.install_button, page.have_file_button, page.customize_button, continue_button]
             for button in buttons:
                 with self.subTest(font=tag or "platform", width=width, button=button.text()):
                     self.assertTrue(button.isVisible())
@@ -673,22 +677,33 @@ class StudioWindowTests(unittest.TestCase):
                     right = button.mapTo(window, button.rect().topRight()).x()
                     self.assertLessEqual(right, window.width())
             self.assertIn("…", continue_button.text())              # the long name is shortened, not the page widened
-            lowest = max(b.mapTo(window, b.rect().bottomLeft()).y()
-                         for b in (window.welcome_install_button, window.welcome_open_button, *window.welcome_task_buttons))
-            self.assertGreater(continue_button.mapTo(window, continue_button.rect().topLeft()).y(), lowest)
-            # b780 CI round 4: on the Windows runner the scroll page squeezed the start box below its rows' height
-            # and Continue overlapped the last row by 2 px; the box always gets its layout's exact height now
-            box = window.welcome_install_button.parentWidget()
-            self.assertGreaterEqual(box.height(), box.layout().totalHeightForWidth(box.width()))
+            # b780 CI round 4: on the Windows runner a squeezed box let the rows overlap by 2 px
+            boxes = [b.rect().translated(b.mapTo(window, b.rect().topLeft())) for b in buttons]
+            for index, box in enumerate(boxes):
+                self.assertFalse(any(box.intersects(other) for other in boxes[:index]))
             if width == 1280:
                 _shot(window, "after_welcome_continue_row_1280x720" + tag)
-        with mock.patch.object(window, "_request_source_switch") as switch:     # the Continue row still opens its file
-            window.welcome_continue_button.click()
+            window._go_to_build_share()          # beta 81: the project bar belongs to the other pages
+            _pump(self.app, 10)
+            header_items = (window.source_pill, window.open_project_button,
+                            window.save_project_button, window.open_source_button)
+            for index, control in enumerate(header_items):
+                with self.subTest(font=tag or "platform", width=width, header=control.text()):
+                    right = control.mapTo(window, control.rect().topRight()).x()
+                    self.assertLess(right, window.width())
+                    self.assertGreaterEqual(control.width(), control.sizeHint().width())
+                    for previous in header_items[:index]:
+                        self.assertFalse(control.geometry().intersects(previous.geometry()))
+            window.navigation.setCurrentRow(0)
+            _pump(self.app, 10)
+        with mock.patch.object(window, "_workspace_state", return_value=state), \
+             mock.patch.object(window, "_request_source_switch") as switch:     # the Continue row still opens its file
+            window.home_page.continue_button.click()
         switch.assert_called_once()
         self.assertEqual(Path(switch.call_args.args[0]), last)
-        return window.welcome_install_button.sizeHint().width()
+        return window.home_page.install_button.sizeHint().width()
 
-    def test_8_no_getting_started_button_is_cut_off_at_1280x720_with_continue_showing(self):
+    def test_8_no_home_button_is_cut_off_at_1280x720_with_continue_showing(self):
         # b780-uxfix2: Continue with <file> shared the row and every label clipped ("stall SOFTDRINK 2K28")
         self._start_buttons_fit(self.window)
         self._size(1280, 720)
@@ -702,17 +717,17 @@ class StudioWindowTests(unittest.TestCase):
         # button anywhere on the page may be narrower than its text (the title and step titles wrap).
         import re
         window = self.window
-        normal = window.welcome_install_button.sizeHint().width()
+        normal = window.home_page.install_button.sizeHint().width()
         sheet = window.styleSheet()
-        _font_report(window.welcome_install_button)
+        _font_report(window.home_page.install_button)
         window.setStyleSheet(re.sub(r"font-size:\s*(\d+)px", lambda m: f"font-size: {round(int(m.group(1)) * 1.5)}px", sheet))
         _pump(self.app, 15)
-        _font_report(window.welcome_install_button)
+        _font_report(window.home_page.install_button)
         try:
             widened = self._start_buttons_fit(window, "_wide_font")
             window.resize(1280, 720)
             _pump(self.app, 15)
-            page = window.welcome_install_button
+            page = window.home_page.install_button
             while page.parentWidget() is not None and type(page.parentWidget()).__name__ != "QStackedWidget":
                 page = page.parentWidget()
             for widget in page.findChildren(QLabel) + page.findChildren(QPushButton):
@@ -725,7 +740,7 @@ class StudioWindowTests(unittest.TestCase):
             self._size(1280, 720)
         self.assertGreater(widened, normal * 1.25)       # the wider text really reached the page
 
-    def test_7_getting_started_offers_the_last_game_file(self):
+    def test_7_home_offers_the_last_game_file(self):
         window = self.window
         folder = Path(tempfile.mkdtemp(prefix="uxfix-recent-"))
         last = folder / "ESPN NFL 2K5 (USA).iso"
@@ -734,14 +749,23 @@ class StudioWindowTests(unittest.TestCase):
         with mock.patch.object(window, "_workspace_state", return_value=state), \
              mock.patch.object(window, "_request_source_switch") as switch:
             window._refresh_welcome_state()
-            button = window.welcome_continue_button
+            button = window.home_page.continue_button
             self.assertFalse(button.isHidden())
-            self.assertEqual(button.text(), "Continue with ESPN NFL 2K5 (USA).iso")   # the newest file that exists
+            # the newest file that exists; with a font too wide for the button's 260 pixels the name is cut in its middle, never in the tooltip
+            shown = button.fontMetrics().elidedText(last.name, Qt.ElideMiddle, 260)
+            if button.fontMetrics().horizontalAdvance(last.name) <= 260:
+                self.assertEqual(shown, "ESPN NFL 2K5 (USA).iso")
+            self.assertEqual(button.text(), f"Continue with {shown}")
+            self.assertTrue(shown.startswith("ESPN") and shown.endswith(".iso"), shown)
+            self.assertEqual(button.toolTip(), f"Open the game file you used last time: {last}")
             button.click()
         switch.assert_called_once_with(last)
+        # beta 81 review: Home has no progress line, so the press leads to the page that shows the check of the file
+        self.assertEqual(window._navigation_key(window.navigation.currentRow()), "build_share")
+        self.assertFalse(window._footer.isHidden())
         with mock.patch.object(window, "_workspace_state", return_value=None):
             window._refresh_welcome_state()
-        self.assertTrue(window.welcome_continue_button.isHidden())
+        self.assertTrue(window.home_page.continue_button.isHidden())
 
     def test_6_opening_gameplay_at_1480x920_reports_no_error(self):
         from mod_editor.gui import crash_report

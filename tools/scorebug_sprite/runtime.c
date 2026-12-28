@@ -67,18 +67,24 @@ static u32 monday_night(void) {
 }
 /* vb3 (2026-09-23): a historic team (category 4: the 25th Anniversary moments' teams and Quick Game's historic
  * teams) keeps its franchise's art code at +0x10C ("10" for Packers '66), so it takes that franchise's panel.
- * Only created teams (category 2) keep the neutral panel. */
+ * Only created teams (category 2) keep the neutral panel.
+ * b81-seamen: the classic Seamen ride the
+ * Dolphins' art code 14, so their panel is named by their identity (+0x118, 230, nfl2k5_classic_teams.own_name_identity;
+ * every team identity is below 256, so its low byte decides): "sbSEh0", the anchor. The name's two middle characters
+ * are one word (the art code's two characters, "SE", or the neutral "--"); a panel the collection lacks falls back to
+ * the neutral one, so the Seamen never take the Dolphins'. Same names and lookups as before for every other team. */
 static u32 logo(u32 context) {
  u16 name[8];
- V(name)=0x00620073;V(name+2)=0x002d002d;V(name+4)=0x00300068;V(name+6)=0;
- u32 p=V(context+0x10c),kind=V(context+0x128);
- if(p && kind!=2) {
+ u32 mid=0x002d002d,p=V(context+0x10c),kind=V(context+0x128);
+ if(*(u8*)(context+0x118)==230)mid=0x00450053;
+ else if(p && kind!=2) {
   u16 *s=(u16*)p;u32 tens=s[0]-'0',ones=s[1]-'0',code=tens*10+ones;
-  if(tens<=3 && ones<=9 && !s[2] && (code<=30 || code==37)){name[2]=s[0];name[3]=s[1];}
+  if(tens<=3 && ones<=9 && !s[2] && (code<=30 || code==37))mid=V(p);
  }
+ V(name)=0x00620073;V(name+2)=mid;V(name+4)=0x00300068;V(name+6)=0;
  Lookup find=(Lookup)0x449e0;
- u32 found=find(0xe614b8,0x52545854,name);
- if(!found && name[2]!='-') {name[2]=name[3]='-';found=find(0xe614b8,0x52545854,name);}
+ u32 found;
+ while(!(found=find(0xe614b8,0x52545854,name)) && V(name+2)!=0x002d002d)V(name+2)=0x002d002d;
  return found;
 }
 
@@ -158,6 +164,7 @@ NOINLINE static void spot(u16 *out) {
   *to++=c;
  }
  if(to==out+2)return;
+ if(*(u32*)(to-2)==(16<<16|26))to[-1]++;                /* a space and a lone 0: retail rounds a ball inside the 1 to 0; a broadcast says 1 */
  out[0]=' ';out[1]=26;*to=0;
 }
 
@@ -178,12 +185,8 @@ NOINLINE void sprite_setup(struct State *s) {
   * rather than flat dark. The sourced accent rim stays in the table for the record and older scenes. */
  s->home_rim=0xff000000|(((s->home_wing&0xfefefe)>>1)+0x7f7f7f);
  s->away_rim=0xff000000|(((s->away_wing&0xfefefe)>>1)+0x7f7f7f);
- /* b778 sb5: ESPN's down-and-distance tab continues the possessing team's wing gradient (KC red, DEN blue in
-  * the 2026 stills). Its tint is the midpoint of the wing's display shade and the sourced plate accent: the
-  * wing's hue, a step deeper, as the stills draw it. The tab cell supplies the lit sides and the darker centre
-  * under the label. (The rim was also set before accents(); that store was dead and is dropped.) */
- s->home_plate=0xff000000|(((s->home_wing&0xfefefe)>>1)+((s->home_plate&0xfefefe)>>1));
- s->away_plate=0xff000000|(((s->away_wing&0xfefefe)>>1)+((s->away_plate&0xfefefe)>>1));
+ /* b81 espn: the accent row's third colour is the down-and-distance tab as ESPN draws it: the wing's own colour,
+  * or a team's measured tab (Pittsburgh's is grey). The older midpoint of wing and plate turned Washington pink. */
  V(material(b,5)+0x30)=s->home;V(material(b,8)+0x30)=s->away;
  /* Keep retail descriptor/slot words. Empty callbacks submit no bar glyphs. */
  for(u32 i=0;i<5;i++)V(0xa95884+i*40)=(u32)sprite_blank;
@@ -248,9 +251,17 @@ static u32 FAST element_visible(u32 record) {
  * or FUMBLE (A95BF8). FLAG (A95B18) keeps its own yellow plate.
  * b778 sb2: ball on (A95B88) no longer counts. Retail raises it from the end of a play through play
  * calling (seen in xemu: phase 4, play-call mode [B641B4]=1, ball on and the down element both up), so
- * the play-select screen showed the wordmark where ESPN keeps "3rd & 2". Its plate and text stay blank. */
+ * the play-select screen showed the wordmark where ESPN keeps "3rd & 2". Its plate and text stay blank.
+ * b81 I17a: a punt (play kind [E602BC]=6, nfl2k5_return_coverage) caught during phase 4 ends hang time and drops
+ * espn_mode(), so retail's FC7D0 printed "4th & INCHES" over the return. The punt return has no down to show.
+ * The kind is read as its low byte so the extra test costs no bytes: the owner already fills its 6,336-byte pool.
+ * b81: a finished game has no down either. Under END OF GAME the plate still said "2nd Down". Game states 0x0A and 0x19
+ * are the two in which retail's own quarter label (0x1C07B0) says "Final". Bytes again, so the length is unchanged. */
 NOINLINE static u32 espn_mode(void) {
- return V(0xe602b4)!=4 || element_visible(0xa95aa8) || element_visible(0xa95bf8);
+ if(*(volatile u8 *)0xe602b4!=4 || *(volatile u8 *)0xE602BC==6)return 1;
+ u8 state=*(volatile u8 *)0xE602B8;
+ if(state==0x0a || state==0x19 || element_visible(0xa95aa8))return 1;
+ return element_visible(0xa95bf8);
 }
 NOINLINE static u32 timeouts_now(void) {
  u32 t=0;
@@ -274,11 +285,12 @@ NOINLINE static u32 glyphs_for(u8 *b,struct Field *f,const u16 *at,struct Glyph 
  return count;
 }
 
+/* b82: the letters are written in place and only the quads that stay over are cleared, last: the graphics card may read the
+ * scene at any moment, and clearing all of them first showed a line without its last letters. */
 NOINLINE static void field(u8 *b,struct State *s,struct Field *f) {
  struct Glyph *tokens[16];u16 buffer[96];u32 count,more,drawn=0,spare,quad=0;int total=0,extra;
- for(u32 j=0;j<f->capacity;j++)color(b,f->vertex+j*4,0);
  if(f->capacity>16 || f->vertex+f->capacity*4>286 || f->count>128)return;
- if(f->visibility && !V(f->visibility))return;
+ if(f->visibility && !V(f->visibility))goto rest;
  /* Requests describe the next update, not the draw. In the compact layout
   * the retail events occupy the same plate as down-and-distance; suppress
   * underlying glyphs only while those elements actually draw (the plates
@@ -286,20 +298,20 @@ NOINLINE static void field(u8 *b,struct State *s,struct Field *f) {
  if(f->source==7) {
   /* FLAG draws its own plate. Hang time and FUMBLE put the bar in the ESPN-plate mode, whose
    * wordmark does not follow the down element's slide (sb); ball on keeps the down (b778 sb2). */
-  if(element_visible(0xa95b18))return;
-  if(!espn_mode() && !element_visible(0xa959c8))return;
+  if(element_visible(0xa95b18))goto rest;
+  if(!espn_mode() && !element_visible(0xa959c8))goto rest;
  }
  u32 side=text(s,f,buffer);
- if(!side)return;
+ if(!side)goto rest;
  count=glyphs_for(b,f,buffer,tokens,0,&drawn,&total);
- if(!count)return;
+ if(!count)goto rest;
  /* b780 p2: the ball spot rides the same line when every one of its characters has a glyph, the quads it needs are left
   * over and the line needs at most a 23 % squeeze (the widest real line, "2nd & GOAL  WAS 10", needs 21 %); otherwise the down text stands alone, as before. */
  extra=total;spare=drawn;
  if(buffer[40] && (more=glyphs_for(b,f,buffer+40,tokens,count,&spare,&extra))
     && (extra-(tokens[more-1]->advance-tokens[more-1]->width))*100<=f->width*130){count=more;total=extra;}
  total-=tokens[count-1]->advance-tokens[count-1]->width;
- if(total<=0)return;
+ if(total<=0)goto rest;
  int width=total<f->width?total:f->width;
  int left=(side==2?f->alt:f->x)-(f->align==1?width/2:f->align==2?width:0),advance=0;
  for(u32 i=0;i<count;i++) {
@@ -316,6 +328,8 @@ NOINLINE static void field(u8 *b,struct State *s,struct Field *f) {
   }
   color(b,first,f->source==6 && s->red?0xffffffff:f->color);
  }
+ rest:
+ for(;quad<f->capacity;quad++)color(b,f->vertex+quad*4,0);
 }
 
 /* sb B1: play calling keeps the 2026 bar up and draws no retail play-call bar. The retail play-call bar's draw
@@ -374,12 +388,11 @@ NOINLINE void sprite_update(struct State *s,u32 dt) {
  /* sb: the interim label starts when the down steps to 2nd, 3rd or 4th in the same series. */
  u32 p=V(0xe602ec);
  if(p){u32 d=V(p+4);if(d!=s->down){s->interim=d>1 && d==s->down+1?INTERIM_SECONDS:0;s->down=d;}}
- /* sb: a side whose timeouts drop gets the TIMEOUT tab. The half's reset only rises. */
- u32 t=timeouts_now();
- if(t!=s->timeouts){
-  for(u32 side=0;side<2;side++)if(((t>>(side*8))&255)<((s->timeouts>>(side*8))&255)){s->tab=TAB_SECONDS;s->tab_side=side?1:2;}
-  s->timeouts=t;
- }
+ /* sb: a side whose timeouts drop by one gets the TIMEOUT tab. By exactly one and one side alone (b81): a side without a
+  * team object yet reads as 255, so its first real 3 before the opening kickoff is no timeout, nor is a reset of both. */
+ u32 t=timeouts_now(),used=s->timeouts-t;
+ if(used==1 || used==256){s->tab=TAB_SECONDS;s->tab_side=used==1?2:1;}
+ s->timeouts=t;
  Bits a,d;d.u=dt;
  if((int)s->interim>0){a.u=s->interim;a.f-=d.f;s->interim=a.u;}
  /* sb (lab run 2): the tab's 4 s count only while the bar draws ([0xA95524]); the play-call screen hides the
@@ -411,7 +424,7 @@ NOINLINE void sprite_update(struct State *s,u32 dt) {
  for(u32 i=0;i<h->statics;i++){
   u32 source=statics[i].tint;
   if(source) {
-   u32 c=source==1?s->home_wing:source==2?s->away_wing:source==4?s->home_rim:source==5?s->away_rim:source==6?(red?PLAY_CLOCK_RED:0xffffffff):tint;
+   u32 c=source==1?s->home_wing:source==2?s->away_wing:source==4?s->home_rim:source==5?s->away_rim:source==6?(red?PLAY_CLOCK_RED:0):tint;
    color(b,statics[i].vertex,c);
   }
   if(statics[i].brand) {

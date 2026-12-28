@@ -1,6 +1,6 @@
 """CPU ball carriers stay in bounds; CPU quarterbacks slide past the sticks, USA retail. EXPERIMENTAL.
 
-Report (b778, Noah's 10/21 stream): CPU ball carriers drift out of bounds with nobody forcing them ("why'd he go out of
+Report (b778; 10/21): CPU ball carriers drift out of bounds with nobody forcing them ("why'd he go out of
 bounds"), and CPU quarterbacks slide short of the first-down marker.
 
 The retail ball-carrier AI (static disassembly of the USA executable, b778 ai5 report):
@@ -158,9 +158,11 @@ def allocation(payload):
 
 def _neighbor_edits(payload):
     """b780 cv2-runner: the runner retune's call hook at 0x2E3072 inside the carrier task, as (va, retail bytes), only
-    while that owner validates as exactly applied (it never calls back into this module)."""
-    from . import nfl2k5_runner_vision as vision
-    return vision.neighbor_edits(payload)
+    while that owner validates as exactly applied (it never calls back into this module). The kick return lanes of the play
+    calling page (b81-playbooks) hook the same task at 0x2E309B, under the same rule."""
+    from . import nfl2k5_play_calling as calling, nfl2k5_runner_vision as vision
+    lanes = [(va, old) for name, va, old, _new in calling.sites() if name == "return_runner"]
+    return [*vision.neighbor_edits(payload), *(lanes if calling.status(payload) == "applied" else ())]
 
 
 def _variant(payload):

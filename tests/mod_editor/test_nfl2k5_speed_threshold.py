@@ -21,6 +21,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 from mod_editor.core import mod_build
 from mod_editor.core import nfl2k5_build_settings as settings
 from mod_editor.core import nfl2k5_cave_manifest as manifest
+from mod_editor.core import nfl2k5_moments_name as moments_name, nfl2k5_trade_story_guard as trade_story
 from mod_editor.core import nfl2k5_speed_threshold as patch
 from mod_editor.core import nfl2k5_speed_threshold_code as assembly
 from mod_editor.core import nfl2k5_throw_tuning as tt
@@ -252,6 +253,7 @@ class BuildDispatcherTests(unittest.TestCase):
 
     def build(self, source, target, **kwargs):
         with mock.patch("mod_editor.core.nfl2k5_unc_bowl_uniforms.apply_to_image", return_value={"synthetic": True}), \
+                mock.patch.object(mod_build, "_apply_import_places"), \
                 mock.patch.object(mod_build, "_check_playbook_scoring", return_value={"synthetic": True}):
             return mod_build.build(mod_build.BuildPlan(str(source), str(target), throw=False, **kwargs))
 
@@ -262,14 +264,16 @@ class BuildDispatcherTests(unittest.TestCase):
             source.write_bytes(image_with_xbe(self.retail))
             zero = Path(directory) / "zero.iso"
             self.build(source, zero, speed_threshold=0)
-            self.assertEqual(mod_build._xbe_bytes(zero), self.retail)
+            # b81: every build carries the mode's name NFL Moments in the program's texts and, without SportsCenter news,
+            # the trade story's repair; nothing else
+            self.assertEqual(mod_build._xbe_bytes(zero), trade_story.apply(moments_name.apply(self.retail)[0])[0])
             thirty_five = Path(directory) / "thirty-five.iso"
             result = self.build(source, thirty_five, speed_threshold=35)
             output = mod_build._xbe_bytes(thirty_five)
             self.assertEqual(patch.verify(output, value=35)["value"], 35)
             self.assertEqual(result["result"]["speed_threshold"], "applied")
             self.assertEqual(result["result"]["speed_threshold_value"], 35)
-            self.assertEqual([step["step"] for step in result["steps"]][-1], "speed_threshold")
+            self.assertEqual([step["step"] for step in result["steps"]][-2:], ["speed_threshold", "trade_story_guard"])
             self.assertEqual(mod_build._xbe_bytes(source), self.retail)
             # inspect reports the installed strength for the Build page
             state = mod_build.inspect(thirty_five)
@@ -329,13 +333,29 @@ class EditorTests(unittest.TestCase):
         panel.apply_state({"path": "default.iso", "container": "xiso", "speed_threshold": "foreign"})
         self.assertFalse(spin.isEnabled())
         self.assertEqual(panel.plan().speed_threshold, 0)
-        self.assertIn("Unrecognized", spin.badge_label.text())
+        self.assertIn("Not recognized by this Studio", spin.badge_label.text())   # b81 owner pass W1
         panel.apply_state({"path": "default.iso", "container": "xiso", "speed_threshold": "applied",
                            "speed_threshold_settings": {"status": "applied", "value": 25}})
         self.assertEqual(spin.value(), 25)
         self.assertFalse(spin.isEnabled())
         self.assertEqual(panel.plan().speed_threshold, 25)  # the installed strength, locked
         self.assertIn("strength 25", spin.badge_label.text())
+
+    def test_it_is_not_offered_because_it_has_no_effect_yet(self):
+        """b81: 192 games at strength 35 and 100 went as without it. The row shows only for a strength that is already there."""
+        panel = self.panel(); spin = panel.speed_threshold_spin; image = {"path": "default.iso", "container": "xiso"}
+        self.assertTrue(spin.row_widget.isHidden())
+        panel.apply_state({**image, "speed_threshold": "retail"})
+        self.assertTrue(spin.row_widget.isHidden())
+        spin.setValue(35)                                    # an older project
+        self.assertFalse(spin.row_widget.isHidden())
+        self.assertIn("No effect in this version", spin.badge_label.text())
+        self.assertIn("changes nothing in a game yet", spin.help_label.text())
+        panel.apply_state({**image, "speed_threshold": "retail", "path": "other.iso"})
+        self.assertTrue(spin.row_widget.isHidden())
+        panel.apply_state({**image, "speed_threshold": "applied", "speed_threshold_settings": {"status": "applied", "value": 25}})
+        self.assertFalse(spin.row_widget.isHidden())         # an older disc
+        self.assertIn("no effect in this version", spin.badge_label.text())
 
     def test_presets_set_the_strength_where_the_disc_can_take_it(self):
         panel = self.panel()

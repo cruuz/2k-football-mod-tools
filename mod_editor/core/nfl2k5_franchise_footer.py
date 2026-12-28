@@ -16,7 +16,7 @@ What the game does today (retail USA ``default.xbe``, static reading)
   at 0x16E815.
 * A new franchise is ``FUN_0013EE10`` (the Franchise menu 0x148CD1 and the MyCareer runtime both call it).
 
-What this owner changes (five sites, each chained to the bytes it displaced)
+What this owner changes (six sites, each chained to the bytes it displaced)
 ---------------------------------------------------------------------------
 * 0x16AA26 size: the displaced size (front office, + MyCareer's 128 when that owner adds it) + the Player Progress
   footer (when hosted) + the body (when this boot has one; it is allocated here the first time).
@@ -29,6 +29,11 @@ What this owner changes (five sites, each chained to the bytes it displaced)
   beta-78's, each with or without the MyCareer block and with any of the four footer combinations
   (``nfl2k5_franchise_extension.admitted_sizes``). It replaces MyCareer's own admission.
 * 0x13EF21 new franchise: the body is made fresh (a new franchise never inherits the last one's history).
+* 0x16BEBD room for a save over an old one (``FUN_0016BE80``): the game asks the admission whether the old save has
+  another size, and compares the free blocks only then; with "same size" it deletes the old save at once. The admission
+  above says so for every league size it can load, so an older, smaller league was deleted before the new, larger one
+  had room, and both were lost. For this one caller a league over a league with less bytes now has "another size":
+  the game's own check says how many blocks are missing and the old save stays. The list and the load keep their answer.
 
 Memory
 ------
@@ -67,6 +72,9 @@ STATE_SIZE = 64
 DATA_SIZE_EXTRA = STATE_SIZE
 DATA_SIZE_STATIC = STATE_SIZE + ext.BODY_SIZE          # 98,352
 CONFIG_AT = runtime.LABELS["xt_config"]
+#: The host before the room check (no public release has it, the beta 81 previews do): the same code without its last
+#: routine, and the game's own call at 0x16BEBD. It reads "previous"; apply() brings the check in place.
+PREVIOUS_CODE = runtime.CODE[:runtime.LABELS["xt_overwrite_hook"]]
 CONFIG_MAGIC, CONFIG_VERSION = 0x43485458, 1           # "XTHC"
 STAMP = int.from_bytes(hashlib.sha256(runtime.CODE).digest()[:4], "little")
 FLAG_MAIN_HEAP = 1
@@ -82,6 +90,7 @@ SITE_TABLE = (
     ("load", 0x0016E815, bytes.fromhex("e8661f1600"), "xt_load_hook", 0xE8, 5),
     ("admission", 0x0016ABB5, bytes.fromhex("e856feffffeb13"), "xt_admission", 0xE9, 7),
     ("new_franchise", 0x0013EF21, bytes.fromhex("e84afeffff"), "xt_franchise_hook", 0xE8, 5),
+    ("overwrite", 0x0016BEBD, bytes.fromhex("e8aeecffff"), "xt_overwrite_hook", 0xE8, 5),   # never chained
 )
 RETAIL_TARGETS = {"total_size": 0x002D0780, "save": 0x002D0790, "load": 0x002D0780, "new_franchise": 0x0013ED70}
 CHAIN_FIELD = {"total_size": "chain_size", "save": "chain_save", "load": "chain_load",
@@ -94,6 +103,7 @@ GUARDS = (
     ("load front office", 0x0016E804, 0x16, "a44d273b2272cc92124bac027f8926c652a596012a56228a0d5e78c95d0e2684"),
     ("save-list admission", 0x0016AB70, 0x5F, "5f7c613df6c0ad6d2f0a0531dd937250406da24a0197573e38781e3b5ef8af77"),
     ("new franchise tail", 0x0013EF21, 0x0F, "379396e4bdd00ed08a541f566b4832749e86831afa53163cefb00be14527719b"),
+    ("save over an old one", 0x0016BE80, 0x178, "1cab193e24c09f98427a9a1554097d03ec4af3d3ca58c3d8709418e5fcec6832"),
     ("heap allocate", 0x00048700, 0x27, "2afa1c64c28563d908a6f69d13fc1944f151aa7fc7c9baf50e4ded284cf88d01"),
 )
 _ERRORS = (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError, AttributeError)
@@ -128,11 +138,11 @@ def labels(code_va: int) -> dict[str, int]:
     return {name: code_va + offset for name, offset in runtime.LABELS.items()}
 
 
-def code_for(code_va: int, config: Mapping[str, int], admission: bytes) -> bytes:
+def code_for(code_va: int, config: Mapping[str, int], admission: bytes, *, previous: bool = False) -> bytes:
     """The owned RX content: the template with its relocations applied and the CONFIG table filled."""
 
     _require(len(admission) == 7, "the displaced admission bytes are seven")
-    result = bytearray(runtime.CODE)
+    result = bytearray(PREVIOUS_CODE if previous else runtime.CODE)
     for offset, kind, symbol, value in runtime.RELOCATIONS:
         _require(symbol == "code", "unexpected footer host relocation")
         target = code_va + value + struct.unpack_from("<i", result, offset)[0]
@@ -159,12 +169,12 @@ def read_config(blob: bytes) -> tuple[dict[str, int], bytes] | None:
     return values, bytes(blob[CONFIG_AT + 52:CONFIG_AT + 59])
 
 
-def sites(code_va: int) -> list[tuple[str, int, bytes, bytes]]:
+def sites(code_va: int, *, previous: bool = False) -> list[tuple[str, int, bytes, bytes]]:
     """Every executable edit as (label, VA, retail bytes, patched bytes)."""
 
     at = labels(code_va)
     return [(label, va, before, bytes([opcode]) + _rel32(va + 5, at[entry]) + b"\x90" * (length - 5))
-            for label, va, before, entry, opcode, length in SITE_TABLE]
+            for label, va, before, entry, opcode, length in SITE_TABLE if not (previous and label == "overwrite")]
 
 
 def allocations(payload: bytes) -> dict[str, dict]:
@@ -260,10 +270,12 @@ def _recognize(payload: bytes):
     static = found["data"]["size"] == DATA_SIZE_STATIC
     _require(config["state"] == data_va and config["static_body"] == (data_va + STATE_SIZE if static else 0),
              "the footer host's memory does not match its allocation")
-    _require(blob == code_for(code_va, config, admission), "foreign franchise footer code")
+    state = "applied" if blob == code_for(code_va, config, admission) else "previous"
+    _require(state == "applied" or blob == code_for(code_va, config, admission, previous=True),
+             "foreign franchise footer code")
     _require(image.read(data_va, found["data"]["size"]) == bytes(found["data"]["size"]),
              "foreign initial franchise footer memory")
-    for label, va, before, after in sites(code_va):
+    for label, va, before, after in sites(code_va, previous=state == "previous"):
         _require(image.read(va, len(after)) == after, f"franchise footer site {label} is not this owner's")
     for label in ("total_size", "save", "load", "new_franchise"):
         target = config[CHAIN_FIELD[label]]
@@ -279,11 +291,11 @@ def _recognize(payload: bytes):
     else:
         _require(hosted is None, "a hosted Player Progress owner is installed but this host does not save it")
     _check_guards(image)
-    return "applied", found, config
+    return state, found, config
 
 
 def owned_state(payload: bytes):
-    """("retail" | "applied", allocations, config); anything else raises."""
+    """("retail" | "previous" | "applied", allocations, config); anything else raises."""
 
     return _recognize(payload)
 
@@ -296,14 +308,14 @@ def status(payload: bytes) -> str:
 
 
 def underlying_view(payload: bytes) -> bytes:
-    """The payload with this owner's five sites restored to the bytes they displaced (MyCareer's or retail), for the
+    """The payload with this owner's sites restored to the bytes they displaced (MyCareer's or retail), for the
     owners whose guards hash those routines (MyCareer, Auto Save). Unchanged unless this owner is exactly installed."""
 
     try:
         state, found, config = _recognize(payload)
     except _ERRORS:
         return payload
-    if state != "applied":
+    if state not in ("applied", "previous"):
         return payload
     parsed = read_config(XbeImage(payload).read(found["code"]["va"], CODE_SIZE))
     _admission = parsed[1]
@@ -312,6 +324,8 @@ def underlying_view(payload: bytes) -> bytes:
     for label, va, before, *_rest in SITE_TABLE:
         if label == "admission":
             original = _admission
+        elif label not in CHAIN_FIELD:
+            original = before
         else:
             original = b"\xe8" + _rel32(va + 5, config[CHAIN_FIELD[label]])
         off = image.offset(va, len(original))
@@ -328,12 +342,13 @@ def installed_sites(payload: bytes) -> list[tuple[str, int, bytes, bytes]]:
         state, found, config = _recognize(payload)
     except _ERRORS:
         return []
-    if state != "applied":
+    if state not in ("applied", "previous"):
         return []
     admission = read_config(XbeImage(payload).read(found["code"]["va"], CODE_SIZE))[1]
     rows = []
-    for label, va, before, after in sites(found["code"]["va"]):
-        original = admission if label == "admission" else b"\xe8" + _rel32(va + 5, config[CHAIN_FIELD[label]])
+    for label, va, before, after in sites(found["code"]["va"], previous=state == "previous"):
+        original = (admission if label == "admission" else before if label not in CHAIN_FIELD else
+                    b"\xe8" + _rel32(va + 5, config[CHAIN_FIELD[label]]))
         rows.append((label, va, original, after))
     return rows
 
@@ -360,6 +375,30 @@ def reservations(payload: bytes) -> list[dict]:
                         basis="pinned live " + label + "; not a cave") for label, va, before, _after in edits]
 
 
+def _add_room_check(payload: bytes, code_va: int, common: Mapping[str, object]) -> tuple[bytes, Mapping[str, object]]:
+    """A "previous" install brought to this release in place: the routine at the end of its code and its one call."""
+
+    before = payload
+    old = XbeImage(payload).read(code_va, CODE_SIZE)
+    config, admission = read_config(old)
+    payload, code_receipt = space.install_code(payload, OWNER, code_for(code_va, {**config, "stamp": STAMP}, admission),
+                                               previous=old)
+    buf = bytearray(payload)
+    image = XbeImage(payload)
+    for label, va, retail, after in sites(code_va):
+        if label == "overwrite":
+            _require(image.read(va, len(retail)) == retail, f"the {label} site holds foreign bytes")
+            off = image.offset(va, len(after))
+            buf[off:off + len(after)] = after
+    for section in _sections(buf):
+        buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
+    result = bytes(buf)
+    _require(status(result) == "applied", "franchise footer upgrade postcondition failed")
+    return result, {**common, "status": "applied", "upgraded_from": "previous", "code_va": hex(code_va),
+                    "code_install": code_receipt, "changed_bytes": space.count_differing_bytes(before, result),
+                    "file_growth": 0, "sites": [{"label": "overwrite", "va": "0x16bebd", "size": 5}]}
+
+
 def apply(payload: bytes, *, static_body: bool = False, main_heap_ok: bool = False,
           seeds_va: int = 0) -> tuple[bytes, Mapping[str, object]]:
     """Install the host over whatever holds the footer sites now (retail, MyCareer). Needs the scale-out pool.
@@ -374,6 +413,8 @@ def apply(payload: bytes, *, static_body: bool = False, main_heap_ok: bool = Fal
               "body_bytes": ext.BODY_SIZE, "static_body": static_body}
     if state == "applied":
         return payload, {**common, "status": "already_applied", "changed_bytes": 0}
+    if state == "previous":
+        return _add_room_check(payload, found["code"]["va"], common)
     from . import nfl2k5_player_progress_screen as progress
     _require(progress.variant(payload) != "full", "Player Progress is installed with its own footer; build it hosted")
     image = XbeImage(payload)
@@ -383,6 +424,9 @@ def apply(payload: bytes, *, static_body: bool = False, main_heap_ok: bool = Fal
         if label == "admission":
             _require(_expected_admission(payload, raw), "the admission site holds foreign bytes")
             admission = raw
+            continue
+        if label not in CHAIN_FIELD:
+            _require(raw == before, f"the {label} site holds foreign bytes")
             continue
         target = _call_target(raw, va)
         _require(target is not None, f"the {label} site is not a call")

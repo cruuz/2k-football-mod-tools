@@ -3,26 +3,82 @@
  "attribution": "nflverse contributors (https://github.com/nflverse/nflverse-data), CC-BY-4.0; Wikipedia contributors, CC BY-SA 4.0 (facts only: award winners, All-Pro and Pro Bowl rosters, Hall of Fame classes)",
  "rule": "A retiree is on the game roster when his name (case, accents, punctuation and Jr, Sr, II, III ignored) and his birth date both match a roster player. A name match where either side has no birth date cannot be told apart and counts as the same man (name_only). A name match with two different birth dates is a different man and stays (other_birth_date). Checked: every dataset row whose last season is 2021 or later and who is not a real Hall of Famer.",
  "roster": {
-  "image": "SOFTDRINK 2K28 v0.8 (2026-10-31).xiso.iso",
-  "resource_sha256": "526291e894e40ea92b3d5f0611b6a246d5c1ade2e7603d89b59cb24ecad6b048",
+  "image": "release_roster_128.body",
+  "resource_sha256": "6f55fc8864c07b85872cb3e65b3f972e3cce31fbab5cd120e547a2c9b45cbaf4",
   "resource_bytes": 827456,
   "players": 4164,
-  "players_with_birth_date": 2707,
+  "players_with_birth_date": 3152,
   "reference_year": 2026
  },
- "retirees_checked": 123,
+ "retirees_checked": 122,
  "counts": {
-  "on_roster": 26,
+  "on_roster": 37,
   "name_only": 0,
   "other_birth_date": 1
  },
  "on_roster": [
+  {
+   "name": "Cam Newton",
+   "position": "QB",
+   "retired": 2021,
+   "birth_date": "1989-05-11",
+   "gsis_id": "00-0027939"
+  },
+  {
+   "name": "Adrian Phillips",
+   "position": "CB",
+   "retired": 2023,
+   "birth_date": "1992-03-28",
+   "gsis_id": "00-0031404"
+  },
+  {
+   "name": "David Bakhtiari",
+   "position": "T",
+   "retired": 2023,
+   "birth_date": "1991-09-30",
+   "gsis_id": "00-0030074"
+  },
+  {
+   "name": "Frank Clark",
+   "position": "DE",
+   "retired": 2023,
+   "birth_date": "1993-06-14",
+   "gsis_id": "00-0032210"
+  },
+  {
+   "name": "Josh Norman",
+   "position": "CB",
+   "retired": 2023,
+   "birth_date": "1987-12-15",
+   "gsis_id": "00-0029285"
+  },
+  {
+   "name": "Justin Houston",
+   "position": "OLB",
+   "retired": 2023,
+   "birth_date": "1989-01-21",
+   "gsis_id": "00-0028008"
+  },
+  {
+   "name": "Melvin Ingram",
+   "position": "DE",
+   "retired": 2023,
+   "birth_date": "1989-04-26",
+   "gsis_id": "00-0029249"
+  },
   {
    "name": "Michael Thomas",
    "position": "WR",
    "retired": 2023,
    "birth_date": "1993-03-03",
    "gsis_id": "00-0032765"
+  },
+  {
+   "name": "Cordarrelle Patterson",
+   "position": "WR",
+   "retired": 2024,
+   "birth_date": "1991-03-17",
+   "gsis_id": "00-0030578"
   },
   {
    "name": "Dalvin Cook",
@@ -37,6 +93,13 @@
    "retired": 2024,
    "birth_date": "1993-07-01",
    "gsis_id": "00-0032401"
+  },
+  {
+   "name": "Derek Carr",
+   "position": "QB",
+   "retired": 2024,
+   "birth_date": "1991-03-28",
+   "gsis_id": "00-0031280"
   },
   {
    "name": "Desmond King",
@@ -74,11 +137,11 @@
    "gsis_id": "00-0029597"
   },
   {
-   "name": "Shaquil Barrett",
-   "position": "OLB",
+   "name": "Tashaun Gipson",
+   "position": "FS",
    "retired": 2024,
-   "birth_date": "1992-11-17",
-   "gsis_id": "00-0031101"
+   "birth_date": "1990-08-07",
+   "gsis_id": "00-0028924"
   },
   {
    "name": "Bobby Wagner",
@@ -130,11 +193,25 @@
    "gsis_id": "00-0033572"
   },
   {
+   "name": "Jason Pierre-Paul",
+   "position": "DE",
+   "retired": 2025,
+   "birth_date": "1989-01-01",
+   "gsis_id": "00-0027867"
+  },
+  {
    "name": "Joey Bosa",
    "position": "DE",
    "retired": 2025,
    "birth_date": "1995-07-11",
    "gsis_id": "00-0033156"
+  },
+  {
+   "name": "Johnny Hekker",
+   "position": "P",
+   "retired": 2025,
+   "birth_date": "1990-02-08",
+   "gsis_id": "00-0028872"
   },
   {
    "name": "Jordan Poyer",
@@ -172,18 +249,18 @@
    "gsis_id": "00-0033571"
   },
   {
+   "name": "Matt Prater",
+   "position": "K",
+   "retired": 2025,
+   "birth_date": "1984-08-10",
+   "gsis_id": "00-0023853"
+  },
+  {
    "name": "Quandre Diggs",
    "position": "CB",
    "retired": 2025,
    "birth_date": "1993-01-22",
    "gsis_id": "00-0031608"
-  },
-  {
-   "name": "Tre'Davious White",
-   "position": "CB",
-   "retired": 2025,
-   "birth_date": "1995-01-16",
-   "gsis_id": "00-0033884"
   },
   {
    "name": "Tyler Lockett",

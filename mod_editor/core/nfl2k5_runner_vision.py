@@ -2,7 +2,7 @@
 
 Report (b780 r5-coverage; BT Zero 10/08-10/09, dk11 10/26): CPU ball carriers bend to the sideline and run up it, and
 almost never cut back. The retail carrier steering (static disassembly and native Unicorn replays of the USA
-executable, ``b77_session/reports/b780_r5-coverage_RESEARCH.md`` section 2.7):
+executable, ``b780_r5-coverage_RESEARCH.md`` section 2.7):
 
 - The ball-carrier task 0x2E2DA0 (handoffs, catches, QB scrambles, returns) calls the push routine 0x2E2260 once a
   tick (its only caller is the call at 0x2E3072). For every other player within 8 yards it adds a sideways push
@@ -26,7 +26,8 @@ the retail routine; no game code ships with the Studio), its nine calls are relo
   stride for stride behind him pushes nothing, and a man coming straight on still gets the full retail sidestep (a
   first version that also took the strength from the closest approach let incoming tacklers look beside or behind
   the runner: 43% of runs tackled against 31% for v0.8 in the random-scene check).
-- Defenders use ``DEFENDER_BEARING`` (less push from men beside and behind the runner).
+- Defenders use ``DEFENDER_BEARING``: no push from a man dead ahead (that was the backwards juke), the full sidestep
+  from a man 45 degrees off, less from men beside and behind the runner.
 - Teammates (blockers) keep the retail look-ahead, bearing and table byte for byte, so blocking lanes work as retail.
 - Distances, player weights, the blocker and "one-sided pursuit" rules are retail.
 
@@ -65,7 +66,11 @@ REFERENCE_SITES = ((0x0EB, bytes.fromhex("d8642448"), bytes.fromhex("d864247c"))
 RETAIL_LOOKAHEAD, RETAIL_TABLE, OFFENSE = 0x004E41A0, 0x0050C7CC, 0x00E60280
 URGENCY_HALF = 0x3F000000         # 0.5f: a positive float above it compares greater as a signed integer
 LOOKAHEAD = 0.35                  # seconds
-DEFENDER_BEARING = (1.1, 1.0, 0.3, 0.0, 0.0)   # 0, 45, 90, 135, 180 degrees from straight upfield (retail .6 / .1)
+# 0, 45, 90, 135, 180 degrees from straight upfield. b81 I46: the retail table's strongest weight is DEAD AHEAD (1.1),
+# so a defender coming straight at the carrier pushed him straight backwards and he turned and juked backwards. A man
+# dead ahead now contributes no push; the 45-degree weight (1.0) still makes him sidestep a defender slightly off
+# centre, and the one-sided-pursuit rule still keeps him off the sideline.
+DEFENDER_BEARING = (0.0, 1.0, 0.3, 0.0, 0.0)
 BEARING_POINTS = (0, 8192, 16384, 24576, 32768)
 GUARDS = (
     (PUSH_VA, PUSH_SIZE, PUSH_SHA256),                                                          # the push routine
@@ -217,6 +222,15 @@ def allocation(payload):
     return rows[0]
 
 
+def _return_lanes(payload):
+    """The kick return lanes of nfl2k5_play_calling (b81-playbooks) hook the same task a few bytes on, at 0x2E309B: [(va, the
+    game's bytes)] while that page reads applied (it never calls back into this module)."""
+    from . import nfl2k5_play_calling as calling
+    if calling.status(payload) != "applied":
+        return []
+    return [(va, old) for name, va, old, _new in calling.sites() if name == "return_runner"]
+
+
 def _recognize(payload):
     from . import nfl2k5_xbe_space as space
     from .nfl2k5_cave_oracle import XbeImage
@@ -225,7 +239,7 @@ def _recognize(payload):
     owned = allocation(payload) if present else None
     for va, size, digest in GUARDS:
         content = bytearray(image.read(va, size))
-        for _, at, before, _ in sites(0):
+        for at, before in [(at, before) for _, at, before, _ in sites(0)] + _return_lanes(payload):
             if va <= at and at + len(before) <= va + size:
                 content[at - va:at - va + len(before)] = before
         require(hashlib.sha256(content).hexdigest() == digest, f"Foreign runner-vision prerequisite at {va:#x}")

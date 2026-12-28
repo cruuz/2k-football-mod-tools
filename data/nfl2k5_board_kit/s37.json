@@ -1,135 +1,1602 @@
 {
-  "schema": "nfl2k5_board_kit/v1",
-  "venue": "s37",
-  "name": "Reliant Stadium",
-  "team": "HOU",
-  "help": "the 2013 boards, 277 x 52 ft",
-  "sources": [
-    "Wikipedia, NRG Stadium (fetched 2026-09-28): 'In December 2012, it was announced that ... the stadium's end zone displays would be replaced with the largest digital displays in any professional sports venue ... The video screens were revealed August 16, 2013'.",
-    "KHOU, 20 December 2012, 'HCSCC approves new LED scoreboards for Reliant Stadium' (archived 2013): 'The new additions will be more than 52 feet tall and 277 feet wide.'",
-    "The retail s37 scene (PROVED OFFLINE): each end-zone scoreboard spans x -42.5 to 42.5 at z +-96.9, y 45.5 to 55.5 (the panels texscore01 and texscore02 round a 21 x 6.5 m feed quad in group474), the stadium_name sign above it (y 56 to 59), tunnelcover01 behind; the game's clock digits sit on it at y 53.5 to 55 (group474); the roof (dome01) is drawn closed over the field, and every retail intro camera is inside the bowl.",
-    "The retail s37 scene (PROVED OFFLINE): sunlight01, the light shafts in front of the old boards (y 53 to 62, z +-80 to +-98), would lie across the new boards' top third; they are cut with the old boards.",
-    "The stale-name audit (Astra, sn/SN_REPORT.md, 2026-09-28): the afternoon, rain and snow bundles (ar, as, dr, ds, nr, ns) draw the old scoreboard's 'Reliant Stadium' header with a material of their own (temp_stadium_name_s37_stadium_name, shape temp_stadium_name_s37_group687: x +-13, y 56 to 59, z +-96.9), behind the 2013 boards; it belongs to the old board housing, so the kit cuts it with stadium_name."
-  ],
-  "env": null,
-  "drop": [
-    {
-      "materials": [
-        "jumbo_tron"
-      ],
-      "shape": "group474"
-    }
-  ],
-  "cut": [
-    {
-      "box": {
-        "x": [
-          -44.0,
-          44.0
-        ],
-        "y": [
-          44.8,
-          62.0
-        ],
-        "z_abs": [
-          95.0,
-          98.6
-        ]
-      },
-      "materials": [
-        "texscore01",
-        "texscore02",
-        "stadium_name",
-        "tunnelcover01",
-        "temp_stadium_name_s37_stadium_name"
-      ]
-    },
-    {
-      "box": {
-        "x": [
-          -45.0,
-          45.0
-        ],
-        "y": [
-          52.0,
-          63.0
-        ],
-        "z_abs": [
-          79.0,
-          99.0
-        ]
-      },
-      "materials": [
-        "sunlight01"
-      ]
-    }
-  ],
-  "move": [
-    {
-      "materials": [
-        "digit_clock_1",
-        "digit_clock_2",
-        "digit_clock_3",
-        "digit_clock_4",
-        "digit_colen"
-      ],
-      "min_abs_z": 90.0,
-      "shape": "group474",
-      "toward_field": 0.7
-    }
-  ],
-  "boards": [
-    {
-      "frame": {
-        "border": 0.5,
-        "depth": 0.12,
-        "material": "beam01"
-      },
-      "inset": 0.35,
-      "name": "bk_board_n",
-      "path": [
-        [
-          -42.215,
-          96.9
-        ],
-        [
-          42.215,
-          96.9
-        ]
-      ],
-      "width": 84.43,
-      "y": [
-        45.5,
-        61.35
-      ]
-    },
-    {
-      "frame": {
-        "border": 0.5,
-        "depth": 0.12,
-        "material": "beam01"
-      },
-      "inset": 0.35,
-      "name": "bk_board_s",
-      "path": [
-        [
-          -42.215,
-          -96.9
-        ],
-        [
-          42.215,
-          -96.9
-        ]
-      ],
-      "width": 84.43,
-      "y": [
-        45.5,
-        61.35
-      ]
-    }
-  ],
-  "markers": {
-    "jumboMarkerAShape": "bk_board_s",
-    "jumboMarkerCShape": "bk_board_n"
+ "art": [
+  {
+   "colours": 16,
+   "like": "texanswall01",
+   "name": "bk_score",
+   "png": "score_plate.png"
+  },
+  {
+   "like": "texanswall01",
+   "name": "bk_name",
+   "png": "s37_name.png"
+  },
+  {
+   "colours": 64,
+   "like": "texanswall01",
+   "name": "bk_wallart",
+   "png": "s37_wall.png"
+  },
+  {
+   "colours": 32,
+   "like": "texanswall01",
+   "name": "bk_wallcorner",
+   "png": "s37_wallcorner.png"
   }
+ ],
+ "boards": [
+  {
+   "frame": {
+    "border": 0.5,
+    "depth": 0.12,
+    "material": "beam01"
+   },
+   "inset": 0.35,
+   "name": "bk_board_n",
+   "path": [
+    [
+     -42.215,
+     96.9
+    ],
+    [
+     42.215,
+     96.9
+    ]
+   ],
+   "width": 84.43,
+   "y": [
+    45.5,
+    61.35
+   ]
+  },
+  {
+   "frame": {
+    "border": 0.5,
+    "depth": 0.12,
+    "material": "beam01"
+   },
+   "inset": 0.35,
+   "name": "bk_board_s",
+   "path": [
+    [
+     -42.215,
+     -96.9
+    ],
+    [
+     42.215,
+     -96.9
+    ]
+   ],
+   "width": 84.43,
+   "y": [
+    45.5,
+    61.35
+   ]
+  }
+ ],
+ "compact": {
+  "colour": 8,
+  "grid_cm": 0.5,
+  "uv": 8
+ },
+ "cut": [
+  {
+   "box": {
+    "x": [
+     -44.0,
+     44.0
+    ],
+    "y": [
+     44.8,
+     62.0
+    ],
+    "z_abs": [
+     95.0,
+     98.6
+    ]
+   },
+   "materials": [
+    "texscore01",
+    "texscore02",
+    "stadium_name",
+    "tunnelcover01",
+    "temp_stadium_name_s37_stadium_name"
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     -45.0,
+     45.0
+    ],
+    "y": [
+     52.0,
+     63.0
+    ],
+    "z_abs": [
+     79.0,
+     99.0
+    ]
+   },
+   "materials": [
+    "sunlight01"
+   ]
+  },
+  {
+   "box": {
+    "y": [
+     52.5,
+     56.0
+    ],
+    "z_abs": [
+     95.0,
+     98.5
+    ]
+   },
+   "materials": [
+    "digit_clock_1",
+    "digit_clock_2",
+    "digit_clock_3",
+    "digit_clock_4",
+    "digit_colen"
+   ]
+  }
+ ],
+ "drop": [
+  {
+   "materials": [
+    "jumbo_tron"
+   ],
+   "shape": "group474"
+  }
+ ],
+ "env": null,
+ "help": "the 2013 boards, 277 x 52 ft",
+ "markers": {
+  "jumboMarkerAShape": "bk_board_s",
+  "jumboMarkerCShape": "bk_board_n"
+ },
+ "name": "Reliant Stadium",
+ "panels": [
+  {
+   "name": "late_sign_name",
+   "parts": [
+    {
+     "colour": [
+      232,
+      232,
+      232
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       15.0,
+       61.7,
+       91.6
+      ],
+      [
+       -15.0,
+       61.7,
+       91.6
+      ],
+      [
+       -15.0,
+       65.45,
+       91.6
+      ],
+      [
+       15.0,
+       65.45,
+       91.6
+      ]
+     ],
+     "toward": [
+      0.0,
+      63.58,
+      41.6
+     ],
+     "uv": [
+      0.0009765625,
+      0.0078125,
+      0.9990234375,
+      0.9921875
+     ]
+    },
+    {
+     "colour": [
+      232,
+      232,
+      232
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       -15.0,
+       61.7,
+       91.72
+      ],
+      [
+       15.0,
+       61.7,
+       91.72
+      ],
+      [
+       15.0,
+       65.45,
+       91.72
+      ],
+      [
+       -15.0,
+       65.45,
+       91.72
+      ]
+     ],
+     "toward": [
+      0.0,
+      63.58,
+      141.6
+     ],
+     "uv": [
+      0.0009765625,
+      0.0078125,
+      0.0068359375,
+      0.0546875
+     ]
+    },
+    {
+     "colour": [
+      232,
+      232,
+      232
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       -15.0,
+       61.7,
+       -91.6
+      ],
+      [
+       15.0,
+       61.7,
+       -91.6
+      ],
+      [
+       15.0,
+       65.45,
+       -91.6
+      ],
+      [
+       -15.0,
+       65.45,
+       -91.6
+      ]
+     ],
+     "toward": [
+      0.0,
+      63.58,
+      -41.6
+     ],
+     "uv": [
+      0.0009765625,
+      0.0078125,
+      0.9990234375,
+      0.9921875
+     ]
+    },
+    {
+     "colour": [
+      232,
+      232,
+      232
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       15.0,
+       61.7,
+       -91.72
+      ],
+      [
+       -15.0,
+       61.7,
+       -91.72
+      ],
+      [
+       -15.0,
+       65.45,
+       -91.72
+      ],
+      [
+       15.0,
+       65.45,
+       -91.72
+      ]
+     ],
+     "toward": [
+      0.0,
+      63.58,
+      -141.6
+     ],
+     "uv": [
+      0.0009765625,
+      0.0078125,
+      0.0068359375,
+      0.0546875
+     ]
+    },
+    {
+     "colour": [
+      235,
+      235,
+      235
+     ],
+     "material": "bk_score",
+     "quad": [
+      [
+       20.375,
+       45.9,
+       96.15
+      ],
+      [
+       -12.125,
+       45.9,
+       96.15
+      ],
+      [
+       -12.125,
+       48.4,
+       96.15
+      ],
+      [
+       20.375,
+       48.4,
+       96.15
+      ]
+     ],
+     "toward": [
+      4.12,
+      47.15,
+      38.46
+     ],
+     "uv": [
+      0.001953125,
+      0.015625,
+      0.810546875,
+      0.984375
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_home_score_L",
+     "quad": [
+      [
+       13.725,
+       46.2,
+       96.05
+      ],
+      [
+       12.275,
+       46.2,
+       96.05
+      ],
+      [
+       12.275,
+       48.1,
+       96.05
+      ],
+      [
+       13.725,
+       48.1,
+       96.05
+      ]
+     ],
+     "toward": [
+      4.12,
+      47.15,
+      38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_home_score_R",
+     "quad": [
+      [
+       11.975,
+       46.2,
+       96.05
+      ],
+      [
+       10.525,
+       46.2,
+       96.05
+      ],
+      [
+       10.525,
+       48.1,
+       96.05
+      ],
+      [
+       11.975,
+       48.1,
+       96.05
+      ]
+     ],
+     "toward": [
+      4.12,
+      47.15,
+      38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_clock_1",
+     "quad": [
+      [
+       8.225,
+       46.2,
+       96.05
+      ],
+      [
+       6.775,
+       46.2,
+       96.05
+      ],
+      [
+       6.775,
+       48.1,
+       96.05
+      ],
+      [
+       8.225,
+       48.1,
+       96.05
+      ]
+     ],
+     "toward": [
+      4.12,
+      47.15,
+      38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_clock_2",
+     "quad": [
+      [
+       6.475,
+       46.2,
+       96.05
+      ],
+      [
+       5.025,
+       46.2,
+       96.05
+      ],
+      [
+       5.025,
+       48.1,
+       96.05
+      ],
+      [
+       6.475,
+       48.1,
+       96.05
+      ]
+     ],
+     "toward": [
+      4.12,
+      47.15,
+      38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_colen",
+     "quad": [
+      [
+       4.45,
+       46.2,
+       96.05
+      ],
+      [
+       3.8,
+       46.2,
+       96.05
+      ],
+      [
+       3.8,
+       48.1,
+       96.05
+      ],
+      [
+       4.45,
+       48.1,
+       96.05
+      ]
+     ],
+     "toward": [
+      4.12,
+      47.15,
+      38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_clock_3",
+     "quad": [
+      [
+       3.225,
+       46.2,
+       96.05
+      ],
+      [
+       1.775,
+       46.2,
+       96.05
+      ],
+      [
+       1.775,
+       48.1,
+       96.05
+      ],
+      [
+       3.225,
+       48.1,
+       96.05
+      ]
+     ],
+     "toward": [
+      4.12,
+      47.15,
+      38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_clock_4",
+     "quad": [
+      [
+       1.475,
+       46.2,
+       96.05
+      ],
+      [
+       0.025,
+       46.2,
+       96.05
+      ],
+      [
+       0.025,
+       48.1,
+       96.05
+      ],
+      [
+       1.475,
+       48.1,
+       96.05
+      ]
+     ],
+     "toward": [
+      4.12,
+      47.15,
+      38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_away_score_L",
+     "quad": [
+      [
+       -2.275,
+       46.2,
+       96.05
+      ],
+      [
+       -3.725,
+       46.2,
+       96.05
+      ],
+      [
+       -3.725,
+       48.1,
+       96.05
+      ],
+      [
+       -2.275,
+       48.1,
+       96.05
+      ]
+     ],
+     "toward": [
+      4.12,
+      47.15,
+      38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_away_score_R",
+     "quad": [
+      [
+       -4.025,
+       46.2,
+       96.05
+      ],
+      [
+       -5.475,
+       46.2,
+       96.05
+      ],
+      [
+       -5.475,
+       48.1,
+       96.05
+      ],
+      [
+       -4.025,
+       48.1,
+       96.05
+      ]
+     ],
+     "toward": [
+      4.12,
+      47.15,
+      38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      235,
+      235,
+      235
+     ],
+     "material": "bk_score",
+     "quad": [
+      [
+       -12.875,
+       45.9,
+       96.15
+      ],
+      [
+       -20.375,
+       45.9,
+       96.15
+      ],
+      [
+       -20.375,
+       48.4,
+       96.15
+      ],
+      [
+       -12.875,
+       48.4,
+       96.15
+      ]
+     ],
+     "toward": [
+      -16.62,
+      47.15,
+      38.46
+     ],
+     "uv": [
+      0.814453125,
+      0.015625,
+      0.998046875,
+      0.984375
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_playclock_L",
+     "quad": [
+      [
+       -16.35,
+       46.2,
+       96.05
+      ],
+      [
+       -17.8,
+       46.2,
+       96.05
+      ],
+      [
+       -17.8,
+       48.1,
+       96.05
+      ],
+      [
+       -16.35,
+       48.1,
+       96.05
+      ]
+     ],
+     "toward": [
+      -16.62,
+      47.15,
+      38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_playclock_R",
+     "quad": [
+      [
+       -18.1,
+       46.2,
+       96.05
+      ],
+      [
+       -19.55,
+       46.2,
+       96.05
+      ],
+      [
+       -19.55,
+       48.1,
+       96.05
+      ],
+      [
+       -18.1,
+       48.1,
+       96.05
+      ]
+     ],
+     "toward": [
+      -16.62,
+      47.15,
+      38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      235,
+      235,
+      235
+     ],
+     "material": "bk_score",
+     "quad": [
+      [
+       -20.375,
+       45.9,
+       -96.15
+      ],
+      [
+       12.125,
+       45.9,
+       -96.15
+      ],
+      [
+       12.125,
+       48.4,
+       -96.15
+      ],
+      [
+       -20.375,
+       48.4,
+       -96.15
+      ]
+     ],
+     "toward": [
+      -4.12,
+      47.15,
+      -38.46
+     ],
+     "uv": [
+      0.001953125,
+      0.015625,
+      0.810546875,
+      0.984375
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_home_score_L",
+     "quad": [
+      [
+       -13.725,
+       46.2,
+       -96.05
+      ],
+      [
+       -12.275,
+       46.2,
+       -96.05
+      ],
+      [
+       -12.275,
+       48.1,
+       -96.05
+      ],
+      [
+       -13.725,
+       48.1,
+       -96.05
+      ]
+     ],
+     "toward": [
+      -4.12,
+      47.15,
+      -38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_home_score_R",
+     "quad": [
+      [
+       -11.975,
+       46.2,
+       -96.05
+      ],
+      [
+       -10.525,
+       46.2,
+       -96.05
+      ],
+      [
+       -10.525,
+       48.1,
+       -96.05
+      ],
+      [
+       -11.975,
+       48.1,
+       -96.05
+      ]
+     ],
+     "toward": [
+      -4.12,
+      47.15,
+      -38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_clock_1",
+     "quad": [
+      [
+       -8.225,
+       46.2,
+       -96.05
+      ],
+      [
+       -6.775,
+       46.2,
+       -96.05
+      ],
+      [
+       -6.775,
+       48.1,
+       -96.05
+      ],
+      [
+       -8.225,
+       48.1,
+       -96.05
+      ]
+     ],
+     "toward": [
+      -4.12,
+      47.15,
+      -38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_clock_2",
+     "quad": [
+      [
+       -6.475,
+       46.2,
+       -96.05
+      ],
+      [
+       -5.025,
+       46.2,
+       -96.05
+      ],
+      [
+       -5.025,
+       48.1,
+       -96.05
+      ],
+      [
+       -6.475,
+       48.1,
+       -96.05
+      ]
+     ],
+     "toward": [
+      -4.12,
+      47.15,
+      -38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_colen",
+     "quad": [
+      [
+       -4.45,
+       46.2,
+       -96.05
+      ],
+      [
+       -3.8,
+       46.2,
+       -96.05
+      ],
+      [
+       -3.8,
+       48.1,
+       -96.05
+      ],
+      [
+       -4.45,
+       48.1,
+       -96.05
+      ]
+     ],
+     "toward": [
+      -4.12,
+      47.15,
+      -38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_clock_3",
+     "quad": [
+      [
+       -3.225,
+       46.2,
+       -96.05
+      ],
+      [
+       -1.775,
+       46.2,
+       -96.05
+      ],
+      [
+       -1.775,
+       48.1,
+       -96.05
+      ],
+      [
+       -3.225,
+       48.1,
+       -96.05
+      ]
+     ],
+     "toward": [
+      -4.12,
+      47.15,
+      -38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_clock_4",
+     "quad": [
+      [
+       -1.475,
+       46.2,
+       -96.05
+      ],
+      [
+       -0.025,
+       46.2,
+       -96.05
+      ],
+      [
+       -0.025,
+       48.1,
+       -96.05
+      ],
+      [
+       -1.475,
+       48.1,
+       -96.05
+      ]
+     ],
+     "toward": [
+      -4.12,
+      47.15,
+      -38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_away_score_L",
+     "quad": [
+      [
+       2.275,
+       46.2,
+       -96.05
+      ],
+      [
+       3.725,
+       46.2,
+       -96.05
+      ],
+      [
+       3.725,
+       48.1,
+       -96.05
+      ],
+      [
+       2.275,
+       48.1,
+       -96.05
+      ]
+     ],
+     "toward": [
+      -4.12,
+      47.15,
+      -38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_away_score_R",
+     "quad": [
+      [
+       4.025,
+       46.2,
+       -96.05
+      ],
+      [
+       5.475,
+       46.2,
+       -96.05
+      ],
+      [
+       5.475,
+       48.1,
+       -96.05
+      ],
+      [
+       4.025,
+       48.1,
+       -96.05
+      ]
+     ],
+     "toward": [
+      -4.12,
+      47.15,
+      -38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      235,
+      235,
+      235
+     ],
+     "material": "bk_score",
+     "quad": [
+      [
+       12.875,
+       45.9,
+       -96.15
+      ],
+      [
+       20.375,
+       45.9,
+       -96.15
+      ],
+      [
+       20.375,
+       48.4,
+       -96.15
+      ],
+      [
+       12.875,
+       48.4,
+       -96.15
+      ]
+     ],
+     "toward": [
+      16.62,
+      47.15,
+      -38.46
+     ],
+     "uv": [
+      0.814453125,
+      0.015625,
+      0.998046875,
+      0.984375
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_playclock_L",
+     "quad": [
+      [
+       16.35,
+       46.2,
+       -96.05
+      ],
+      [
+       17.8,
+       46.2,
+       -96.05
+      ],
+      [
+       17.8,
+       48.1,
+       -96.05
+      ],
+      [
+       16.35,
+       48.1,
+       -96.05
+      ]
+     ],
+     "toward": [
+      16.62,
+      47.15,
+      -38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_playclock_R",
+     "quad": [
+      [
+       18.1,
+       46.2,
+       -96.05
+      ],
+      [
+       19.55,
+       46.2,
+       -96.05
+      ],
+      [
+       19.55,
+       48.1,
+       -96.05
+      ],
+      [
+       18.1,
+       48.1,
+       -96.05
+      ]
+     ],
+     "toward": [
+      16.62,
+      47.15,
+      -38.46
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    }
+   ]
+  }
+ ],
+ "reduce": {
+  "clear_unused": true
+ },
+ "repaint": [
+  {
+   "material": "texscore01",
+   "png": "s37_sign_texscore01.png"
+  },
+  {
+   "material": "texscore02",
+   "png": "s37_sign_texscore02.png"
+  }
+ ],
+ "replace": [
+  {
+   "keep": [],
+   "shape": "group600"
+  },
+  {
+   "keep": [],
+   "shape": "group601"
+  }
+ ],
+ "schema": "nfl2k5_board_kit/v1",
+ "shrink": true,
+ "sources": [
+  "Wikipedia, NRG Stadium (fetched 2026-09-28): 'In December 2012, it was announced that ... the stadium's end zone displays would be replaced with the largest digital displays in any professional sports venue ... The video screens were revealed August 16, 2013'.",
+  "KHOU, 20 December 2012, 'HCSCC approves new LED scoreboards for Reliant Stadium' (archived 2013): 'The new additions will be more than 52 feet tall and 277 feet wide.'",
+  "The retail s37 scene (PROVED OFFLINE): each end-zone scoreboard spans x -42.5 to 42.5 at z +-96.9, y 45.5 to 55.5 (the panels texscore01 and texscore02 round a 21 x 6.5 m feed quad in group474), the stadium_name sign above it (y 56 to 59), tunnelcover01 behind; the game's clock digits sit on it at y 53.5 to 55 (group474); the roof (dome01) is drawn closed over the field, and every retail intro camera is inside the bowl.",
+  "The retail s37 scene (PROVED OFFLINE): sunlight01, the light shafts in front of the old boards (y 53 to 62, z +-80 to +-98), would lie across the new boards' top third; they are cut with the old boards.",
+  "The stale-name audit (Astra, sn/SN_REPORT.md, 2026-09-28): the afternoon, rain and snow bundles (ar, as, dr, ds, nr, ns) draw the old scoreboard's 'Reliant Stadium' header with a material of their own (temp_stadium_name_s37_stadium_name, shape temp_stadium_name_s37_group687: x +-13, y 56 to 59, z +-96.9), behind the 2013 boards; it belongs to the old board housing, so the kit cuts it with stadium_name.",
+  "The field wall: 2026 broadcast frames of the home games (words, places and colours), the marks from the club files",
+  "NAME SIGN: reliant stadium in white with the coloured star between the words, over the boards (2025 fan video EDojW4IJKRE k0138, k0169), the pieces from official/HOU/reliant_stadium_2011.svg.",
+  "LIVE DIGITS: score, clock and play clock on a dark plate at the foot of the picture (plain HOME, AWAY, PLAY); the 2004 digits stood in the middle of what is now one full picture. The digits are the game's own live materials."
+ ],
+ "team": "HOU",
+ "venue": "s37",
+ "wrap": [
+  {
+   "box": {
+    "x": [
+     -34,
+     34
+    ],
+    "y": [
+     -0.3,
+     2.8
+    ],
+    "z": [
+     -90,
+     -54
+    ]
+   },
+   "facing": [
+    0,
+    -1
+   ],
+   "from": [
+    "texanswall01"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_n",
+   "u_m": 72,
+   "v": [
+    0.504,
+    0.996
+   ],
+   "y": [
+    0,
+    2.4
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     -34,
+     34
+    ],
+    "y": [
+     -0.3,
+     2.8
+    ],
+    "z": [
+     54,
+     90
+    ]
+   },
+   "facing": [
+    0,
+    1
+   ],
+   "from": [
+    "texanswall01"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_s",
+   "u_m": 72,
+   "v": [
+    0.504,
+    0.996
+   ],
+   "y": [
+    0,
+    2.4
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     24,
+     60
+    ],
+    "y": [
+     -0.3,
+     2.8
+    ],
+    "z": [
+     -52,
+     52
+    ]
+   },
+   "facing": [
+    1,
+    0
+   ],
+   "from": [
+    "texanswall01"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_e",
+   "u_m": 50,
+   "v": [
+    0.004,
+    0.496
+   ],
+   "y": [
+    0,
+    2.4
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     -60,
+     -24
+    ],
+    "y": [
+     -0.3,
+     2.8
+    ],
+    "z": [
+     -52,
+     52
+    ]
+   },
+   "facing": [
+    -1,
+    0
+   ],
+   "from": [
+    "texanswall01"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_w",
+   "u_m": 50,
+   "v": [
+    0.004,
+    0.496
+   ],
+   "y": [
+    0,
+    2.4
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     -60,
+     60
+    ],
+    "y": [
+     -0.3,
+     2.8
+    ],
+    "z": [
+     -90,
+     90
+    ]
+   },
+   "from": [
+    "texanswall01"
+   ],
+   "material": "bk_wallcorner",
+   "name": "bk_wall_c",
+   "u_m": 4,
+   "v": [
+    0,
+    1
+   ],
+   "y": [
+    0,
+    2.4
+   ]
+  }
+ ]
 }

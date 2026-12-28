@@ -170,10 +170,10 @@ class WholeKit(Harness):
         self.assertEqual(len(doc["kits"]), 2)                       # the shipped document is untouched
 
     def test_user_notes_name_every_swap_and_every_left_out_kit(self):
-        receipt = dict(substitutions=[dict(side="K1 NYG A", reason="Anniversary moment kits: composed kit allocation "
+        receipt = dict(substitutions=[dict(side="K1 NYG A", reason="NFL Moments kits: composed kit allocation "
                                            "10752/2867776 exceeds the largest existing kit",
                                            chunks=[4, 8], from_kits=["18A0"])],
-                       skipped_kits={"K7": "Anniversary moment kits: not a kit package"})
+                       skipped_kits={"K7": "NFL Moments kits: not a kit package"})
         notes = mk.user_notes(receipt)
         self.assertEqual(len(notes), 2)
         self.assertIn("K1 NYG A", notes[0])
@@ -181,7 +181,7 @@ class WholeKit(Harness):
         self.assertIn("socks and shoes", notes[0])
         self.assertIn("chunks 4, 8", notes[0])
         self.assertIn("kit K7 was left out", notes[1])
-        self.assertTrue(notes[0].startswith("Anniversary moment kits: "))
+        self.assertTrue(notes[0].startswith("NFL Moments kits: "))
         self.assertTrue(mk.user_notes(receipt, "Classic teams' kits")[1].startswith("Classic teams' kits: "))
         self.assertNotIn("—", "".join(notes))                  # no em dashes in user-facing text
 

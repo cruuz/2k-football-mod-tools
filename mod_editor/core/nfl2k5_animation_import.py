@@ -15,7 +15,6 @@ import os
 from pathlib import Path
 import shutil
 import struct
-import tempfile
 
 from . import nfl2k5_animation as A, nfl2k5_animation_math as Q, platform_compat as io
 
@@ -275,7 +274,7 @@ def write_copy(source, destination, edits, *, receipt=None, progress=None):
             f'Not enough space for the output copy: needs {(size + 64 * 1024 * 1024) / 1024**3:.1f} GiB, '
             f'{free / 1024**3:.1f} GiB free')
     actual = []
-    with tempfile.TemporaryDirectory(prefix='.animation-copy-', dir=destination.parent) as folder:
+    with io.temporary_directory(prefix='.animation-copy-', dir=destination.parent) as folder:
         stage = (Path(folder)/'output').resolve()
         with source.open('rb') as reader, stage.open('xb') as writer:
             source_hash = hashlib.sha256()

@@ -80,7 +80,7 @@ All archive inputs were read only. Offscreen Qt widgets were exercised.
 `data/playbooks/softdrink_option.2k5book` targets **retail MIN only**, formation 12
 `I Jokers`. All indices below are zero based. It replaces existing records; all
 other menus referencing those records also see the replacement. Their names
-are listed so Noah can test the actual affected calls.
+are listed so the owner can test the actual affected calls.
 
 | New play | Replaces | Added nodes | Other affected formations |
 | --- | --- | ---: | --- |
@@ -203,7 +203,7 @@ python3 tools/nfl2k5_playbook_pack.py check data/playbooks/softdrink_option.2k5b
 introduced, so runtime memory-write/cave-reference composition gates do not apply;
 no emulator or Unicorn proof is claimed for this implementation.
 
-## Noah's witness list: all pending
+## the owner's witness list: all pending
 
 Use video plus trace where available. For each pair, record source/patch identity,
 book/play/formation, controller mode, direction/hash, snap frame, QB/HB active

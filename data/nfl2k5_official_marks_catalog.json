@@ -48,22 +48,22 @@
     },
     "data/nfl2k5_highmark_model/art/LIGHT_hm_ribbon.png": {
       "name": "data/nfl2k5_highmark_model/art/LIGHT_hm_ribbon.png",
-      "sha256": "9cff854d46e48065486ddee13d971de55eabc2467b6adcafd3dcba27ee4e1435",
+      "sha256": "5d38e6b1e9014538404dc771603988afbe1c31a7b5545d5e1f42f064730afd9e",
       "feature": "modern_highmark"
     },
     "data/nfl2k5_highmark_model/art/hm_letters.png": {
       "name": "data/nfl2k5_highmark_model/art/hm_letters.png",
-      "sha256": "97288daa30d3e477de4e41e58da4aeee12e4be4df6481499afe454b9e0718159",
+      "sha256": "180e91717ea018f47f241011d6b4c0cd726109bc543cb3721c0c396cf31d7152",
       "feature": "modern_highmark"
     },
     "data/nfl2k5_highmark_model/art/hm_letters_out.png": {
       "name": "data/nfl2k5_highmark_model/art/hm_letters_out.png",
-      "sha256": "46c99a41b7f0fb039f76efbfc470b75e52a7bc5ea1464474d1170b9145d67bb8",
+      "sha256": "d42a262387da049fecafe5a470badd83e231a0fe5f2e8d269222eb71c338c088",
       "feature": "modern_highmark"
     },
     "data/nfl2k5_lucas_oil_model/art/los_logo.png": {
       "name": "data/nfl2k5_lucas_oil_model/art/los_logo.png",
-      "sha256": "07f786919a48ba023ac76851c12c19fdb1a4fae4915d5a49da1aa8578718b448",
+      "sha256": "038b414ba7469b9b91a917e6389bd0c4d26656b00bca6e6b2e1023412c24e31d",
       "feature": "modern_lucas_oil"
     },
     "data/nfl2k5_mercedes_benz_model/art/mb_star.png": {
@@ -71,19 +71,14 @@
       "sha256": "cf73bbf80ef7d5c7e2f106a6cbd06bd7c2a5c386ae1f36de547fe080e9d5e68f",
       "feature": "modern_mercedes_benz"
     },
-    "data/nfl2k5_metlife_model/art/ml_logo.png": {
-      "name": "data/nfl2k5_metlife_model/art/ml_logo.png",
-      "sha256": "e5fd5df5bdc0f4a69fdbf6840089f964968fc61248babd9c74bf00f9818ed5a1",
-      "feature": "modern_metlife_model"
-    },
     "data/nfl2k5_metlife_model/art/ml_signs_s18.png": {
       "name": "data/nfl2k5_metlife_model/art/ml_signs_s18.png",
-      "sha256": "419aba06af9afa595e673dddebfcb5ac69cd80e7c8b8e012a2801f760eac1cd9",
+      "sha256": "05c614fd2f10055fe851d056f6b4eee0acf5dbf9a892c1e627e76ba1003501c9",
       "feature": "modern_metlife_model"
     },
     "data/nfl2k5_metlife_model/art/ml_signs_s19.png": {
       "name": "data/nfl2k5_metlife_model/art/ml_signs_s19.png",
-      "sha256": "5a7271380ea35cf833fda34bf76b9eda726c77dd1eed2441cb6b338454b92a12",
+      "sha256": "499830519e0b12d4965204e9c647152b41ad73ec2831144caea3c4a236d4fe27",
       "feature": "modern_metlife_model"
     },
     "data/nfl2k5_modern_metlife/art/s18/stadium/ad_bb01.png": {
@@ -158,19 +153,19 @@
     },
     "data/nfl2k5_sofi_model/art/field/s23_endzone_R.png": {
       "name": "data/nfl2k5_sofi_model/art/field/s23_endzone_R.png",
-      "sha256": "6e53f3475bdf7a25ac7c3f2b14b3e07e16b2a46c8ce0b220bf4ee377c382d2ec",
+      "sha256": "9a059c19f5a027c9d357c4c3cdb5ba5d158eb73e40941ddf86134d1cae3a0aba",
       "feature": "modern_sofi",
       "public_base": "data/nfl2k5_sofi_model/art/field/s23_endzone_R_club.png",
       "private_rects": [
         [
-          112,
+          150,
           0,
-          200,
+          213,
           64
         ]
       ],
-      "public_sha256": "03d932e553ec5048cb94f97066484b94aa2a9d01c61b6e9a77c2a7c2f0c02619",
-      "rgba_sha256": "a9ee9a995a7218ecf83e94f00b6de60fe8199169b80f94fcfc2c06e544132b7e"
+      "public_sha256": "5b4299db74d8e87e66de35a650f7fdf5e39f3c6fb09e9d6a7e65e9085c43b15f",
+      "rgba_sha256": "0889a27b8e26c6a38a6b5672fb84c2936a0d5a2eae933dd7a8cedbeadeefa9a1"
     },
     "data/nfl2k5_sofi_model/art/field/s40_midfield.png": {
       "name": "data/nfl2k5_sofi_model/art/field/s40_midfield.png",
@@ -194,33 +189,815 @@
     },
     "data/nfl2k5_state_farm_model/art/sf_logo.png": {
       "name": "data/nfl2k5_state_farm_model/art/sf_logo.png",
-      "sha256": "976d4866c58b9ed85379aba7b8fb9f24dccea6abacde5e5c743be184a55a01b0",
+      "sha256": "82d7f10f150cabd78ddbc4df70599ce108dc015574f7927d6ee88632fe15c1c8",
       "feature": "modern_state_farm"
     },
     "data/nfl2k5_usbank_model/art/LIGHT_usb_blue_sign.png": {
       "name": "data/nfl2k5_usbank_model/art/LIGHT_usb_blue_sign.png",
-      "sha256": "576bacd3e6f0a9de6d946e9a89eb4d2956581bcb9d178fb6ada4606cd6b48bd5",
+      "sha256": "1f331ec7d1dfb2a7130e26a2833e2f3cb0fd160092a4b6fcf2c9f21f19a00c22",
       "feature": "modern_usbank"
     },
     "data/nfl2k5_usbank_model/art/LIGHT_usb_panels.png": {
       "name": "data/nfl2k5_usbank_model/art/LIGHT_usb_panels.png",
-      "sha256": "afc03e438bc2ac412d1c19bd8dde48dbb0523a424130c31d7a48fa3ca9c702ab",
+      "sha256": "320d3cf4f92053d37804564bc828483d5c4d01e17ca7c0bb9ef6df7b7f3beecf",
       "feature": "modern_usbank"
     },
     "data/nfl2k5_usbank_model/art/usb_header.png": {
       "name": "data/nfl2k5_usbank_model/art/usb_header.png",
-      "sha256": "a327cbaf02914ac8758660a3225fea1a99a444c32def7516b105cba92c117153",
+      "sha256": "4687bb72bf90f3c59f46355fb6ff774dd7abba5dbd58adacbabb2d140f90e954",
       "feature": "modern_usbank"
     },
     "data/nfl2k5_usbank_model/art/usb_letters.png": {
       "name": "data/nfl2k5_usbank_model/art/usb_letters.png",
-      "sha256": "7c2f0a7a3a1ac05481d2d3866aae9d1cbe4f4d71c44833ed0da2d255b1a2ad19",
+      "sha256": "4687bb72bf90f3c59f46355fb6ff774dd7abba5dbd58adacbabb2d140f90e954",
       "feature": "modern_usbank"
     },
     "data/nfl2k5_usbank_model/art/usb_prow_letters.png": {
       "name": "data/nfl2k5_usbank_model/art/usb_prow_letters.png",
-      "sha256": "acd8d44e0a289cae559d138236daddc6fbd9d4aa5899d994cd1dffa8ae91ced5",
+      "sha256": "53208499fa540335867cb3ed468f572836218dea6044f7c5968e8a8fbec332c6",
       "feature": "modern_usbank"
+    },
+    "data/nfl2k5_usbank_model/art/LIGHT_usb_ads.png": {
+      "name": "data/nfl2k5_usbank_model/art/LIGHT_usb_ads.png",
+      "sha256": "0692bb8a3a9f68194fc0ea95bcefb8f9ef7269233cd5bd13875e2c4e0d82294f",
+      "feature": "modern_usbank"
+    },
+    "data/nfl2k5_usbank_model/art/LIGHT_usb_signs.png": {
+      "name": "data/nfl2k5_usbank_model/art/LIGHT_usb_signs.png",
+      "sha256": "9af5fd010753dbe7dbc44a870a6b9c8c92740da914ab5db6c4a563f40f1bf77a",
+      "feature": "modern_usbank"
+    },
+    "data/nfl2k5_usbank_model/art/LIGHT_usb_mural.png": {
+      "name": "data/nfl2k5_usbank_model/art/LIGHT_usb_mural.png",
+      "sha256": "15fff398699cb4eba403ceb67f49af8de0b4a87e2e56b666cf4df508f0aca824",
+      "feature": "modern_usbank"
+    },
+    "data/nfl2k5_usbank_model/art/LIGHT_usb_tiles.png": {
+      "name": "data/nfl2k5_usbank_model/art/LIGHT_usb_tiles.png",
+      "sha256": "94eb476ba9b105c7f5e64b77ee11daba1268fe06368b81d8004dc7676dbeed58",
+      "feature": "modern_usbank"
+    },
+    "data/nfl2k5_usbank_model/art/LIGHT_usb_polaris.png": {
+      "name": "data/nfl2k5_usbank_model/art/LIGHT_usb_polaris.png",
+      "sha256": "4c3e8d4be52e1d90b7023693084da56121c0e167a02849763bf60bc127c20e2f",
+      "feature": "modern_usbank"
+    },
+    "data/nfl2k5_usbank_model/art/usb_wall.png": {
+      "name": "data/nfl2k5_usbank_model/art/usb_wall.png",
+      "sha256": "e3e80fcd9f924cb959fbbb0de52b4a15446c07fef0cd98bd11360e59c810a6da",
+      "feature": "modern_usbank"
+    },
+    "data/nfl2k5_usbank_model/art/LIGHT_usb_board_wing.png": {
+      "name": "data/nfl2k5_usbank_model/art/LIGHT_usb_board_wing.png",
+      "sha256": "71a4057438adc40672b97f401fc92e66a2e6f3c47ae3c8c057c9b508a034ca3d",
+      "feature": "modern_usbank"
+    },
+    "data/nfl2k5_allegiant_model/art/ag_letters.png": {
+      "name": "data/nfl2k5_allegiant_model/art/ag_letters.png",
+      "sha256": "fd777f6ce909f7b7f6ebc934b3115056e7b5a77ea58dc5f6ba6424bc5082482d",
+      "feature": "modern_allegiant"
+    },
+    "data/nfl2k5_allegiant_model/art/ag_lanai_signs.png": {
+      "name": "data/nfl2k5_allegiant_model/art/ag_lanai_signs.png",
+      "sha256": "49d8378f280c2d11470839e028564f72dc3018f152e752c180b5c60efabc561f",
+      "feature": "modern_allegiant"
+    },
+    "data/nfl2k5_allegiant_model/art/LIGHT_ag_ribbon.png": {
+      "name": "data/nfl2k5_allegiant_model/art/LIGHT_ag_ribbon.png",
+      "sha256": "861ba8fe8dd814ad9e01200fd15c1325e1dc51143ee36e01db01874548af3604",
+      "feature": "modern_allegiant"
+    },
+    "data/nfl2k5_allegiant_model/art/ag_wall.png": {
+      "name": "data/nfl2k5_allegiant_model/art/ag_wall.png",
+      "sha256": "c63726c8e434c1606dcea52f7e77446e82a470d7fcda195f7b1fb6c8eb1fed16",
+      "feature": "modern_allegiant",
+      "tone": [
+        [
+          [
+            0,
+            46
+          ],
+          [
+            6,
+            50
+          ],
+          [
+            15,
+            58
+          ],
+          [
+            27,
+            70
+          ],
+          [
+            66,
+            96
+          ],
+          [
+            110,
+            118
+          ],
+          [
+            140,
+            140
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        [
+          [
+            0,
+            46
+          ],
+          [
+            6,
+            50
+          ],
+          [
+            15,
+            58
+          ],
+          [
+            27,
+            70
+          ],
+          [
+            66,
+            96
+          ],
+          [
+            110,
+            118
+          ],
+          [
+            140,
+            140
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        [
+          [
+            0,
+            46
+          ],
+          [
+            6,
+            50
+          ],
+          [
+            15,
+            58
+          ],
+          [
+            27,
+            70
+          ],
+          [
+            66,
+            96
+          ],
+          [
+            110,
+            118
+          ],
+          [
+            140,
+            140
+          ],
+          [
+            255,
+            255
+          ]
+        ]
+      ],
+      "rgba_sha256": "cc3bf86682cf981c0b882feee5b5f884b49cc55ecfa76a910b89ee28fd49fe9d"
+    },
+    "data/nfl2k5_allegiant_model/art/LIGHT_ag_tunnel.png": {
+      "name": "data/nfl2k5_allegiant_model/art/LIGHT_ag_tunnel.png",
+      "sha256": "bcd305d4bfd2763c226c6be17fbc60a60fcc80590d626859b82bb4e9f688ef76",
+      "feature": "modern_allegiant"
+    },
+    "data/nfl2k5_allegiant_model/art/LIGHT_ag_mesh.png": {
+      "name": "data/nfl2k5_allegiant_model/art/LIGHT_ag_mesh.png",
+      "sha256": "2de282091784c805e2be02c40899f8d6e2c2c0e3e4d4a5a5ad0598952b418246",
+      "feature": "modern_allegiant"
+    },
+    "data/nfl2k5_allegiant_model/art/LIGHT_ag_board_panel.png": {
+      "name": "data/nfl2k5_allegiant_model/art/LIGHT_ag_board_panel.png",
+      "sha256": "ebe83aa0c3942dc0f66a23c7c6cbc2c27fc979de1cfde8edd2ad85cd53d4bc31",
+      "feature": "modern_allegiant"
+    },
+    "data/nfl2k5_sofi_model/art/LIGHT_sf_screen_s23.png": {
+      "name": "data/nfl2k5_sofi_model/art/LIGHT_sf_screen_s23.png",
+      "sha256": "89d7a78b8f7125ed035f208838a5f0d81ffc4bd9f2e3e14408b7d4d2e715314e",
+      "feature": "modern_sofi"
+    },
+    "data/nfl2k5_sofi_model/art/LIGHT_sf_ribbon_s24.png": {
+      "name": "data/nfl2k5_sofi_model/art/LIGHT_sf_ribbon_s24.png",
+      "sha256": "dd9c5af5a301888277438366433e18714bec80114ee891cb858798bd73567442",
+      "feature": "modern_sofi"
+    },
+    "data/nfl2k5_sofi_model/art/LIGHT_sf_screen_s24.png": {
+      "name": "data/nfl2k5_sofi_model/art/LIGHT_sf_screen_s24.png",
+      "sha256": "253a1a3a4ff33f3803504f19f8e230ca6953b076de68c97220260969f360f44a",
+      "feature": "modern_sofi"
+    },
+    "data/nfl2k5_sofi_model/art/LIGHT_sf_ribbon_s23.png": {
+      "name": "data/nfl2k5_sofi_model/art/LIGHT_sf_ribbon_s23.png",
+      "sha256": "69ba0991d0f4ef4fa0b9e27774dea62d3a9a12a86468b228676bf66a7f6173fb",
+      "feature": "modern_sofi"
+    },
+    "data/nfl2k5_sofi_model/art/sf_hung.png": {
+      "name": "data/nfl2k5_sofi_model/art/sf_hung.png",
+      "sha256": "b47083620c1b43d2bb77c25639c93a51d08a70320ed08b81d2ab873b9b296023",
+      "feature": "modern_sofi"
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_halo.png": {
+      "name": "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_halo.png",
+      "sha256": "299e5ea7df8f07fbe9f84d1f5744d4d07830acdcdc25e2890bd60685a386c281",
+      "feature": "modern_mercedes_benz"
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_column.png": {
+      "name": "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_column.png",
+      "sha256": "9827dd44d62e5308ccd1e6f610fe75eaa969d8d5d8c7af324274a07d118e2c7b",
+      "feature": "modern_mercedes_benz"
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_ribbon.png": {
+      "name": "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_ribbon.png",
+      "sha256": "b703cf7a47d90bce2f7aafdd25f920f7b2536dea3d58e5d85df58d008447495c",
+      "feature": "modern_mercedes_benz"
+    },
+    "data/nfl2k5_mercedes_benz_model/art/mb_wall.png": {
+      "name": "data/nfl2k5_mercedes_benz_model/art/mb_wall.png",
+      "sha256": "2ed3e33ccef64b406ca4536d68fd3cb1727300a3c003a56832c2ffa89f4e8772",
+      "feature": "modern_mercedes_benz",
+      "tone": [
+        [
+          [
+            0,
+            50
+          ],
+          [
+            36,
+            74
+          ],
+          [
+            66,
+            94
+          ],
+          [
+            106,
+            124
+          ],
+          [
+            150,
+            150
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        [
+          [
+            0,
+            50
+          ],
+          [
+            36,
+            74
+          ],
+          [
+            66,
+            94
+          ],
+          [
+            106,
+            124
+          ],
+          [
+            150,
+            150
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        [
+          [
+            0,
+            50
+          ],
+          [
+            36,
+            74
+          ],
+          [
+            66,
+            94
+          ],
+          [
+            106,
+            124
+          ],
+          [
+            150,
+            150
+          ],
+          [
+            255,
+            255
+          ]
+        ]
+      ],
+      "rgba_sha256": "61dbf6c3aeed4da6ec061dd62e2759c0be22f3625149a9bad888466952ac29d7"
+    },
+    "data/nfl2k5_sofi_model/art/LIGHT_sf_end_s23.png": {
+      "name": "data/nfl2k5_sofi_model/art/LIGHT_sf_end_s23.png",
+      "sha256": "1682c0afdd340c34863a636a01edd082163f42d9578fe89512848692486b0b1d",
+      "feature": "modern_sofi"
+    },
+    "data/nfl2k5_sofi_model/art/LIGHT_sf_end_s24.png": {
+      "name": "data/nfl2k5_sofi_model/art/LIGHT_sf_end_s24.png",
+      "sha256": "9726a1c9a1a87800ba0c0c05cd2be1b3b291fe43bacfcff4634e85dbb12d20fd",
+      "feature": "modern_sofi"
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_edge.png": {
+      "name": "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_edge.png",
+      "sha256": "505636a9a57d3d355b8414b6801c8431ba75db5d02d7a0533508076617951235",
+      "feature": "modern_mercedes_benz"
+    },
+    "data/nfl2k5_metlife_model/art/LIGHT_ml_pylon_s18.png": {
+      "name": "data/nfl2k5_metlife_model/art/LIGHT_ml_pylon_s18.png",
+      "sha256": "50ae39f54cdb89e125b0a815caea2dd80348de9084f0170e2a3d95bdfa0a287c",
+      "feature": "modern_metlife_model"
+    },
+    "data/nfl2k5_metlife_model/art/LIGHT_ml_pylon_s19.png": {
+      "name": "data/nfl2k5_metlife_model/art/LIGHT_ml_pylon_s19.png",
+      "sha256": "8e5ff9e2f9c5d791b46c0f7bac9f14cca8aef6a0be77a21bf7e6dc8c25ed4163",
+      "feature": "modern_metlife_model"
+    },
+    "data/nfl2k5_metlife_model/art/LIGHT_ml_ribbon_s18.png": {
+      "name": "data/nfl2k5_metlife_model/art/LIGHT_ml_ribbon_s18.png",
+      "sha256": "cbb929c9e6f068fb71356f5c0500ac19f58360a8a2747162fecd6613d236f97a",
+      "feature": "modern_metlife_model"
+    },
+    "data/nfl2k5_metlife_model/art/LIGHT_ml_ribbon_s19.png": {
+      "name": "data/nfl2k5_metlife_model/art/LIGHT_ml_ribbon_s19.png",
+      "sha256": "0e12b21c3cdae849370b7c32ca101bed82e45c7800ce079f358a746feb4c54ac",
+      "feature": "modern_metlife_model"
+    },
+    "data/nfl2k5_metlife_model/art/ml_letters.png": {
+      "name": "data/nfl2k5_metlife_model/art/ml_letters.png",
+      "sha256": "a6679cb5e4327604960826b0ca98e264c84c1c56f20fbef64270fec05ebaa8e5",
+      "feature": "modern_metlife_model"
+    },
+    "data/nfl2k5_metlife_model/art/ml_sponsors_s18.png": {
+      "name": "data/nfl2k5_metlife_model/art/ml_sponsors_s18.png",
+      "sha256": "5805b20e0e509e084f3caa823fb8da7bbdb6479bb2d35398b0a74b026ac7e174",
+      "feature": "modern_metlife_model"
+    },
+    "data/nfl2k5_metlife_model/art/ml_sponsors_s19.png": {
+      "name": "data/nfl2k5_metlife_model/art/ml_sponsors_s19.png",
+      "sha256": "681294b0d283033e221b3d67ce7920ef6f81a258a795ce6b6df51a1d1e2f2ff7",
+      "feature": "modern_metlife_model"
+    },
+    "data/nfl2k5_highmark_model/art/LIGHT_hm_partners.png": {
+      "name": "data/nfl2k5_highmark_model/art/LIGHT_hm_partners.png",
+      "sha256": "0470a0f0857aa594cbbfb4e7ffb08e6a0636ed4982d61926ac9f514070c42764",
+      "feature": "modern_highmark"
+    },
+    "data/nfl2k5_att_model/art/att_wall.png": {
+      "name": "data/nfl2k5_att_model/art/att_wall.png",
+      "sha256": "d29046f8f4def762ffe836701bdd33fa32ac304d43dcace6bec9efd488b7b490",
+      "feature": "modern_att"
+    },
+    "data/nfl2k5_att_model/art/LIGHT_att_ribbon.png": {
+      "name": "data/nfl2k5_att_model/art/LIGHT_att_ribbon.png",
+      "sha256": "71b47be41b27c115e136d66161beeeb37c3e60b26a84980384f6564059653d9b",
+      "feature": "modern_att"
+    },
+    "data/nfl2k5_att_model/art/LIGHT_att_red.png": {
+      "name": "data/nfl2k5_att_model/art/LIGHT_att_red.png",
+      "sha256": "188996792f2c12cc8a33519a34052cc67782015641763cb4b24fe4b4056bc50a",
+      "feature": "modern_att"
+    },
+    "data/nfl2k5_att_model/art/LIGHT_att_globe.png": {
+      "name": "data/nfl2k5_att_model/art/LIGHT_att_globe.png",
+      "sha256": "92dd993401333b546cf0648c3db196f8159904676f564f37bbce6ace469570c1",
+      "feature": "modern_att"
+    },
+    "data/nfl2k5_att_model/art/LIGHT_att_pepsi.png": {
+      "name": "data/nfl2k5_att_model/art/LIGHT_att_pepsi.png",
+      "sha256": "3d800452720f3a399ec792686c2c467a10976a83e131d807f6867c3be6b0d2ea",
+      "feature": "modern_att"
+    },
+    "data/nfl2k5_att_model/art/LIGHT_att_drpepper.png": {
+      "name": "data/nfl2k5_att_model/art/LIGHT_att_drpepper.png",
+      "sha256": "7462b24dc327aadb5ceb69eb63b6dffa3731af5794f23a95267399ac4a85aa2b",
+      "feature": "modern_att"
+    },
+    "data/nfl2k5_att_model/art/LIGHT_att_lite.png": {
+      "name": "data/nfl2k5_att_model/art/LIGHT_att_lite.png",
+      "sha256": "9bc0cf4443ab0f014fa21432ad199ec0f77034bb34daeacc5989781cdc8a31ff",
+      "feature": "modern_att"
+    },
+    "data/nfl2k5_att_model/art/LIGHT_att_ford.png": {
+      "name": "data/nfl2k5_att_model/art/LIGHT_att_ford.png",
+      "sha256": "7c8908216c16b449fa9988270dba3a288625394d9af527aca9f108a6236df64e",
+      "feature": "modern_att"
+    },
+    "data/nfl2k5_att_model/art/LIGHT_att_stadium.png": {
+      "name": "data/nfl2k5_att_model/art/LIGHT_att_stadium.png",
+      "sha256": "0adc280f83d22a41f9ee3fd379966848112605d26ff35b1814ea40d154c5ef9e",
+      "feature": "modern_att"
+    },
+    "data/nfl2k5_att_model/art/LIGHT_att_screen.png": {
+      "name": "data/nfl2k5_att_model/art/LIGHT_att_screen.png",
+      "sha256": "4b1969ac2642e8c7cf4d86338a7c41dcca85e1c2ff0e8ae761bafff6c472e842",
+      "feature": "modern_att"
+    },
+    "data/nfl2k5_highmark_model/art/hm_wall.png": {
+      "name": "data/nfl2k5_highmark_model/art/hm_wall.png",
+      "sha256": "fb0fd2d3a8e646f904400e93e47be23eb582746a9d84e3ad327ca1f070e1c92e",
+      "feature": "modern_highmark"
+    },
+    "data/nfl2k5_highmark_model/art/LIGHT_hm_ribbon_night.png": {
+      "name": "data/nfl2k5_highmark_model/art/LIGHT_hm_ribbon_night.png",
+      "sha256": "cedc415deb6882cd84ce26f08638b912b1b12ca2c91069dfb1717f910fae5128",
+      "feature": "modern_highmark"
+    },
+    "data/nfl2k5_highmark_model/art/hm_gobills.png": {
+      "name": "data/nfl2k5_highmark_model/art/hm_gobills.png",
+      "sha256": "8141a50caaf6e31475a785fbe5b9af2f1083932b215c17514c280867c97f92df",
+      "feature": "modern_highmark"
+    },
+    "data/nfl2k5_highmark_model/art/LIGHT_hm_strip.png": {
+      "name": "data/nfl2k5_highmark_model/art/LIGHT_hm_strip.png",
+      "sha256": "26768277c08da437a6ef25683551077c1f2594155f8c0467d366b5c5cdac6ff7",
+      "feature": "modern_highmark"
+    },
+    "data/nfl2k5_highmark_model/art/LIGHT_hm_highmark.png": {
+      "name": "data/nfl2k5_highmark_model/art/LIGHT_hm_highmark.png",
+      "sha256": "e218e1f099670ca748f9a1daf28b1045529e1984e1e30fb65ad8006a7d7d12f7",
+      "feature": "modern_highmark"
+    },
+    "data/nfl2k5_highmark_model/art/hm_logo.png": {
+      "name": "data/nfl2k5_highmark_model/art/hm_logo.png",
+      "sha256": "21559fc1ca5e598c0f51017c0bf0b25225654bb9c64bc1d32092719e6a6633ad",
+      "feature": "modern_highmark"
+    },
+    "data/nfl2k5_highmark_model/art/hm_letters_white.png": {
+      "name": "data/nfl2k5_highmark_model/art/hm_letters_white.png",
+      "sha256": "5f2557cfb0f649a94a03619c6313d26c65a44521b704c919791527f853a50583",
+      "feature": "modern_highmark"
+    },
+    "data/nfl2k5_highmark_model/art/hm_minifield.png": {
+      "name": "data/nfl2k5_highmark_model/art/hm_minifield.png",
+      "sha256": "eacd191c58c5c2d1a78d86ad82c5f1f4e4026caca5c037e3cbdeac3a2ab34591",
+      "feature": "modern_highmark"
+    },
+    "data/nfl2k5_everbank_model/art/jx_wall_names.png": {
+      "name": "data/nfl2k5_everbank_model/art/jx_wall_names.png",
+      "sha256": "834719cad74e65b3f6d43cbc66f3ffd68f25a84cab69fe4801f263ad12c2b241",
+      "feature": "modern_everbank"
+    },
+    "data/nfl2k5_everbank_model/art/LIGHT_jx_ribbon.png": {
+      "name": "data/nfl2k5_everbank_model/art/LIGHT_jx_ribbon.png",
+      "sha256": "998897b1b33d41bbbb47254e730f7875228c9da143268e68a5faae07df7358cb",
+      "feature": "modern_everbank"
+    },
+    "data/nfl2k5_everbank_model/art/LIGHT_jx_board_panel.png": {
+      "name": "data/nfl2k5_everbank_model/art/LIGHT_jx_board_panel.png",
+      "sha256": "61a678e5be8027a3f41e944b0fbd734592d332fcb4ade03c25fc40744713a146",
+      "feature": "modern_everbank"
+    },
+    "data/nfl2k5_everbank_model/art/jx_letters.png": {
+      "name": "data/nfl2k5_everbank_model/art/jx_letters.png",
+      "sha256": "859a81fd6a3b66429d6a11305d888fa0edf8c345013c60c8e2ed5b1c57357875",
+      "feature": "modern_everbank"
+    },
+    "data/nfl2k5_hard_rock_model/art/hr_wall.png": {
+      "name": "data/nfl2k5_hard_rock_model/art/hr_wall.png",
+      "sha256": "84e02148233dc01c86a141ae3db33efe15a00d35456ee20d12ff44dd8c05cb07",
+      "feature": "modern_hard_rock"
+    },
+    "data/nfl2k5_hard_rock_model/art/hr_cover.png": {
+      "name": "data/nfl2k5_hard_rock_model/art/hr_cover.png",
+      "sha256": "0a489cbc8d9dba538bd4904d14ad8b1979723f2aedf016d63c24e39c22bb7f91",
+      "feature": "modern_hard_rock"
+    },
+    "data/nfl2k5_hard_rock_model/art/hr_valance.png": {
+      "name": "data/nfl2k5_hard_rock_model/art/hr_valance.png",
+      "sha256": "78ab498b9632be030bf8d198d70ab2b04fa35d7f595d75b51e2caf24787f41b4",
+      "feature": "modern_hard_rock"
+    },
+    "data/nfl2k5_hard_rock_model/art/LIGHT_hr_end_panel.png": {
+      "name": "data/nfl2k5_hard_rock_model/art/LIGHT_hr_end_panel.png",
+      "sha256": "391f37240b74fe827161460df8a3d4c13932fda7c3b170e0d9a5f0bcf334d4f2",
+      "feature": "modern_hard_rock"
+    },
+    "data/nfl2k5_hard_rock_model/art/LIGHT_hr_partners.png": {
+      "name": "data/nfl2k5_hard_rock_model/art/LIGHT_hr_partners.png",
+      "sha256": "868ded0f44eccf36b16293bebc01492b5c1547e1cfbe8d00860c2c4d79b98581",
+      "feature": "modern_hard_rock"
+    },
+    "data/nfl2k5_hard_rock_model/art/hr_logo.png": {
+      "name": "data/nfl2k5_hard_rock_model/art/hr_logo.png",
+      "sha256": "4cc6e5b586737649a6926d923ec0536797a011504520cfe9d14f3ec64e2abfdd",
+      "feature": "modern_hard_rock"
+    },
+    "data/nfl2k5_hard_rock_model/art/hr_logo_back.png": {
+      "name": "data/nfl2k5_hard_rock_model/art/hr_logo_back.png",
+      "sha256": "bb2b7a802178717a91ccf74801ac01109ae29e9a1dcc0b3c75625a5d542608a4",
+      "feature": "modern_hard_rock"
+    },
+    "data/nfl2k5_hard_rock_model/art/LIGHT_hr_board_panel.png": {
+      "name": "data/nfl2k5_hard_rock_model/art/LIGHT_hr_board_panel.png",
+      "sha256": "05cccc9fe3e431a6bc37c249d7cf553b23bcf06952013eb857573584cf826159",
+      "feature": "modern_hard_rock"
+    },
+    "data/nfl2k5_state_farm_model/art/sf_wall.png": {
+      "name": "data/nfl2k5_state_farm_model/art/sf_wall.png",
+      "sha256": "95c0766c14d387c384bb5329fdb6ae7481c910d0d3ec1af0f874f804946ef16f",
+      "feature": "modern_state_farm"
+    },
+    "data/nfl2k5_state_farm_model/art/sf_wall_front.png": {
+      "name": "data/nfl2k5_state_farm_model/art/sf_wall_front.png",
+      "sha256": "f92e343dd415f6a69ed93f5b0f803d4f3298aa53b6c5546c38a42a417057cca0",
+      "feature": "modern_state_farm"
+    },
+    "data/nfl2k5_state_farm_model/art/LIGHT_sf_ribbon.png": {
+      "name": "data/nfl2k5_state_farm_model/art/LIGHT_sf_ribbon.png",
+      "sha256": "eba320ebb62b418b4156c0dd841c7ec1a5cb5579ddf52e483abf68bbb54b12ea",
+      "feature": "modern_state_farm"
+    },
+    "data/nfl2k5_state_farm_model/art/LIGHT_sf_partners.png": {
+      "name": "data/nfl2k5_state_farm_model/art/LIGHT_sf_partners.png",
+      "sha256": "122fb26a2861740ff6b51d9e865c41ba30d018ecbcd8dc8257e6c79ade5d1ea4",
+      "feature": "modern_state_farm"
+    },
+    "data/nfl2k5_state_farm_model/art/sf_ramp.png": {
+      "name": "data/nfl2k5_state_farm_model/art/sf_ramp.png",
+      "sha256": "c32c1bd02e095256dde8bb9644b9f66146ca5d6e2ab21f1f43cd74a9294a2bc3",
+      "feature": "modern_state_farm"
+    },
+    "data/nfl2k5_state_farm_model/art/sf_redzone.png": {
+      "name": "data/nfl2k5_state_farm_model/art/sf_redzone.png",
+      "sha256": "fbe24ff936322e797f9d4ddba56ac2be725b8b831077eebf9babe7f48e116eab",
+      "feature": "modern_state_farm"
+    },
+    "data/nfl2k5_state_farm_model/art/sf_beer.png": {
+      "name": "data/nfl2k5_state_farm_model/art/sf_beer.png",
+      "sha256": "43168f98fa34e29d27644650358a0edeca41b174a6cc3095f53e573a07b1a67a",
+      "feature": "modern_state_farm"
+    },
+    "data/nfl2k5_state_farm_model/art/sf_north_wall.png": {
+      "name": "data/nfl2k5_state_farm_model/art/sf_north_wall.png",
+      "sha256": "41b4fcc5681b3b0383d273d1407cd1ef4f7deffb3423784e96fe0dc466deea2d",
+      "feature": "modern_state_farm"
+    },
+    "data/nfl2k5_state_farm_model/art/LIGHT_sf_north_left.png": {
+      "name": "data/nfl2k5_state_farm_model/art/LIGHT_sf_north_left.png",
+      "sha256": "f821f341314d9fb8a4afdc24a237ba5c3b966db5409c908c38300c93c3550f3a",
+      "feature": "modern_state_farm"
+    },
+    "data/nfl2k5_state_farm_model/art/LIGHT_sf_north_right.png": {
+      "name": "data/nfl2k5_state_farm_model/art/LIGHT_sf_north_right.png",
+      "sha256": "3ea0708aa7b085f6442d67a1270fe22c1e1e7892e8847769f1718d5ad10a5867",
+      "feature": "modern_state_farm"
+    },
+    "data/nfl2k5_state_farm_model/art/LIGHT_sf_south_left.png": {
+      "name": "data/nfl2k5_state_farm_model/art/LIGHT_sf_south_left.png",
+      "sha256": "d4bccade92ea38bcc9d181de2d652a5994183cd0d19b0e438091d5abe6483886",
+      "feature": "modern_state_farm"
+    },
+    "data/nfl2k5_state_farm_model/art/LIGHT_sf_south_right.png": {
+      "name": "data/nfl2k5_state_farm_model/art/LIGHT_sf_south_right.png",
+      "sha256": "4937b50a175c75dd6c438649cca70a3276cafac789194e321f4bb39caa64aab9",
+      "feature": "modern_state_farm"
+    },
+    "data/nfl2k5_state_farm_model/art/LIGHT_sf_board_sign.png": {
+      "name": "data/nfl2k5_state_farm_model/art/LIGHT_sf_board_sign.png",
+      "sha256": "4716f0d5c67b83105e3240461bd05ec60f8b55c4fb4f82f159650167183c13d6",
+      "feature": "modern_state_farm"
+    },
+    "data/nfl2k5_levis_model/art/lv_wall.png": {
+      "name": "data/nfl2k5_levis_model/art/lv_wall.png",
+      "sha256": "e9bf5aab6c17c5f8f1a96eec4f90fbe7cced19513525929fe9ef801f9e5019ad",
+      "feature": "modern_levis",
+      "tone": [
+        [
+          [
+            0,
+            46
+          ],
+          [
+            22,
+            64
+          ],
+          [
+            30,
+            74
+          ],
+          [
+            60,
+            120
+          ],
+          [
+            148,
+            220
+          ],
+          [
+            160,
+            226
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        [
+          [
+            0,
+            52
+          ],
+          [
+            21,
+            66
+          ],
+          [
+            30,
+            74
+          ],
+          [
+            60,
+            92
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        [
+          [
+            0,
+            52
+          ],
+          [
+            24,
+            66
+          ],
+          [
+            33,
+            80
+          ],
+          [
+            39,
+            92
+          ],
+          [
+            60,
+            100
+          ],
+          [
+            255,
+            255
+          ]
+        ]
+      ],
+      "rgba_sha256": "53629313b65c10a30a935da2c09e22b9ea587604f4a7bc4cc686350056e363bf"
+    },
+    "data/nfl2k5_levis_model/art/LIGHT_lv_ribbon.png": {
+      "name": "data/nfl2k5_levis_model/art/LIGHT_lv_ribbon.png",
+      "sha256": "f4de037cf916408248e37fdb9a6cfa339fe05ecd54f60c39c92c196bd44cea3c",
+      "feature": "modern_levis"
+    },
+    "data/nfl2k5_levis_model/art/LIGHT_lv_board_panel.png": {
+      "name": "data/nfl2k5_levis_model/art/LIGHT_lv_board_panel.png",
+      "sha256": "d318dac558eee912854524c88bb7dc7ccaabbe34aad9490f0d848b9d70a4ed9b",
+      "feature": "modern_levis"
+    },
+    "data/nfl2k5_levis_model/art/LIGHT_lv_sign.png": {
+      "name": "data/nfl2k5_levis_model/art/LIGHT_lv_sign.png",
+      "sha256": "8c3bd16a9d9ff952209a1191065c210c246b1b317c1ab29f712d1ad92191c7a6",
+      "feature": "modern_levis"
+    },
+    "data/nfl2k5_levis_model/art/lv_sign_back.png": {
+      "name": "data/nfl2k5_levis_model/art/lv_sign_back.png",
+      "sha256": "0900695a60f888afb9e0b9a6252f0e2a23d6cab0440e533ba4ce3ff0dd824adc",
+      "feature": "modern_levis"
+    },
+    "data/nfl2k5_levis_model/art/lv_band1.png": {
+      "name": "data/nfl2k5_levis_model/art/lv_band1.png",
+      "sha256": "692bb5c0141c4bc8bc32ca3172d1a817c43b1551b21520ffaa124400dcbacfe4",
+      "feature": "modern_levis"
+    },
+    "data/nfl2k5_levis_model/art/lv_band2.png": {
+      "name": "data/nfl2k5_levis_model/art/lv_band2.png",
+      "sha256": "dac392f03f45b22628c46f32e997033327bcf9477553b536a1c5cb5af4412519",
+      "feature": "modern_levis"
+    },
+    "data/nfl2k5_levis_model/art/lv_tunnel_sign.png": {
+      "name": "data/nfl2k5_levis_model/art/lv_tunnel_sign.png",
+      "sha256": "619041740ad13a5b0ce108df14b53859f31ceb870d4f1d956e5d949a35e1a6ae",
+      "feature": "modern_levis"
+    },
+    "data/nfl2k5_levis_model/art/LIGHT_lv_end_signs.png": {
+      "name": "data/nfl2k5_levis_model/art/LIGHT_lv_end_signs.png",
+      "sha256": "f385fec934adef1ea82f8036a672430c9bc44733d8c785838e96761cb04a9a91",
+      "feature": "modern_levis"
+    },
+    "data/nfl2k5_levis_model/art/lv_partners.png": {
+      "name": "data/nfl2k5_levis_model/art/lv_partners.png",
+      "sha256": "600afde26a9344ecaa0262b093594454d1fd94aabe31e6211c8fb8b76256c230",
+      "feature": "modern_levis"
+    },
+    "data/nfl2k5_levis_model/art/LIGHT_lv_round.png": {
+      "name": "data/nfl2k5_levis_model/art/LIGHT_lv_round.png",
+      "sha256": "19bb373a621733909de5ee3f7e69e9fbb88f3b85e58162b88200cf7be17734e1",
+      "feature": "modern_levis"
+    },
+    "data/nfl2k5_levis_model/art/lv_round_back.png": {
+      "name": "data/nfl2k5_levis_model/art/lv_round_back.png",
+      "sha256": "4ad33027f78bd7a3fe6982e6e6ce5d95ec07e1d74f70d0417a4822bace00869d",
+      "feature": "modern_levis"
+    },
+    "data/nfl2k5_levis_model/art/lv_banner.png": {
+      "name": "data/nfl2k5_levis_model/art/lv_banner.png",
+      "sha256": "9eee42cd194caea7cdbc12deeaf83c6a87e8eec7432b6b75a7068f167db1be3d",
+      "feature": "modern_levis"
+    },
+    "data/nfl2k5_lucas_oil_model/art/LIGHT_los_aux.png": {
+      "name": "data/nfl2k5_lucas_oil_model/art/LIGHT_los_aux.png",
+      "sha256": "d3fcc760a83681f5e47ffe73b2798f4d3d2ecf1db9f9006b433443cb948dda52",
+      "feature": "modern_lucas_oil"
+    },
+    "data/nfl2k5_lucas_oil_model/art/LIGHT_los_bar.png": {
+      "name": "data/nfl2k5_lucas_oil_model/art/LIGHT_los_bar.png",
+      "sha256": "7c76f26d3003180244b7687a706e641cdfec4921916fd59001046213f3ca56ec",
+      "feature": "modern_lucas_oil"
+    },
+    "data/nfl2k5_lucas_oil_model/art/LIGHT_los_bar_n.png": {
+      "name": "data/nfl2k5_lucas_oil_model/art/LIGHT_los_bar_n.png",
+      "sha256": "2f63b310d1ca1187d49006b8b04ba0aa710d29012e8443b4da548a2e24840a14",
+      "feature": "modern_lucas_oil"
+    },
+    "data/nfl2k5_lucas_oil_model/art/LIGHT_los_ribbon.png": {
+      "name": "data/nfl2k5_lucas_oil_model/art/LIGHT_los_ribbon.png",
+      "sha256": "c1467be3e9f404bb13b840f536a1892fd9dd8f5cabe101a9158dad38a858c788",
+      "feature": "modern_lucas_oil"
+    },
+    "data/nfl2k5_lucas_oil_model/art/LIGHT_los_score.png": {
+      "name": "data/nfl2k5_lucas_oil_model/art/LIGHT_los_score.png",
+      "sha256": "03a0afcd1c6c01396578662c58f80b93e5e276683d43ae53a4509d9497818f42",
+      "feature": "modern_lucas_oil"
+    },
+    "data/nfl2k5_lucas_oil_model/art/los_banners.png": {
+      "name": "data/nfl2k5_lucas_oil_model/art/los_banners.png",
+      "sha256": "a9fa476c0d4c4cbdb784017f031196e339524cc0ff389e6bb0000812d5d13f57",
+      "feature": "modern_lucas_oil"
+    },
+    "data/nfl2k5_lucas_oil_model/art/los_club_wall.png": {
+      "name": "data/nfl2k5_lucas_oil_model/art/los_club_wall.png",
+      "sha256": "771571a6ead1e0cdd217942ddb72d7b60e5b4a0037be7abab0dddfa38521f7b3",
+      "feature": "modern_lucas_oil"
+    },
+    "data/nfl2k5_lucas_oil_model/art/los_cover.png": {
+      "name": "data/nfl2k5_lucas_oil_model/art/los_cover.png",
+      "sha256": "daa56438cb1825786336f1436d72b19eb25735e0117f3256df7e3d90bb6d8af0",
+      "feature": "modern_lucas_oil"
+    },
+    "data/nfl2k5_lucas_oil_model/art/los_names.png": {
+      "name": "data/nfl2k5_lucas_oil_model/art/los_names.png",
+      "sha256": "10a80e2782a9e7cfae691ccc7b4540e449bd5e346021d263e514dba6a70f07c5",
+      "feature": "modern_lucas_oil"
+    },
+    "data/nfl2k5_lucas_oil_model/art/los_shoe.png": {
+      "name": "data/nfl2k5_lucas_oil_model/art/los_shoe.png",
+      "sha256": "c860caa31c600f9dbef48390d206630d3325d87f9bd33f516039bedb464db184",
+      "feature": "modern_lucas_oil"
+    },
+    "data/nfl2k5_lucas_oil_model/art/los_wall.png": {
+      "name": "data/nfl2k5_lucas_oil_model/art/los_wall.png",
+      "sha256": "5a42d258a9663c65543ba883d67834cc59eb39ed40ff249dd32a5b667d55563b",
+      "feature": "modern_lucas_oil"
+    },
+    "data/nfl2k5_lucas_oil_model/art/los_wall_end.png": {
+      "name": "data/nfl2k5_lucas_oil_model/art/los_wall_end.png",
+      "sha256": "9bc97e13e8a187aeca61a2c06e6c53ff412e29565db3546ba9d99d7f8c58f524",
+      "feature": "modern_lucas_oil"
+    },
+    "data/nfl2k5_lucas_oil_model/art/los_fascia.png": {
+      "name": "data/nfl2k5_lucas_oil_model/art/los_fascia.png",
+      "sha256": "a1324c81f602c4b2c9343f5855d88ef93e86d3ae3bb12daf394aae4cabee388d",
+      "feature": "modern_lucas_oil"
     }
   }
 }

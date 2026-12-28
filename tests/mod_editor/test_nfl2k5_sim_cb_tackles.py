@@ -1,4 +1,5 @@
-"""The cornerback tackle tail: code shape, the NFL draw, the merge hook and coexistence with b778-pg1."""
+"""Tackles of simulated league games: one count for box score and season (b82), the lineup guard, updates of the forms up to
+beta 81 and coexistence with b778-pg1."""
 from __future__ import annotations
 
 import hashlib
@@ -21,6 +22,7 @@ from mod_editor.core.nfl2k5_cave_oracle import RETAIL_SHA256, XbeImage  # noqa: 
 XBE = Path(os.environ.get("NFL2K5_RETAIL_EXTRACTION", str(ROOT / "extracted"))) / "ESPN NFL 2K5 (USA)/default.xbe"
 V061 = Path(os.environ.get("NFL2K5_V061_XBE", "/nonexistent"))
 PG1 = Path(__file__).resolve().parent.parent / "fixtures" / "b778_pg1_weekly_progression.py"
+BETA81 = "ece10c32dac15c49658d1e941ea194cb6b239e00d349a905abc078d093a2ba56"      # beta 81's code at 0x14E0000
 HAVE_UC = importlib.util.find_spec("unicorn") is not None
 
 
@@ -32,33 +34,16 @@ def retail():
 
 
 class CodeTests(unittest.TestCase):
-    def test_code_fits_tables_are_16_bit_and_the_tail_replays_the_merge_head(self):
+    def test_the_code_fits_and_holds_no_season_bonus(self):
         code = cb.code_for(0x14E0000)
         self.assertEqual(len(code), cb.CODE_SIZE)
-        merge = code[:cb.GUARD_OFFSET].rstrip(b"\xcc")
-        self.assertLessEqual(len(merge), cb.TABLE_OFF)
-        # the merge tail is still the two displaced merge instructions and the return
-        self.assertEqual(merge[-7:], bytes.fromhex("618b45308b18c3"))
-        self.assertEqual(code[cb.TABLE_OFF:cb.TABLE_OFF + len(cb.TABLES)], cb.TABLES)
-        self.assertEqual(len(cb.TABLES), len(cb.LCB_CDF) + len(cb.RCB_CDF) + len(cb.NICKEL_CDF) + len(cb.DIME_CDF))
-        for table in (cb.LCB_CDF, cb.RCB_CDF, cb.NICKEL_CDF, cb.DIME_CDF):
-            self.assertEqual(table[-1], 128)
-            self.assertEqual(list(table), sorted(table))
-            self.assertEqual(len(set(table)), len(table))
+        self.assertEqual(code[0], 0xE8)                                   # first the displaced call, 0xBBA60
+        self.assertEqual(0x14E0000 + 5 + struct.unpack_from("<i", code, 1)[0], cb.FN_LIVE_PLAYER)
+        self.assertEqual(code[cb.TABLE_OFF:], b"\xcc" * (cb.CODE_SIZE - cb.TABLE_OFF))   # the bonus tables are gone
+        self.assertNotIn(b"\x6a\x12", code)                               # career field 18 (season tackles) is not written
 
-    def test_tail_gates_on_the_regular_season_and_the_games_played_read_not_the_week(self):
-        # b780 n3: cmp dword [0xE576A4], 8 and the merge's own games-played read (push 0; push 99; pop edx;
-        # mov ecx, ebp; call 0xCB240); the week byte 0xE576B4 is no longer read
-        base = 0x14E0000
-        code = cb.code_for(base)[:cb.GUARD_OFFSET]
-        self.assertIn(bytes.fromhex("833d") + struct.pack("<I", 0xE576A4) + b"\x08", code)
-        call = bytes.fromhex("6a006a635a89e9e8")
-        at = code.find(call)
-        self.assertGreater(at, 0)
-        target = base + at + len(call) + 4 + struct.unpack_from("<i", code, at + len(call))[0]
-        self.assertEqual(target, 0x000CB240)
-        self.assertNotIn(struct.pack("<I", 0xE576B4), code)
-        self.assertEqual((cb.STAGE, cb.REGULAR_SEASON, cb.FN_GAME_STAT, cb.GAME_PLAYED), (0xE576A4, 8, 0xCB240, 99))
+    def test_the_form_up_to_beta_81_is_kept_to_update_it(self):
+        self.assertEqual(hashlib.sha256(cb.beta81_code_for(0x14E0000)).hexdigest(), BETA81)
 
     def test_games_played_is_the_stat_the_retail_merge_credits_to_games(self):
         data = retail()
@@ -84,16 +69,12 @@ class CodeTests(unittest.TestCase):
         self.assertEqual(struct.unpack("<II", image.read(0xA8A510 + 28 * 99, 8)), (0, 0xC96C0))
         self.assertEqual(image.read(0xC96C0, 10), bytes.fromhex("8b0a33c085c90f95c0c3"))
 
-    def test_site_is_the_merge_body_and_clear_of_the_pg1_call(self):
+    def test_the_site_is_the_tackle_counters_second_man(self):
         name, va, before, after = cb.sites(0x14E0000)[0]
-        self.assertEqual(name, "merge_body")
-        self.assertEqual((va, before), (cb.SITE, cb.SITE_BEFORE))
-        self.assertEqual(cb.SITE, 0x001334C3)
-        self.assertEqual(cb.SITE + len(before), cb.RESUME)
-        self.assertGreaterEqual(cb.SITE, 0x001334B0 + 0x10, "inside b778-pg1's guarded merge head")
-        self.assertNotEqual(cb.SITE, 0x00134E05)
-        self.assertEqual(after[:1], b"\xe8")
+        self.assertEqual((name, va, before), ("tackle_count", 0x1EBE70, bytes.fromhex("e8ebfbecff")))
         self.assertEqual((va + 5 + struct.unpack_from("<i", after, 1)[0]) & 0xFFFFFFFF, 0x14E0000)
+        self.assertNotIn(cb.SITE, [row[1] for row in cb.sites(0x14E0000)])      # the merge is the game's own again
+        self.assertEqual(cb.beta81_sites(0x14E0000)[0][:3], ("merge_body", 0x1334C3, cb.SITE_BEFORE))
 
     def test_sim_guard_is_the_second_cave_entry_at_the_two_picker_calls(self):
         code = cb.code_for(0x14E0000)
@@ -109,7 +90,7 @@ class CodeTests(unittest.TestCase):
         self.assertEqual(0x14E0000 + cb.GUARD_OFFSET + 23 + 5 + struct.unpack_from("<i", guard, 24)[0], 0xE8340)
         edits = cb.sites(0x14E0000)
         self.assertEqual([row[0] for row in edits],
-                         ["merge_body", "sim_guard_forward", "sim_guard_reverse"])
+                         ["tackle_count", "sim_guard_forward", "sim_guard_reverse"])
         for (name, va, before, after), (hook_va, hook_before) in zip(edits[1:], cb.GUARD_HOOKS):
             self.assertEqual(name, "sim_guard_forward" if hook_va == 0xE8864 else "sim_guard_reverse")
             self.assertEqual((va, before), (hook_va, hook_before))
@@ -183,6 +164,7 @@ class CodeTests(unittest.TestCase):
         self.assertEqual(receipt["status"], "applied")
         self.assertEqual(cb.status(out), "applied")
         self.assertEqual(XbeImage(out).read(0x134E05, 5), cb.RETAIL_PG1_CALL)
+        self.assertEqual(XbeImage(out).read(cb.SITE, 5), cb.SITE_BEFORE)
         again, second = cb.apply(out)
         self.assertEqual(again, out)
         self.assertEqual(second["status"], "already_applied")
@@ -275,183 +257,118 @@ def load_pg1():
     return module
 
 
-class DrawMachine:
-    """A retail image, the owner's tail mapped in RAM, the game RNG seeded, and a synthetic CB."""
+def beta81_install(data, code=None):
+    """`data` with the form up to beta 81 (or beta 79's code) installed, digests current."""
+    from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
+    payload = space.apply(data, cb.REQUESTS, scaleout=True)[0]
+    at = cb.allocation(payload)["va"]
+    payload = space.install_code(payload, cb.OWNER, (code or cb.beta81_code_for)(at))[0]
+    image, buf = XbeImage(payload), bytearray(payload)
+    for _name, va, before, after in cb.beta81_sites(at):
+        off = image.offset(va, len(before))
+        assert bytes(buf[off:off + len(before)]) == before
+        buf[off:off + len(after)] = after
+    for section in _sections(buf):
+        buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
+    return bytes(buf)
 
-    WEEK = 8
-    CODE = 0x14E0000
 
-    def __init__(self):
-        from tests.mod_editor.test_nfl2k5_honors import Machine, word
+class UpdateTests(unittest.TestCase):
+    def test_earlier_forms_are_updated_in_place_to_the_fresh_install(self):
+        from mod_editor.core import nfl2k5_sim_cb_tackles_b779 as b779
         data = retail()
         if data is None:
-            raise unittest.SkipTest("pinned USA retail XBE is not available")
-        self.m = Machine(data)
-        self.m.uc.mem_write(self.m.ROOT, bytes(0x200))
-        self.player = self.m.roster([(4, [word(0, 4, self.WEEK - 1)])])[0]
-        self.m.put8(self.player + 0x35, 4)
-        self.live = 0xB30C4C
-        self.m.uc.mem_write(self.live, bytes(self.m.uc.mem_read(self.player, 0x54)))
-        self.record = self.m.HEAP + 0x70000
-        self.context = self.m.HEAP + 0x71000
-        self.m.put(self.live + 0x30, self.record)
-        self.m.put(self.record, self.context)
-        self.m.uc.mem_write(self.context, bytes(0x200))
-        self.m.uc.mem_write(0xE576B4, bytes([self.WEEK]))
-        # b780 n3: the tail asks the game whether this corner played (game stat 99 through 0xCB240, whose bank-0 read
-        # goes through the record callback the game installs at 0xB72A60: [[live+0x30]], first dword nonzero)
-        self.m.put(0xB72A60, 0xC96B0)
-        self.stage(8)
-        self.played(True)
-        self.m.uc.mem_map(self.CODE, 0x1000)
-        self.m.uc.mem_write(self.CODE, cb.code_for(self.CODE))
-        self.seed_rng()
+            self.skipTest("pinned USA retail XBE is not available")
+        fresh = cb.apply(data)[0]
+        for code in (cb.beta81_code_for, b779.code_for):
+            old = beta81_install(data, code)
+            self.assertEqual(cb.status(old), "previous")
+            new, receipt = cb.apply(old)
+            self.assertEqual((receipt["status"], receipt["upgraded_from"], receipt["file_growth"]), ("applied", "previous", 0))
+            self.assertEqual(new, fresh)
 
-    def stage(self, stage):
-        self.m.put(cb.STAGE, stage)
-
-    def week(self, week):
-        self.m.uc.mem_write(0xE576B4, bytes([week]))
-
-    def played(self, played):
-        self.m.put(self.context, 1 if played else 0)
-
-    def seed_rng(self, seed=0x12345678):
-        state = 0xB12680
-        self.m.put(state, 54)
-        self.m.put(state + 4, 0)
-
-        def splitmix(x):
-            x = (x + 0x9E3779B97F4A7C15) & 0xFFFFFFFFFFFFFFFF
-            z = x
-            z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & 0xFFFFFFFFFFFFFFFF
-            z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & 0xFFFFFFFFFFFFFFFF
-            return z ^ (z >> 31)
-
-        for k in range(55):
-            seed = splitmix(seed)
-            self.m.uc.mem_write(state + 8 + 8 * k, struct.pack("<Q", seed))
-
-    def role(self, rank, side=2):
-        self.m.put(self.player + 0x28, (rank & 7) << 10 | (side & 7) << 13)
-        self.m.put8(self.player + 0x35, 4)
-
-    def position(self, position):
-        self.m.put8(self.player + 0x35, position)
-
-    def games(self, games):
-        self.m.call(0x14F430, ecx=self.player, edx=0, stack=(games,))
-
-    def run(self):
-        sp = self.m.SP - 4
-        self.m.put(sp, self.m.STOP)
-        self.m.reg("ESP", sp)
-        self.m.reg("EAX", self.player)
-        self.m.reg("EBP", self.live)
-        self.m.reg("EDI", self.player)
-        for name in ("EBX", "ECX", "EDX", "ESI"):
-            self.m.reg(name, 0)
-        self.m.uc.emu_start(self.CODE, self.m.STOP, count=200_000)
-        if self.m.reg("EIP") != self.m.STOP:
-            raise AssertionError(f"tail did not return: {self.m.reg('EIP'):#x}")
-
-    def draw(self):
-        self.m.put(self.record + 4, 0)
-        self.m.call(0x14F430, ecx=self.player, edx=18, stack=(0,))
-        self.run()
-        return self.history(18)
-
-    def history(self, field):
-        return self.m.call(0x14EE40, ecx=self.player, edx=field, stack=(), budget=100_000)
+    def test_a_mix_of_both_forms_is_foreign(self):
+        data = retail()
+        if data is None:
+            self.skipTest("pinned USA retail XBE is not available")
+        for payload, va in ((cb.apply(data)[0], cb.SITE), (beta81_install(data), cb.COUNT_SITE), (cb.apply(data)[0], 0x1EBE53)):
+            broken = bytearray(payload)
+            broken[XbeImage(payload).offset(va, 1)] ^= 1
+            self.assertEqual(cb.status(bytes(broken)), "foreign", hex(va))
 
 
 @unittest.skipUnless(HAVE_UC, "unicorn is needed")
-class DrawTests(unittest.TestCase):
+class CountTests(unittest.TestCase):
+    """The game's own counter 0x1EBDB0 on a small play log: tackles are counts[4], second-man tackles counts[5]."""
+
+    LOG = 0xE53800
+    # play type, first man, second man (play-log codes: 2 + 2 * row + side)
+    PLAYS = ((1, 4, 6), (1, 4, 0), (2, 6, 4), (6, 8, 4), (2, 5, 7), (3, 4, 0), (8, 0, 0))
+
     @classmethod
     def setUpClass(cls):
-        cls.d = DrawMachine()
+        data = retail()
+        if data is None:
+            raise unittest.SkipTest("pinned USA retail XBE is not available")
+        cls.old, cls.new = data, cb.apply(data)[0]
+        cls.beta81 = beta81_install(data)
 
-    def test_starter_line_is_drawn_not_a_flat_step(self):
-        self.d.role(0)
-        lines = [self.d.draw() for _ in range(300)]
-        self.assertGreaterEqual(len(set(lines)), 5, lines)
-        self.assertNotEqual(set(lines), {2})
-        self.assertTrue(1.7 <= sum(lines) / len(lines) <= 2.3, sum(lines) / len(lines))
-        self.assertTrue(0.07 <= lines.count(0) / len(lines) <= 0.15, lines.count(0))
-        self.assertLessEqual(max(lines), 8)
-        self.assertEqual(self.d.history(18), lines[-1])
+    def count(self, payload, *, mode, league, code=None, side=2):
+        from tests.mod_editor.test_nfl2k5_honors import Machine
+        m = Machine(payload)
+        m.put(0xE5FF80, mode)
+        m.put(0xE576A0, league)
+        m.uc.mem_write(self.LOG, bytes(0x400))
+        m.put(self.LOG + 4, len(self.PLAYS))
+        for row in range(6):                                    # side 0 at 0xB30C4C, side 1 at 0xB321A0, club side at +0x34
+            for start, club in ((0xB30C4C, 1), (0xB321A0, 2)):
+                m.put8(start + 84 * row + 0x34, club)
+                m.put(start + 84 * row + 0x10, 1)
+        for k, (kind, first, second) in enumerate(self.PLAYS):
+            record = bytearray(20)
+            record[0], record[4], record[5], record[6] = kind, 3, first, second
+            m.uc.mem_write(self.LOG + 0x74 + 20 * k, bytes(record))
+        player = 0 if code is None else ((0xB321A0 if code & 1 else 0xB30C4C) + 84 * ((code - 2) >> 1))
+        out = m.HEAP + 0x70000
+        m.call(0x1EBDB0, ecx=player, edx=out, stack=(side, 0, 0, len(self.PLAYS)))
+        counts = bytes(m.uc.mem_read(out, 8))
+        return counts[4], counts[5], counts[6], counts[7]
 
-    def test_role_distributions_follow_the_four_bonus_tables(self):
-        expected = {(0, 2): (2.00, 0.109), (1, 0): (2.87, 0.078), (2, 2): (2.26, 0.109), (3, 2): (1.11, 0.344)}
-        histograms = {}
-        for (rank, side), (mean, p0) in expected.items():
-            with self.subTest(rank=rank, side=side):
-                self.d.role(rank, side)
-                lines = [self.d.draw() for _ in range(800)]
-                histograms[(rank, side)] = [lines.count(k) for k in range(11)]
-                self.assertAlmostEqual(sum(lines) / len(lines), mean, delta=0.22)
-                self.assertAlmostEqual(lines.count(0) / len(lines), p0, delta=0.045)
-                self.assertEqual(self.d.history(18), lines[-1])
-        self.assertNotEqual(histograms[(0, 2)], histograms[(3, 2)])
+    def test_the_second_man_counts_in_a_simulated_league_game(self):
+        # code 4: first man of two plays (a return tackle is no tackle in the game's count), second man of two
+        self.assertEqual(self.count(self.old, mode=4, league=2, code=4)[:2], (2, 2))
+        self.assertEqual(self.count(self.new, mode=4, league=2, code=4)[:2], (4, 2))
+        self.assertEqual(self.count(self.new, mode=4, league=2, code=6)[:2], (2, 1))
+        self.assertEqual(self.count(self.new, mode=4, league=2, code=8)[:2], (1, 0))
+        self.assertEqual(self.count(self.new, mode=4, league=2, code=7)[:2], (1, 1))
+        self.assertEqual(self.count(self.new, mode=4, league=2, code=10)[:2], (0, 0))
 
-    def test_non_starters_other_positions_and_missing_records_are_unchanged(self):
-        self.d.role(0)
-        self.d.games(self.d.WEEK - 1)
-        self.d.played(False)                        # dressed, never on the field: the game credits no game
-        self.assertEqual([self.d.draw() for _ in range(40)], [0] * 40)
-        self.d.played(True)
-        self.d.position(11)
-        self.assertEqual([self.d.draw() for _ in range(40)], [0] * 40)
-        self.d.position(4)
-        # (a live player without a game record is not a case: the displaced retail `mov ebx, [eax]` reads it anyway)
-        self.assertGreater(sum(self.d.draw() for _ in range(40)), 0)
+    def test_a_whole_side_is_the_sum_of_its_men(self):
+        for side, men in ((0, (2, 4, 6, 8, 10)), (1, (3, 5, 7, 9))):
+            whole = self.count(self.new, mode=4, league=2, side=side)
+            each = [self.count(self.new, mode=4, league=2, code=code) for code in men]
+            self.assertEqual(whole[:2], tuple(sum(e[k] for e in each) for k in (0, 1)))
+            self.assertGreater(whole[1], 0)
 
-    def test_preseason_playoff_and_other_stages_never_draw(self):
-        """b780 n3 (SWeaR, v0.8: the new season's row had Games 0 and TKL 4 before the first game): the merge writes
-        preseason (7) and playoff (9) games into the postseason class after this hook, so the tail must not credit
-        the regular-season row from them; the old games == week / week - 1 test matched preseason week 1 for every
-        corner (0 == 1 - 1), the Hall of Fame week (0 == 0) and the Wild Card week (17 == 18 - 1)."""
-        self.d.role(0)
-        try:
-            for stage, week, games in ((7, 1, 0), (7, 0, 0), (7, 2, 1), (9, 18, 17), (9, 19, 17), (9, 21, 17),
-                                       (0, 0, 0), (6, 0, 0), (10, 22, 17)):
-                with self.subTest(stage=stage, week=week, games=games):
-                    self.d.stage(stage)
-                    self.d.week(week)
-                    self.d.games(games)
-                    self.assertEqual([self.d.draw() for _ in range(40)], [0] * 40)
-        finally:
-            self.d.stage(8)
-            self.d.week(self.d.WEEK)
+    def test_played_games_practice_and_play_now_keep_the_games_own_count(self):
+        for mode, league in ((5, 2), (6, 2), (7, 2), (4, 0), (4, 1), (0, 0), (1, 0), (3, 2)):
+            for kw in (dict(code=4), dict(code=6), dict(code=7), dict(side=0), dict(side=1)):
+                with self.subTest(mode=mode, league=league, **kw):
+                    self.assertEqual(self.count(self.new, mode=mode, league=league, **kw),
+                                     self.count(self.old, mode=mode, league=league, **kw))
 
-    def test_only_a_corner_the_game_credits_with_the_game_draws(self):
-        """The bonus follows the game's own games-played value (game stat 99, what the merge adds to games), not the
-        week: a corner who sat (games == week, the old rule's yes) gets nothing; a corner back from a long injury
-        (games 3 in week 10, the old rule's no) gets his per-game draw."""
-        self.d.role(0)
-        try:
-            for games in (self.d.WEEK, self.d.WEEK - 1, 0):
-                with self.subTest(sat=games):
-                    self.d.games(games)
-                    self.d.played(False)
-                    self.assertEqual([self.d.draw() for _ in range(40)], [0] * 40)
-            self.d.week(10)
-            self.d.games(3)
-            self.d.played(True)
-            lines = [self.d.draw() for _ in range(300)]
-            self.assertTrue(1.7 <= sum(lines) / len(lines) <= 2.3, sum(lines) / len(lines))
-        finally:
-            self.d.played(True)
-            self.d.week(self.d.WEEK)
+    def test_nothing_but_the_tackles_changes(self):
+        for kw in (dict(code=4), dict(code=6), dict(side=0), dict(side=1)):
+            self.assertEqual(self.count(self.new, mode=4, league=2, **kw)[1:], self.count(self.old, mode=4, league=2, **kw)[1:])
 
-    def test_tail_replays_the_displaced_instructions(self):
-        self.d.role(0)
-        self.d.m.put(self.d.record + 4, 0)
-        self.d.run()
-        self.assertEqual(self.d.m.reg("EAX"), self.d.record)
-        self.assertEqual(self.d.m.reg("EBX"), self.d.context)
-        self.assertEqual(self.d.m.get(self.d.m.SP - 4), self.d.m.STOP)
-        self.assertEqual(self.d.m.reg("ESP"), self.d.m.SP)
+    def test_the_awards_take_the_changed_counter(self):
+        from mod_editor.core import nfl2k5_awards as awards
+        image = XbeImage(self.new)
+        awards._check_guards(image)
+        broken = bytearray(self.new)
+        broken[image.offset(cb.COUNT_SITE, 1)] = 0x90
+        with self.assertRaises(ValueError):
+            awards._check_guards(XbeImage(bytes(broken)))
 
 
 @unittest.skipUnless(HAVE_UC, "unicorn is needed")
@@ -593,11 +510,12 @@ class SeasonRowTests(unittest.TestCase):
             raise unittest.SkipTest("pinned USA retail XBE is not available")
         cls.payload, receipt = cb.apply(data)
         assert receipt["status"] == "applied", receipt
+        cls.beta81 = beta81_install(data)
 
-    def merge(self, *, stage, week, games, played, seed, tackles=0):
+    def merge(self, *, stage, week, games, played, seed, tackles=0, payload=None):
         """One game through the merge; returns {class: (games, tackles)} of the current season after it."""
         from tests.mod_editor.test_nfl2k5_honors import Machine, word
-        m = Machine(self.payload)
+        m = Machine(payload or self.payload)
         m.uc.mem_write(m.ROOT, bytes(0x200))
         # a real stream has no zero-valued words (0x14F430 deletes a field set to 0), so a 0 is simply absent
         words = [word(field, 4, value) for field, value in ((0, games), (18, tackles)) if value] or [word(2, 4, 1)]
@@ -676,12 +594,12 @@ class SeasonRowTests(unittest.TestCase):
                 for week, games in ((0, 0), (1, 0), (5, 5), (5, 4)):
                     rows = self.merge(stage=8, week=week, games=games, played=False, seed=seed, tackles=9 if games else 0)
                     self.assertEqual(rows[0], (games, 9 if games else 0), (week, games))
-                # played: games goes up by one and the bonus may come with it (also after a long injury)
+                # played, his own line of the game shows no tackle: up to beta 81 a drawn bonus came on top, in every game
+                # mode (a played one too); now the season gets exactly the game's own line
                 for week, games in ((5, 5), (10, 3), (0, 0)):
                     rows = self.merge(stage=8, week=week, games=games, played=True, seed=seed)
-                    self.assertEqual(rows[0][0], games + 1)
-                    self.assertEqual(rows[1], (0, 0))
-                    drawn.append(rows[0][1])
+                    self.assertEqual(rows, {0: (games + 1, 0), 1: (0, 0)})
+                    drawn.append(self.merge(stage=8, week=week, games=games, played=True, seed=seed, payload=self.beta81)[0][1])
         self.assertGreater(sum(drawn), 0)
         self.assertGreater(len(set(drawn)), 2, drawn)
 
@@ -735,7 +653,7 @@ class PreseasonFranchiseTests(unittest.TestCase):
 
 
 class ChainTests(unittest.TestCase):
-    """b778-pg1 also wraps 0x134e05; the cb1 hook is inside the merge instead, so both owners coexist."""
+    """b778-pg1 wraps 0x134e05; this owner leaves the merge alone since b82, so both coexist in either order."""
 
     @classmethod
     def setUpClass(cls):
@@ -850,12 +768,13 @@ class ChainTests(unittest.TestCase):
         first = self.run_merge(self.install(("cb", "pg1")))
         second = self.run_merge(self.install(("pg1", "cb")))
         for result in (first, second):
-            self.assertEqual(result["events"], ["pg1", "cb", "merge"])
+            self.assertEqual(result["events"], ["pg1", "merge"])       # b82: this owner no longer runs in the merge
             self.assertEqual(result["layout"], first["layout"])
-            self.assertGreater(result["final"], 0)
-            # pg1's pre-merge read sees the retail line, its post-merge read the credited line (the game he played
-            # adds one to games through the merge; b780 n3: the bonus is drawn only when it does)
-            self.assertEqual(result["reads"], [(18, 0), (20, 0), (0, 7), (18, result["final"]), (20, 0), (0, 8)])
+            self.assertEqual(result["final"], 0)            # no tackle in his game, none in his season
+            # pg1 reads before and after the merge: the game he played adds one to games, nothing else
+            # (2, 0): a corner's row keeps his share for a poor played game (-2, stored as 2) in an unused field byte, which
+            # is read like a field and never used (nfl2k5_weekly_progression.PLAYED_SHARE)
+            self.assertEqual(result["reads"], [(18, 0), (20, 0), (2, 0), (0, 7), (18, result["final"]), (20, 0), (2, 0), (0, 8)])
         self.assertEqual(first["final"], second["final"])
 
     def test_cb1_alone_leaves_the_pg1_call_retail(self):

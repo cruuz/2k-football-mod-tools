@@ -1,6 +1,6 @@
 """b776 pb1: the modern offense catalog, the appending complete-offense compiler and the shipped v3 books.
 
-PROVED OFFLINE checks; gameplay is unwitnessed (Noah tests the books in game).
+PROVED OFFLINE checks; gameplay is unwitnessed (the owner tests the books in game).
 """
 from __future__ import annotations
 

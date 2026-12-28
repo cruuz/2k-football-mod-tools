@@ -107,7 +107,7 @@ class ControlsTests(unittest.TestCase):
         self.assertEqual({p.index: p.record.depth_locks for p in doc.players}, locks)
         controls = self.panel.player_table.cellWidget(0, 6).findChildren(QCheckBox)
         self.assertEqual([c.text() for c in controls], ['Rank', 'Side', 'KR1', 'KR2', 'PR'])
-        self.assertIn('Retail auto-depth ignores', self.panel.locks_note.text())
+        self.assertIn('work only on a disc built with Depth chart locks', self.panel.locks_note.text())
 
     def test_paired_sides_conflicts_and_save_guard(self):
         doc = self.load()

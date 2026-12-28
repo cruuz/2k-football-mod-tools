@@ -6,77 +6,133 @@
     64,
     128
    ],
-   "sha256": "ca50033fe490a6c7809a5a1d1877479b33ff9adb3f8b8b9084f8e06af62dc580"
+   "sha256": "0e060e942d6bfd41a708740a07217881d819d99081b4e481f931858b2966ddcf"
   },
   "att_seat_mid": {
    "size": [
     64,
     128
    ],
-   "sha256": "2a9fe9f8b4c148b2d2bf2dcf982bc8bb6c74a5bd219ec5029a4f61aac13c9d3c"
+   "sha256": "0e060e942d6bfd41a708740a07217881d819d99081b4e481f931858b2966ddcf"
   },
   "att_seat_back": {
    "size": [
     64,
     128
    ],
-   "sha256": "3bfbb020a419df726f31a086d21522e6f900e8b770dd72c9f38876da31730cef"
-  },
-  "att_deck": {
-   "size": [
-    64,
-    128
-   ],
-   "sha256": "938ebf230c027b22830c7b157e1f03b95d95d5e4f41d1a810af703b0d4888f3a"
+   "sha256": "0e060e942d6bfd41a708740a07217881d819d99081b4e481f931858b2966ddcf"
   },
   "att_concrete": {
    "size": [
     64,
     64
    ],
-   "sha256": "5eea8cb744867719adec94c6bcd9a5981251cd1afaa5317b102c1ac10ea21a7a"
+   "sha256": "1f5699e163a50a1eda87e2c61839d90fbb3a5a222a1ef7545c27883cc767dffe"
   },
   "att_wall": {
    "size": [
     256,
     32
    ],
-   "sha256": "0afbb72cfb681abc9f1888a7cf59ba56b06ae7fbfcd07ea3d7dd754ce2573be0"
-  },
-  "att_rail": {
-   "size": [
-    64,
-    16
-   ],
-   "sha256": "9b7b217f537fcad1e30b5a3fd66ab07826e375038df67a92377a18731bfb15af"
+   "sha256": "d29046f8f4def762ffe836701bdd33fa32ac304d43dcace6bec9efd488b7b490"
   },
   "LIGHT_att_ribbon": {
    "size": [
-    256,
+    512,
     64
    ],
-   "sha256": "fea9dfa62b5ddd12522edb0705af7024f0aff30a700cfdb293f4cdc6ce28072d"
+   "sha256": "71b47be41b27c115e136d66161beeeb37c3e60b26a84980384f6564059653d9b"
   },
-  "LIGHT_att_glass": {
+  "LIGHT_att_red": {
+   "size": [
+    512,
+    32
+   ],
+   "sha256": "188996792f2c12cc8a33519a34052cc67782015641763cb4b24fe4b4056bc50a"
+  },
+  "LIGHT_att_suite": {
    "size": [
     128,
     64
    ],
-   "sha256": "bbcdea0203e8e0e11af0ff7aeaf035267bfc8f5a49cc7914ae5ce88e138fd083"
+   "sha256": "ebc08f13ebab7aef4141d4bec5c984ba276f1c1accf948f4caae36b05c024c4a"
   },
-  "LIGHT_att_concourse": {
+  "att_honor": {
    "size": [
-    128,
-    64
+    512,
+    128
    ],
-   "sha256": "9f4cb645d6a1e599a55f53e1cf9d85a40352ea42e2ccd90246e99d4bda7c38bb"
+   "sha256": "ecd600f13c9ac96028e4747720b82af322d37e849006500be692463247e73f3c"
   },
-  "att_portal": {
+  "att_canopy": {
    "size": [
     32,
     32
    ],
-   "sha256": "dc5c07990a2d41f4a05db8cfca4269f2fe92e702e126aefa8f662c8f423fea0e"
+   "sha256": "5946f5ae1a841772ec1929dcb5799c469f2d527a69698f7c3508d9f9328db55a"
+  },
+  "LIGHT_att_window": {
+   "size": [
+    128,
+    64
+   ],
+   "sha256": "2829a02604cbb15caac4e0d30254cc44d4dc025b72085533365d44e1788d3ddc"
+  },
+  "att_board_under": {
+   "size": [
+    128,
+    32
+   ],
+   "sha256": "02a49d4e82ee9dddf9a2265c955ad84560f388b8bfd75d69fd835084244bd909"
+  },
+  "LIGHT_att_globe": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "92dd993401333b546cf0648c3db196f8159904676f564f37bbce6ace469570c1"
+  },
+  "LIGHT_att_pepsi": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "3d800452720f3a399ec792686c2c467a10976a83e131d807f6867c3be6b0d2ea"
+  },
+  "LIGHT_att_drpepper": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "7462b24dc327aadb5ceb69eb63b6dffa3731af5794f23a95267399ac4a85aa2b"
+  },
+  "LIGHT_att_lite": {
+   "size": [
+    128,
+    64
+   ],
+   "sha256": "9bc0cf4443ab0f014fa21432ad199ec0f77034bb34daeacc5989781cdc8a31ff"
+  },
+  "LIGHT_att_ford": {
+   "size": [
+    128,
+    64
+   ],
+   "sha256": "7c8908216c16b449fa9988270dba3a288625394d9af527aca9f108a6236df64e"
+  },
+  "LIGHT_att_stadium": {
+   "size": [
+    256,
+    32
+   ],
+   "sha256": "0adc280f83d22a41f9ee3fd379966848112605d26ff35b1814ea40d154c5ef9e"
+  },
+  "LIGHT_att_screen": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "4b1969ac2642e8c7cf4d86338a7c41dcca85e1c2ff0e8ae761bafff6c472e842"
   },
   "att_dark": {
    "size": [
@@ -94,17 +150,17 @@
   },
   "att_roof_under": {
    "size": [
-    64,
-    64
+    128,
+    128
    ],
-   "sha256": "bc762aee590724f29f961081b4efb905ca318b33c7b336011f41313887f994c0"
+   "sha256": "33480779e5483d2036337b3ffedde71dac76b1ba80b8234766489dfad7361ccb"
   },
   "att_panels": {
    "size": [
     128,
     128
    ],
-   "sha256": "c44957c562a30aab7f01ad506376b27e4a87cc910c00bd2d0b12ffae8dccceb4"
+   "sha256": "2d520a4fce16795d550a5d39c331c1162795dec8d6d887bce80b94ef4927b10f"
   },
   "att_roof_top": {
    "size": [
@@ -113,47 +169,61 @@
    ],
    "sha256": "e2a301470b4a9f1109d4f972da9dae5c0de6559f525acf88a7b003d537cefa03"
   },
-  "att_roof_edge": {
+  "att_leg": {
    "size": [
     64,
     32
    ],
-   "sha256": "3f6c18b0c77a456ea7e121bc1d0dc940b7301a721cf25f9ebca13046c61074a7"
+   "sha256": "d4682fe040c860885f9535441ce9f9f83725499e294bf0464e78a1653064edef"
+  },
+  "att_endglass_out": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "1233056be1c67ff85a88319423918b7e35650fb391af3e8d61be4088f2125982"
+  },
+  "att_vent": {
+   "size": [
+    64,
+    32
+   ],
+   "sha256": "0441e71e3b6c6f5301eb0e117d3a7e1c1bd942ff83826cb4d689f13f5af706f0"
+  },
+  "att_glassband": {
+   "size": [
+    64,
+    32
+   ],
+   "sha256": "a653a5fcd2a17a7f8d27e020876694495c9f47a0e6b6b2397ee34fe9f9eb57f8"
   },
   "att_truss": {
    "size": [
-    64,
-    32
+    128,
+    64
    ],
-   "sha256": "6390ebe90838be674157c7a31dd4e03ca0bc5af2fcb3b4c84ae7bea45f73a347"
-  },
-  "att_steel": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "82509a37f9f1efaf156fe895338dbac2bced7d92a7e31d8545daa0495e659df0"
+   "sha256": "c95d279d4a071e2e583086caf8861c0da57f54930d54b1391e7f429e2970bfbc"
   },
   "LIGHT_att_lights": {
    "size": [
-    64,
+    128,
     32
    ],
-   "sha256": "68272757fdb0508113f9cde0d75d9c602ecb85eabcf9d958cbcee57eb6e59d29"
+   "sha256": "9328c9b3e48eb03f57ff80ae0b58d6b3cca0e7e360388afe3a27c54b10aacf97"
   },
   "att_facade": {
    "size": [
     128,
     128
    ],
-   "sha256": "a1339564f1ad3088a562d39705b4bdbbe13f5da1bdbf82afd31b1e951405d9f7"
+   "sha256": "3ba490c8e866ed1c20b1aacecd4834ad0db80607cf1815ad6a2f0da40f2d4cac"
   },
   "LIGHT_att_endglass": {
    "size": [
-    64,
-    64
+    128,
+    128
    ],
-   "sha256": "f087e593a8de85159ec1564fb8c367296af8ae06963e20f3b3d8c1b46ba24e4b"
+   "sha256": "ac42b0591e10c634a112719397bb237c7af0d6b6c6eeae0275aad856fc7888a8"
   },
   "att_stone": {
    "size": [
@@ -210,6 +280,27 @@
     128
    ],
    "sha256": "335b3c1837615bedb72f2a99c465b4c660b8c9b4f325e7400f5a73778985f676"
+  },
+  "att_duct": {
+   "size": [
+    64,
+    32
+   ],
+   "sha256": "aa4d2d06c977b8d119d695af2bc23ba914a8f0021222fac96f81aa1d88b0078f"
+  },
+  "att_lobby": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "a71ef488582a7eb2fcaa146da5dbb86270da48c8c0173fe43380e707335fe9d3"
+  },
+  "att_rail": {
+   "size": [
+    64,
+    16
+   ],
+   "sha256": "3b1eeaa95f778e2b936334f47ed0fcf41aa4157b5b55fcbed93dfffe0c11922d"
   }
  }
 }

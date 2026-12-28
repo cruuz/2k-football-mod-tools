@@ -150,27 +150,44 @@ class Synthetic(unittest.TestCase):
 
 
 class ShippedArt(unittest.TestCase):
-    def test_every_super_bowl_moment_but_the_held_one_has_event_walls(self):
+    def test_every_super_bowl_moment_has_event_walls(self):
         doc = walls.manifest()
         catalog = {m['row']: m for m in json.loads((ROOT / 'data/nfl2k5_espn25_fields.json').read_text())['moments']}
         super_bowls = {row for row, m in catalog.items() if m.get('super_bowl')}
         self.assertEqual(len(super_bowls), 17)
-        self.assertEqual(doc['held_rows'], [34])
-        self.assertEqual({r['row'] for r in doc['rows']}, super_bowls - {34})
+        self.assertEqual(doc['held_rows'], [])
+        self.assertEqual({r['row'] for r in doc['rows']}, super_bowls)
         for r in doc['rows']:
             self.assertEqual(r['event'], catalog[r['row']]['super_bowl'])
             names = {t['material'] for t in r['textures']}
-            self.assertTrue({'banner_corp', 'banner_home_team', 'banner_away_team', 'banner_home_player'} <= names)
-            self.assertGreater(len(names), 4, f"row {r['row']} has no venue surface")
+            if r['row'] in (45, 48, 50):  # b81: the rebuilt U.S. Bank, SoFi and Allegiant Stadiums hang no cloth banners on the field wall
+                self.assertFalse([n for n in names if n.startswith('banner_')])
+            elif r['row'] in (27, 42, 46):  # b81: the rebuilt State Farm and Hard Rock Stadiums have no sponsor banner, the club ones hang
+                self.assertEqual({n for n in names if n.startswith('banner_')}, {'banner_home_team', 'banner_away_team', 'banner_home_player'})
+            else:
+                self.assertTrue({'banner_corp', 'banner_home_team', 'banner_away_team', 'banner_home_player'} <= names)
+            self.assertTrue([n for n in names if not n.startswith('banner_')], f"row {r['row']} has no venue surface")
             for t in r['textures']:
                 self.assertEqual(walls.art(t).shape[:2], tuple(t['size'][::-1]))
 
     def test_art_folder_holds_only_manifest_files(self):
         doc = walls.manifest()
-        listed = ({t['file'] for r in doc['rows'] for t in r['textures']} | {'manifest.json'}
-                  | {t['layer'] for r in doc['rows'] for t in r['textures'] if t.get('layer')})
+        textures = [t for r in doc['rows'] + doc['moments'] for t in r['textures']]
+        listed = {t['file'] for t in textures} | {'manifest.json'} | {t['layer'] for t in textures if t.get('layer')}
         present = {p.relative_to(walls.ART).as_posix() for p in walls.ART.rglob('*') if p.is_file()}
         self.assertEqual(present, listed)
+
+    def test_boards_of_other_anniversary_games(self):
+        """Only boards with wrong or made-up words are repainted there; a league shield is the one logo put on them."""
+        doc = walls.manifest()
+        catalog = {m['row']: m for m in json.loads((ROOT / 'data/nfl2k5_espn25_fields.json').read_text())['moments']}
+        self.assertEqual(len(doc['moments']), 20)
+        for r in doc['moments']:
+            self.assertFalse(catalog[r['row']].get('super_bowl'))
+            self.assertEqual(r['season'], catalog[r['row']]['season'])
+            self.assertEqual({s['kind'] for t in r['textures'] for s in t.get('slots', ())} - {'shield'}, set())
+            for t in r['textures']:
+                self.assertEqual(walls.art(t).shape[:2], tuple(t['size'][::-1]))
 
     def test_compiler_wires_the_pass_after_period_protection(self):
         source = (ROOT / 'mod_editor/core/nfl2k5_espn25_fields.py').read_text()
@@ -319,10 +336,20 @@ class BallData(unittest.TestCase):
 
     def test_build_runs_the_ball_after_every_global_writer(self):
         source = (ROOT / 'mod_editor/core/mod_build.py').read_text()
-        at = source.index('era_ball.apply_to_image(target)')
-        for writer in ('apply_fields_to_image', 'helmets.apply_to_image', 'wipes.apply_to_image'):
-            self.assertLess(source.index(writer), at, writer)
-        self.assertLess(at, source.index('finish_private(target'))
+
+        def top_level(name):
+            start = source.index('\ndef ' + name + '(')
+            return source[start:source.index('\ndef ', start + 1)]
+
+        # Beta 81 moved the disc compaction into _compact_build_disc (shared with the single-option QB and
+        # v0.9 update routes). The full build must still run every global writer, then the ball, then compaction.
+        self.assertIn('finish_private(target', top_level('_compact_build_disc'))
+        self.assertIn('wipes.apply_to_image(target', top_level('_apply_pop_ups'))      # wipes, boards and pop-ups: one step
+        body = top_level('_build')
+        at = body.index('era_ball.apply_to_image(target)')
+        for writer in ('apply_fields_to_image', 'helmets.apply_to_image', '_apply_pop_ups(plan, target'):
+            self.assertLess(body.index(writer), at, writer)
+        self.assertLess(at, body.index('_compact_build_disc(target'))
 
 
 @unittest.skipUnless(HAVE_UNICORN, 'Unicorn required to execute the selector')

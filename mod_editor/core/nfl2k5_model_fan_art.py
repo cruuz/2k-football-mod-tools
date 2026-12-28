@@ -21,7 +21,225 @@ def receipt_rows(source, model_receipt):
     venue = mv.read_receipt(source) or {}
     rows = {name: dict(fan_art=pin) for name, pin in venue.get("model_fan_art", {}).items()}
     rows.update((model_receipt or {}).get("bundles", {}))
+    # b81: later steps of the same build (surfaces, stadium light, greens) go on working inside the model's stretch. The
+    # build follows each one from the pinned model to the finished disc (Descent); such a row takes the place of
+    # the fan art's, whose hash the finished disc no longer has.
+    for name, pin in venue.get(FINISHED, {}).items():
+        rows[name] = dict(rows.get(name) or {}, fan_art=pin)
     return rows
+
+
+# --- from the pinned model to the finished disc -------------------------------------------------------------------------
+
+FINISHED = "model_finished"
+MODELS = ("allegiant", "att", "everbank", "hard_rock", "highmark", "lambeau", "levis", "lucas_oil", "mercedes_benz", "sofi",
+          "state_farm", "usbank")
+
+
+def _pin_for(module, name, size):
+    """The pin a bundle of this size is measured against: the model's own, or its full-size scene's."""
+    pin = module._pin(name)
+    if size != pin["size"]:
+        from . import nfl2k5_stadium_room as room
+        pin = room.full_pin(name, size)
+    return pin
+
+
+def has_models(target, options):
+    """Whether ``target`` can hold a rebuilt stadium: one of ``options`` wrote it, or an earlier build left its receipt."""
+    from . import nfl2k5_modern_venues_2026 as mv
+    return any(f"modern_{short}" in options for short in MODELS) or mv.read_receipt(target) is not None
+
+
+def track(target, found=None, only=None):
+    """{bundle: where its descent starts} for every rebuilt stadium's bundle that reads "applied" on ``target`` now.
+    Called after the options' own steps, and again (``only``) after the one step that replaces a scene as a whole. A
+    bundle that is not its option's own is not in the result, and ``Descent`` never vouches for it."""
+    import importlib
+    from . import nfl2k5_modern_venues_2026 as mv
+    found = dict(found or {})
+    with mv._outer_image()(str(target)) as archive:
+        for short in MODELS:
+            try:
+                module = importlib.import_module(f"{__package__}.nfl2k5_{short}_model")
+                names = [n for n in module.VARIANTS if only is None or n.startswith(only)]
+                rows = receipt_rows(target, module.read_receipt(target)) if names else {}
+                sites = module._venue_pins() if names else {}
+            except (ImportError, OSError, ValueError, KeyError):
+                continue                                            # the option is not in this Studio
+            for name in names:
+                found.pop(name, None)
+                receipt = (rows.get(name) or {}).get("fan_art")
+                try:
+                    if module.bundle_state(archive, name, fan_receipt=receipt) != "applied":
+                        continue
+                    entry = module._entry(archive, sites[name])
+                    pin = _pin_for(module, name, entry.size)
+                except (OSError, ValueError, KeyError, StopIteration):
+                    continue
+                have = mv.sha(archive.read(entry.virtual_offset + pin["offset"], pin["length"]))
+                root = receipt["before_sha256"] if receipt and applied(have, pin, receipt) else have
+                found[name] = dict(model=short, size=entry.size, offset=pin["offset"], length=pin["length"], root=root)
+    return found
+
+
+#: the steps of a build that may work inside a rebuilt stadium after its option wrote it. A change by any other step is a
+#: fault: it stops a release build, and elsewhere the stadium loses its good name.
+FOLLOWED_STEPS = ("stadium_shadows", "modern_surfaces", "missing_midfield", "playoff_field_art", "espn25_fields",
+                  "full_size_stadiums", "stadium_light", "helmet_mirror", "broadcast_greens", "real_surfaces",
+                  "super_bowl_hosts", "shield_everywhere")
+
+
+class Descent:
+    """Follows every rebuilt stadium from its pinned model to the finished disc: ``before`` and ``after`` stand round each
+    step that may touch one, ``finish`` closes the chain. Whatever changes in between has no name and is not accepted."""
+
+    def __init__(self, target, strict=False, say=None):
+        self.target, self.strict, self.say = target, strict, say or (lambda text: None)
+        self.found = track(target)
+        self.steps = {name: [] for name in self.found}
+        self.now = self.read()
+        self.last = "the stadium options"
+
+    def unknown(self, options):
+        """The rebuilt stadiums of ``options`` (Build option names) with a bundle that is not recognised as their own."""
+        import importlib
+        out = []
+        for short in MODELS:
+            if f"modern_{short}" in options:
+                module = importlib.import_module(f"{__package__}.nfl2k5_{short}_model")
+                gone = [name for name in module.VARIANTS if name not in self.found]
+                if gone:
+                    out.append(f"{short.replace('_', ' ')} ({', '.join(gone[:3])}{' ...' if len(gone) > 3 else ''})")
+        return out
+
+    def read(self):
+        import importlib
+        from . import nfl2k5_modern_venues_2026 as mv
+        out = {}
+        if not self.found:
+            return out
+        with mv._outer_image()(str(self.target)) as archive:
+            for name, row in self.found.items():
+                module = importlib.import_module(f"{__package__}.nfl2k5_{row['model']}_model")
+                entry = module._entry(archive, module._venue_pins()[name])
+                out[name] = (mv.sha(archive.read(entry.virtual_offset + row["offset"], row["length"]))
+                             if entry.size == row["size"] else None)
+        return out
+
+    def before(self, step):
+        """Nothing may have changed since the last named step."""
+        now = self.read()
+        stray = sorted(name for name in now if now[name] != self.now[name])
+        if stray:
+            text = (f"a step between {self.last} and {step} changed rebuilt stadiums and is not on the list of steps that may: "
+                    + ", ".join(stray[:4]) + (f" and {len(stray) - 4} more" if len(stray) > 4 else ""))
+            if self.strict:
+                raise ValueError(f"release build: {text}")
+            self.say(text)
+            for name in stray:
+                del self.found[name], self.steps[name], self.now[name]
+
+    def after(self, step):
+        """``step`` has run: what it changed carries its name."""
+        from . import nfl2k5_modern_venues_2026 as mv
+        mv.require(step in FOLLOWED_STEPS, f"{step} is not a step that may change a rebuilt stadium")
+        if step == "full_size_stadiums":                     # it replaces the whole scene: measured against the other pin
+            changed = {n for n, h in self.read().items() if h != self.now[n]}
+            if changed:
+                self.found = track(self.target, self.found, only=tuple(sorted({n[:3] for n in changed})))
+        now = self.read()
+        for name in list(self.steps):
+            if name not in now:
+                del self.steps[name]                                             # no longer its option's own scene
+            elif now[name] != self.now.get(name):
+                self.steps[name].append(step)
+        self.now, self.last = now, step
+
+    def finish(self):
+        """Write each stadium's finished hash beside the pinned model it came from, into the sidecar that export and
+        compaction carry along; any later change to it reads "foreign" again. Returns {bundle: the steps that changed it}."""
+        from . import nfl2k5_modern_venues_2026 as mv
+        self.before("the end of the build")
+        venue = mv.read_receipt(self.target)
+        if venue is None or not self.found:
+            return {}
+        venue[FINISHED] = {name: dict(schema="nfl2k5_model_fan_art/v1", before_sha256=row["root"], offset=row["offset"],
+                                      length=row["length"], after_sha256=self.now[name], steps=self.steps[name])
+                           for name, row in sorted(self.found.items())}
+        mv._save_receipt(self.target, venue)
+        return {name: list(steps) for name, steps in sorted(self.steps.items())}
+
+
+FINISHED_SITES = "finished_sites"
+#: MetLife Stadium and the practice facility know their scenes by one fixed hash each. Later steps of the same build (light,
+#: turf, today's shield) work in them too, so the finished build writes down what it holds there.
+SITE_OPTIONS = ("modern_metlife_model", "modern_practice_field")
+
+
+def _site_hashes(archive, option):
+    """{bundle: the hashes of the places the option owns} on an open disc."""
+    from . import nfl2k5_modern_venues_2026 as mv
+    out = {}
+    if option == "modern_metlife_model":
+        from . import nfl2k5_metlife_model as metlife
+        for pin in metlife.model_pins()["bundles"]:
+            entry = archive.entries[pin["outer"]]
+            mv.require(entry.name_id == pin["name_id"] and entry.size == pin["size"], f"{pin['name']}: not the file the option wrote")
+            out[pin["name"]] = [mv.sha(archive.read(entry.virtual_offset + at, length))
+                                for at, length, _skin, _model in metlife._sites(pin)]
+    else:
+        from . import nfl2k5_practice_field_model as practice
+        for name in practice.VARIANTS:
+            pin, entry = practice._pin(name), practice._entry(archive, practice._venue_pins()[name])
+            mv.require(entry.size == pin["size"], f"{name}: not the file the option wrote")
+            out[name] = [mv.sha(archive.read(entry.virtual_offset + pin["offset"], pin["length"]))]
+    return out
+
+
+def finish_sites(target, options):
+    """At the end of a build: the finished hashes of the SITE_OPTIONS among ``options`` (those this build wrote) go into the
+    venue art's side file, which export and compaction carry along. Any later change reads "foreign" again."""
+    from . import nfl2k5_modern_venues_2026 as mv
+    venue, wanted = mv.read_receipt(target), [o for o in SITE_OPTIONS if o in options]
+    if venue is None or not wanted:
+        return []
+    with mv._outer_image()(str(target)) as archive:
+        for option in wanted:
+            venue.setdefault(FINISHED_SITES, {})[option] = _site_hashes(archive, option)
+    mv._save_receipt(target, venue)
+    return wanted
+
+
+def finished_sites(source, option):
+    """{bundle: hashes} the build of this disc wrote down for ``option``, or {}."""
+    from . import nfl2k5_modern_venues_2026 as mv
+    return ((mv.read_receipt(source) or {}).get(FINISHED_SITES) or {}).get(option) or {}
+
+
+FINISHED_BUILD = "finished_build"
+
+
+def note_build(target, executable, options):
+    """The last word of a build: which options it installed, beside the finished executable they belong to. Many of them share
+    files, so their own readers cannot know a finished disc; without this note the Studio lists parts of the user's own
+    build as not recognized."""
+    from . import nfl2k5_modern_venues_2026 as mv
+    venue = mv.read_receipt(target)
+    if venue is None:
+        return False
+    venue[FINISHED_BUILD] = dict(executable_sha256=mv.sha(executable), options=sorted(options))
+    mv._save_receipt(target, venue)
+    return True
+
+
+def built_options(source, executable):
+    """The options the build of this disc noted, or None: no note, or another executable than the one it finished."""
+    from . import nfl2k5_modern_venues_2026 as mv
+    row = (mv.read_receipt(source) or {}).get(FINISHED_BUILD)
+    if not isinstance(row, dict) or row.get("executable_sha256") != mv.sha(executable):
+        return None
+    return [o for o in row.get("options") or () if isinstance(o, str)]
 
 
 def preserve_receipts(target, model_receipt):

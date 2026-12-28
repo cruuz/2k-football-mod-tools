@@ -69,8 +69,8 @@ class SelectionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"all three shared North"):load()
             doc["items"]=items;doc["endzone_turf_from_field"]=1
             with self.assertRaisesRegex(ValueError,"boolean"):load()
-            doc["endzone_turf_from_field"]=True;doc["venue_prefix"]="s28"
-            with self.assertRaisesRegex(ValueError,"reviewed only for s27/s29"):load()
+            doc["endzone_turf_from_field"]=True;doc["venue_prefix"]="s28"     # the Titans paint their whole end zone
+            with self.assertRaisesRegex(ValueError,"donor is not reviewed for s28"):load()
 
     def test_explicit_turf_background_keeps_the_donor_grain(self):
         import numpy as np

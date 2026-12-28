@@ -65,11 +65,11 @@ Branch: `astra/r61b-defense-play`. Brief: `ASTRA_BRIEF.md`; research: the two 20
 | Editor | 51/61 | 1038 | 1:4-3 [8/13] |
 | PRACTICE | 27/37 | 535 | 19:4-3 [8/13] |
 
-## Noah's witness list (all pending)
+## the owner's witness list (all pending)
 
 Start with **ATL Nickel f23 + Base p0**. The pack also changes linked ATL 4-3 f22 and Dime f24 calls; inspect both. Then use BAL Nickel f26 + Base Odd (odd front), HOU/NE/PIT/SD Nickel (the other odd variants), and CLE Nickel f28 (two OLBs). CLE's slot 5 is not MLB, so Spy is deliberately unavailable there; use ATL Nickel slot 5 for the Spy witness. GEN/reference use their Nickel donors. Editor/PRACTICE use 4-3 and retain tutorials.
 
-| ATL play (replacement index) | What Noah should look for |
+| ATL play (replacement index) | What the owner should look for |
 |---|---|
 | SD Zero Man (p32) | Six rushers, five man assignments; no deep help. |
 | SD One High Man (p21) | Five rushers, five man assignments and one centered deep safety. |

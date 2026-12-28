@@ -45,7 +45,7 @@ class ControlsTests(unittest.TestCase):
         self.panel.select_player(player)
         text = " ".join(label.text() for label in self.panel.findChildren(QLabel))
         self.assertIn("odd = scrambler", text)
-        self.assertIn("EXPERIMENTAL / UNWITNESSED", text)
+        self.assertIn("What Kicking Style does in the game is not known", text)
         self.assertEqual([b.text() for b in self.panel.cards["power_run_style_bucket"].segments],
                          ["Finesse", "Balanced", "Power"])
         before = player.record.encode()

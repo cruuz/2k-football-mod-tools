@@ -17,7 +17,6 @@ import json
 import os
 from pathlib import Path
 import re
-import tempfile
 from typing import Callable, Iterable, Mapping
 
 from mod_editor.core import platform_compat
@@ -563,7 +562,7 @@ def export_semantic_rows(
         payload = stream.getvalue().encode("utf-8")
 
     destination.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary_name = tempfile.mkstemp(
+    descriptor, temporary_name = platform_compat.temporary_file(
         prefix=f".{destination.name}.",
         suffix=".exporting",
         dir=destination.parent,
@@ -699,7 +698,7 @@ def export_player_rating_sheet(
 
     payload = stream.getvalue().encode("utf-8")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary_name = tempfile.mkstemp(
+    descriptor, temporary_name = platform_compat.temporary_file(
         prefix=f".{destination.name}.",
         suffix=".exporting",
         dir=destination.parent,

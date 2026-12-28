@@ -64,14 +64,14 @@ class ShippedScans(unittest.TestCase):
     def test_the_head_shape_moves_the_face_only(self):
         for team in SCANNED:
             doc = json.loads(mc.geometry_path(team).read_text(encoding="utf-8"))
-            self.assertEqual(doc["archive"], self.rows[team]["archive"], team)
+            self.assertEqual(doc["archive"], mc.scene_archive(self.rows[team]), team)
             heads = [s for s in doc["shapes"] if s["name"] == "coachHeadGrp1"]
             self.assertEqual(len(heads), 1, f"{team}: no head shape edit")
             head = heads[0]
             self.assertGreater(len(head["positions"]), 100, team)
-            # a scan never touches every vertex: the scalp, ears and back of the head stay (only Quinn's bald head,
-            # not scanned here, moves the scalp)
-            self.assertLess(len(head["positions"]), head["vertex_count"], team)
+            # b81 cw2 also gives him his head size, the front of his hair and his jaw, so every vertex may move, once
+            self.assertLessEqual(len(head["positions"]), head["vertex_count"], team)
+            self.assertEqual(len({v for v, *_q in head["positions"]}), len(head["positions"]), team)
 
     def test_earlier_faces_are_recognised(self):
         for team in SCANNED:

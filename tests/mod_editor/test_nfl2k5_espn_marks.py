@@ -359,8 +359,8 @@ class BuildWiringTests(unittest.TestCase):
         self.assertIs(plan.espn_marks_2026, False)
         self.assertIn("espn_marks_2026", plan.to_recipe())
         for name, values in mod_build.PRESETS.items():
-            self.assertIs(values["espn_marks_2026"], False, name)
-            self.assertIs(mod_build.apply_preset(plan, name).espn_marks_2026, False, name)
+            self.assertIs(values["espn_marks_2026"], name == "softdrink_experimental", name)
+            self.assertIs(mod_build.apply_preset(plan, name).espn_marks_2026, name == "softdrink_experimental", name)
         self.assertEqual(mod_build.availability()["espn_marks_2026"], marks.available())
         self.assertIn("espn_marks_2026", build_settings.FEATURE_KEYS)
         saved = build_settings.build_settings({"espn_marks_2026": True})

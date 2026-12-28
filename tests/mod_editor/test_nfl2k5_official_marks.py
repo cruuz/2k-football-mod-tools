@@ -54,6 +54,11 @@ class PackBoundaryTests(unittest.TestCase):
             self.assertFalse(target.exists())
         self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), before)
 
+    def test_the_pack_covers_the_whole_build(self):
+        """build_scope selects the pack for ``_build`` and nothing else; a function put between the two would take it over."""
+        self.assertEqual(mod_build._build.__wrapped__.__name__, "_build")
+        self.assertFalse(hasattr(mod_build._drill_with_injuries, "__wrapped__"))
+
     def test_recipe_preserves_pack_path_and_validates_type(self):
         values = settings.build_settings({"official_marks_pack": str(self.root), "espn_marks_2026": True})
         plan = settings.to_plan(values, "source", "target")

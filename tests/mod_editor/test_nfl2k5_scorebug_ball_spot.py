@@ -74,8 +74,7 @@ class ArtAndLayoutTests(unittest.TestCase):
         self.assertEqual(set(self.receipts), set(names))
         for item in names:
             box = self.spec['cells']['spot_' + item]['box']
-            cell = self.template.crop(tuple(box))
-            self.assertEqual(box, self.receipts[item]['cell'], item)
+            cell = self.template.crop(tuple(box))      # b81 espn: the sheet was re-packed; the pixels are the authored ones
             self.assertEqual(cell.size, tuple(self.receipts[item]['texels']), item)
             self.assertEqual(cell.height, 8, item)
             self.assertEqual(hashlib.sha256(cell.tobytes()).hexdigest(), self.receipts[item]['sha256'], item)
@@ -89,7 +88,7 @@ class ArtAndLayoutTests(unittest.TestCase):
     def test_no_cell_overlaps_another_and_none_is_drawn_outside_a_cell(self):
         import numpy as np
         boxes = [(n, tuple(c['box'])) for n, c in self.spec['cells'].items()]
-        spots = [(n, b) for n, b in boxes if n.startswith('spot_')]
+        spots = [(n, b) for n, b in boxes if n.startswith('spot_') and n != 'spot_tick']
         self.assertEqual(len(spots), 46)
         for i, (n, a) in enumerate(boxes):
             for m, b in boxes[i + 1:]:
@@ -97,10 +96,10 @@ class ArtAndLayoutTests(unittest.TestCase):
                     self.assertFalse(max(a[0], b[0]) < min(a[2], b[2]) and max(a[1], b[1]) < min(a[3], b[3]), (n, m))
         alpha = np.asarray(self.template)[..., 3] > 0
         covered = np.zeros_like(alpha)
-        for _n, b in spots:
+        for _n, b in boxes:              # b81 espn: the packed sheet shares its rows, so every cell counts
             covered[b[1]:b[3], b[0]:b[2]] = True
         rows = slice(min(b[1] for _n, b in spots), max(b[3] for _n, b in spots))
-        self.assertFalse((alpha[rows] & ~covered[rows]).any(), 'ink outside the spot cells in their rows')
+        self.assertFalse((alpha[rows] & ~covered[rows]).any(), 'ink outside every cell in the spot rows')
 
     def test_tokens_metrics_and_no_collision_with_the_down_text(self):
         a = self.author
@@ -110,21 +109,25 @@ class ArtAndLayoutTests(unittest.TestCase):
         # The down text's own tokens are untouched: ordinals, digits, ampersand, words, the label space, ESPN, Down.
         for token in ('1', '0', 'st', 'nd', 'rd', 'th', '&', 'Goal', 'GOAL', 'Inch', 'es', ' ', 'ESPN', 'Down'):
             self.assertIn(token, before)
-        self.assertEqual(self.label[' ']['cell'], 'tick')
+        self.assertEqual(self.label[' ']['cell'], 'event')
         self.assertEqual(self.label[' ']['size'], [0, 0])
         for abbreviation in a.ABBREVIATIONS:
             row = self.label[WORD_MARK + abbreviation]
             self.assertEqual(row['cell'], 'spot_' + abbreviation)
-            self.assertEqual((row['size'][1], row['raise']), (25.0, -5.0))
+            self.assertEqual((row['size'][1], row['raise']), (20.0, -5.0))
             self.assertGreater(row['advance'], row['size'][0])
         for digit in a.DIGITS:
             row = self.label[chr(DIGIT_BASE + int(digit))]
-            self.assertEqual((row['cell'], row['size'][1], row['raise']), ('spot_' + digit, 25.0, -5.0))
-        self.assertEqual(self.label[SPACE], {'cell': 'tick', 'size': [0, 0], 'advance': 9.0})
-        # A spot digit is the plain digit's traced shape at 5/6 the height: same aspect.
-        for digit in a.DIGITS:
-            plain, small = self.label[digit]['size'], self.label[chr(DIGIT_BASE + int(digit))]['size']
-            self.assertAlmostEqual(small[0] / small[1], plain[0] / plain[1], delta=.01)
+            self.assertEqual((row['cell'], row['size'][1], row['raise']), ('spot_' + digit, 20.0, -5.0))
+        self.assertEqual((self.label[SPACE]['cell'], self.label[SPACE]['size'], self.label[SPACE]['advance']), ('event', [0, 0], 7.2))
+        # b81 espn: the label's cap height is 24 broadcast px now (it was a 30 px design grid drawn at 24), so the spot's
+        # tokens are 4/5 of the b780 metrics and draw at exactly the size they had.
+        base = json.loads((ROOT / 'data/nfl2k5_scorebug_espn_2026/base/layout.json').read_text(encoding='utf-8'))['glyph_sets']['label']
+        for token, row in base['glyphs'].items():
+            if ord(token[0]) < 32:
+                self.assertAlmostEqual(self.label[token]['advance'], row['advance'] * 24 / base['cap_height'], delta=.001)
+                for now, was in zip(self.label[token]['size'], row['size']):
+                    self.assertAlmostEqual(now, was * 24 / base['cap_height'], delta=.001)
         # The spot never tokenizes into the down text's cells, and the down text never into the spot's.
         self.assertEqual(label_tokens('1st & 10', self.label), ['1', 'st', ' ', '&', ' ', '1', '0'])
         self.assertEqual(label_tokens(spot_text('STL', 35), self.label),
@@ -161,8 +164,8 @@ class ArtAndLayoutTests(unittest.TestCase):
             self.assertEqual(len(compiled.quads), 50, wide)
             self.assertEqual(sum(1 for q in compiled.quads if q['name'].startswith('down:')), 8, wide)
         self.assertEqual(self.field['slots'], 8)
-        self.assertEqual(self.field['box'], [845, 955, 1077, 979])
-        self.assertEqual((self.field['box'][0] + self.field['box'][2]) / 2, self.field['anchor'][0])
+        self.assertEqual(self.field['box'], [845, 954, 1077, 979])
+        self.assertEqual((self.field['box'][0] + self.field['box'][2]) / 2, self.field['anchor'][0] + 1)
         self.assertLess(sprite.probe_sizes()[1], 400 * 1024)
         self.assertLessEqual(len(self.label), 128)
 
@@ -192,9 +195,9 @@ class ArtAndLayoutTests(unittest.TestCase):
                             if not (distance == 'GOAL' and yards > 10):          # goal to go is inside the 10
                                 worst = max(worst, width(tokens) / room)
         self.assertLessEqual(worst, 1.30, 'the widest real line needs at most the 23 percent squeeze the engine allows')
-        self.assertGreater(worst, 1.2)                   # "2nd & GOAL  WAS 10" is that widest line (about 21 percent)
-        # "Inches" is the down text too wide for most spots; the engine then keeps the down text alone.
-        wide = label_tokens('3rd & Inches', label) + label_tokens(spot_text('NYJ', 35), label)
+        self.assertGreater(worst, 1.2)                   # "2nd & GOAL  WAS 10" is that widest line (about 25 percent)
+        # "Inches" is the down text too wide for the wide club names; the engine then keeps the down text alone.
+        wide = label_tokens('2nd & Inches', label) + label_tokens(spot_text('WAS', 35), label)
         self.assertGreater(width(wide) / room, 1.30)
 
 
@@ -275,6 +278,36 @@ class EngineTests(unittest.TestCase):
                 want = ['1', 'st', '&', '1', '0'] + ([word(team)] if team else []) + digits(line)
                 self.assertEqual(got, want, (wide, possession, yards))
 
+    def test_a_ball_inside_the_one_stands_at_the_one(self):
+        """Retail rounds it to "Ball on PHI 0"; a broadcast says 1. A 10, 20 or 30 keeps its 0."""
+        one, zero = chr(DIGIT_BASE + 1), chr(DIGIT_BASE)
+        for wide in (False, True):
+            self.assertEqual([r[0] for r in self.bar(wide, yards=99.8)][5:], [WORD_MARK + 'KC', one])
+            self.assertEqual([r[0] for r in self.bar(wide, yards=.2)][5:], [WORD_MARK + 'DAL', one])
+            for tens in (10, 20, 30):
+                self.assertEqual([r[0] for r in self.bar(wide, yards=tens)][6:], [chr(DIGIT_BASE + tens // 10), zero])
+            self.bar(wide)
+
+    def test_a_standing_line_is_never_blank_while_it_is_written_again(self):
+        """The graphics card reads the scene whenever it likes, so a letter that stays must never lose its colour on the way."""
+        import unicorn
+        self.bar(False)
+        mode, capture = self.bars[False]
+        m, body = capture['machine'], capture['body']
+        first = min(q['vertex'] for q in mode['compiled'].quads if q['name'].startswith('down:'))
+        colours = {body + scene.layout.S1 + (first + i) * 10 for i in range(8 * 4)}
+        seen = []
+        hook = m.uc.hook_add(unicorn.UC_HOOK_MEM_WRITE, lambda _u, _a, at, _n, value, _d: seen.append(value & 0xffffffff) if at in colours else None,
+                             begin=min(colours), end=max(colours) + 3)
+        try:
+            m.run(0xfce70, (DT,), limit=500000)
+        finally:
+            m.uc.hook_del(hook)
+        self.assertGreaterEqual(len(seen), 32)
+        self.assertNotIn(0, seen)
+        self.assertEqual([r[0] for r in self.bar(False, playcall=False)], ['1', 'st', '&', '1', '0'])      # a shorter line clears the rest
+        self.assertEqual(len(self.bar(False)), 8)
+
     def test_spot_follows_other_downs_distances_and_goal_to_go(self):
         got = [r[0] for r in self.bar(False, down=3, distance=12, yards=22, away='WAS')]
         self.assertEqual(got, ['3', 'rd', '&', '1', '2', WORD_MARK + 'WAS', chr(DIGIT_BASE + 2), chr(DIGIT_BASE + 2)])
@@ -301,8 +334,10 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(len(self.bar(False)), 8)
 
     def test_a_line_too_wide_for_the_plate_drops_the_spot_not_the_down_text(self):
-        # distance 0 prints "Inches": 3rd & INCHES plus a team and yard line needs more than the 23 percent squeeze.
-        self.assertEqual([r[0] for r in self.bar(False, down=3, distance=0)], ['3', 'rd', '&', 'Inch', 'es'])
+        # distance 0 prints "Inches": 2nd & INCHES plus WAS and a yard line needs more than the 23 percent squeeze.
+        self.assertEqual([r[0] for r in self.bar(False, down=2, distance=0, away='WAS')], ['2', 'nd', '&', 'Inch', 'es'])
+        # b81 espn: ESPN's own capitals are narrower, so a short club name now fits beside INCHES (29 percent over).
+        self.assertEqual([r[0] for r in self.bar(False, down=3, distance=0)][5:], [WORD_MARK + 'DAL', chr(DIGIT_BASE + 3), chr(DIGIT_BASE + 5)])
         self.assertEqual(len(self.bar(False)), 8)
 
     def test_play_call_shows_the_distance_not_the_interim_down_label(self):

@@ -229,6 +229,25 @@ assert len(PREVIOUS_REQUIRE_CODE) == 651 and hashlib.sha256(PREVIOUS_REQUIRE_COD
 assert PREVIOUS_REQUIRE_CODE[:REQUIRE_STARTUP_BYTES] == REQUIRE_CODE[:REQUIRE_STARTUP_BYTES]
 MM_PAGES = 0x8003B2D4                # MmNumberOfPhysicalPages (the STICKY section)
 
+# b81 xbased (2026-12-22): an emulator with its own kernel (xbased 1.4.5 set to 128 MB; it calls itself 5838) manages
+# 128 MB by itself, so there K128 stays asleep and the game's own >64 MB branch takes the region. Three things kept the
+# 128 MB edition out of it: the XBE's init flag 4 (XINIT_LIMIT_DEVKIT_MEMORY; such an emulator then gives 64 MB whatever
+# its setting says), the stop below, which knew only the 4627 kernel, and the arena init, which asks for its block
+# anywhere and then cuts what lies above 64 MB: a kernel that places contiguous memory from the top of 128 MB leaves
+# it nothing. With the 128 MB stop (OPT_REQUIRE, the 128 MB edition only):
+# * the flag is cleared (the 4627 kernel xemu boots manages 64 MB either way);
+# * the entry is other_kernel_code: on any kernel but 4627 that itself reports 0x8000 pages it starts the game; in every
+#   other case it goes on to REQUIRE_OFFSET, whose bytes are unchanged (start, or the message);
+# * XPhysicalAlloc's "any address" (0x206AE) ends at 64 MB: xor edx,edx; shr eax,6 (eax is -1 there: 0x03FFFFFF).
+INIT_FLAGS_FIELD = 0x124
+LIMIT_DEVKIT_MEMORY = 0x4
+MM_QUERY_STATISTICS_THUNK = 0x004E3D10       # ordinal 181
+OTHER_KERNEL_OFFSET = REQUIRE_OFFSET + 0x3A4  # right after REQUIRE_CODE
+ANY_ADDRESS_VA = 0x000206AE                  # XPhysicalAlloc(size, -1, ...): xor edx,edx; or eax,-1
+RETAIL_ANY_ADDRESS = bytes.fromhex("33d283c8ff")
+BELOW_64_MB = bytes.fromhex("33d2c1e806")
+BETA_79, BETA_80 = "beta-79", "beta-80"      # the earlier forms apply() upgrades in place
+
 UI_LABEL = "128 MB memory (K128, xemu set to 128 MB)"
 ROSTER_HEAP_LABEL = "Roster block in the extra memory"
 HELP_TEXT = (
@@ -239,8 +258,8 @@ HELP_TEXT = (
     "other kernel, the patch stays asleep and the game runs as retail. A disc that also has the Guardian overlay, "
     "16 reserves or the extra created teams needs the 128 MB: without it the disc stops at startup and names the "
     "failed setting on screen (System Memory below 128 MB, or the Flash ROM/BIOS is not the 4627 build), instead of "
-    "failing at the pregame intro; the BIOS message also prints the kernel number it found. xemu only; a console has "
-    "64 MB.")
+    "failing at the pregame intro; the BIOS message also prints the kernel number it found. Made for xemu; such a "
+    "disc also starts in xbased set to 128 MB (debug kit). A console has 64 MB.")
 ROSTER_HEAP_HELP = (
     "EXPERIMENTAL / UNWITNESSED. Needs the 128 MB option. Retail: the roster block (580 KB, the arena that 16 "
     "reserves and extra created teams grow) sits in the main heap, and each game's in-game block takes all but "
@@ -408,8 +427,33 @@ def early_code(code_va: int) -> bytes:
     return bytes(body)
 
 
-def code_for(code_va: int, flags: int, *, previous: bool = False) -> bytes:
-    """The owned code for ``flags``; ``previous`` puts the beta-79 128 MB entry (PREVIOUS_REQUIRE_CODE) in place."""
+def other_kernel_code(code_va: int) -> bytes:
+    """The 128 MB edition's entry: a kernel that is not 4627 and itself manages 128 MB starts the game."""
+
+    at = code_va + OTHER_KERNEL_OFFSET
+    body = bytearray(b"\x60\x9c")                                              # pushad; pushfd
+    body += b"\xa1" + struct.pack("<I", KRNL_VERSION_THUNK)                    # mov eax, [XboxKrnlVersion thunk]
+    body += b"\x66\x81\x78\x04" + struct.pack("<H", 4627)                    # cmp word [eax+4], 4627
+    jumps = [len(body)]
+    body += b"\x74\x00"                                                        # je go_on
+    body += b"\x83\xec\x24\xc7\x04\x24" + struct.pack("<I", 0x24)            # sub esp,0x24; mov dword [esp],0x24
+    body += b"\x54\xff\x15" + struct.pack("<I", MM_QUERY_STATISTICS_THUNK)    # push esp; call [MmQueryStatistics]
+    body += b"\x81\x7c\x24\x04" + struct.pack("<I", 0x8000)                   # cmp dword [esp+4], 0x8000 (TotalPhysicalPages)
+    body += b"\x8d\x64\x24\x24"                                              # lea esp, [esp+0x24]
+    jumps.append(len(body))
+    body += b"\x75\x00"                                                        # jne go_on
+    body += b"\x9d\x61\x68" + struct.pack("<I", RETAIL_ENTRY) + b"\xc3"       # popfd; popad; push 0x16BD1; ret
+    go_on = len(body)
+    body += b"\x9d\x61"                                                        # go_on: popfd; popad; jmp the 128 MB entry
+    body += b"\xe9" + _rel32(at + len(body) + 5, code_va + REQUIRE_OFFSET)
+    for j in jumps:
+        body[j + 1] = go_on - (j + 2)
+    return bytes(body)
+
+
+def code_for(code_va: int, flags: int, *, previous: bool | str = False) -> bytes:
+    """The owned code for ``flags``; ``previous`` gives an earlier release's form of the 128 MB entry: BETA_79 (or True)
+    has PREVIOUS_REQUIRE_CODE, BETA_80 this release's REQUIRE_CODE; both lack other_kernel_code."""
     _require(flags & ~(OPT_K128 | OPT_ROSTER_HEAP | OPT_EARLY | OPT_REQUIRE) == 0 and flags & OPT_K128,
              "unknown K128 options")
     out = bytearray(b"\xcc" * CODE_SIZE)
@@ -428,9 +472,15 @@ def code_for(code_va: int, flags: int, *, previous: bool = False) -> bytes:
         _require(EARLY_OFFSET + len(early) <= OPTIONS_OFFSET, "early entry exceeds its allocation")
         out[EARLY_OFFSET:EARLY_OFFSET + len(early)] = early
     if flags & OPT_REQUIRE:
-        require = PREVIOUS_REQUIRE_CODE if previous else REQUIRE_CODE
+        _require(previous in (False, True, BETA_79, BETA_80), "unknown earlier K128 form")
+        require = PREVIOUS_REQUIRE_CODE if previous in (True, BETA_79) else REQUIRE_CODE
         _require(REQUIRE_OFFSET + len(require) <= OPTIONS_OFFSET, "the 128 MB entry exceeds its allocation")
         out[REQUIRE_OFFSET:REQUIRE_OFFSET + len(require)] = require
+        if not previous:
+            other = other_kernel_code(code_va)
+            _require(OTHER_KERNEL_OFFSET >= REQUIRE_OFFSET + len(require)
+                     and OTHER_KERNEL_OFFSET + len(other) <= OPTIONS_OFFSET, "the other-kernel entry exceeds its allocation")
+            out[OTHER_KERNEL_OFFSET:OTHER_KERNEL_OFFSET + len(other)] = other
     struct.pack_into("<I", out, OPTIONS_OFFSET, flags)
     return bytes(out)
 
@@ -439,7 +489,7 @@ def allocations(payload: bytes) -> dict:
     return {a["kind"]: a for a in space.layout(payload)["allocations"] if a["owner"] == OWNER}
 
 
-def sites(code_va: int, flags: int) -> list[tuple[str, int, bytes, bytes]]:
+def sites(code_va: int, flags: int, *, previous: bool | str = False) -> list[tuple[str, int, bytes, bytes]]:
     """Pinned .text sites (the header entry is handled separately: it is not in a section)."""
 
     # the early form adds the pages at the entry, so 0x327D1 stays retail
@@ -447,22 +497,37 @@ def sites(code_va: int, flags: int) -> list[tuple[str, int, bytes, bytes]]:
     if flags & OPT_ROSTER_HEAP:
         out.append(("roster_heap_pick", ROSTER_SITE_VA, RETAIL_ROSTER_SITE, roster_site_bytes(code_va)))
         out.append(("ingame_block_cap", CAP_SITE_VA, RETAIL_CAP_SITE, cap_site_bytes(code_va)))
+    if flags & OPT_REQUIRE and not previous:
+        out.append(("any_address_below_64_mb", ANY_ADDRESS_VA, RETAIL_ANY_ADDRESS, BELOW_64_MB))
     return out
 
 
-def entry_offset(flags: int) -> int:
+def entry_offset(flags: int, *, previous: bool | str = False) -> int:
     if flags & OPT_REQUIRE:
-        return REQUIRE_OFFSET          # it runs the early phase itself when the early form is on
+        # REQUIRE_OFFSET runs the early phase itself when the early form is on
+        return REQUIRE_OFFSET if previous else OTHER_KERNEL_OFFSET
     return EARLY_OFFSET if flags & OPT_EARLY else ENTRY_OFFSET
 
 
-def _entry_state(payload: bytes, code_va: int | None, flags: int = OPT_K128) -> str:
+def _entry_state(payload: bytes, code_va: int | None, flags: int = OPT_K128, *, previous: bool | str = False) -> str:
+    """The entry point together with the 64 MB mark: cleared only by this release's 128 MB edition."""
     entry = decode_entry(payload)
-    if entry == RETAIL_ENTRY:
+    marked = bool(struct.unpack_from("<I", payload, INIT_FLAGS_FIELD)[0] & LIMIT_DEVKIT_MEMORY)
+    if entry == RETAIL_ENTRY and marked:
         return "retail"
-    if code_va is not None and entry == code_va + entry_offset(flags):
+    if (code_va is not None and entry == code_va + entry_offset(flags, previous=previous)
+            and marked == (previous is not False or not flags & OPT_REQUIRE)):
         return "applied"
     return "foreign"
+
+
+def _form(blob: bytes, code_va: int, flags: int) -> bool | str:
+    """False for this release's code, else which earlier 128 MB entry it is (b780 n6: beta-79, b81 xbased: beta-80).
+    Without the 128 MB stop all forms are the same bytes."""
+    for form in (False, BETA_80, BETA_79) if flags & OPT_REQUIRE else (False,):
+        if blob == code_for(code_va, flags, previous=form):
+            return form
+    raise K128Error("foreign K128 code or options")
 
 
 def _owned_state(payload: bytes):
@@ -485,14 +550,12 @@ def _owned_state(payload: bytes):
         _require(image.read(CAP_SITE_VA, 9) == RETAIL_CAP_SITE, "in-game block site with an empty allocation")
         return "retail", found, None
     flags = struct.unpack_from("<I", blob, OPTIONS_OFFSET)[0]
-    state = "applied"
-    if blob != code_for(code["va"], flags):
-        # b780 n6: the beta-79 128 MB entry (only with the 128 MB stop; otherwise both revisions are the same bytes)
-        _require(bool(flags & OPT_REQUIRE) and blob == code_for(code["va"], flags, previous=True),
-                 "foreign K128 code or options")
+    state, form = "applied", _form(blob, code["va"], flags)
+    if form:
         state = "previous"
-    _require(_entry_state(payload, code["va"], flags) == "applied", "K128 code without its entry hook")
-    edits = sites(code["va"], flags)
+        _require(image.read(ANY_ADDRESS_VA, 5) == RETAIL_ANY_ADDRESS, "64 MB limit with an earlier 128 MB entry")
+    _require(_entry_state(payload, code["va"], flags, previous=form) == "applied", "K128 code without its entry hook")
+    edits = sites(code["va"], flags, previous=form)
     _require(not edits or rdata.status(payload, edits) == "applied", "mixed K128 hooks")
     if flags & OPT_EARLY:
         _require(image.read(HOOK2_VA, len(RETAIL_HOOK2)) == RETAIL_HOOK2, "arena hook with the early form")
@@ -539,6 +602,13 @@ def _repin(buf: bytearray) -> None:
         buf[at:at + 20] = section_digest(bytes(buf), section)
 
 
+def _write_entry(buf: bytearray, code_va: int, flags: int) -> None:
+    buf[ENTRY_FIELD:ENTRY_FIELD + 4] = encode_entry(code_va + entry_offset(flags))
+    if flags & OPT_REQUIRE:
+        init = struct.unpack_from("<I", buf, INIT_FLAGS_FIELD)[0]
+        struct.pack_into("<I", buf, INIT_FLAGS_FIELD, init & ~LIMIT_DEVKIT_MEMORY)
+
+
 def apply(payload: bytes, *, roster_heap: bool = False, early: bool = False,
           require: bool = False) -> tuple[bytes, Mapping[str, object]]:
     flags = options_word(roster_heap=roster_heap, early=early, require=require)
@@ -553,16 +623,20 @@ def apply(payload: bytes, *, roster_heap: bool = False, early: bool = False,
         return payload, {**common, "already_applied": True, "changed_bytes": 0}
     before = payload
     if state == "previous":
-        # b780 n6: beta-79 -> this release in place: the 128 MB entry's stop text; entry, hooks and options stay
+        # b780 n6, b81 xbased: an earlier release's 128 MB entry -> this one in place: the code, the entry, the 64 MB mark
+        # and the 64 MB limit of "any address"; the other hooks and the options stay
         _require(_owned_state(payload)[2] == flags, "K128 options differ; rebuild from the original")
         code_va = allocations(payload)["code"]["va"]
+        form = _form(XbeImage(payload).read(code_va, CODE_SIZE), code_va, flags)
         result, code_receipt = space.install_code(payload, OWNER, code_for(code_va, flags),
-                                                  previous=code_for(code_va, flags, previous=True))
+                                                  previous=code_for(code_va, flags, previous=form))
+        result, _receipt = rdata.apply(result, sites(code_va, flags)[-1:], OWNER)
         buf = bytearray(result)
+        _write_entry(buf, code_va, flags)
         _repin(buf)
         result = bytes(buf)
         _require(status(result) == "applied", "K128 upgrade postcondition failed")
-        return result, {**common, "already_applied": False, "upgraded_from": "beta-79", "code_install": code_receipt,
+        return result, {**common, "already_applied": False, "upgraded_from": form, "code_install": code_receipt,
                         "code_va": hex(code_va), "changed_bytes": sum(a != b for a, b in zip(before, result)),
                         "before_sha256": hashlib.sha256(before).hexdigest(),
                         "after_sha256": hashlib.sha256(result).hexdigest()}
@@ -577,7 +651,7 @@ def apply(payload: bytes, *, roster_heap: bool = False, early: bool = False,
     result, receipt = (rdata.apply(result, edits, OWNER) if edits
                        else (result, {"already_applied": False, "edits": [], "changed_bytes": 0}))
     buf = bytearray(result)
-    buf[ENTRY_FIELD:ENTRY_FIELD + 4] = encode_entry(code_va + entry_offset(flags))
+    _write_entry(buf, code_va, flags)
     _repin(buf)
     result = bytes(buf)
     _require(status(result) == "applied", "K128 postcondition failed")

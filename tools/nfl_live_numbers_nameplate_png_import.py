@@ -72,6 +72,18 @@ def digest(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
+_PAYLOAD_DIGEST: list = []          # the newest report payload (immutable bytes) and its digest
+
+
+def _payload_digest(payload: bytes) -> str:
+    """digest of the report every edit names; the same bytes object is hashed once."""
+    if type(payload) is not bytes:
+        return digest(payload)
+    if not _PAYLOAD_DIGEST or _PAYLOAD_DIGEST[0] is not payload:
+        _PAYLOAD_DIGEST[:] = [payload, digest(payload)]
+    return _PAYLOAD_DIGEST[1]
+
+
 def file_digest(path: Path) -> str:
     info = path.stat()
     key = (str(path), info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns)
@@ -623,7 +635,7 @@ def build_import(index_path: Path, compatibility_path: Path, family: str,
         "canonical_index": {"path": str(index), "size": INDEX_SIZE,
                             "sha256": INDEX_SHA256},
         "compatibility_report": {"path": str(compatibility),
-                                 "sha256": digest(compatibility_payload)},
+                                 "sha256": _payload_digest(compatibility_payload)},
         "target": target_record,
         "input_png": {"path": str(png), "file_name": png.name,
                       "size": len(png_payload), "sha256": digest(png_payload),

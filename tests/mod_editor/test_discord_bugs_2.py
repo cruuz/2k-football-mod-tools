@@ -272,6 +272,8 @@ class ImageUseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValidationError, 'changed during copying'):
                 image_use.publish_image(stage, target, previous)
             self.assertEqual(target.read_bytes(), b'changed by someone else')
+            stage = root / 'target (finished).iso'      # the finished file is kept beside it
+            self.assertEqual(stage.read_bytes(), b'new')
             link = root / 'link.iso'
             try:
                 link.symlink_to(target)

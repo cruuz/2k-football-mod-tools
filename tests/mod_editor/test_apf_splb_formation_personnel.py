@@ -18,6 +18,7 @@ from PyQt5.QtWidgets import QApplication, QComboBox, QDialog, QLabel, QListWidge
 
 from mod_editor.apf_studio.playbook_membership_qt import ApfPlaybookMembershipPanel
 from mod_editor.core import apf2k8_splb_writer as splb
+from tests.window_fonts import use_a_font
 
 
 RETAIL_INDEX = Path(
@@ -155,6 +156,7 @@ class DialogPersonnelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.application = QApplication.instance() or QApplication([])
+        use_a_font(cls.application)
 
     def setUp(self):
         self.stored = ()
@@ -295,6 +297,12 @@ class DialogPersonnelTests(unittest.TestCase):
             self.assertIn("Retail pairs Gun: Straight with Flush", hint.text())
             self.assertFalse(warning.isVisible())
             dialog.findChild(QListWidget).item(0).setSelected(True)
+            # Beta 82: the explanation was one line of about 2,200 pixels, cut off after its first sentence.
+            QApplication.instance().processEvents()
+            cut = [label.text() for label in dialog.findChildren(QLabel) if label.isVisible() and (
+                label.height() < label.heightForWidth(label.width()) if label.wordWrap() else label.width() < label.sizeHint().width())]
+            self.assertEqual(cut, [])
+            self.assertLessEqual(dialog.width(), 800)
 
         with self.accept_dialog(choose):
             self.panel._add_record()

@@ -232,7 +232,13 @@ class NativeTests(unittest.TestCase):
                     self.assertEqual(m.targets(candidates, distance=marker, down=early), 0)
             self.assertIsNone(m.targets([]))
             self.assertIsNone(m.targets([dict(yards=15, score=.1)]))
-            self.assertEqual(m.targets([dict(yards=6, score=1.3), dict(yards=7, score=.7)], distance=7), 0)
+            self.assertEqual(m.targets([dict(yards=6, score=1.3), dict(yards=7, score=.7)], distance=7, down=3), 0)
+            # past the marker is worth the same bonus on third and on fourth down (a larger one on fourth down did nothing in whole games)
+            reach = {"retail": (0, 0), "modern": (.15, .15), "aggressive": (.3, .3), "modern2": (.15, .15)}[level]
+            for down, bonus in zip((3, 4), reach):
+                for direction, lead in itertools.product((-1, 1), (bonus - .02, bonus + .02)):
+                    got = m.targets([dict(yards=6, score=.7 + lead), dict(yards=7, score=.7)], distance=7, down=down, direction=direction)
+                    self.assertEqual(got, int(lead < bonus), (level, down, direction, lead))
         EVIDENCE["target_selection"] = dict(rows=rows,
             native_routine="1985E0 including native attribute helper 17AE80; no substituted helpers",
             supplied_state="Viability and projected catch scores/locations; trajectory generation, actual throws and catches are not replayed",

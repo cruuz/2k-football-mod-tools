@@ -31,6 +31,7 @@ if _here not in _sys.path:
 import apf_digital_font_layout as layout
 import apf_inner
 import apf_outer
+import apf_room
 import apf_texture_patch as archive_patch
 import apf_xenos_dxt5a as dxt5a
 
@@ -280,11 +281,12 @@ def _rebuild_entry(
     if any(old_tail):
         raise FontTransportError("PORTME: global.iff allocation tail is nonzero")
     active = bytes(header) + bytes(body) + footer
-    if len(active) > entry.size:
+    placed = apf_room.place(active, entry)
+    if placed is None:
         raise FontTransportError(
             f"rebuilt global.iff exceeds fixed allocation by {len(active) - entry.size} bytes"
         )
-    rebuilt = active + bytes(entry.size - len(active))
+    rebuilt, entry = placed
 
     memory_reader = archive_patch.BytesReader(rebuilt)
     rebuilt_record = apf_inner.parse_iff(memory_reader, entry)
@@ -442,7 +444,7 @@ def build_patch(index_path: Path, png_path: Path) -> archive_patch.PatchResult:
         "binary_patch_manifest": {
             "physical_volume": "0A",
             "physical_offset": entry.segments[0].pack_offset,
-            "replacement_length": entry.size,
+            "replacement_length": len(rebuilt),
             "original_sha256": sha256(original_entry),
             "replacement_sha256": sha256(rebuilt),
             **archive_patch._changed_extents(original_entry, rebuilt),  # type: ignore[attr-defined]

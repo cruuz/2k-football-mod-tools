@@ -206,7 +206,7 @@ class NothingToChangeSignal(unittest.TestCase):
             with self.assertRaises(fixes.NothingToChange) as caught:
                 mk.palette_map(b"span", row)
         self.assertIn("the palette map changed nothing", str(caught.exception))
-        self.assertTrue(str(caught.exception).startswith("Anniversary moment kits: "))
+        self.assertTrue(str(caught.exception).startswith("NFL Moments kits: "))
 
 
 class NoOpArtStep(Synthetic):
@@ -218,7 +218,7 @@ class NoOpArtStep(Synthetic):
         with self.assertRaises(ValueError) as caught:
             mk.compose_side(self.side, self.donors(), None, None, "K1 (NYG, away)")
         text = str(caught.exception)
-        self.assertTrue(text.startswith("Anniversary moment kits: K1 (NYG, away): "), text)
+        self.assertTrue(text.startswith("NFL Moments kits: K1 (NYG, away): "), text)
         self.assertIn("chunk 3 (sleeves, sleeve00)", text)
         self.assertIn("the art changed no texel", text)
         self.assertIn("artwork step", text)
@@ -509,9 +509,11 @@ class StockPieceRule(Synthetic):
             expected = []
             for kit in doc["kits"]:
                 for letter, side in sorted(kit["sides"].items()):
-                    expected += [(kit["id"], letter, row["chunk"], not mk.row_paints(row)) for row in side.get("art", ())]
+                    # b81-seamen: an own_look side (the classic Seamen) draws its whole look on any donor piece
+                    expected += [(kit["id"], letter, row["chunk"], mk.own_look(side) or not mk.row_paints(row))
+                                 for row in side.get("art", ())]
                     if side.get("atlas"):
-                        expected.append((kit["id"], letter, 51, not mk.atlas_paints(side["atlas"])))
+                        expected.append((kit["id"], letter, 51, mk.own_look(side) or not mk.atlas_paints(side["atlas"])))
                     if side.get("unif_colours") or side.get("unif"):
                         expected.append((kit["id"], letter, 0, True))
             self.assertEqual([(r["kit"], r["side"], r["chunk"], r["runs_on_user_art"]) for r in rows], expected)
@@ -703,12 +705,12 @@ class Messages(Synthetic):
 
 class Notes(unittest.TestCase):
     RECEIPT = dict(
-        substitutions=[dict(side="K2 (DAL, away)", reason="Anniversary moment kits: K2 (DAL, away): composed kit allocation "
+        substitutions=[dict(side="K2 (DAL, away)", reason="NFL Moments kits: K2 (DAL, away): composed kit allocation "
                             "10752/2867776 exceeds the largest existing kit", chunks=[8, 9], from_kits=["07A2"])],
         unchanged_art=[dict(side="K1 (NYG, away)", chunk=3, texture="sleeve00", art="tset",
                             step="remove the two 2026 maker marks above the stripes (2007 sleeves carry none)",
                             reason="the art changed no texel")],
-        skipped_kits={"K7": "Anniversary moment kits: K7 (SEA, home): the base kit 26H5 is not a kit package; its first "
+        skipped_kits={"K7": "NFL Moments kits: K7 (SEA, home): the base kit 26H5 is not a kit package; its first "
                             "chunk is TXTR, not Unif"},
         dropped_defaults=[dict(file=GIANTS_2007, style=9, kit="K1", kept=8, why="its kit was left out"),
                           dict(file="h-18-1990-giants-9.iff", style=5, kit=None, kept=2,
@@ -717,7 +719,7 @@ class Notes(unittest.TestCase):
     def test_each_kind_of_decision_is_a_plain_sentence_naming_its_kit_and_file(self):
         notes = mk.user_notes(self.RECEIPT)
         self.assertEqual(len(notes), 5)
-        self.assertTrue(all(n.startswith("Anniversary moment kits: ") for n in notes))
+        self.assertTrue(all(n.startswith("NFL Moments kits: ") for n in notes))
         swap, nothing, left_out, dropped, odd = notes
         self.assertIn("uses the retail shoes of 07A2", swap)
         self.assertIn("cannot be used in a new kit: composed kit allocation 10752/2867776 exceeds", swap)
@@ -728,7 +730,7 @@ class Notes(unittest.TestCase):
         self.assertIn("the new kit K7 was left out because the base kit 26H5 is not a kit package", left_out)
         self.assertTrue(left_out.endswith("The moment sides that use it keep the kit they had."))
         self.assertNotIn("K7 (SEA, home): the base", left_out)                   # no repeated label
-        self.assertEqual(dropped, f"Anniversary moment kits: the classic team file {GIANTS_2007} keeps the default uniform "
+        self.assertEqual(dropped, f"NFL Moments kits: the classic team file {GIANTS_2007} keeps the default uniform "
                                   "it has (style 8), because the new kit K1 it would open on was left out.")
         self.assertIn("keeps the default uniform it has (style 2), because the file has no year pair for style 5", odd)
 
@@ -738,15 +740,15 @@ class Notes(unittest.TestCase):
         self.assertNotIn("—", "".join(notes))
 
     def test_an_older_receipt_without_the_new_rows_still_reads(self):
-        old = dict(substitutions=[], skipped_kits={"K7": "Anniversary moment kits: not a kit package"})
+        old = dict(substitutions=[], skipped_kits={"K7": "NFL Moments kits: not a kit package"})
         self.assertEqual(len(mk.user_notes(old)), 1)
         self.assertEqual(mk.user_notes({}), [])
 
     def test_the_classic_teams_get_their_own_prefix_on_a_refusal(self):
-        with mock.patch.object(mk, "_apply_to_image", side_effect=ValueError("Anniversary moment kits: K14 (MIA, home): x")):
+        with mock.patch.object(mk, "_apply_to_image", side_effect=ValueError("NFL Moments kits: K14 (MIA, home): x")):
             with self.assertRaisesRegex(ValueError, "^Classic teams' kits: K14 \\(MIA, home\\): x$"):
                 mk.apply_to_image("x", {}, None, False, "Classic teams' kits")
-            with self.assertRaisesRegex(ValueError, "^Anniversary moment kits: K14 \\(MIA, home\\): x$"):
+            with self.assertRaisesRegex(ValueError, "^NFL Moments kits: K14 \\(MIA, home\\): x$"):
                 mk.apply_to_image("x", {}, None, True)
 
 
@@ -773,9 +775,9 @@ class Wiring(unittest.TestCase):
 
     def test_the_shipped_documents_and_composed_package_pins_are_not_touched_by_this_job(self):
         pins = mk.pins()                      # raises when the data changed after the pins
-        self.assertEqual(len(pins["packages"]), 26)
+        self.assertEqual(len(pins["packages"]), 30)
         doc = mk.document()
-        self.assertEqual((len(doc["kits"]), len(doc["selections"]), len(doc["classic_defaults"])), (13, 16, 28))
+        self.assertEqual((len(doc["kits"]), len(doc["selections"]), len(doc["classic_defaults"])), (15, 17, 41))
 
 
 class StockTable(unittest.TestCase):
@@ -870,7 +872,7 @@ class RetailDonors(unittest.TestCase):
         for _name, doc in self.docs:
             made.update(mk.compose(doc, self.packages, self.retail, report, skipped, nothing, kept))
         self.assertEqual((skipped, kept), ({}, []))         # the retail pieces are the stock pieces the steps were made for
-        self.assertEqual(len(made), 2 * (13 + 1))
+        self.assertEqual(len(made), 2 * (15 + 1))
         self.assertEqual([(r["side"], r["chunk"], r["texture"]) for r in nothing], [("K1 (NYG, away)", 3, "sleeve00")])
         self.assertEqual(report, [])
         # the kit is the donor's own sleeve: the new K1 away package is byte for byte its donors' chunks
@@ -1024,18 +1026,31 @@ class StageOnTheFixtureDisc(unittest.TestCase):
 @unittest.skipUnless(V08.is_file() and RETAIL.is_file(), "v0.8 or retail disc absent")
 class OfficialClassicKit(unittest.TestCase):
     """The official recipe composes the classic Seamen kit in the forgiving mode (its donors 14H0 and 14A0 are not in the moment
-    pins): its drawing steps must keep running on the SOFTDRINK Dolphins pieces, byte for byte what v0.8 shipped."""
+    pins): its drawing steps must keep running on the SOFTDRINK Dolphins pieces, exactly as the strict mode draws them.
+    b81-seamen: the Seamen art changed after v0.8 (the larger helmet anchor; the own_look sides), so v0.8's shipped packages
+    are the expected bytes only for the chunks the kit does not author."""
 
-    def test_the_seamen_kit_is_the_shipped_bytes_in_the_forgiving_mode(self):
+    def test_the_seamen_kit_is_the_strict_bytes_in_the_forgiving_mode(self):
+        from nfl_txtr import parse_chunks
         from mod_editor.core import nfl2k5_classic_teams as ct
         doc = ct.authored_kits()
         with hs.Source(V08) as source:
             donors = {s: source.get(mk.selector_name(s)) for s in mk.donors(doc)}
             shipped = {name: source.get(name) for name in ("14h14.iff", "14a14.iff")}
+        strict = mk.compose(doc, donors)
         report, nothing, kept = [], [], []
         made = mk.compose(doc, donors, mk.RetailPackages(RETAIL), report, {}, nothing, kept)
-        self.assertEqual(made, shipped)
+        self.assertEqual(made, strict)
         self.assertEqual((report, nothing, kept), ([], [], []))
+        kit = doc["kits"][0]
+        for letter, side in kit["sides"].items():
+            name = mk.package_name(kit["code"], letter, kit["style"])
+            authored = {row["chunk"] for row in side["art"]} | {51}
+            a, b = parse_chunks(made[name]), parse_chunks(shipped[name])
+            for index in range(1, 53):
+                if index not in authored:
+                    self.assertEqual(made[name][a[index].offset:a[index].end_offset],
+                                     shipped[name][b[index].offset:b[index].end_offset], (name, index))
 
 
 def flip_last_byte(package, index):

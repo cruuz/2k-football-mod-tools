@@ -46,6 +46,8 @@ GUARDS = (
     (2580512, 32, 'b7f0be33223c1cdfa8388e0991c71fe58bd0c2764112a4c9c65528cb168ceb7b'),
     (5330216, 52, 'df49dfaca4c581d0a6a0c89f13fa44ea094ab9bced847db52e2b1bcbc445ca89'),
 )
+# b82: the new Trophy Room (nfl2k5_profile_pages.OLD_TITLE) leaves these two calls out of the viewer: its own title stands there.
+LATER = ((0x273084, bytes.fromhex("e867b0ffff")), (0x27308E, bytes.fromhex("e83db1ffff")))
 MOVIES = (
     (4298, 'crib_100percent.mov', 8337408, '701ca741f5d00df40b164fc3315eaa5a6b85ac3cce4d46989e819883f3c938fa'),
     (4299, 'crib_berman.mov', 23930880, 'ef222f93a722ba01b89bc2fd603fd703768a23cd21753eb343d8a596c7e2dd0f'),
@@ -128,6 +130,11 @@ def status(payload):
             for _, hook, before, _ in SITES:
                 if va <= hook and hook + len(before) <= va + size:
                     raw[hook-va:hook-va+len(before)] = before
+            for call, before in LATER:
+                at = call - va
+                if 0 <= at < size:          # the second call reaches over the guard's end
+                    end = min(at + len(before), size)
+                    raw[at:end] = before[:end-at] if raw[at:end] == b"\x90" * (end-at) else raw[at:end]
             require(hashlib.sha256(raw).hexdigest() == digest, "foreign Crib dependency")
         return state
     except (ValueError, TypeError, KeyError, IndexError, struct.error):
@@ -141,6 +148,16 @@ def apply(payload):
                     "movies_disabled": 23, "trophy_room_preserved": True, "profile_edits": 0,
                     "code_allocation": 0, "disc_bytes_reclaimed": 0,
                     "note": "Use rebuild for archive and disc shrink; an XBE hook alone frees no disc bytes."}
+
+
+FILM_OUTERS = range(4299, 4305)      # b82: six of the stubs can hold the main menu's film (nfl2k5_main_menu_film)
+FILM_SHEETS, FILM_SHEET_BYTES = 24, 512 * 1024 // 2
+FILM_BYTES = FILM_SHEETS * (32 + 128 + FILM_SHEET_BYTES)
+
+
+def is_film_shot(size, head):
+    """Is an outer of this size and with these first bytes a shot of the main menu's film (and not the stub)?"""
+    return size == FILM_BYTES and bytes(head[:16]) == struct.pack("<4s3I", b"TXTR", 128 + FILM_SHEET_BYTES, 128, FILM_SHEET_BYTES)
 
 
 def _inspect(disc):
@@ -157,6 +174,8 @@ def _inspect(disc):
             state = "retail"
         elif entry.size == len(TOMBSTONE) and actual == hashlib.sha256(TOMBSTONE).hexdigest():
             state = "applied"
+        elif index in FILM_OUTERS and is_film_shot(entry.size, disc.read_entry_range(entry, 0, min(entry.size, 32))):
+            state = "applied"                      # b82: the movie is cut and its place holds the main menu's film
         else:
             raise ValueError(f"foreign Crib movie payload: {name}")
         states.add(state)

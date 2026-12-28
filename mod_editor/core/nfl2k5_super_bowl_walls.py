@@ -20,11 +20,11 @@ plates) and an optional layer holding the authored marks that sit in the surface
 ``team``    a club: the mod's own team logo (baked into the layer at author time), the bundled real logo for the four
             team-seasons the mod lacks, or a file from the user's folder.
 
-The bundled folder (``data/nfl2k5_super_bowl_logos``) is Noah's real-logo set, approved 2026-10-28 for this free fan
-mod and carried by the Studio and the SOFTDRINK pack. A build whose ``super_bowl_user_art`` is empty uses it; a
-non-empty user folder is used instead, and a slot it does not name keeps the authored mark. A missing or unreadable
-bundled file also falls back to the authored mark. A placed file is trimmed to its visible pixels, fitted by aspect
-inside the slot's safe margin, held to the slot's palette budget and composited with its alpha.
+The bundled folder (``data/nfl2k5_super_bowl_logos``) is the owner's real-logo set, approved 2026-10-28 for this free fan
+mod and carried by the Studio and the SOFTDRINK pack. Every build uses it; a file in the user's own folder goes
+first, and a slot that folder does not name keeps the bundled logo. Nothing is drawn in place of an event or network
+logo: a missing, unlisted or changed bundled file stops the build. A placed file is trimmed to its visible pixels,
+fitted by aspect inside the slot's safe margin, held to the slot's palette budget and composited with its alpha.
 """
 from __future__ import annotations
 
@@ -76,10 +76,11 @@ def manifest():
         require(len(raw) < 512 * 1024, "Super Bowl wall manifest is too large")
         doc = json.loads(raw)
         require(doc.get("schema") == SCHEMA, "foreign Super Bowl wall manifest")
-        rows = [r["row"] for r in doc["rows"]]
+        listed = doc["rows"] + doc.get("moments", [])      # moments: the other Anniversary games' boards
+        rows = [r["row"] for r in listed]
         require(len(rows) == len(set(rows)) and all(1 <= r <= 51 for r in rows), "Super Bowl wall rows")
         require(not set(rows) & set(doc.get("held_rows", ())), "a held row carries wall art")
-        for r in doc["rows"]:
+        for r in listed:
             names = [t["material"] for t in r["textures"]]
             require(len(names) == len(set(names)) and names, f"row {r['row']}: wall materials")
             teams = set(r.get("teams", {}).values())
@@ -146,8 +147,9 @@ def is_bundled(folder):
 
 
 def entry(row):
-    """The manifest row for an Anniversary physical row, or None for a row without event walls."""
-    found = [r for r in manifest()["rows"] if r["row"] == row]
+    """The manifest row for an Anniversary physical row, or None for a row without event walls or repaired boards."""
+    doc = manifest()
+    found = [r for r in doc["rows"] + doc.get("moments", []) if r["row"] == row]
     return found[0] if found else None
 
 
@@ -302,6 +304,8 @@ class Marks:
         self.bundled = is_bundled(self.user_art)
         self._cache = {}
         self._fitted = {}
+        #: files of the user's folder that were not usable, by slot (the bundled logo is placed instead)
+        self.refused = {}
 
     def fitted(self, mark, origin, key, width, height, slot):
         """fit_mark of a mark for a slot box, cached per source and box."""
@@ -326,28 +330,37 @@ class Marks:
         if (kind, key, season) in self._cache:
             return self._cache[(kind, key, season)]
         from PIL import UnidentifiedImageError
-        path, reason = None, None
-        for name in ([f"{key}_{season}"] if kind == "team" and season is not None else []) + [key]:
+        names = ([f"{key}_{season}"] if kind == "team" and season is not None else []) + [key]
+        result = None
+        for name in names if not self.bundled else ():
             path, why = user_art_file(self.user_art, kind, name)
-            reason = reason or why
             if path is not None:
-                break
-        result = (None, "authored", reason)
-        if path is not None:
-            try:
                 rel = f"{USER_FOLDERS[kind]}/{path.name}"
-                if self.bundled:
-                    item = logo_manifest()["files"].get(rel)
-                    require(item is not None and sha(path.read_bytes()) == item["sha256"],
-                            f"{rel}: bundled logo differs from its manifest")
-                    origin = "bundled_logo"
-                else:
-                    origin = "user_art"
-                result = (load_user_png(path), origin, rel)
-            except (OSError, ValueError, UnidentifiedImageError) as exc:
-                result = (None, "authored", f"{USER_FOLDERS[kind]}/{path.name}: {exc}")
+                try:
+                    result = (load_user_png(path), "user_art", rel)
+                    break
+                except (OSError, ValueError, UnidentifiedImageError) as exc:
+                    why = f"{rel}: {exc}"
+            if why:
+                self.refused.setdefault((kind, key), why)
+        if result is None:
+            result = self._bundled(kind, names)
         self._cache[(kind, key, season)] = result
         return result
+
+    @staticmethod
+    def _bundled(kind, names):
+        """The logo shipped with the Studio. An event or network without its file stops the build: nothing is drawn or
+        typed in its place. A club without a file of its own takes the mod's current team logo (None here)."""
+        listed = logo_manifest()["files"]
+        rel = next((r for r in (f"{USER_FOLDERS[kind]}/{name}.png" for name in names) if r in listed), None)
+        if rel is None:
+            require(kind == "team", f"no logo file for {kind} {names[0]}: add {USER_FOLDERS[kind]}/{names[0]}.png")
+            return None, "authored", None
+        path, why = user_art_file(str(BUNDLED_LOGOS), kind, Path(rel).stem)
+        require(path is not None, f"{rel}: the bundled logo is missing or unreadable{f' ({why})' if why else ''}")
+        require(sha(path.read_bytes()) == listed[rel]["sha256"], f"{rel}: bundled logo differs from its manifest")
+        return load_user_png(path), "bundled_logo", rel
 
 
 # --- compositing -------------------------------------------------------------------------------------------------
@@ -500,6 +513,8 @@ def compose(texture, row_entry, marks):
             receipt["file"] = user_file_name(row_entry, kind, key)
         if note:
             receipt["note"] = note
+        if (kind, key) in marks.refused:
+            receipt["refused"] = marks.refused[(kind, key)]
         receipts.append(receipt)
     return base, receipts
 
@@ -561,6 +576,18 @@ def already_painted(decoded, rec, row_entry, marks):
     return True
 
 
+#: how the mod's own stadiums name their surfaces; the 2004 building in the same resource uses none of these
+MODEL_NAMES = {"s00": "sf_", "s01": "mb_", "s07": "att_", "s11": "los_", "s14": "hr_", "s15": "usb_", "s20": "ag_",
+               "s23": "sf_"}
+
+
+def model_stands(source, materials):
+    """False when a disc still carries the 2004 building where the event art was drawn for the mod's new one (a build
+    without the new stadiums). A new stadium that merely lacks one surface still counts as standing."""
+    prefix = MODEL_NAMES.get(source)
+    return prefix is None or any(name.removeprefix("LIGHT_").startswith(prefix) for name in materials)
+
+
 def painted(decoded, rec, row_entry, marks, cap=256):
     """(edited decoded scene, texture receipts, slot receipts) with every listed surface painted.
 
@@ -583,6 +610,9 @@ def painted(decoded, rec, row_entry, marks, cap=256):
         done.add(index)
         r = rows[index]
         width, height = int(r["width"]), int(r["height"])
+        require([width, height] == list(texture["size"]),
+                f"stadium scene has {texture['material']} in {width}x{height}, the event art is "
+                f"{texture['size'][0]}x{texture['size'][1]}")
         rgba, resized, placed = target(decoded, rec, r, texture, row_entry, marks)
         slots += placed
         colours = mm.write_p8(edited, system, r, rgba, cap)
@@ -611,6 +641,104 @@ def texture_bytes(decoded, rec, indices):
         start, end = system + int(r["pixel_offset"]), system + int(r["palette_offset"]) + 1024
         out[str(index)] = sha(bytes(decoded[start:end]))
     return out
+
+
+# --- the goal post pads ------------------------------------------------------------------------------------------
+
+#: the two pad pictures of every venue file; they are pictures of their own, outside the stadium scene
+PADS = ("pad_north", "pad_south")
+#: pad colours by event: (top, bottom, trim or None). The coming hosts take the colours of their walls (the THEMES of
+#: tools/nfl2k5_super_bowl_marks_art.py), as at Super Bowl LX, whose pads ran in the event's own colours.
+PAD_COLOURS = {
+    # as photographed on the day: white cloth, dark red cloth, silver cloth, violet cloth between two gold bands
+    "XXV": ((242, 244, 246), (212, 216, 222), None),
+    "XXXII": ((136, 48, 42), (100, 32, 30), None),
+    "XXXVI": ((152, 152, 156), (124, 124, 130), None),
+    "LVIII": ((82, 64, 156), (60, 46, 124), (216, 184, 112)),
+    "XLIII": ((244, 246, 250), (206, 212, 224), None),    # its dark blue and green logo needs light cloth
+    "LXI": ((20, 72, 108), (8, 30, 54), (64, 190, 178)),
+    "LXII": ((15, 92, 68), (6, 46, 38), (255, 138, 60)),
+    "LXIII": ((14, 58, 110), (7, 26, 61), (255, 79, 147)),
+    "LXIV": ((32, 48, 92), (14, 22, 44), (200, 32, 47)),
+    "LXV": ((44, 42, 128), (16, 20, 64), (61, 91, 255)),
+    "LXVI": ((12, 74, 96), (6, 30, 52), (255, 122, 89)),
+    "LXVII": ((108, 36, 44), (46, 16, 34), (242, 120, 46)),
+    "LXVIII": ((66, 32, 104), (28, 14, 52), (212, 170, 60)),
+    "LXIX": ((16, 66, 92), (8, 24, 44), (226, 74, 58)),
+    "LXX": ((26, 42, 98), (10, 16, 42), (228, 62, 74)),
+}
+#: every other played Super Bowl (no photo of its pads found): the blue vinyl under the event logo that the 2004 game
+#: gave its own Super Bowls
+PAD_BLUE = ((22, 62, 128), (12, 36, 84), None)
+#: the logo and the shield below it, in a 128 x 128 picture that goes once around the post (41 of 128 columns face the
+#: field): (centre row, box wide, box high)
+PAD_LOGO, PAD_SHIELD = (44, 37, 46), (95, 21, 28)
+
+
+def pad_art(event, season, marks, size=(128, 128)):
+    """RGBA of a Super Bowl's goal post pad: the event's colours, its logo and the shield of its season."""
+    import numpy as np
+    width, height = size
+    top, bottom, trim = PAD_COLOURS.get(event, PAD_BLUE)
+    y = np.arange(height, dtype=np.int64)[:, None]
+    ramp = (np.asarray(top) * (height - 1 - y) + np.asarray(bottom) * y + (height - 1) // 2) // (height - 1)
+    out = np.full((height, width, 4), 255, np.uint8)
+    out[..., :3] = ramp[:, None, :]
+    if trim:
+        band = max(2, height // 32)
+        out[:band, :, :3] = trim
+        out[-band:, :, :3] = trim
+    logo, _origin, _note = marks.user("event", event)
+    shield, _origin = marks.shield(season)
+    for mark, (row, wide, high) in ((logo, PAD_LOGO), (shield, PAD_SHIELD)):
+        wide, high = wide * width // 128, high * height // 128
+        x0, y0 = (width - wide) // 2, row * height // 128 - high // 2
+        box = out[y0:y0 + high, x0:x0 + wide]
+        out[y0:y0 + high, x0:x0 + wide] = over(box, fit_mark(mark, wide, high, margin=0.0, budget=96))
+    return out
+
+
+def dress_pads(bundle, event, season, marks):
+    """(bundle, receipt): both goal post pads of a venue file carry the event instead of a club or an older game.
+    Each picture keeps its size and its place in the file; nothing else changes."""
+    if any(r["event"] == event for r in manifest().get("moments", ())):
+        return bundle, None                                 # no Super Bowl: the posts keep their own pads
+    from . import nfl2k5_modern_metlife as mm
+    tx = mm._tools()[0]
+    done, already = [], []
+    out = bytes(bundle)
+    for chunk in tx.parse_chunks(bundle, allow_trailing=True):
+        if chunk.kind != "TXTR":
+            continue
+        decoded, _info = tx.decode_chunk(bundle, chunk)
+        info = tx.parse_texture(decoded, chunk)
+        if info.name not in PADS:
+            continue
+        require(info.format_name == "P8", f"{info.name}: the pad picture has another format")
+        row = {key: getattr(info, key) for key in ("width", "height", "mip_levels", "pixel_offset", "palette_offset")}
+        art, span = pad_art(event, season, marks, (info.width, info.height)), mm.scene_span(bundle, chunk)
+        faults = []
+        for cap in mm.PALETTE_CAPS:
+            edited = bytearray(decoded)
+            mm.write_p8(edited, chunk.system_bytes, row, art, cap)
+            if bytes(edited) == decoded:
+                already.append(info.name)
+                break
+            try:
+                rebuilt, _fit = mm.fit_span(span, bytes(edited)) if chunk.compressed else (
+                    span[:len(span) - len(decoded)] + bytes(edited), None)
+            except (tx.TxtrError, mm.ModernMetLifeError) as exc:
+                faults.append(f"{cap} colours: {exc}")
+                continue
+            back, _info = tx.decode_chunk(rebuilt, tx.parse_chunks(rebuilt, allow_trailing=True)[0])
+            require(back == bytes(edited) and len(rebuilt) == len(span), f"{info.name}: the pad reads back differently")
+            out = out[:chunk.offset] + rebuilt + out[chunk.offset + len(span):]
+            done.append(dict(pad=info.name, colours=cap, before=sha(decoded), after=sha(back)))
+            break
+        else:
+            raise ValueError(f"{info.name} of Super Bowl {event} does not fit its place: " + " | ".join(faults))
+    require(len(done) + len(already) == len(PADS), f"Super Bowl {event}: the venue file lacks a goal post pad")
+    return out, dict(event=event, painted=done, already=already)
 
 
 def _stadium_chunk(bundle):
@@ -642,6 +770,9 @@ def apply(bundle, row, *, period_shield=None, user_art=None, marks=None):
     chunk, rec, decoded = _stadium_chunk(bundle)
     span = mm.scene_span(bundle, chunk)
     head = dict(row=row, event=row_entry["event"], stadium_offset=chunk.offset, stadium_size=len(span))
+    if row_entry["source_kind"] == "built" and not model_stands(row_entry["source_prefix"], {m["name"] for m in rec["materials"]}):
+        return bundle, dict(head, already_applied=False, written=False, textures=[], slots=[],
+                            skipped=f"{row_entry['source_prefix']} still has the 2004 stadium")
     if already_painted(decoded, rec, row_entry, marks):
         return bundle, dict(head, already_applied=True, written=False, slots=slot_sources(row_entry, marks))
     attempts = []
@@ -751,8 +882,8 @@ def user_art_readme():
         "",
         "2K5 Mod Studio ships real Super Bowl event logos, network marks and the four team-season logos, and places",
         "them on every Super Bowl moment's walls, ribbon boards and banners by default. Put your own PNG files here",
-        "and the next build places them in the matching slots instead of the bundled logos and the mod's own",
-        "designed marks. Nothing in this folder is required: a missing file keeps the mod's own mark.",
+        "and the next build places them in the matching slots instead of the bundled logos. Nothing in this folder is",
+        "required: a missing file keeps the bundled logo.",
         "",
         "How files are placed:",
         "",
@@ -762,15 +893,14 @@ def user_art_readme():
         "  the game's 256-colour textures. An image without transparency is placed as a rectangle.",
         "- The recommended size is a comfortable source size; the largest slot in the game is much smaller, so a",
         "  sharp, simple mark reads best. Up to 4096 pixels on a side and 8 MB per file.",
-        "- The build log lists which slots were filled from this folder and which kept the mod's own marks.",
+        "- The build log lists which slots were filled from this folder.",
         "- An event logo also fills that game's field marks on the 25s, 30s or 35s, and a team file the club marks on",
-        "  the 30s of Super Bowls XXXII, XXXIV and XXXVI. Franchise Super Bowls take LXII.png, LXIII.png, LXIV.png.",
+        "  the 30s of Super Bowls XXXII, XXXIV and XXXVI. Franchise Super Bowls take LXII.png to LXV.png.",
         "- The NFL shield is not taken from this folder: seasons from 2008 use the mod's official shield, and earlier",
         "  seasons use the period shield read from your own retail disc.",
         "",
         "Leave **Your Super Bowl logos** empty in Build to use the bundled real logos, or set",
-        "`BuildPlan.super_bowl_user_art` to this folder to use your files instead. A folder with none of these names",
-        "keeps the mod's own designed marks.",
+        "`BuildPlan.super_bowl_user_art` to this folder to use your files first.",
         "",
     ]
     titles = {"event": "Event logos (`super_bowl/`)", "brand": "Network marks (`brands/`)",
@@ -822,15 +952,23 @@ def create_user_art_layout(folder):
     return root
 
 
+def skipped_lines(receipts):
+    """Build-log lines for the games whose new stadium is not on the disc."""
+    return [f"Super Bowl {w['event']}: the game's own walls stay, this build does not carry the new stadium"
+            for w in receipts if w.get("skipped")]
+
+
 def user_art_summary(receipts):
     """Build-log lines from the walls receipts: the slots filled from the user folder, those filled from the bundled
-    real logos, and those that kept the authored marks."""
+    real logos, and team slots that keep the mod's own team logo."""
     filled, bundled, kept, refused = {}, {}, {}, []
     for walls in receipts:
         for s in walls.get("slots", ()):
             if s["kind"] == "shield":
                 continue
             name = s.get("file") or f"{USER_FOLDERS[s['kind']]}/{s['key']}.png"
+            if s.get("refused"):
+                refused.append(s["refused"])
             if s["source"] == "user_art":
                 filled.setdefault(s.get("note", name), set()).add(walls["event"])
             elif s["source"] == "bundled_logo":
@@ -849,7 +987,7 @@ def user_art_summary(receipts):
         lines.append("Super Bowl walls: filled from the bundled real logos: " + "; ".join(
             f"{name} ({', '.join(sorted(events, key=_order))})" for name, events in sorted(bundled.items())))
     if kept:
-        lines.append("Super Bowl walls: authored marks kept for: " + ", ".join(sorted(kept, key=lambda n: (
+        lines.append("Super Bowl walls: the mod's team logo used for: " + ", ".join(sorted(kept, key=lambda n: (
             list(USER_FOLDERS.values()).index(n.split("/")[0]), _order(n)))))
     for note in sorted(set(refused)):
         lines.append("Super Bowl walls: ignored " + note)
@@ -873,7 +1011,7 @@ def user_art_status(folder):
             refused.append(reason)
     text = (f"Found {counts.get('event', 0)} of {totals.get('event', 0)} event logos, {counts.get('brand', 0)} of "
             f"{totals.get('brand', 0)} network marks and {counts.get('team', 0)} of {totals.get('team', 0)} team "
-            "files; the rest keep the authored marks.")
+            "files; the rest use the bundled logos.")
     if refused:
         text += " Ignored: " + "; ".join(sorted(set(refused))) + "."
     return text

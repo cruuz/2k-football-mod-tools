@@ -79,7 +79,10 @@ class PrivateResources(unittest.TestCase):
         self.assertEqual(tagged[:lo], self.book[:lo])
         self.assertEqual(tagged[lo + ai.PROFILE_SIZE:], self.book[lo + ai.PROFILE_SIZE:])
         info = ai.inspect_profile(tagged)
-        self.assertEqual(info["book_sha256"], hashlib.sha256(self.book).hexdigest())
+        # A released book may already have a coach tag. The stored provenance hashes the original book.
+        original = ai.strip_profile(self.book)
+        self.assertEqual(info["book_sha256"], hashlib.sha256(original).hexdigest())
+        self.assertEqual(ai.strip_profile(tagged), original)
         self.assertEqual(info["book_index"], 15)
         self.assertEqual(ai.build_profile(tagged, self.target)[0], tagged)
         payload = ai.expand_profile(tagged)
@@ -284,7 +287,9 @@ class NativeInstallation(unittest.TestCase):
     def test_native_repair_includes_policy_and_is_idempotent(self):
         from tools.b77.vp2_repair import repair_xbe
         result, report = repair_xbe(self.source, approved=[hashlib.sha256(self.source).hexdigest()])
-        self.assertEqual(result, self.patched)
+        from mod_editor.core import nfl2k5_cpu_money_downs as money
+        # the repair first brings the disc's fourth-down part to its present revision
+        self.assertEqual(result, ai.apply(money.upgrade_to_modern2(self.source)[0])[0])
         self.assertTrue(report["idempotent"])
         self.assertEqual(repair_xbe(result)[0], result)
 

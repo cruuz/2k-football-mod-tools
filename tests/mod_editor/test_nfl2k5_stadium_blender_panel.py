@@ -29,7 +29,7 @@ class StadiumPanelTests(unittest.TestCase):
         card.export_button.click()
         card.import_button.click()
         self.assertEqual(calls, ['export', 'import'])
-        self.assertIn('EXPERIMENTAL / UNWITNESSED', WORKFLOW_TEXT)
+        self.assertIn('Not seen in the game yet', WORKFLOW_TEXT)
         self.assertIn('cannot be written', WORKFLOW_TEXT)
 
     def test_unchanged_import_does_not_mark_the_workspace_dirty(self):

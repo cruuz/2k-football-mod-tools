@@ -7,6 +7,7 @@ when those private inputs are absent) and requires the parallel, serial, cold-ca
 identical, and the declared code/data (nfl2k5_late_steps.STEP_CODE) to cover what a traced run actually uses.
 """
 from contextlib import contextmanager
+import gc
 import hashlib
 import json
 import os
@@ -28,6 +29,13 @@ BUILT = Path(os.environ.get("B775_FAST2_BUILT_DISC",
                             "/media/noah/Storage/2K5 Discs/SOFTDRINK 2K28 v0.6.1 i4 test (2026-10-17).xiso.iso"))
 V06 = Path(os.environ.get("B771_V06_DISC", "/media/noah/Storage/2K5 Discs/SOFTDRINK 2K28 v0.6 (2026-10-09).xiso.iso"))
 MARKS = os.environ.get("NFL2K5_MARKS_PACK", "")
+
+
+def _copied_after_a_collection(_task):
+    """MB this worker has copied from the build after one full garbage collection."""
+    gc.collect()
+    rows = dict(line.split(":", 1) for line in Path("/proc/self/smaps_rollup").read_text().splitlines()[1:])
+    return int(rows["Private_Dirty"].split()[0]) / 1024
 
 
 def sha(data):
@@ -162,12 +170,228 @@ class OrderedMap(unittest.TestCase):
             self.assertEqual(list(late.ordered_map(selected_pack, [0, 1, 2], 2)), ["/some/pack"] * 3)
 
 
+def end_worker_once(task):
+    """The helper that gets task 3 is gone, like one the system ended for memory; this process goes on."""
+    if task == 3 and os.getpid() != int(os.environ["B81_STREAM_PARENT"]):
+        os._exit(1)
+    return task * task
+
+
+class StreamMap(unittest.TestCase):
+    """stream_map: ordered_map for whole stadium bundles, which are read a few at a time."""
+
+    def test_order_initializer_and_reading_ahead(self):
+        for workers in (1, 3):
+            read, longest = [], 0
+
+            def tasks():
+                for task in range(20):
+                    read.append(task)
+                    yield task
+
+            got = []
+            for value in late.stream_map(init_plus, tasks(), workers, initializer=remember_init, initargs=(100,)):
+                got.append(value)
+                longest = max(longest, len(read) - len(got))
+            self.assertEqual(got, [100 + t for t in range(20)], workers)
+            self.assertLess(longest, 2 * workers)
+        self.assertEqual(list(late.stream_map(square, iter(()), 3)), [])
+
+    def test_errors_surface_at_their_turn(self):
+        for workers in (1, 3):
+            got = []
+            with self.assertRaises(ValueError):
+                for value in late.stream_map(fail_on_three, iter([1, 2, 3, 4, 5]), workers):
+                    got.append(value)
+            self.assertEqual(len(got), 2, workers)
+
+        def broken():
+            yield 1
+            raise OSError("the disc cannot be read")
+
+        for workers in (1, 3):
+            with self.assertRaisesRegex(OSError, "cannot be read"):
+                list(late.stream_map(square, broken(), workers))
+
+    def test_a_lost_helper_or_no_pool_finishes_here(self):
+        with environment(B81_STREAM_PARENT=str(os.getpid())):
+            self.assertEqual(list(late.stream_map(end_worker_once, iter(range(9)), 3)), [t * t for t in range(9)])
+        with patch("concurrent.futures.ProcessPoolExecutor", side_effect=OSError("no processes")):
+            self.assertEqual(list(late.stream_map(square, iter([1, 2, 3]), 3)), [1, 4, 9])
+
+    def test_the_shared_input_file_is_removed(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(tempfile, "tempdir", folder):
+            list(late.stream_map(init_plus, iter([1, 2, 3]), 2, initializer=remember_init, initargs=(1,)))
+            self.assertEqual(os.listdir(folder), [])
+
+
+def light_layer(name):
+    """What a helper of the stadium light step reads from the shipped lights it was sent."""
+    from mod_editor.core import nfl2k5_stadium_light as light
+    head, body = light._WORKER_LIGHTS[0].layer(name)
+    return repr(head), sha(body)
+
+
+def started_as(_task):
+    """Whether this is a helper, which program it ran again at its start, and whether it loaded the window toolkit."""
+    import multiprocessing
+    main = sys.modules.get("__mp_main__")
+    return ("helper" if multiprocessing.parent_process() is not None else "studio",
+            "none" if main is None or main.__dict__.get("main") is None else "main",
+            "window" if "PyQt5.QtWidgets" in sys.modules else "no-window")
+
+
+def event_mark(event):
+    """What a helper of the Super Bowl host step draws from the shipped logos it was sent."""
+    from mod_editor.core import nfl2k5_super_bowl_hosts as hosts
+    mark, origin, note = hosts._WORKER_MARKS[0].user("event", event)
+    return (None if mark is None else sha(mark.tobytes())), origin, note
+
+
+@contextmanager
+def helpers_that_cannot_start(where):
+    """A computer without room for one more process, seen when the pool is made or when its first helper starts."""
+    from concurrent.futures import ProcessPoolExecutor
+    if where == "pool":
+        change = patch("concurrent.futures.ProcessPoolExecutor", side_effect=OSError("no processes"))
+    else:
+        change = patch.object(ProcessPoolExecutor, "_start_executor_manager_thread", side_effect=OSError("no memory"))
+    with change as called:
+        yield called
+
+
+class NewHelperSteps(unittest.TestCase):
+    """b81: the steps that got helper processes last start them where the older ones do, and need none for their bytes."""
+
+    MODULES = ("nfl2k5_coach_ai", "nfl2k5_kit_fixes_2026", "nfl2k5_pants_hem_2026", "nfl2k5_playoff_field_art",
+               "nfl2k5_stadium_light", "nfl2k5_super_bowl_hosts")
+
+    def test_one_place_starts_the_helpers_and_free_memory_bounds_them(self):
+        import inspect
+        self.assertEqual(inspect.getsource(late).count("ProcessPoolExecutor(max_workers"), 1)
+        for name in self.MODULES:
+            source = (ROOT / "mod_editor/core" / f"{name}.py").read_text(encoding="utf-8")
+            self.assertNotIn("ProcessPoolExecutor", source, name)
+            self.assertNotIn("multiprocessing", source, name)
+            self.assertRegex(source, r"late\.worker_count\((?s:.)*?per_worker_mb=\d+", name)
+
+    def test_shipped_lights_and_logos_reach_real_helpers(self):
+        """Needs no disc, so it starts real helpers on every system of the hosted run, Windows included."""
+        from mod_editor.core import nfl2k5_stadium_light as light, nfl2k5_super_bowl_hosts as hosts
+        from mod_editor.core import nfl2k5_super_bowl_walls as walls
+        lights = light.Lights()
+        names = sorted(lights.names)[::max(1, len(lights.names) // 6)][:6]
+        marks = walls.Marks(None, walls.effective_user_art(""))
+        for function, tasks, use, shared in ((light_layer, names, light._use_lights, (lights, None)),
+                                             (event_mark, [h["event"] for h in hosts.HOSTS], hosts._use_marks, (marks,))):
+            self.assertGreater(len(tasks), 1)
+            alone = list(late.stream_map(function, iter(tasks), 1, initializer=use, initargs=shared))
+            self.assertEqual(list(late.stream_map(function, iter(tasks), 2, initializer=use, initargs=shared)), alone)
+            for where in ("pool", "helper"):
+                with helpers_that_cannot_start(where):
+                    self.assertEqual(list(late.stream_map(function, iter(tasks), 2, initializer=use, initargs=shared)),
+                                     alone, where)
+
+    def test_helpers_of_the_started_studio_never_start_a_second_one(self):
+        """``-m mod_editor --studio`` is how the Windows installer's shortcut starts the Studio. Python
+        does not run a package's ``__main__`` again in a helper, so no helper can open a window."""
+        script = """
+import multiprocessing, runpy, sys
+sys.path[:0] = [ROOT, ROOT + "/tests/mod_editor"]
+def studio(argv=None):
+    import test_b775_fast2_late_steps as tests
+    print("studio", sys.modules["__main__"].__spec__.name)
+    for answer in tests.late.stream_map(tests.started_as, iter(range(4)), 2): print(*answer)
+    return 0
+if __name__ == "__main__":
+    multiprocessing.set_start_method("spawn")
+    import mod_editor.cli
+    mod_editor.cli.main = studio
+    sys.argv = ["mod_editor", "--studio"]
+    runpy.run_module("mod_editor", run_name="__main__", alter_sys=True)
+""".replace("ROOT", repr(str(ROOT)))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "start.py"
+            path.write_text(script, encoding="utf-8")
+            done = subprocess.run([sys.executable, "-B", str(path)], capture_output=True, text=True, timeout=300, cwd=ROOT)
+        self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+        self.assertEqual(done.stdout.splitlines(), ["studio mod_editor.__main__"] + ["helper none no-window"] * 4, done.stderr[-2000:])
+
+    @unittest.skipUnless(RETAIL.is_file(), "needs the retail disc")
+    def test_every_new_step_writes_the_same_bytes_without_helpers(self):
+        from mod_editor.core import nfl2k5_coach_ai as coach, nfl2k5_kit_fixes_2026 as kits
+        from mod_editor.core import nfl2k5_modern_metlife as mm, nfl2k5_pants_hem_2026 as hem
+        from mod_editor.core import nfl2k5_playbook_pack as packs, nfl2k5_playoff_field_art as playoff
+        from mod_editor.core import nfl2k5_stadium_light as light
+        document = hem.spec()
+        kit_document = kits.alternates()
+        with mm._outer_image()(str(RETAIL)) as archive:
+            entries = {e.name_id: e for e in archive.entries}
+
+            def read(name):
+                entry = entries[mm.name_id(name)]
+                return archive.read(entry.virtual_offset, entry.size)
+
+            profiles = []
+            for row in coach.default_table()[:2]:
+                own = next(r for r in coach.portrait_rows() if r["book_index"] == row["book_index"])
+                entry = archive.entries[packs._outer_image().BOOK_ENTRIES[own["team"]]]
+                value = json.loads((coach.ROOT / "data/vip/coaches" / (own["team"] + ".json")).read_text(encoding="utf-8"))
+                profiles.append((own["team"], archive.read(entry.virtual_offset, entry.size), value, row, None))
+            packages = [(s, read(s + ".IFF")) for s in kits.selectors(kit_document)[:4]]
+            donors = {s: read(s + ".IFF") for s in kits.donor_kits(kit_document)}
+            hems = [(s, read(s + ".IFF")) for s in hem.selectors(document)[:3]]
+            bundles = [(n, read(n)) for n in ("s10dd.iff", "s12nr.iff")]
+        steps = {
+            "coach profiles": lambda: list(late.stream_map(coach._profile_job, iter(profiles), 2)),
+            "finished uniforms": lambda: list(late.stream_map(
+                kits._kit_job, iter(packages), 2, initializer=kits._use_kits, initargs=(False, kit_document, donors, {}, {}))),
+            "pants hems": lambda: self.hems(hem, hems, document),
+            "playoff fields": lambda: list(late.stream_map(
+                playoff._paint_bundle, iter(bundles), 2, initializer=playoff._use_art, initargs=(playoff._all_art(),))),
+            "stadium lights": lambda: list(late.stream_map(
+                light._light_job, ((raw, n, raw) for n, raw in bundles), 2,
+                initializer=light._use_lights, initargs=(light.Lights(), None))),
+        }
+        for name, step in steps.items():
+            with self.subTest(step=name), environment(NFL2K5_BUILD_WORKERS="2"):
+                helped = step()
+                self.assertTrue(helped)
+                with helpers_that_cannot_start("helper") as called:
+                    self.assertEqual(step(), helped)
+                    self.assertTrue(called.called)
+
+    @staticmethod
+    def hems(hem, packages, document):
+        cache = {}
+        hem.precompile(packages, document, cache)
+        return sorted((key[:2] + key[2:3], sha(new), repr(detail)) for key, (new, detail) in cache.items())
+
+
 def selected_pack(_task):
     from mod_editor.core import nfl2k5_official_marks as official
     return official.selected_root()
 
 
 class WorkerCount(unittest.TestCase):
+    def test_macos_uses_reported_page_size_and_reclaimable_pages(self):
+        stats = ("Mach Virtual Memory Statistics: (page size of 16384 bytes)\n"
+                 "Pages free:                 12345.\nPages inactive:             45678.\n"
+                 "Pages wired down:           99999.\n")
+        with patch.object(sys, "platform", "darwin"), patch.object(subprocess, "run") as run:
+            run.return_value.stdout = stats
+            self.assertEqual(late._available_memory(), (12345 + 45678) * 16384)
+            run.return_value.stdout = "Mach Virtual Memory Statistics: (page size of 4096 bytes)\nPages free: 5.\n"
+            self.assertIsNone(late._available_memory())
+            run.side_effect = subprocess.TimeoutExpired("vm_stat", 3)
+            self.assertIsNone(late._available_memory())
+
+    @unittest.skipUnless(sys.platform == "darwin", "uses the macOS kernel memory counters")
+    def test_installed_macos_reports_physical_memory(self):
+        available = late._available_memory()
+        self.assertIsInstance(available, int)
+        self.assertGreaterEqual(available, 0)
+
     def test_serial_switches_and_small_jobs_use_one_worker(self):
         with environment(NFL2K5_SERIAL_LATE_STEPS="1", NFL2K5_BUILD_WORKERS=None):
             self.assertEqual(late.worker_count(50, "NFL2K5_SERIAL_FAN_ART"), 1)
@@ -191,11 +415,33 @@ class WorkerCount(unittest.TestCase):
                 self.assertEqual(late.worker_count(500), 31)
                 self.assertEqual(late.worker_count(10), 10)
             with patch("os.sched_getaffinity", return_value=set(range(32)), create=True), \
-                    patch.object(late, "_available_memory", return_value=4 * 700 * 1024 ** 2):
-                self.assertEqual(late.worker_count(500, per_worker_mb=700), 4)
+                    patch.object(late, "_inherited_memory", return_value=0), \
+                    patch.object(late, "_available_memory", return_value=(1024 + 4 * 700) * 1024 ** 2):
+                self.assertEqual(late.worker_count(500, per_worker_mb=700), 4)      # 1 GB stays free
             with patch("os.sched_getaffinity", return_value=set(range(128)), create=True), \
-                    patch.object(late, "_available_memory", return_value=1 << 60), patch("os.name", "nt"):
+                    patch.object(late, "_available_memory", return_value=1 << 60), \
+                    patch.object(late, "_inherited_memory", return_value=0), patch("os.name", "nt"):      # Windows forks nothing
                 self.assertEqual(late.worker_count(500), 61)
+
+    def test_the_count_leaves_room_for_the_system_and_for_what_a_fork_copies(self):
+        gib = 1024 ** 3
+        with environment(NFL2K5_SERIAL_LATE_STEPS=None, NFL2K5_BUILD_WORKERS=None), \
+                patch("os.sched_getaffinity", return_value=set(range(32)), create=True), \
+                patch.object(late, "_inherited_memory", return_value=2 * gib):
+            for free, forked, fresh in ((1, 1, 1), (5, 4, 5), (12, 12, 16), (25, 27, 31)):
+                with self.subTest(free=free), patch.object(late, "_available_memory", return_value=free * gib):
+                    self.assertEqual(late.worker_count(500, per_worker_mb=700), forked)
+                    self.assertEqual(late.worker_count(500, per_worker_mb=700, fresh=True), fresh)
+        with patch("multiprocessing.get_start_method", return_value="spawn"):
+            self.assertEqual(late._inherited_memory(), 0)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "reads /proc, and only a fork inherits")
+    def test_forked_workers_share_the_memory_of_the_build(self):
+        ballast = [{"a": [i]} for i in range(400000)]       # about 130 MB of small objects, as a build holds
+        copied = list(late.ordered_map(_copied_after_a_collection, [0, 1], 2))
+        self.assertEqual(len(ballast), 400000)
+        self.assertLess(max(copied), 30, "MB of the parent's memory copied by a worker")
+        self.assertEqual(gc.get_freeze_count(), 0)
 
     def test_a_bad_override_falls_back_to_the_default(self):
         with environment(NFL2K5_SERIAL_LATE_STEPS=None, NFL2K5_BUILD_WORKERS="many"):
@@ -326,7 +572,7 @@ class Cache(unittest.TestCase):
 
     def test_every_step_declares_code_and_data_that_exist(self):
         self.assertEqual(set(late.STEP_CODE), {"fan-art", "anniversary-fields", "play-scoring", "era-kits",
-                                               "broadcast-greens", "venue-art"})
+                                               "broadcast-greens", "real-surfaces", "venue-art"})
         for step, declared in late.STEP_CODE.items():
             self.assertTrue(declared["code"], step)
             for name in (*declared["code"], *declared["data"]):
@@ -522,7 +768,7 @@ class AnniversaryFields(RealStep):
                                                     progress=lambda *a: progress.append(a))
         return output, json.dumps(receipt, sort_keys=True, default=repr), progress
 
-    def test_serial_parallel_cold_and_warm_runs_write_identical_fields_and_receipts(self):
+    def test_serial_parallel_cold_and_warm_runs_write_identical_bundlesand_receipts(self):
         self.mode("serial", "NFL2K5_SERIAL_ANNIVERSARY_FIELDS")
         reference, traced = self.trace(self.compile)
         traced_uses_only_declared(self, "anniversary-fields", traced)

@@ -7,13 +7,14 @@ one receipt.  The throw curve tables keep their own richer editor (Throw Distanc
 
 from __future__ import annotations
 
-from mod_editor.gui.ux_text import plain_error
+from mod_editor.gui import option_texts
+from mod_editor.gui.ux_text import SHUFFLE_BADGE, SHUFFLE_HELP, keep_shuffle_off, plain_error
 
 from collections.abc import Callable
 from pathlib import Path
 
 from PyQt5.QtCore import QObject, QRunnable, Qt, QThreadPool, pyqtSignal
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import roomy_pool, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -32,7 +33,8 @@ from mod_editor.gui import beta62_options as r62_ui
 from mod_editor.core import mod_build
 from mod_editor.core import nfl2k5_throw_tuning as tt
 from mod_editor.core import nfl2k5_depth_chart_rows as _special_rows
-from mod_editor.gui.ux_text import NOT_TESTED, XEMU_LINE, Details, plain_failure, show_operation_error, source_captions, suggest_copy_name, tab_title, write_caption
+from mod_editor.gui.ux_text import NOT_RECOGNIZED_BADGE, NOT_RECOGNIZED_ROWS_TIP, NOT_RECOGNIZED_SUMMARY, NOT_RECOGNIZED_TIP  # b81 owner pass W1
+from mod_editor.gui.ux_text import KEEP_REDSKINS_FOREIGN_TIP, NOT_TESTED, XEMU_LINE, Details, badge_words, plain_failure, show_operation_error, source_captions, suggest_copy_name, tab_title, write_caption
 
 SOURCE_FILTER = "NFL 2K5 default.xbe or disc image (default.xbe *.xbe *.xiso *.iso *.img);;All files (*)"
 
@@ -46,10 +48,10 @@ PATCHES = (
     ("accel_ramp", "Legacy acceleration ramp",
      "Retail: native movement already accelerates. Patch: adds a rating-based speed envelope "
      "to controller-driven players. This legacy profile does not apply equally to CPU players."),
-    ("momentum", "Player momentum (experimental, unwitnessed)",
+    ("momentum", "Player momentum",
      "Retail: stock turning and stopping. Patch: wider turns at speed and more room to stop "
      "during ordinary running. Experimental / Unwitnessed."),
-    ("momentum_contact", "Running start in contact (experimental, unwitnessed)",
+    ("momentum_contact", "Running start in contact",
      "Retail: speed and weight already affect contact. Patch: a sustained running start can give "
      "the ball carrier a small extra boost through contact. Experimental / Unwitnessed. Requires player momentum."),
     ("team_names_2026", "2026 team names and colours",
@@ -58,6 +60,13 @@ PATCHES = (
      "Washington Commanders) and every team's 2026 menu colours; the game's team lookups are patched to keep "
      "finding every team, and playbook files and team art keep their names. Existing saves keep their names. "
      "EXPERIMENTAL / UNWITNESSED."),
+    ("keep_washington_redskins", "Keep Washington Redskins",
+     "Retail: a SOFTDRINK build renames Washington to the Commanders on the team-select and history screens, the "
+     "menu colours, the field and stadium boards, the crowd, the menu helmet card, the scorebug and the booth and PA "
+     "lines. Patch: this box leaves all of that at retail, so the disc keeps Washington's Redskins name, colours, "
+     "logos, stadium art and commentary while every other change still applies. In a 128 MB build with the 2026 season "
+     "only the name, the logos and the commentary stay old: uniforms, field art, stadium boards and menu colours are "
+     "the modern ones. Needs a full disc image."),
     ("coverage_slider", "Coverage slider response (experimental)", tt.coverage_slider_patch.HELP_TEXT),
     ("scramble_tuning", "Slow-QB acceleration (experimental)", tt.scramble_tuning_patch.HELP_TEXT),
     ("chop_block_toggle", "Repair Chop Block toggle (experimental)", tt.penalties_patch.CHOP_BLOCK_HELP),
@@ -70,7 +79,7 @@ PATCHES = (
      "Retail: Create a Team offers 67 stadiums. Patch: Offers all 82 existing "
      "stadiums. EXPERIMENTAL / UNWITNESSED. Added previews and game loading need "
      "testing. Team and reserve limits stay the same."),
-    ("music_shuffle", "Shared music shuffle (experimental)", "Retail: Uses the original music selections. Patch: " + tt.music_playlist_patch.HELP_TEXT),
+    ("music_shuffle", "Shared music shuffle (experimental)", "Retail: Uses the original music selections. Patch: " + SHUFFLE_HELP),
     ("practice_squad_screen", "Remove incomplete Practice Squad screen", tt.practice_squad_screen_patch.HELP_TEXT),
     ("abilities", "Player abilities rules v2 (experimental)", tt.abilities_patch.HELP_TEXT),
     ("qb_spy", "QB spy for zone, man and rush (experimental)", tt.qb_spy_patch.HELP_TEXT),
@@ -118,15 +127,19 @@ PATCHES = (
      "field-goal tables top out near 60 yards for a 99 kicker on a perfect meter. Patch: kickoff spot 35, "
      "touchback 35 (2026 rule), PAT snapped from the 15 (two-point tries stay at the 2), and the meter and kicker "
      "curves re-spaced as a scale so a 99 leg reaches 65-69 yards while mid-power kickers gain 2-3. "
-     "Kickoff and return formations follow the ball; onside and safety kicks are untouched; the CPU keeps "
-     "its retail field-goal range for fourth-down decisions."),
+     "Kickoff and return formations follow the ball; onside and safety kicks are untouched. In games you play, "
+     "the CPU reads its kicker's real range for fourth-down decisions (up to about 60 yards) and tries long field "
+     "goals instead of punting from 50 to 61 yards. CPU kickers aim with two thirds of their original "
+     "error, so they make modern extra points and mid-range field goals about as often as NFL kickers; your own "
+     "kicks are unchanged. With Simulated season realism, simulated games use the same kickoff spot, touchback "
+     "and extra point spot."),
     ("dynamic_kickoff", "Dynamic kickoff: nobody moves until the ball comes down, landing zone, CPU kicks and touchbacks (disc images only, experimental)",
      "Retail: on a kickoff everyone sprints at the kick, the ball is kicked wherever the CPU meter lands and a returner brings "
      "most kicks out. Patch: the 2024/2025 rule. The ten coverage men and nine setup blockers hold still until the ball touches the "
      "ground or a player (the kicker and the two returners are free); first contact in the landing zone (goal line to the 20) then "
      "downed in the end zone puts the ball on the 20, a kick straight into the end zone is a touchback to the 35 (30 for the 2024 "
-     "spot), short of the landing zone or out of bounds is the 40; the CPU kicker aims for the landing zone 90 % of the time and the "
-     "CPU returner takes the touchback 90 % of the time. Your own kicks and returns stay in your hands; onside and safety kicks are "
+     "spot), short of the landing zone or out of bounds is the 40; the CPU kicker aims for the landing zone 72 % of the time and the "
+     "CPU returner takes the touchback 65 % of the time (the 2025 NFL's rates). Your own kicks and returns stay in your hands; onside and safety kicks are "
      "untouched. Switches on the modern kick spots and the dynamic line-up with it. Held players keep an idle "
      "pose facing the kick and release on contact, a ball fielded inside the landing zone is never a touchback, and the "
      "return blockers take close assignments (drive blocks in the setup zone, a lead block from the deep non-carrier). "
@@ -176,13 +189,11 @@ PATCHES = (
      "kickoffs and scrimmage carries are not), then turns the ball 180 degrees about its own long axis with "
      "the game's quaternion product, so the laces face the posts through the hold and the kick. A fake field "
      "goal carries the rolled ball for that play only. Unwitnessed in game."),
-    ("punter_holder", "Punter holds on field goals and PATs",
-     "Retail: the Field Goal formation has a holder slot (kind H) that the depth-chart builder fills from a "
-     "hidden team-record byte, usually the second quarterback; the depth chart has no holder row and nothing "
-     "keeps that byte up to date. Patch: a hook in that builder and a 47-byte cave in a dead routine make the "
-     "depth chart's first punter the holder on every field goal and PAT, for user and CPU teams in every mode; "
-     "the old rule runs only when a team has no punter (or the kicker would fill both slots). A fake field goal "
-     "run or throw is now the punter's. Unwitnessed in game."),
+    ("punter_holder", "Use the punter as the default holder",
+     "Retail reads the club's saved holder for field goals, extra points and fakes. This option fills empty "
+     "or inherited assignments with the first punter when building a disc roster. A player chosen in "
+     "Special Teams keeps the job and appears in the build summary. Patching an older executable restores "
+     "the saved holder rule. A complete disc is needed to set roster defaults."),
     ("prospect_names", "Modern draft-prospect names (disc images only)",
      "Retail: rookies and free agents are named from the 1990 US Census lists (James, Harold, Walter... Smith, "
      "Garcia, Martinez), drawn independently, so a fifth of every draft class carries a Hispanic-origin name and no "
@@ -199,10 +210,10 @@ PATCHES = (
      "plays and six coverages. Eleven players still appear on each side. The offensive line uses normal pass blocks; "
      "three defensive linemen wait at normal line positions. One defensive end is assigned a four-second delay before "
      "rushing. Power Pocket stays your choice; turn it Off to test the delayed rush. Needs a disc image. "
-     "EXPERIMENTAL / UNWITNESSED: huddle break, repeated snaps and the actual delay still need Noah's play test."),
-    ("player_star", "Gold star under the players you tag",
+     "EXPERIMENTAL / UNWITNESSED: huddle break, repeated snaps and the actual delay still need a play test."),
+    ("player_star", "Team-colour star under the players you tag",
      "Retail: the game draws a coloured circle under the player a controller is driving and nothing under anyone else. "
-     "Patch: every player you tag under Names, Numbers & Faces (★ Star) gets a bold gold five-point star with a white rim at his feet "
+     "Patch: every player you tag under Names, Numbers & Faces (Star) gets a five-point arrowhead star in white and his team's colour at his feet "
      "whenever he is on the field, whoever is controlling him, in games, practice and franchise, following the same HUD and "
      "coach-camera visibility as the ordinary circle, which is untouched. The tag is one bit of the roster record; existing "
      "franchise saves need tags in their own roster. A disc patched with the beta-58 version of this (which never drew) "
@@ -225,7 +236,9 @@ PATCHES = (
     ("practice_squad", "Reserve save compatibility: 53 active + 12 existing reserves",
      "Retail: franchise rosters have no practice-squad phase. Patch: preserves existing reserves, contracts and save "
      "storage, with reserve moves available in Studio's save tools. Final cuts release players to free agency. "
-     "Modern eligibility and CPU practice-squad signings are unavailable. Gameplay awaits Noah."),
+     "This is the save layer under the practice squads: 12 reserves on the game's own roster size, 16 plus an "
+     "eligible international 17th on the SOFTDRINK roster capacity (128 MB). The computer's squads are filled by "
+     "the 2026 franchise economy; your club's squad is never filled for you. Not yet confirmed in the running game."),
     ("xbe_space", "Extra patch space (experimental, unwitnessed)",
      "Retail: patches have no spare room for larger changes. Patch: adds room for "
      "experimental features. Needs a disc boot check before regular use."),
@@ -268,8 +281,8 @@ PATCHES = (
      "Retail: the weekly auto-depth ranks tackles and guards by rating, so the better RT slides over to LT, and it rewrites "
      "KR and PR every week. Patch: moving a player on the depth chart, or confirming a returner, locks that choice in the "
      "player's record and the weekly sort keeps it. Unlock from the Rosters tab. No new screen or button. Unwitnessed in game."),
-    ("espn25_plan", "ESPN Anniversary setup and rosters (experimental)",
-     "Retail uses 25 moments and shared historic teams. Patch applies your saved Anniversary setup and roster edits. "
+    ("espn25_plan", "NFL Moments setup and rosters (experimental)",
+     "Retail uses 25 moments and shared historic teams. Patch applies your saved NFL Moments setup and roster edits. "
      "Extra moments remain unavailable. Experimental and unwitnessed."),
     ("espn25_rosters", "Historic moments: real rosters", tt.espn25_rosters_patch.HELP_TEXT),
 )
@@ -277,7 +290,8 @@ PATCHES = (
 # never pass a Boolean through the BuildPlan (the field is a plan path chosen on Rosters / Build).
 from mod_editor.core import nfl2k5_weather as weather
 from mod_editor.core import nfl2k5_weather_haze as haze
-PATCHES += (("weather_plan", weather.BUILD_CAPTION, weather.HELP_TEXT),
+PATCHES += (("load_user_team_guard", tt.load_user_team_guard_patch.BUILD_CAPTION, tt.load_user_team_guard_patch.HELP_TEXT),
+            ("weather_plan", weather.BUILD_CAPTION, weather.HELP_TEXT),
             ("weather_haze", haze.BUILD_CAPTION, haze.HELP_TEXT),
             ("cpu_scrambles", tt.cpu_scrambles_patch.BUILD_CAPTION, tt.cpu_scrambles_patch.HELP_TEXT))
 INFORMATIONAL = {"espn25_plan", "weather_plan", "cpu_scrambles"}
@@ -339,23 +353,23 @@ LABELS: dict[str, tuple[str, str, str]] = {
     "uniform_choice": (
         "Jersey choice: choice form (Controller Assign / exhibition Team Select)",
         "Choice form only here. Build also offers a fixed rule. Preview art shows era only.",
-        "Reported not working; bounded checks pass / UNWITNESSED"),
+        "Not seen in the game yet"),
     "kick_laces": ("Laces face the posts on kicks", "On field goals and PATs the held ball is turned so the laces face the posts.", NOT_TESTED),
-    "punter_holder": ("Punter holds on field goals and PATs", "The first punter on the depth chart holds, as in the modern NFL.", NOT_TESTED),
+    "punter_holder": ("Use the punter as the default holder", "Fills empty and inherited assignments in the disc roster. The player you choose in Special Teams holds the ball.", ""),
     "prospect_names": ("Modern draft-prospect names", "New franchises only; some new surnames are announced by number.", "New franchises only"),
     "franchise_practice": ("Practice below Schedule in Franchise", r62_ui.PRACTICE_HELP, NOT_TESTED),
     "seven_on_seven": ("7-on-7 practice (experimental)", "Retail line positions with passing sets and a delayed end rush. UNWITNESSED.", NOT_TESTED),
-    "player_star": ("Show a star under selected players", "Select players under Names, Numbers & Faces; every tagged player on the field gets a white outline star with a white rim.", NOT_TESTED),
+    "player_star": ("Show a star under selected players", "Select players under Names, Numbers & Faces; every tagged player on the field gets a star in white and his team's colour.", NOT_TESTED),
     "depth_roles": ("X / Z / SLWR receivers and nickel / dime corners", "Changes who lines up in every playbook, not how they play.", NOT_TESTED),
     "depth_chart_rows": ("SPECIAL: 13 rows and complete player names (experimental)",
                          "All 13 SPECIAL roles on one screen, with complete player names; offense and defense keep eleven rows.", NOT_TESTED),
-    "edge_rename": ("Call defensive ends EDGE", "Rosters, depth charts, the draft, the formation editor and the scorebug legend say EDGE.", ""),
+    "edge_rename": ("Call defensive ends EDGE", "Rosters, depth charts, the draft, the formation editor, the scorebug legend and the position badge say EDGE.", ""),
     "scheme_labels": ("Use scheme-specific depth-chart names", "4-3: SAM, MIKE, WILL; 3-4: EDGE, MIKE, WILL, NT.", ""),
     "weather_plan": (weather.BUILD_CAPTION, weather.HELP_TEXT, "EXPERIMENTAL / UNWITNESSED"),
     "weather_haze": (haze.BUILD_CAPTION, haze.HELP_TEXT, "EXPERIMENTAL / UNWITNESSED"),
     "cpu_scrambles": (tt.cpu_scrambles_patch.BUILD_CAPTION, tt.cpu_scrambles_patch.HELP_TEXT, "EXPERIMENTAL / UNWITNESSED"),
-    "espn25_plan": ("ESPN Anniversary setup and rosters (experimental)",
-                    "Author and save the plan on Rosters > ESPN Anniversary; tick it on Build. This row only opens that page.", NOT_TESTED),
+    "espn25_plan": ("NFL Moments setup and rosters (experimental)",
+                    "Author and save the plan on Rosters > NFL Moments; tick it on Build. This row only opens that page.", NOT_TESTED),
 }
 
 # BuildPlan fields that are profile names rather than booleans: the value a ticked box writes
@@ -366,6 +380,7 @@ NEEDS_IMAGE = {"camera", "seven_on_seven", "music_shuffle", "practice_squad_scre
 PATCHES = (*PATCHES, *r62_ui.OPTIONS)
 NEEDS_IMAGE.update(r62_ui.KEYS)
 NEEDS_IMAGE.add("position_pools")
+NEEDS_IMAGE.add("keep_washington_redskins")  # b81 W4: the keep-Redskins box reads team names and XBE pointers from the image
 NEEDS_IMAGE.update(("espn25_plan", "weather_plan", "cpu_scrambles"))
 NEEDS_IMAGE.add("espn25_rosters")
 
@@ -398,7 +413,7 @@ class GameplayPatchesPanel(QWidget):
     def __init__(self, facade: object | None = None, parent: QWidget | None = None, *,
                  patches: tuple[tuple[str, str, str], ...] = PATCHES,
                  title: str = "Game Fixes",
-                 intro: str = "Select fixes and write one copy. For presets and other changes, use ★ Build & Share.",
+                 intro: str = "Select fixes and write one copy. For presets and other changes, use Build & Share.",
                  target_suffix: str = "gameplay patched") -> None:
         super().__init__(parent)
         self._facade = facade
@@ -465,17 +480,6 @@ class GameplayPatchesPanel(QWidget):
         self.source_status.setObjectName("throwMuted")
         self.source_status.setWordWrap(True)
         root.addWidget(self.source_status)
-        self.setStyleSheet(
-            "QCheckBox { padding: 4px 2px; spacing: 10px; }"
-            "QCheckBox::indicator { width: 20px; height: 20px; border: 2px solid #8a94a6; border-radius: 4px; background: #1b1f27; }"
-            "QCheckBox::indicator:unchecked:hover { border-color: #c9d1de; }"
-            "QCheckBox::indicator:checked { background: #2ecc71; border-color: #2ecc71; "
-            "image: url(:/qt-project.org/styles/commonstyle/images/standardbutton-apply-16.png); }"
-            "QCheckBox::indicator:disabled { border-color: #4a5060; background: #22262e; }"
-            "QCheckBox::indicator:focus { border-color: #6ee7c7; }"
-            "QCheckBox:checked { color: #d8ffe6; font-weight: 600; }"
-            "QCheckBox:disabled { color: #6b7385; }"
-            "QLabel#optionBadge { color: #f3d27a; background: #2a2a1c; border: 1px solid #6a5a2a; border-radius: 6px; padding: 1px 6px; }")
         self.badges: dict[str, QLabel] = {}
         self._helpers: dict[str, QLabel] = {}
         self._static_badges: dict[str, str] = {}
@@ -487,6 +491,7 @@ class GameplayPatchesPanel(QWidget):
             if key in ("momentum", "momentum_contact", "defensive_try", "zone_drop_cap"):
                 badge = "EXPERIMENTAL / UNWITNESSED"
                 helper = explanation if key == "defensive_try" else "Select a level in Build or here; rebuild from the supported source." if key == "momentum" else ""
+            short, badge, helper, explanation = option_texts.row_text(key, short, helper or explanation, badge, explanation)
             row = QWidget()
             rl = QVBoxLayout(row)
             rl.setContentsMargins(0, 0, 0, 2)
@@ -500,10 +505,10 @@ class GameplayPatchesPanel(QWidget):
                 head.addWidget(caption)
                 if key == "cpu_scrambles":
                     self.cpu_scrambles_level = QComboBox()
-                    self.cpu_scrambles_level.addItem("Retail", "retail")
-                    self.cpu_scrambles_level.addItem("Modern (experimental)", "modern")
-                    self.cpu_scrambles_level.setAccessibleName(tt.cpu_scrambles_patch.BUILD_CAPTION)
-                    self.cpu_scrambles_level.setToolTip(tt.cpu_scrambles_patch.HELP_TEXT)
+                    self.cpu_scrambles_level.addItem("Original game", "retail")
+                    self.cpu_scrambles_level.addItem("Modern", "modern")
+                    self.cpu_scrambles_level.setAccessibleName(option_texts.CPU_SCRAMBLES_LABEL)
+                    self.cpu_scrambles_level.setToolTip(option_texts.CPU_SCRAMBLES_HELP)
                     self.cpu_scrambles_level.currentIndexChanged.connect(lambda _i: self._refresh())
                     head.addWidget(self.cpu_scrambles_level)
                 elif key == "weather_plan":
@@ -512,7 +517,7 @@ class GameplayPatchesPanel(QWidget):
                     self.weather_editor_button.clicked.connect(self._open_weather_editor)
                     head.addWidget(self.weather_editor_button)
                 else:
-                    self.anniversary_button = QPushButton("Open Rosters > ESPN Anniversary")
+                    self.anniversary_button = QPushButton("Open Rosters > NFL Moments")
                     self.anniversary_button.setToolTip(helper)
                     self.anniversary_button.clicked.connect(self.open_anniversary.emit)
                     head.addWidget(self.anniversary_button)
@@ -544,7 +549,7 @@ class GameplayPatchesPanel(QWidget):
                     head.addWidget(QLabel(title))
                     head.addWidget(widget)
                     widget.setAccessibleName(title)
-                    widget.setToolTip(tt.decided_clock_patch.HELP_TEXT)
+                    widget.setToolTip(option_texts.helper_of("decided_clock", tt.decided_clock_patch.HELP_TEXT))
                     widget.setCurrentIndex(widget.findData(default))
                     widget.currentIndexChanged.connect(lambda _index: self._refresh())
             if key == "accelerated_clock":
@@ -584,7 +589,7 @@ class GameplayPatchesPanel(QWidget):
                     self.momentum_level.addItem(text, value)
                 self._momentum_last_positive = 50
                 self.momentum_level.setCurrentIndex(0)
-                self.momentum_level.setAccessibleName("Player momentum level, experimental and unwitnessed")
+                self.momentum_level.setAccessibleName("Player momentum level")
                 self.momentum_level.currentIndexChanged.connect(self._momentum_changed)
                 check.toggled.connect(self._momentum_toggled)
                 head.addWidget(self.momentum_level)
@@ -605,9 +610,11 @@ class GameplayPatchesPanel(QWidget):
                 self.screen_timing_combo.setCurrentText("D")
                 self.screen_timing_combo.currentTextChanged.connect(self._screen_level_changed)
                 head.addWidget(self.screen_timing_combo)
-            badge_label = QLabel(badge)
+            badge_label = QLabel(badge_words(badge))
             badge_label.setObjectName("optionBadge")
-            badge_label.setVisible(bool(badge))
+            # Only hidden here, never shown: a label without a parent would open as a window of its own for a moment.
+            if not badge:
+                badge_label.hide()
             head.addWidget(badge_label)
             head.addStretch(1)
             rl.addLayout(head)
@@ -615,18 +622,20 @@ class GameplayPatchesPanel(QWidget):
             helper_label.setObjectName("throwMuted")
             helper_label.setWordWrap(True)
             helper_label.setIndent(30)
-            helper_label.setVisible(bool(helper))
+            if not helper:
+                helper_label.hide()
             rl.addWidget(helper_label)
             self._helpers[key] = helper_label
-            more = Details("Details")
-            more.add_text(explanation)
-            more.setContentsMargins(30, 0, 0, 0)
-            rl.addWidget(more)
+            if explanation:
+                more = Details("Details")
+                more.add_text(explanation)
+                more.setContentsMargins(30, 0, 0, 0)
+                rl.addWidget(more)
             lb.addWidget(row)
             if check is not None:
                 self.checks[key] = check
             self.badges[key] = badge_label
-            self._static_badges[key] = badge
+            self._static_badges[key] = badge_words(badge)
         root.addWidget(list_box)
         # b780 studio1 (Q60): the same rule table Build reads (beta62_options.REQUIRES), for the boxes this page has
         r62_ui.connect_requirements(self.checks.get, self._requirement_child_toggled, self._requirement_parent_toggled,
@@ -682,18 +691,31 @@ class GameplayPatchesPanel(QWidget):
             needs_image = key in NEEDS_IMAGE and not is_image
             if key in INFORMATIONAL:
                 # no toggle here: the badge says whether this source can take the saved plan at all
-                badge = ("Full disc required" if needs_image else "Unrecognized source data" if value == "foreign"
+                badge = ("Full disc required" if needs_image else NOT_RECOGNIZED_BADGE if value == "foreign"
                          else self._static_badges.get(key, ""))
                 self.badges[key].setText(badge)
                 self.badges[key].setVisible(bool(badge))
                 continue
             check = self.checks[key]
+            if key == "keep_washington_redskins":
+                # b81 W4: like the Build tab's box, a disc that already keeps the Redskins shows it ticked and locked.
+                enabled = value == "retail"
+                check.setEnabled(enabled)
+                check.setChecked(value == "applied")
+                check.setToolTip("This disc already keeps Washington as the Redskins; a rebuild from it keeps them."
+                                 if value == "applied" else
+                                 (check.accessibleDescription() if enabled else
+                                  NOT_RECOGNIZED_TIP if value != "foreign" else KEEP_REDSKINS_FOREIGN_TIP))
+                self.badges[key].setText("Already installed" if value == "applied"
+                                         else NOT_RECOGNIZED_BADGE if not enabled else "")
+                self.badges[key].setVisible(value != "retail")
+                continue
             if key == "weather_haze":
                 enabled = value in ("retail", "applied")
                 check.setEnabled(enabled)
                 check.setChecked(value == "applied")
-                check.setToolTip(haze.HELP_TEXT if enabled else "Haze reader unavailable; choose a supported USA source")
-                self.badges[key].setText("EXPERIMENTAL / UNWITNESSED" if enabled else "Unrecognized source data")
+                check.setToolTip(option_texts.helper_of("weather_haze", haze.HELP_TEXT) if enabled else "Haze reader unavailable; choose a supported USA source")
+                self.badges[key].setText(option_texts.shown_badge(key, NOT_TESTED) if enabled else NOT_RECOGNIZED_BADGE)
                 continue
             if key == "helmet_finish":
                 enabled = value in ("retail", "applied")
@@ -701,29 +723,29 @@ class GameplayPatchesPanel(QWidget):
                 self.helmet_finish_combo.setEnabled(enabled)
                 check.setChecked(value == "applied")
                 self.helmet_finish_combo.setCurrentIndex(1 if value == "applied" else 0)
-                check.setToolTip(check.accessibleDescription() if enabled else "Not recognised: the bytes at this change's sites are neither retail nor this patch "
-                                 "(changed by another tool), so it can't be added here.")
-                self.badges[key].setText("ADVANCED / UNWITNESSED" if enabled else "Unrecognized source data")
+                check.setToolTip(check.accessibleDescription() if enabled else NOT_RECOGNIZED_TIP)
+                self.badges[key].setText(NOT_TESTED if enabled else NOT_RECOGNIZED_BADGE)
                 self.badges[key].setVisible(True)
                 continue
             upgrade = key == "position_pools" and value == "needs_fix"
             # b780 studio1: the Build tab's Needs update treatment, which this page lacked: on the released v0.8 disc these
             # read "Unknown state." or, for a legacy draft AI, a tooltip about the beta 58-60 star, and no badge.
             from mod_editor.gui.build_panel_qt import (
-                LEGACY_UPGRADE_KEYS, PREVIOUS_REBUILD_KEYS, PREVIOUS_UPGRADE_KEYS, rebuild_only_reason)
-            locked_on = key in ("honors_page", "k128_memory")      # Build keeps these ticked and greyed out; so does this page
+                KEPT_PREVIOUS, LEGACY_UPGRADE_KEYS, PREVIOUS_REBUILD_KEYS, PREVIOUS_MULTIPLE_RELEASES,
+                PREVIOUS_UPGRADE_KEYS, rebuild_only_reason)
+            locked_on = key in KEPT_PREVIOUS
             update = ((value == "previous" and key in PREVIOUS_UPGRADE_KEYS)
                       or (value == "legacy" and (key in LEGACY_UPGRADE_KEYS or key in ("draft_ai", "depth_locks"))))
+            previous_label = "Earlier" if key in PREVIOUS_MULTIPLE_RELEASES else "Beta 79"
             rebuild = value == "previous" and key in PREVIOUS_REBUILD_KEYS
             # b780 studio1 (Q69): on a disc this release cannot build on, an in-place update is not an offer (same rule as Build)
             declined_reason = rebuild_only_reason(state) if (update or upgrade) else ""
             check.setEnabled((value == "retail" or (not declined_reason and (upgrade or (update and not locked_on))))
                              and not needs_image and key not in r62_ui.UNAVAILABLE)
-            check.setChecked(False)
+            check.setChecked(locked_on and value == "previous")
             tip = {"applied": "Already installed on this source.",
                    "needs_fix": "Position pools are installed, but the CPU lineup exhaustion repair is missing. Select to upgrade.",
-                   "foreign": "Not recognised: the bytes at this change's sites are neither retail nor this patch "
-                              "(changed by another tool), so it can't be added here.",
+                   "foreign": NOT_RECOGNIZED_TIP,
                    "partial": "Only one half of this change is on the source (executable or name pool), so it can't be added here.",
                    "legacy": "An earlier version of this change is on the source (beta 58-60, which never drew the star); build from the retail disc to upgrade it.",
                    "retail": ""}.get(value, "Unknown state.")
@@ -731,38 +753,42 @@ class GameplayPatchesPanel(QWidget):
             # carry a playbook patch, so inspect says n/a) should say what the user needs instead
             full_disc = needs_image and value not in ("applied", "foreign", "partial", "previous", "legacy")
             if declined_reason:
-                tip = "An older revision of this change is installed (beta 79 or earlier). " + declined_reason
+                tip = "An older revision of this change is installed. " + declined_reason
             elif update:
-                tip = ("An older revision of this change is installed (beta 79 or earlier). "
+                tip = ("An older revision of this change is installed. "
                        + ("This build brings it up to date in place, so it stays ticked." if locked_on else
                           "Select to update it to this release's revision (in place)."))
             elif rebuild:
-                tip = ("The beta 79 version of this change is installed. This release cannot update it in place; build from "
+                tip = (f"The {previous_label.lower()} version of this change is installed. This release cannot update it in place; build from "
                        "your retail game to get this release's version.")
             check.setToolTip("Full disc required (not a bare default.xbe)." if full_disc else tip)
             badge = ("Full disc required" if full_disc else
                      "Older revision: rebuild from retail" if declined_reason else
                      "Needs update" if update else
-                     "Beta 79 version: rebuild from retail" if rebuild else
-                     {"applied": "Already installed", "foreign": "Unrecognized source data",
+                     previous_label + " version: rebuild from retail" if rebuild else
+                     {"applied": "Already installed", "foreign": NOT_RECOGNIZED_BADGE,
                       "needs_fix": "Needs CPU lineup fix",
-                      "partial": "Unrecognized source data"}.get(value, self._static_badges.get(key, "")))
+                      "partial": "Half installed"}.get(value, self._static_badges.get(key, "")))
             self.badges[key].setText(badge)
             self.badges[key].setVisible(bool(badge))
         row_check = self.checks.get("depth_chart_rows")
-        if row_check is not None and any(state.get(k) == "foreign" for k in ("position_pools", "scheme_labels", "depth_roles")):
+        # J 12/11 (as on the Build page): a foreign dependency explains why the rows cannot be ADDED; rows the disc
+        # already carries keep their own "Already installed"
+        if row_check is not None and state.get("depth_chart_rows") != "applied" and any(
+                state.get(k) == "foreign" for k in ("position_pools", "scheme_labels", "depth_roles")):
             row_check.setEnabled(False)
-            row_check.setToolTip("Not recognised: something these rows depend on (position groups, scheme names or playbook roles) "
-                                 "is neither retail nor this patch, so they can't be added here.")
-            self.badges["depth_chart_rows"].setText("Unrecognized source data")
+            row_check.setToolTip(NOT_RECOGNIZED_ROWS_TIP)
+            self.badges["depth_chart_rows"].setText(NOT_RECOGNIZED_BADGE)
             self.badges["depth_chart_rows"].setVisible(True)
-        applied = [LABELS.get(k, (k, "", ""))[0] for k, _l, _e in self._patches if state.get(k) == "applied"]
-        foreign = [LABELS.get(k, (k, "", ""))[0] for k, _l, _e in self._patches if state.get(k) in ("foreign", "partial")]
-        text = ("Already on this source: " + ", ".join(applied) + "." if applied
-                else "No recognized changes found; everything listed is original.")
-        if foreign:
-            text += " Not recognized (changed by another tool): " + ", ".join(foreign) + "."
-        self.source_status.setText(text)
+        descriptions = []
+        for states, prefix in ((("applied",), "Installed changes include "),
+                               (("previous", "legacy", "needs_fix"), "Earlier revisions are installed for "),
+                               (("foreign", "partial"), NOT_RECOGNIZED_SUMMARY)):
+            names = [option_texts.label_of(key, label) for key, label, _help in self._patches if state.get(key) in states
+                     and not (state.get(key) == "foreign" and key in (state.get("own_build_parts") or ()))]   # b81: this build's own
+            if names:
+                descriptions.append(prefix + ", ".join(names) + ".")
+        self.source_status.setText(" ".join(descriptions) or "No installed changes were identified on this source.")
         self.source_status.setToolTip("Read: " + "; ".join(f"{k}: {state.get(k)}" for k, _l, _e in self._patches))
         self.suggest_target()
         self._refresh()
@@ -929,10 +955,10 @@ class GameplayPatchesPanel(QWidget):
                     if source_state == "applied" else "choice" if uniform.isChecked() else "")
             uniform.setText(r62_ui.uniform_choice_caption(mode))
             if source_state != "foreign":
-                uniform.setToolTip(r62_ui.UNIFORM_CHOICE_HELP)
+                uniform.setToolTip(option_texts.helper_of("uniform_choice", r62_ui.UNIFORM_CHOICE_HELP))
             if source_state == "applied":
                 self.badges["uniform_choice"].setText(
-                    "Installed " + str(mode or "unknown form") + "; in-game UNWITNESSED")
+                    "Installed " + str(mode or "unknown form") + "; not seen in the game yet")
         if "momentum_contact" in self.checks:
             enabled = self.checks["momentum"].isChecked()
             self.checks["momentum_contact"].setEnabled(enabled and (self._state or {}).get("momentum_contact") == "retail")
@@ -948,6 +974,11 @@ class GameplayPatchesPanel(QWidget):
             self.momentum_level.setCurrentIndex(self.momentum_level.findData(selected))
             self.momentum_level.blockSignals(False)
             self.momentum_level.setEnabled(self.checks["momentum"].isEnabled())
+        if "music_shuffle" in self.checks and (self._state or {}).get("music_shuffle") in (None, "retail"):
+            keep_shuffle_off(self.checks["music_shuffle"])      # b81: not offered, the menus would stay silent
+            self.checks["music_shuffle"].setToolTip(SHUFFLE_HELP)
+            self.badges["music_shuffle"].setText(SHUFFLE_BADGE)
+            self.badges["music_shuffle"].setVisible(True)
         if "music_userlist" in self.checks:
             enabled = self.checks["music_policy"].isChecked() or (self._state or {}).get("music_policy") == "applied"
             self.checks["music_userlist"].setEnabled(enabled and (self._state or {}).get("music_userlist") == "retail")
@@ -1003,13 +1034,14 @@ class GameplayPatchesPanel(QWidget):
         for key, reason in r62_ui.UNAVAILABLE.items():
             if key in self.checks:
                 self.checks[key].setEnabled(False)
-                self.checks[key].setToolTip(reason)
+                self.checks[key].setToolTip(option_texts.helper_of(key, reason))
         if "guardian_overlay" in self.checks:
             on = self.checks["guardian_overlay"].isChecked()
             self.guardian_everyone_practice_check.setEnabled(on and self.checks["guardian_overlay"].isEnabled())
             if on and "guardian_cap" in self.checks:
                 self.checks["guardian_cap"].setChecked(False)
-        for key in ("coin_defer", "decided_clock", "historic_teams_quick_game", "kickoff_return_blocking", "espn25_more_moments", "k128_memory", "k128_roster_heap", "k128_early", "letter_grades", "honors_page"):
+        for key in ("coin_defer", "decided_clock", "historic_teams_quick_game", "kickoff_return_blocking", "espn25_more_moments", "k128_memory", "k128_roster_heap", "k128_early", "letter_grades", "honors_page",
+                    "keep_washington_redskins"):
             if key in self.checks and (self._state or {}).get(key) == "applied":
                 box = self.checks[key]
                 box.blockSignals(True)
@@ -1022,13 +1054,13 @@ class GameplayPatchesPanel(QWidget):
             cutoff = installed.get("settings") or {}
             for widget, key in ((self.decided_clock_margin, "margin"),
                                 (self.decided_clock_seconds, "seconds")):
-                if installed.get("status") == "applied":
+                if installed.get("status") in ("applied", "previous"):
                     widget.blockSignals(True)
                     widget.setCurrentIndex(widget.findData(cutoff[key]))
                     widget.blockSignals(False)
                 widget.setEnabled(self.checks["decided_clock"].isEnabled()
                                   and self.checks["decided_clock"].isChecked()
-                                  and installed.get("status") != "applied")
+                                  and installed.get("status") not in ("applied", "previous"))
         if hasattr(self, "cpu_scrambles_level"):
             mode = state.get("cpu_scrambles", "unknown")
             if mode == "applied":
@@ -1041,7 +1073,7 @@ class GameplayPatchesPanel(QWidget):
                     "This executable already has the patch or has incompatible instructions. "
                     "Choose a verified base disc to change CPU QB scrambles.")
             else:
-                self.cpu_scrambles_level.setToolTip(tt.cpu_scrambles_patch.HELP_TEXT)
+                self.cpu_scrambles_level.setToolTip(option_texts.CPU_SCRAMBLES_HELP)
         if hasattr(self, "weather_editor_button"):
             self.weather_editor_button.setEnabled((self._state or {}).get("weather_plan") == "available")
         from mod_editor.studio.plan_controls import refresh_playbook_controls
@@ -1109,12 +1141,12 @@ class GameplayPatchesPanel(QWidget):
         if not (any(check.isChecked() for key, check in self.checks.items() if key not in ("helmet_finish", "weather_haze")) or self._helmet_finish_changed() or self._weather_haze_changed() or self._modern_scrambles_selected()):
             return
         is_image = tt.is_disc_image(plan.source)
-        chosen = [LABELS.get(key, (label, "", ""))[0] for key, label, _e in self._patches if key in self.checks and key not in ("helmet_finish", "weather_haze") and self.checks[key].isChecked()]
+        chosen = [option_texts.label_of(key, LABELS.get(key, (label, "", ""))[0]) for key, label, _e in self._patches if key in self.checks and key not in ("helmet_finish", "weather_haze") and self.checks[key].isChecked()]
         if self._modern_scrambles_selected():
-            chosen.append(tt.cpu_scrambles_patch.BUILD_CAPTION + ": Modern")
+            chosen.append(option_texts.CPU_SCRAMBLES_LABEL + ": Modern")
         if self._weather_haze_changed():
-            chosen.append(haze.BUILD_CAPTION if self.checks["weather_haze"].isChecked()
-                          else "Restore retail dry-weather haze response")
+            chosen.append(option_texts.label_of("weather_haze", haze.BUILD_CAPTION) if self.checks["weather_haze"].isChecked()
+                          else "Original haze on dry days")
         if plan.decided_clock:
             chosen.append(f"Leading possession: {plan.decided_clock_margin} points; at most {plan.decided_clock_seconds} seconds")
         if self._helmet_finish_changed():
@@ -1128,7 +1160,7 @@ class GameplayPatchesPanel(QWidget):
                                       QMessageBox.Ok | QMessageBox.Cancel, QMessageBox.Cancel)
         if answer != QMessageBox.Ok:
             return
-        task = _Task(lambda progress: mod_build.build(plan, progress))
+        task = _Task(writing(self, "The Game Fixes copy", lambda progress: mod_build.build(plan, progress), self._pool))
         task.signals.progress.connect(self.status_label.setText)
         task.signals.finished.connect(self._done)
         task.signals.failed.connect(self._failed)

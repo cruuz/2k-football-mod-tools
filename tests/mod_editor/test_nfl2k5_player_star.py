@@ -222,7 +222,7 @@ class StarColumnTests(unittest.TestCase):
         changes: list[int] = []
         model = CurrentPlayerTableModel(host, catalog, tags, lambda: changes.append(len(tags)))
         model.set_rows(rows)
-        self.assertEqual(model.HEADERS[model.STAR_COLUMN], "★ Star")
+        self.assertEqual(model.HEADERS[model.STAR_COLUMN], "Star")
         self.assertEqual(model.columnCount(), 8)
         primary = [r for r in rows if r.player.pool == "primary_players"]
         secondary = [r for r in rows if r.player.pool == "secondary_players"]
@@ -314,6 +314,33 @@ class ProposedStarListTests(unittest.TestCase):
         self.assertEqual(receipt["log"], [])
         tagged = {p.display for p in pt.parse_body(out).tagged}
         self.assertEqual(len(tagged), self.saved["count"])
+
+    def test_the_last_star_pass_gives_a_replaced_player_his_star_back(self) -> None:
+        """b81: free agents and the dated refresh write over records after the star step; 14 stars of the rehearsal
+        disc were lost that way. The last pass sets the list again and changes nothing but that bit."""
+        tags = self.saved["player_tags"]
+        body, _ = pt.apply_body(self.body, tags)
+        offsets = {p.index: p.offset + pt.TAG_RECORD_OFFSET for p in pt.parse_body(body).by_pool("primary")}
+        lost = bytearray(body)
+        for tag in tags[:3]:
+            lost[offsets[int(tag)]] &= ~pt.TAG_BIT               # a later roster pass wrote this record anew
+        other = next(i for i in offsets if str(i) not in tags)
+        lost[offsets[other]] |= pt.TAG_BIT                       # a star nobody asked for
+        out, receipt = pt.apply_final_body(bytes(lost), tags)
+        self.assertEqual(out, body)
+        self.assertEqual((receipt["tagged"], receipt["restored"], receipt["not_on_this_roster"]), (len(tags), 3, []))
+        out, receipt = pt.apply_final_body(body, [*tags, "9999", "Nobody,Known"])
+        self.assertEqual(out, body)
+        self.assertEqual(len(receipt["not_on_this_roster"]), 2)
+
+
+class LastStarPassOrder(unittest.TestCase):
+    def test_it_runs_after_every_step_that_creates_or_replaces_players(self) -> None:
+        source = (REPO / "mod_editor" / "core" / "mod_build.py").read_text(encoding="utf-8")
+        last = source.index(".apply_final_image(target, plan.player_tags)")
+        for earlier in ("    _apply_roster_history(plan, target, receipt, progress)",
+                        "    _apply_roster_refresh(plan, target, receipt, progress)", ".apply_final_ratings_image("):
+            self.assertLess(source.index(earlier), last, earlier)
 
 
 if __name__ == "__main__":

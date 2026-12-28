@@ -32,10 +32,10 @@ class AllocationTests(unittest.TestCase):
   # b76 s15: fifteen glyph slots (down, both records, a timeout state) fill batch 7; request the plate there.
   for r in spec['static']:
    if r['name']=='plate':r['material']=7
-  # Wing between body and capsule creates a cycle if both retain batch 3.
+  # Wing between body and centre creates a cycle if both retain batch 3.
   wing=next(r for r in spec['static'] if r['name']=='away_wing')
   wing['box']=[837,990,1083,1045]
-  next(r for r in spec['static'] if r['name']=='capsule')['z']=-18
+  next(r for r in spec['static'] if r['name']=='centre')['z']=-18
   with tempfile.TemporaryDirectory() as directory:
    p=Path(directory);image.save(p/'template.png');(p/'layout.json').write_text(json.dumps(spec))
    c=sprite.compile_folder(p);self.assert_order(c)

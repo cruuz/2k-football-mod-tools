@@ -32,6 +32,7 @@ from typing import Callable, Iterable, Protocol
 import unicodedata
 import zipfile
 
+from mod_editor.core import platform_compat
 from mod_editor.core.platform_compat import fsync_path
 
 from .inspectors import (
@@ -816,7 +817,7 @@ class ApfExternalAudioBankBundleExporter:
         was_cancelled = False
 
         destination.parent.mkdir(parents=True, exist_ok=True)
-        descriptor, temporary_name = tempfile.mkstemp(
+        descriptor, temporary_name = platform_compat.temporary_file(
             prefix=f".{destination.name}.",
             suffix=".exporting",
             dir=destination.parent,
@@ -1117,7 +1118,7 @@ class ApfAudioBatchExporter:
         )
 
         destination.parent.mkdir(parents=True, exist_ok=True)
-        descriptor, temporary_name = tempfile.mkstemp(
+        descriptor, temporary_name = platform_compat.temporary_file(
             prefix=f".{destination.name}.",
             suffix=".exporting",
             dir=destination.parent,

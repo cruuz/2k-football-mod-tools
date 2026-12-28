@@ -20,7 +20,7 @@ FLAGS = ["-m32", "-Os", "-ffreestanding", "-fno-builtin", "-fno-strict-aliasing"
          "-fno-stack-protector", "-fno-asynchronous-unwind-tables", "-fno-unwind-tables", "-fomit-frame-pointer",
          "-fno-jump-tables", "-mpreferred-stack-boundary=2", "-mno-sse", "-mno-mmx", "-Wall", "-Wextra", "-Werror"]
 EXTERNAL = {}  # no relocation outside the blob itself
-ENTRIES = ("xt_size_hook", "xt_save_hook", "xt_load_hook", "xt_admission", "xt_franchise_hook", "xt_config",
+ENTRIES = ("xt_size_hook", "xt_save_hook", "xt_load_hook", "xt_admission", "xt_franchise_hook", "xt_config", "xt_overwrite_hook",
            "xt_body", "xt_body_now", "xt_size_extra", "xt_save_footer", "xt_load_footer", "xt_admit", "xt_new_franchise")
 
 
@@ -30,7 +30,7 @@ def generate(source: Path = SOURCE) -> str:
         d = Path(folder).resolve()
         subprocess.run(["gcc", *FLAGS, "-c", str(source / "runtime.c"), "-o", str(d / "c.o")], check=True)
         subprocess.run(["as", "--32", "-o", str(d / "s.o"), str(source / "stubs.S")], check=True)
-        (d / "link.ld").write_text("SECTIONS { .text 0 : { *(.text*) *(.rodata*) } "
+        (d / "link.ld").write_text("SECTIONS { .text 0 : { *(.text) *(.rodata*) *(.text.room) } "
                                   "/DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) } }")
         subprocess.run(["ld", "-r", "-m", "elf_i386", "-T", str(d / "link.ld"), "-o", str(d / "footer.o"),
                         str(d / "s.o"), str(d / "c.o")], check=True)

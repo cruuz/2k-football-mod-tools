@@ -1,6 +1,6 @@
 """Super Bowl booth welcome for the 17 Super Bowl Anniversary moments. EXPERIMENTAL / UNWITNESSED.
 
-Noah, 2026-10-17 and 2026-10-18: "the commentary should be aware that these specific moments are the Super Bowl."
+The commentary knows which moments are Super Bowls (2026-10-17 and 2026-10-18).
 
 How the booth picks Super Bowl lines (static RE, b776 job sbc)
 -------------------------------------------------------------
@@ -18,7 +18,7 @@ How the booth picks Super Bowl lines (static RE, b776 job sbc)
   coaches / and there he is, our Super Bowl MVP / let the party begin / it's official, that wraps it up for this year".
   No play-by-play or colour line during play depends on the game type except the Pro Bowl ("all stars") names.
 * mo2 (nfl2k5_moment_context) makes 0x65D30 return 8 in the 17 Super Bowl rows, so the end-of-game sequence already
-  plays there (heard in Noah's 10/18 video at the end of SB XLII). A moment never has an opening kickoff, and the
+  plays there (heard on 10/18 at the end of SB XLII). A moment never has an opening kickoff, and the
   presentation start 0x67E80 skips the booth intro event 113 in game mode 8, so a moment never gets a welcome.
 
 This owner adds the one Super Bowl line that fits a moment start: at 0x67E80, for game mode 8 with the situation flag

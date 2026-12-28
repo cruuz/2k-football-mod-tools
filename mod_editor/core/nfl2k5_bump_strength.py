@@ -129,8 +129,9 @@ def _sections(payload: bytes) -> list[_Section]:
         if struct.unpack_from("<I", base, 0x11C)[0] == SECTION_COUNT + 3:
             space._library(base, True)
             h = space.META_START + 112
-            _require(len(base) == space.EXT_FILE_SIZE and
-                     base[h:h+56] == space._descriptor("code2", base[h+36:h+56]),
+            extra = len(base) - space.EXT_FILE_SIZE if len(base) in space.COMPACT_EXTENTS else 0
+            _require(len(base) == space.EXT_FILE_SIZE + extra and
+                     base[h:h+56] == space._descriptor("code2", base[h+36:h+56], space.PAGE + extra),
                      "foreign extended code section geometry")
     _require(count == SECTION_COUNT or grown_headers,
              f"XBE declares {count} sections, not {SECTION_COUNT}")

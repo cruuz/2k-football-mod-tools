@@ -20,7 +20,7 @@
 .intel_syntax noprefix
 .code32
 .text
-.global short, factor, code_end
+.global short_pass, factor, code_end
 .global k_pressure, k_start, k_rate, k_floor, k_one
 .extern state, lerp
 
@@ -32,7 +32,7 @@
 .set PRESSURE, 0xbe47c0  /* smoothed pocket pressure (0x198860 at the end of each QB tick) */
 .set CYCLED, 0xbe47fc    /* 1 while the read is back on the first row after a full cycle */
 
-short:
+short_pass:
     push dword ptr [esp+4]
     call lerp                                /* ST0 = native short-throw term; pops the copy */
     call factor                              /* ST0 = factor, ST1 = term */

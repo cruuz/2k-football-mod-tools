@@ -10,40 +10,42 @@ CODE = bytes.fromhex(
     "f64e668b047560000000668b0c556000000066890c75600000006689045560000000ebca83fb0176"
     "230fb705600000003b050c0000007514668b0d6200000066890d6000000066a36200000031c983f9"
     "6473270fb7044d6000000041890d080000003b050800000073100fa305400000007307a30c000000"
-    "eb05b8ffffffff5f5e5a595bc3e8fcffffff833d14000000000f84ce010000833d18000000000f85"
-    "c1010000833d1c000000000f85b4010000833d34000000000f85a7010000833d38000000000f859a"
+    "eb05b8ffffffff5f5e5a595bc3e8fcffffff833d14000000000f84f3010000833d18000000000f85"
+    "e6010000833d1c000000000f85d9010000833d34000000000f85cc010000833d38000000000f85bf"
     "0100005589e583e4f881ecec03000056833d24000000007420a128000000c7052400000000000000"
     "3b050800000073090fa305400000007205e8fcffffffc70520000000000000003b05080000000f83"
-    "2201000083f8640f830f010000a328000000ff34c5c0000000ba4155534231c9e8fcffffff85c00f"
-    "84ef00000083f8ff0f84e600000089c6817e40000001000f87d7000000837e48000f84cd00000083"
-    "7e4c000f84c3000000a1280000008b04c5c40000003b46400f83ae0000008b5486583b54865c0f83"
-    "a0000000508d54241089f1e8fcffffff89f2b910ccc300e8fcffffffb910ccc300e8fcffffffc705"
-    "a4d3c500010000008b1558ccc30085d2740ab910ccc300e8fcffffff8d4c2418e8fcffffffff0530"
-    "000000ff3530000000ba000000008d4c241ce8fcffffff6a008d5424108d4c241ce8fcffffffc705"
-    "1c00000001000000c7052c00000000000000c70590acc300010000008d542418b910ccc300e8fcff"
-    "ffffeb2dc7052c00000001000000c7051c00000000000000c7052000000000000000c70598d3c500"
-    "00000000e8fcffffff5e89ec5dc33b1530000000752c83f901742d833d1c00000001751ec7051c00"
-    "000000000000c7052000000001000000c70598d3c50002000000b801000000c3c7051c0000000000"
-    "0000c7052c00000002000000ebe4833d34000000007502ebd9c705340000000000000060e8fcffff"
-    "ffc7052000000001000000c70598d3c5000200000061ebb2833d34000000007505e98ffdffff8b0d"
-    "fccbc300e9b4000000e8fcffffff833d1c00000000740ac7052400000001000000c7051c00000000"
-    "000000c7051800000000000000ff0530000000c70598d3c50000000000833da4d3c500027409833d"
-    "a4d3c50004750ab95cccc300e8fcffffffe8fcffffffc70590acc30000000000c3c7051800000001"
-    "000000a1a4d3c500e9fcffffffc7051800000000000000833d2000000000740ac70598d3c5000200"
-    "0000a1a4d3c500e9fcffffff51e8fcffffff59c70534000000010000005589e583e4f8e9fcffffff"
-    "85c974225689cebac0c0e600e8fcffffff85c0752589f1bad4c0e600e8fcffffff85c075155ee8fc"
-    "ffffffc7051400000000000000e907ffffff5ee8fcffffff833d3400000000740fe8fcffffffc705"
-    "3400000000000000c7051400000001000000c70508ccc30000000000e954fcffff83f904776e5689"
-    "cee8fcffffff893590e2b90085f6744c83fe02743183fe04752031c9390da4e2b9007511e8fcffff"
-    "ffb901000000e8fcffffff5ec3e8fcffffffb9c0c0e600e8fcffffff5ec3c7051400000000000000"
-    "e8fcffffffe8fcffffff5ec3c7051400000000000000e8fcffffff5ec3833d90e2b900047505e9d2"
-    "fbffffe908ffffff60e8fcffffff833d1c00000000740ac7052400000001000000c7051c00000000"
-    "000000c7051800000000000000c7053400000000000000ff053000000061e9fcffffff60e8fcffff"
-    "ff830d3800000001e8fcffffff615589e583e4f8e9fcffffffa1183bb700e8fcffffff6083253800"
-    "0000fee8fcffffff61c3e8fcffffff833d34000000000f857dfdffff833d14000000007431608b1d"
-    "18000000e8fcffffff891d18000000c7052400000000000000c7052000000001000000c70598d3c5"
-    "000200000061c39c60833d00000000007413837c2428017407837c2428037505e8fcffffff619d51"
-    "555789cfe9fcffffff60c7054494bd0000000000b9c0c0e600e8fcffffff61c20800"
+    "4701000083f8640f8334010000a328000000ff34c5c0000000ba4155534231c9e8fcffffff85c00f"
+    "841401000083f8ff0f840b01000089c6817e40000001000f87fc000000837e48000f84f200000083"
+    "7e4c000f84e8000000a1280000008b04c5c40000003b46400f83d30000008b5486583b54865c0f83"
+    "c500000050e8f100000085c0580f85a0000000508d54241089f1e8fcffffff89f2b910ccc300e8fc"
+    "ffffffb910ccc300e8fcffffffc705a4d3c500010000008b1558ccc30085d2740ab910ccc300e8fc"
+    "ffffff8d4c2418e8fcffffffff0530000000ff3530000000ba000000008d4c241ce8fcffffff6a00"
+    "8d5424108d4c241ce8fcffffffc7051c00000001000000c7052c00000000000000c70590acc30001"
+    "0000008d542418b910ccc300e8fcffffffeb43c7052400000001000000c7052c00000003000000eb"
+    "2dc7052c00000001000000c7051c00000000000000c7052000000000000000c70598d3c500000000"
+    "00e8fcffffff5e89ec5dc331d2b910ccc300e9fcffffff3b1530000000752c83f901742d833d1c00"
+    "000001751ec7051c00000000000000c7052000000001000000c70598d3c50002000000b801000000"
+    "c3c7051c00000000000000c7052c00000002000000ebe4833d34000000007502ebd9c70534000000"
+    "0000000060e8fcffffffc7052000000001000000c70598d3c5000200000061ebb2833d3400000000"
+    "7505e95efdffff8b0dfccbc300e9be000000e8fcffffff833d1c00000000740ac705240000000100"
+    "0000c7051c00000000000000c7051800000000000000ff0530000000c70598d3c50000000000833d"
+    "a4d3c500027409833da4d3c50004750ab95cccc300e8fcffffffe8fcffffffb910ccc300e8fcffff"
+    "ffc70590acc30000000000c3c7051800000001000000a1a4d3c500e9fcffffffc705180000000000"
+    "0000833d2000000000740ac70598d3c50002000000a1a4d3c500e9fcffffff51e8fcffffff59c705"
+    "340000000100000051e895feffff595589e583e4f8e9fcffffff85c974225689cebac0c0e600e8fc"
+    "ffffff85c0752589f1bad4c0e600e8fcffffff85c075155ee8fcffffffc7051400000000000000e9"
+    "f6feffff5ee8fcffffff833d3400000000740fe8fcffffffc7053400000000000000c70514000000"
+    "01000000c70508ccc30000000000e912fcffff83f904776e5689cee8fcffffff893590e2b90085f6"
+    "744c83fe02743183fe04752031c9390da4e2b9007511e8fcffffffb901000000e8fcffffff5ec3e8"
+    "fcffffffb9c0c0e600e8fcffffff5ec3c7051400000000000000e8fcffffffe8fcffffff5ec3c705"
+    "1400000000000000e8fcffffff5ec3833d90e2b900047505e990fbffffe908ffffff60e8fcffffff"
+    "833d1c00000000740ac7052400000001000000c7051c00000000000000c7051800000000000000c7"
+    "053400000000000000ff053000000061e9fcffffff60e8fcffffff830d3800000001e8fcffffff61"
+    "5589e583e4f8e9fcffffffa1183bb700e8fcffffff60832538000000fee8fcffffff61c3e8fcffff"
+    "ff833d34000000000f856cfdffff833d14000000007431608b1d18000000e8fcffffff891d180000"
+    "00c7052400000000000000c7052000000001000000c70598d3c5000200000061c39c60833d000000"
+    "00007413837c2428017407837c2428037505e8fcffffff619d51555789cfe9fcffffff60c7054494"
+    "bd0000000000b9c0c0e600e8fcffffff61c20800"
 )
 RELOCATIONS = (
     (2, 1, 'state_data', 0),
@@ -102,156 +104,162 @@ RELOCATIONS = (
     (553, 2, 'resource_lookup', 0),
     (610, 1, 'state_data', 0),
     (617, 1, 'playlist_ro', 0),
-    (652, 2, 'range_copy', 0),
-    (664, 2, 'bind_bank', 0),
-    (674, 2, 'stop_stream', 0),
-    (704, 2, 'bind_volume', 0),
-    (713, 2, 'packet_init', 0),
-    (719, 1, 'state_data', 0),
-    (725, 1, 'state_data', 0),
-    (730, 1, 'code', 854),
-    (739, 2, 'packet_callback', 0),
-    (754, 2, 'packet_range', 0),
-    (760, 1, 'state_data', 0),
-    (770, 1, 'state_data', 0),
-    (798, 2, 'queue_packet', 0),
-    (806, 1, 'state_data', 0),
-    (816, 1, 'state_data', 0),
-    (826, 1, 'state_data', 0),
-    (845, 2, 'retail_stop_direct', 0),
-    (856, 1, 'state_data', 0),
-    (869, 1, 'state_data', 0),
-    (878, 1, 'state_data', 0),
-    (888, 1, 'state_data', 0),
-    (914, 1, 'state_data', 0),
-    (924, 1, 'state_data', 0),
-    (936, 1, 'state_data', 0),
-    (947, 1, 'state_data', 0),
-    (957, 2, 'code', 1009),
+    (667, 2, 'range_copy', 0),
+    (679, 2, 'bind_bank', 0),
+    (689, 2, 'stop_stream', 0),
+    (719, 2, 'bind_volume', 0),
+    (728, 2, 'packet_init', 0),
+    (734, 1, 'state_data', 0),
+    (740, 1, 'state_data', 0),
+    (745, 1, 'code', 903),
+    (754, 2, 'packet_callback', 0),
+    (769, 2, 'packet_range', 0),
+    (775, 1, 'state_data', 0),
+    (785, 1, 'state_data', 0),
+    (813, 2, 'queue_packet', 0),
+    (821, 1, 'state_data', 0),
+    (831, 1, 'state_data', 0),
+    (843, 1, 'state_data', 0),
+    (853, 1, 'state_data', 0),
+    (863, 1, 'state_data', 0),
+    (882, 2, 'retail_stop_direct', 0),
+    (905, 1, 'state_data', 0),
+    (918, 1, 'state_data', 0),
+    (927, 1, 'state_data', 0),
+    (937, 1, 'state_data', 0),
     (963, 1, 'state_data', 0),
-    (986, 1, 'state_data', 0),
-    (1010, 2, 'code', 0),
-    (1016, 1, 'state_data', 0),
-    (1025, 1, 'state_data', 0),
+    (973, 1, 'state_data', 0),
+    (985, 1, 'state_data', 0),
+    (996, 1, 'state_data', 0),
+    (1006, 2, 'code', 1058),
+    (1012, 1, 'state_data', 0),
     (1035, 1, 'state_data', 0),
-    (1045, 1, 'state_data', 0),
-    (1055, 1, 'state_data', 0),
-    (1093, 2, 'stop_hdd', 0),
-    (1098, 2, 'retail_stop_direct', 0),
-    (1115, 1, 'state_data', 0),
-    (1135, 1, 'state_data', 0),
-    (1145, 1, 'state_data', 0),
-    (1174, 2, 'code', 1009),
-    (1181, 1, 'state_data', 0),
-    (1213, 2, 'string_equal', 0),
-    (1229, 2, 'string_equal', 0),
-    (1239, 2, 'code', 0),
-    (1245, 1, 'state_data', 0),
-    (1260, 2, 'code', 0),
-    (1266, 1, 'state_data', 0),
-    (1274, 2, 'code', 1009),
-    (1280, 1, 'state_data', 0),
-    (1290, 1, 'state_data', 0),
-    (1322, 2, 'code', 0),
-    (1357, 2, 'code', 1200),
-    (1367, 2, 'game_music_switch', 0),
-    (1374, 2, 'game_music_switch', 0),
-    (1384, 2, 'code', 1200),
-    (1392, 1, 'state_data', 0),
-    (1401, 2, 'code', 1009),
-    (1406, 2, 'loading_start', 0),
-    (1414, 1, 'state_data', 0),
-    (1423, 2, 'code', 1009),
-    (1450, 2, 'code', 0),
-    (1456, 1, 'state_data', 0),
-    (1465, 1, 'state_data', 0),
-    (1475, 1, 'state_data', 0),
-    (1485, 1, 'state_data', 0),
-    (1495, 1, 'state_data', 0),
-    (1505, 1, 'state_data', 0),
-    (1517, 2, 'code', 0),
-    (1523, 1, 'state_data', 0),
-    (1529, 2, 'code', 1009),
-    (1551, 2, 'retail_halftime_exit_tail', 0),
-    (1558, 1, 'state_data', 0),
-    (1564, 2, 'code', 373),
-    (1571, 2, 'code', 0),
-    (1577, 1, 'state_data', 0),
-    (1590, 1, 'state_data', 0),
-    (1600, 1, 'state_data', 0),
-    (1605, 2, 'code', 1009),
-    (1611, 1, 'state_data', 0),
-    (1617, 1, 'state_data', 0),
-    (1627, 1, 'state_data', 0),
-    (1651, 1, 'state_data', 0),
-    (1673, 2, 'code', 373),
-    (1706, 2, 'code', 1200),
-    (1129, 2, 'retail_pause_tail', 0),
-    (1168, 2, 'retail_resume_tail', 0),
-    (1196, 2, 'retail_preview_tail', 0),
-    (1511, 2, 'retail_player_init', 0),
-    (1541, 2, 'retail_halftime_tail', 0),
-    (1685, 2, 'retail_screen_tail', 0),
+    (1059, 2, 'code', 0),
+    (1065, 1, 'state_data', 0),
+    (1074, 1, 'state_data', 0),
+    (1084, 1, 'state_data', 0),
+    (1094, 1, 'state_data', 0),
+    (1104, 1, 'state_data', 0),
+    (1142, 2, 'stop_hdd', 0),
+    (1147, 2, 'retail_stop_direct', 0),
+    (1157, 2, 'retail_release', 0),
+    (1174, 1, 'state_data', 0),
+    (1194, 1, 'state_data', 0),
+    (1204, 1, 'state_data', 0),
+    (1233, 2, 'code', 1058),
+    (1240, 1, 'state_data', 0),
+    (1279, 2, 'string_equal', 0),
+    (1295, 2, 'string_equal', 0),
+    (1305, 2, 'code', 0),
+    (1311, 1, 'state_data', 0),
+    (1326, 2, 'code', 0),
+    (1332, 1, 'state_data', 0),
+    (1340, 2, 'code', 1058),
+    (1346, 1, 'state_data', 0),
+    (1356, 1, 'state_data', 0),
+    (1388, 2, 'code', 0),
+    (1423, 2, 'code', 1266),
+    (1433, 2, 'game_music_switch', 0),
+    (1440, 2, 'game_music_switch', 0),
+    (1450, 2, 'code', 1266),
+    (1458, 1, 'state_data', 0),
+    (1467, 2, 'code', 1058),
+    (1472, 2, 'loading_start', 0),
+    (1480, 1, 'state_data', 0),
+    (1489, 2, 'code', 1058),
+    (1516, 2, 'code', 0),
+    (1522, 1, 'state_data', 0),
+    (1531, 1, 'state_data', 0),
+    (1541, 1, 'state_data', 0),
+    (1551, 1, 'state_data', 0),
+    (1561, 1, 'state_data', 0),
+    (1571, 1, 'state_data', 0),
+    (1583, 2, 'code', 0),
+    (1589, 1, 'state_data', 0),
+    (1595, 2, 'code', 1058),
+    (1617, 2, 'retail_halftime_exit_tail', 0),
+    (1624, 1, 'state_data', 0),
+    (1630, 2, 'code', 373),
+    (1637, 2, 'code', 0),
+    (1643, 1, 'state_data', 0),
+    (1656, 1, 'state_data', 0),
+    (1666, 1, 'state_data', 0),
+    (1671, 2, 'code', 1058),
+    (1677, 1, 'state_data', 0),
+    (1683, 1, 'state_data', 0),
+    (1693, 1, 'state_data', 0),
+    (1717, 1, 'state_data', 0),
+    (1739, 2, 'code', 373),
+    (1772, 2, 'code', 1266),
+    (899, 2, 'retail_claim', 0),
+    (1188, 2, 'retail_pause_tail', 0),
+    (1227, 2, 'retail_resume_tail', 0),
+    (1262, 2, 'retail_preview_tail', 0),
+    (1577, 2, 'retail_player_init', 0),
+    (1607, 2, 'retail_halftime_tail', 0),
+    (1751, 2, 'retail_screen_tail', 0),
 )
 LABELS = {
-    'advance': 934,
+    'advance': 983,
     'boundary': 276,
-    'callback_cancelled': 912,
-    'callback_done': 906,
+    'callback_cancelled': 961,
+    'callback_done': 955,
     'choose_next': 497,
-    'completion': 854,
-    'context': 1200,
-    'context_start': 1258,
-    'context_stop': 1238,
-    'draft_shared': 1689,
+    'claim_channel': 891,
+    'completion': 903,
+    'context': 1266,
+    'context_start': 1324,
+    'context_stop': 1304,
+    'draft_shared': 1755,
     'enqueue': 373,
-    'enqueue_bad': 804,
-    'enqueue_empty': 814,
-    'enqueue_exit': 849,
-    'enqueue_return': 853,
+    'enqueue_bad': 841,
+    'enqueue_busy': 819,
+    'enqueue_empty': 851,
+    'enqueue_exit': 886,
+    'enqueue_return': 890,
     'fill': 167,
     'filled': 196,
-    'frame': 984,
-    'halftime_enter': 1515,
-    'halftime_exit': 1545,
+    'frame': 1033,
+    'halftime_enter': 1581,
+    'halftime_exit': 1611,
     'init': 0,
     'init_done': 69,
-    'manual_done': 1646,
-    'manual_next': 1570,
+    'manual_done': 1712,
+    'manual_next': 1636,
     'mask_check': 82,
     'mask_same': 125,
-    'mode': 1313,
-    'mode_game_music': 1373,
-    'mode_loading': 1390,
-    'mode_play': 1378,
-    'mode_return': 1428,
-    'mode_stop': 1412,
-    'native_advance': 945,
-    'native_preview': 1189,
-    'native_preview_next': 998,
+    'mode': 1379,
+    'mode_game_music': 1439,
+    'mode_loading': 1456,
+    'mode_play': 1444,
+    'mode_return': 1494,
+    'mode_stop': 1478,
+    'native_advance': 994,
+    'native_preview': 1248,
+    'native_preview_next': 1047,
     'next_done': 367,
     'next_item': 70,
     'no_item': 362,
     'omitted': 193,
-    'packet': 708,
-    'pause': 1113,
-    'player_inactive': 1473,
-    'player_init': 1448,
-    'preview': 1172,
-    'profile_context': 1429,
-    'profile_other': 1443,
-    'resume': 1133,
-    'resume_tail': 1162,
-    'screen_done': 1677,
-    'screen_event': 1647,
-    'screen_queue': 1672,
+    'packet': 723,
+    'pause': 1172,
+    'player_inactive': 1539,
+    'player_init': 1514,
+    'preview': 1231,
+    'profile_context': 1495,
+    'profile_other': 1509,
+    'resume': 1192,
+    'resume_tail': 1221,
+    'screen_done': 1743,
+    'screen_event': 1713,
+    'screen_queue': 1738,
     'selected': 502,
-    'shared_start': 1288,
+    'shared_start': 1354,
     'shuffle': 222,
-    'stop_direct': 1097,
-    'stop_hdd_player': 1087,
-    'stopped': 1033,
-    'suspend': 1009,
+    'stop_direct': 1146,
+    'stop_hdd_player': 1136,
+    'stopped': 1082,
+    'suspend': 1058,
     'take_first': 316,
     'take_item': 318,
 }

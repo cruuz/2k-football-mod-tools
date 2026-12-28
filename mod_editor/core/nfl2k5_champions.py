@@ -1,10 +1,8 @@
 """Super Bowl champion pop-up, champions history and modern award voting (job hn1, beta 79). EXPERIMENTAL.
 
-Noah, 2026-10-28: "at the end of a season, when you click advance to offseason, there should be a pop-up that says, this
-team won the Super Bowl, this player was Super Bowl MVP. And I wonder if there's a place to track that in the game over
-time, because currently, when I go to a new season, I don't know who won the last Super Bowl." and "retune how the game
-calculates player awards to match how they are given out over the last decade ... always leave exceptions where if
-someone puts up insane stats at literally any position ... that player could win MVP".
+At the end of a season a pop-up names the Super Bowl's winner and its MVP, and the game keeps the list of all of them
+(2026-10-28). The player awards follow the votes of the last decade, with room for an exception: a man with an
+extraordinary season can win MVP at any position.
 
 This is a companion of the Player Card honors owner (``nfl2k5_honors``): ``nfl2k5_honors.apply`` installs it and its
 status needs both. It is one late allocator owner (code only, no writable memory) with two retail sites.
@@ -41,6 +39,10 @@ What this owner adds
 * ``champions_awards`` at 0x116E55: after the retail award pass, the MVP, offensive and defensive player of the year and
   both rookies of the year are chosen again by production (``tools/nfl2k5_champions/runtime.c``, ``champions_modern_awards``;
   the rule is in ``AWARD_RULE`` below), and the honors owner records the new winners.
+  b81 (job b81-awards): superseded. The award vote owner ``nfl2k5_awards`` (installed with the honors owner) runs right
+  after this call (site 0x116E5A) and writes every player award again with the modern rule; this owner's vote, and its
+  "otherworldly" shortcut that gave a 15-interception linebacker or corner the MVP, no longer reach the honors. The code
+  here is unchanged so every earlier install keeps reading as itself.
 
 Allocation: a late owner (``nfl2k5_xbe_space.LATE_OWNERS``, right after the honors owner it is installed with, so the
 owners that Studio appends one by one later keep their places), code only; it does not fit the MyCareer gap.
@@ -54,6 +56,7 @@ from typing import Mapping
 
 from . import nfl2k5_champions_code as runtime
 from . import nfl2k5_champions_code_b779 as runtime_b779
+from . import nfl2k5_champions_code_b780 as runtime_b780
 from . import nfl2k5_rdata_sites as rdata
 from . import nfl2k5_xbe_space as space
 from .nfl2k5_cave_oracle import XbeImage
@@ -70,10 +73,7 @@ HELP_TEXT = (
     "roster (no save size change; old saves start empty). Those bytes exist only on a bigger roster (the SOFTDRINK "
     "pack, 16 reserves or the two extra created teams); on the game's own roster size the page reads CHAMPIONS: NONE YET "
     "and the build says so. A 2026 build with the sourced award history starts with Super Bowls XXXIX to LX filled in. "
-    "MVP, offensive and defensive player of the year and the rookies of the year are "
-    "voted by production the way they have gone in the last decade: a quarterback on a winning team almost always, "
-    "skill players for offensive player of the year, pass rushers, tackles, linebackers and corners for defensive "
-    "player of the year, and any position can win MVP with a season far beyond a record.")
+    "It also re-votes the season's player awards; from beta 81 the award vote below has the last word.")
 
 # season awards by position code (QB K P WR CB FS SS HB FB TE OLB ILB C G T DT DE); production in hundredths of a point
 AWARD_RULE = {
@@ -206,7 +206,7 @@ PREVIOUS_REVISION = "beta-79"
 
 
 def _revision(previous: bool):
-    return runtime_b779 if previous else runtime
+    return runtime_b780 if previous == "beta-80" else runtime_b779 if previous else runtime
 
 
 def code_for(code_va: int, *, previous: bool = False) -> bytes:
@@ -223,6 +223,15 @@ def code_for(code_va: int, *, previous: bool = False) -> bytes:
         struct.pack_into("<I", result, offset, target & 0xFFFFFFFF)
     _require(len(result) <= CODE_SIZE, "the champions runtime exceeds its fixed budget")
     return bytes(result).ljust(CODE_SIZE, b"\xcc")
+
+
+def installed_revision(payload: bytes, code_va: int):
+    """Return False (current), beta-80, or True (the original beta-79 link convention)."""
+    installed = XbeImage(payload).read(code_va, CODE_SIZE)
+    for revision in (False, "beta-80", True):
+        if installed == code_for(code_va, previous=revision):
+            return revision
+    raise ChampionsError("foreign champions code")
 
 
 def labels(code_va: int, *, previous: bool = False) -> dict[str, int]:
@@ -318,6 +327,8 @@ def owned_state(payload: bytes):
     """-> ("retail" | "applied" | "previous", allocations | None); anything else raises. "previous" is the exact beta-79
     install (its code, its sites, every guard), which ``install`` upgrades in place."""
 
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     _require(space.status(payload) != "foreign", "foreign XBE geometry, owner seal or section digest")
     image = XbeImage(payload)
     found = allocations(payload)
@@ -333,12 +344,9 @@ def owned_state(payload: bytes):
         _require(rdata.status(payload, edits) == "retail", "champions sites changed with an empty allocation")
         _check_guards(image, edits + _companion_sites(payload))
         return "retail", found
-    if code == code_for(code_va):
-        state = "applied"
-    else:
-        _require(code == code_for(code_va, previous=True), "foreign champions code")
-        state = "previous"
-    edits = sites(code_va, previous=state == "previous")
+    revision = installed_revision(payload, code_va)
+    state = "previous" if revision else "applied"
+    edits = sites(code_va, previous=revision)
     _require(rdata.status(payload, edits) == "applied", "mixed champions sites")
     _check_guards(image, edits + _companion_sites(payload))
     return state, found
@@ -371,12 +379,14 @@ def install(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
     if state == "previous":
         code_va = found["code"]["va"]
         # the two entries (champions_advance, champions_awards) kept their offsets, so the site bytes do not change
-        _require(sites(code_va, previous=True) == sites(code_va), "the beta-79 champions sites differ from this "
+        before = XbeImage(payload).read(code_va, CODE_SIZE)
+        prior = "beta-80" if before == code_for(code_va, previous="beta-80") else PREVIOUS_REVISION
+        _require(sites(code_va, previous=(prior if prior == "beta-80" else True)) == sites(code_va), "the beta-79 champions sites differ from this "
                  "release's; rebuild from a verified base")
         result, code_receipt = space.install_code(payload, OWNER, code_for(code_va),
-                                                  previous=code_for(code_va, previous=True))
+                                                  previous=before)
         _require(status(result) == "applied", "champions upgrade postcondition failed")
-        return result, {**common, "already_applied": False, "upgraded_from": PREVIOUS_REVISION,
+        return result, {**common, "already_applied": False, "upgraded_from": prior,
                         "code_install": code_receipt, "code_va": hex(code_va),
                         "changed_bytes": sum(a != b for a, b in zip(payload, result)) + abs(len(result) - len(payload))}
     _require(bool(found), "reserve the champions allocation first")

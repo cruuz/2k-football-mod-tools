@@ -23,6 +23,7 @@ from .source import EXPECTED_0A_SHA256
 ensure_tools_importable()
 import apf_helmet_color_transport  # type: ignore  # noqa: E402
 import apf_pants_color_transport  # type: ignore  # noqa: E402
+import apf_room  # type: ignore  # noqa: E402
 import apf_shoulder_color_transport  # type: ignore  # noqa: E402
 import apf_textlogo_patch  # type: ignore  # noqa: E402
 import apf_texture_patch as archive_patch  # type: ignore  # noqa: E402
@@ -181,11 +182,28 @@ def target_label(family: str, row: dict[str, object]) -> str:
 
 
 def _inspect_family_capacity(
-    family: str, index_0a: Path, row: dict[str, object]
+    family: str, index_0a: Path, row: dict[str, object], archive=None
 ) -> dict[str, object]:
     """Shoulder and jersey share the two-block IFF budget formula."""
 
-    inspected = dict(apf_shoulder_color_transport.inspect_capacity(index_0a, row))
+    transport = apf_shoulder_color_transport
+    if archive is None:
+        inspected = dict(transport.inspect_capacity(index_0a, row))
+    else:
+        # The same answer as inspect_capacity, from a directory that is read already.
+        entry = archive.entries[int(row["outer_table_index"])]  # type: ignore[arg-type]
+        with transport.apf_inner.ArchiveReader(archive) as reader:
+            record = transport.apf_inner.parse_iff(reader, entry)
+            if record.block_count != 2:
+                raise transport.ShoulderTransportError("shoulder record is not the proved two-block shape")
+            stored = [reader.read(entry, block.start_offset, block.stored_length) for block in record.blocks]
+        inspected = {
+            "schema": transport.SCHEMA,
+            "target": transport.target_label(row),
+            "asset_index": int(row["asset_index"]),  # type: ignore[arg-type]
+            "outer_table_index": entry.table_index,
+            **transport.slot_capacity(entry, record, stored),
+        }
     if family == "jersey":
         inspected["schema"] = JERSEY_CAPACITY_SCHEMA
         inspected["target"] = target_label("jersey", row)
@@ -260,10 +278,13 @@ def capacity_table(index_0a: Path, family: str) -> tuple[dict[str, object], ...]
     if cached is not None:
         return cached
     rows: list[dict[str, object]] = []
+    archive = None
     for asset_index in range(24):
         row = target_record(family, asset_index)
         try:
-            rows.append(dict(_inspect_family_capacity(family, index_0a, row)))
+            # Read once: 48 reads of all 1,543 headers froze the window when Uniforms was opened first (beta 82).
+            archive = archive or apf_shoulder_color_transport.apf_outer.parse_archive(index_0a)
+            rows.append(dict(_inspect_family_capacity(family, index_0a, row, archive)))
         except Exception:
             # A capacity hint is an aid, never a gate: a source this cannot
             # read is a problem the writer reports properly at build time.
@@ -319,13 +340,13 @@ def capacity_summary(capacity: dict[str, object] | None) -> str:
             "for a detailed replacement mask."
         ),
         "moderate": (
-            "moderate detail fits. If a build reports it over budget, flatten "
-            "colours to the retail palette and try again."
+            "moderate detail fits in place. A busier mask is moved to a larger "
+            "place during the build, with no loss of detail."
         ),
         "simple": (
             "retail's artwork here is nearly flat, so this slot is one of the "
-            "smallest on the disc. Only simple region masks fit — a detailed "
-            "one is refused, however much free space the slot appears to have."
+            "smallest on the disc. Most new masks are moved to a larger place "
+            "during the build, with no loss of detail."
         ),
     }.get(band, "")
     position = (
@@ -334,8 +355,7 @@ def capacity_summary(capacity: dict[str, object] | None) -> str:
     return (
         f"Replacement budget · {band} ({budget:,} compressed bytes{position}) — "
         f"{detail} These are region masks: flat colours, hard edges, no "
-        "anti-aliasing (an anti-aliased edge emits invalid region IDs and "
-        "inflates the payload)."
+        "anti-aliasing (an anti-aliased edge emits invalid region IDs)."
     )
 
 
@@ -442,7 +462,7 @@ def compile_uniform_patch(
         source.get("outer_entry_index") != row["outer_table_index"]
         or source.get("entry_sha256") != allocation["sha256"]
         or source.get("texture_sha256") != inner["texture_sha256"]
-        or len(result.entry_bytes) != allocation["size"]
+        or not apf_room.valid_size(len(result.entry_bytes), int(allocation["size"]))
     ):
         raise UniformTargetError("The uniform writer resolved a different retail target")
     transport_schema = str(result.manifest.get("schema"))

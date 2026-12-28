@@ -183,17 +183,79 @@ def author_hou(export_dir, masters=None):
     return u4art.author_cells("s37", HOU_CELLS, OUT["s37"], export_dir, masters)
 
 
+def league_cells():
+    """{file: {rect: league logo}} of every sweep cell that names a league mark: they carry the real logo files."""
+    names = {"NFL NETWORK": "league/NFL_NETWORK.png", "NFL+": "league/NFL_PLUS.png", "PLAY 60": "league/PLAY_60.png",
+             "NFL FLAG": "league/NFL_FLAG.png", "NFLPA": "league/NFLPA.png", "ESPN": "brands/espn.png",
+             "LXI": "super_bowl/LXI.png"}
+    out = {}
+    for prefix, sheets, files in ([(p, c, SWEEP_OUT[p]) for p, c in SWEEP_CELLS.items()]
+                                  + [("s17", NO_CELLS, OUT["s17"]), ("s37", HOU_CELLS, OUT["s37"])]):
+        for key, cells in sheets.items():
+            rows = out.setdefault(files[key], {})
+            for rect, (text, style, *turn) in cells.items():
+                if text == "SUPER BOWL":
+                    continue                        # one cell with the line under it
+                if text == "LXI":
+                    rect = (rect[0], 1, rect[2], rect[3])
+                rows[rect] = (names[text], style, turn[0] if turn else 0)
+    return out
+
+
+def paint_league_cells(check=False):
+    """Put the real logos into the shipped sheets (no retail export needed); returns {file: SHA-256}."""
+    import hashlib
+    import io
+    from PIL import Image
+    logos, digests = ROOT / "data/nfl2k5_super_bowl_logos", {}
+    for path, cells in league_cells().items():
+        with Image.open(path) as im:
+            sheet, mode = im.convert("RGBA"), im.mode
+        for (x0, y0, x1, y1), (name, style, turn) in cells.items():
+            w, h = x1 - x0, y1 - y0
+            if turn:
+                w, h = h, w
+            dark = style == "espn_dark"
+            cell = Image.new("RGBA", (w * 4, h * 4), (12, 12, 14, 255) if dark else (242, 242, 238, 255))
+            with Image.open(logos / name) as im:
+                logo = im.convert("RGBA")
+            logo = logo.crop(logo.getchannel("A").point(lambda v: 255 * (v > 4)).getbbox()).convert("RGBa")
+            k = min(cell.width * 0.90 / logo.width, cell.height * 0.84 / logo.height)
+            logo = logo.resize((max(1, round(logo.width * k)), max(1, round(logo.height * k))), Image.LANCZOS).convert("RGBA")
+            times = max(1, int(cell.width // (logo.width * 1.6)))          # a long ribbon shows it in a row
+            for i in range(times):
+                cell.alpha_composite(logo, (round(cell.width * (i + 0.5) / times - logo.width / 2),
+                                            (cell.height - logo.height) // 2))
+            if turn:
+                cell = cell.rotate(turn, expand=True)
+            sheet.paste(cell.resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0))
+        buffer = io.BytesIO()
+        sheet.convert(mode).save(buffer, "PNG", optimize=True)
+        if not check:
+            Path(path).write_bytes(buffer.getvalue())
+        digests[str(Path(path).relative_to(ROOT))] = hashlib.sha256(buffer.getvalue()).hexdigest()
+    return digests
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("export", help="a retail export folder of u4's table venues in u4 naming (<prefix>dd_stadium_t*_<key>.png)")
+    ap.add_argument("--league-cells", action="store_true", help="only put the real league logos into the shipped sheets")
+    ap.add_argument("export", nargs="?", help="a retail export folder of u4's table venues in u4 naming (<prefix>dd_stadium_t*_<key>.png)")
     ap.add_argument("--masters", help="where to keep the 4x masters (outside the repository)")
     a = ap.parse_args(argv)
+    if a.league_cells:
+        for key, digest in paint_league_cells().items():
+            print(key, digest)
+        return 0
+    if not a.export:
+        ap.error("the retail export folder is needed")
     digests = {}
     digests.update({f"s30 {k}": v for k, v in author_cle(a.export, a.masters).items()})
     digests.update({f"s17 {k}": v for k, v in author_no(a.export, a.masters).items()})
     digests.update({f"s17 {k}": v for k, v in author_no_sponsors(a.export, a.masters).items()})
     digests.update({f"s37 {k}": v for k, v in author_hou(a.export, a.masters).items()})
     digests.update(author_sweep(a.export, a.masters))
+    digests.update(paint_league_cells())
     for key, digest in digests.items():
         print(key, digest)
     return 0

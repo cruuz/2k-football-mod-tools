@@ -237,6 +237,23 @@ class TeamsTests(unittest.TestCase):
                 for position, depths in by_position.items():
                     self.assertEqual(sorted(depths), list(range(1, len(depths) + 1)), position)
 
+    def test_the_player_a_moment_asks_for_is_on_the_field_in_the_usual_sets(self):
+        """Receivers 1 and 2 are in nearly every set, the third only in sets with three; corners 1 and 2 in every defense."""
+        for key, name, position, last in (
+                ("giants_2011", "Mario Manningham", "WR", 2), ("giants_2007", "David Tyree", "WR", 2),
+                ("chiefs_2023", "Mecole Hardman", "WR", 2), ("ravens_2012", "Jacoby Jones", "WR", 2),
+                ("steelers_2008", "Santonio Holmes", "WR", 2), ("cowboys_2014", "Dez Bryant", "WR", 2),
+                ("vikings_2017", "Stefon Diggs", "WR", 2), ("vikings_2022", "Justin Jefferson", "WR", 2),
+                ("chiefs_2019", "Tyreek Hill", "WR", 2), ("eagles_2010", "DeSean Jackson", "WR", 2),
+                ("49ers_2011", "Vernon Davis", "TE", 1), ("packers_2015", "Richard Rodgers", "TE", 1),
+                ("patriots_2016", "James White", "HB", 1), ("eagles_2017", "Trey Burton", "TE", 2),
+                ("patriots_2014", "Malcolm Butler", "CB", 2)):
+            _, rows = load_team_rows(key)
+            row = next(r for r in rows if f"{r['first']} {r['last']}" == name)
+            with self.subTest(name):
+                self.assertEqual(row["position"], position)
+                self.assertLessEqual(int(row["depth"]), last)
+
     def test_manifest_pins_every_csv(self):
         for key, entry in self.manifest["teams"].items():
             raw = (TEAMS / f"{key}.csv").read_bytes()

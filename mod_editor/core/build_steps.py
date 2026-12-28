@@ -31,6 +31,7 @@ Nothing here changes what a successful step writes: the journal only reads and r
 from __future__ import annotations
 
 import contextvars
+import errno
 from functools import wraps
 import os
 from pathlib import Path
@@ -97,12 +98,12 @@ STEP_LABELS: dict[str, str] = {
     "position_pool_filters": "the Outside Linebackers rows",
     "rb_rename_scenes": "renaming HB to RB on the roster screens",
     "espn25_rosters": "the historic moment rosters",
-    "espn25_more_moments": "the historic Anniversary moments",
+    "espn25_more_moments": "the NFL Moments",
     "historic_styles": "the historic teams' retail uniforms and logos",
     "historic_stock_books": "the stock books for historic teams",
     "historic_rosters_2026": "the 75 historic season rosters",
-    "espn25_plan": "your ESPN Anniversary edits",
-    "era_kits": "the Anniversary era kit pass",
+    "espn25_plan": "your NFL Moments edits",
+    "era_kits": "the NFL Moments era kit pass",
     "unc_bowl_uniforms": "the Unc Bowl uniform repair",
     "nyg_shoulder_numbers": "the Giants shoulder number repair",
     "kit_fixes_2026": "the 2026 home and away kit repair",
@@ -118,17 +119,28 @@ STEP_LABELS: dict[str, str] = {
     "kit_fixes_2026_ku1": "the 2026 Chiefs kit repair",
     "kit_fixes_2026_sw1": "the 2026 sleeve swoosh repair",
     "kit_fixes_2026_names": "the 2026 nameplate spacing repair",
+    "kit_fixes_2026_b81": "the 2026 helmet cleanup",
+    "kit_fixes_2026_b81u": "the 2026 uniform pass",
+    "kit_fixes_2026_b81s": "the Seahawks helmet logo touch-up",
+    "glyph_fixes_2026_b81u": "the 2026 uniform pass numbers",
+    "sideline_2026_b81u": "the 2026 far-player uniforms",
+    "relief_2026_b81u": "the 2026 jersey relief",
+    "relief_2026_classic": "the classic Seamen jersey relief",
+    "classic_crowd": "the classic Seamen's crowd, uniform choice and menu colours",
     "sideline_2026": "the 2026 sideline uniform repair",
-    "moment_kits": "the Anniversary moment kit pass",
+    "moment_kits": "the NFL Moments kit pass",
     "nameplate_fixes_2026": "the 2026 nameplate fix",
     "team_sleeves": "Team-coloured sleeves",
     "qb_throw_power": "the quarterbacks' Throw Power",
+    "final_ratings": "the player ratings",
     "roster_refresh": "the dated roster refresh",
+    "honors_after_refresh": "the award history after the roster refresh",
+    "import_places": "the empty places for the teams of NFL Moments and historic games",
     "draft_pick_ownership": "the draft pick ownership",
     "hback_roles": "the H-back roles",
     "team_ratings": "the modern team ratings",
     "classic_teams": "the classic teams",
-    "moment_scans": "the retail face scans for the Anniversary and classic teams",
+    "moment_scans": "the retail face scans for the NFL Moments and classic teams",
     "weather_plan": "your stadium climate edits",
     "modern_color_bundles": "Modern colour and lighting (stadium bundles)",
     "modern_arrowhead": "Modern Arrowhead",
@@ -151,6 +163,10 @@ STEP_LABELS: dict[str, str] = {
     "modern_board_kit": "Modern stadium boards",
     "modern_practice_field": "the Modern practice facility",
     "stadium_shadows": "the stadium shadow pass",
+    "stadium_light": "the stadium light pass",
+    "helmet_mirror": "the neutral day picture on the helmets",
+    "crowd_colours": "the crowd's team colours",
+    "bench_hair": "the hair of the players at the bench",
     "modern_surfaces": "Modern playing surfaces",
     "missing_midfield": "the late 2026 midfield logo pass",
     "espn_marks_2026": "ESPN presentation marks (2026)",
@@ -159,24 +175,65 @@ STEP_LABELS: dict[str, str] = {
     "modern_goalposts": "Modern goalposts",
     "modern_coaches": "2026 head coaches",
     "modern_fans": "2026 fans",
-    "modern_officials": "2025-26 officials",
+    "modern_officials": "2026 officials",
+    "title_shield_2026": "today's NFL shield on the title screen",
+    "shield_everywhere": "today's NFL shield everywhere",
+    "start_screen_2028": "the SOFTDRINK 2K28 start screen",
     "modern_helmets": "Modern helmets and facemasks",
     "hair_styles": "the hair styles",
+    "hair_assignments": "the hair of the 2026 players",
+    "helmet_side_numbers": "the helmet side numbers",
+    "guardian_caps_2026": "the Guardian Caps",
+    "super_bowl_patches": "the Super Bowl patches",
+    "modern_numbers": "the modern jersey numbers",
     "cpu_ai": "the CPU QB and defender reads",
     "play_art_routes": "the full-length play art routes",
     "commentary_final": "the final commentary pass",
     "menu_icon_orientation": "the 2026 Denver schedule picture fix",
+    "player_faces_b81": "the beta 81 player faces (Mendoza 1782, Mahomes 0214)",
+    "player_heads": "the real faces of the 2026 players",
+    "borrowed_photos": "the photos of players the league artwork has no picture of",
+    "prospect_hair": "the new hair models of draft prospects",
     "rookie_faces": "the rookie faces",
     "trim_intro_videos": "trimming the intro videos",
+    "compact_before_copy": "compacting the working copy before the intro video",
     "custom_intro": "your custom intro video",
-    "moments_after_intro": "the check of the Anniversary moments after the intro video pass",
-    "moment_coaches": "the historical Anniversary coaches",
+    "moments_after_intro": "the check of the NFL Moments after the intro video pass",
+    "moment_coaches": "the historical NFL Moments coaches",
     "moment_context": "the Super Bowl context and moment stats",
     "moment_booth": "the Super Bowl booth welcome",
-    "espn25_fields": "the period Anniversary field pass",
+    "espn25_fields": "the period NFL Moments field pass",
     "era_ball": "the era ball",
     "broadcast_greens": "the Broadcast greens pass",
+    "full_size_stadiums": "the full-size Highmark Stadium",
+    "real_surfaces": "the Real surfaces pass",
     "super_bowl_hosts": "the franchise Super Bowl host pass",
+    "super_bowl_sites": "the season switch for Super Bowls LXVI to LXX",
+    "champion_props": "the Super Bowl winner's scenes",
+    "super_bowl_booth": "the franchise Super Bowl booth lines",
+    "majestic13": "the Majestic 13 stadium",
+    "majestic13_rig": "Majestic 13's own light tables",
+    "stadium_sounds": "the real stadium sounds",
+    "practice_places": "the indoor practice hall and the rain",
+    "practice_club_lock": "your own club on both sides of MyNFL practice",
+    "two_minute_drill": "the 2-Minute Drill in Game Modes",
+    "stadium_welcome": "the pregame welcome for renamed stadiums",
+    "stale_speech": "the stale team and stadium booth lines",
+    "sportscenter_news": "SportsCenter news",
+    "trade_story_guard": "SportsCenter's trade story",
+    "save_room": "the room check before an older league is saved over",
+    "injured_reserve_screen": "the Injured Reserve screen",   # b81 ir-screen
+    "roster_refusals": "the messages for a full roster",
+    "trade_value": "what players are worth in trades",
+    "edge_badge": "EDGE inside the position badge",
+    "text_fit_xbe": "the clipped-text fixes in the game file",   # integration r3: v0.9 update
+    "text_fit_pack": "the clipped-text fixes on the disc",
+    "moments_name": "the name NFL Moments",
+    "draft_clock_upgrade": "the franchise draft help line",
+    "autosave_notices": "the Franchise Auto Save wording",   # integration r3: v0.9 update, notices only
+    "sportscenter_lines": "the SportsCenter playoff picture, sign-off and Primetime Players lines",
+    "compensatory_picks": "Franchise compensatory draft picks",
+    "front_office_delegation": "Front Office delegation (Auto Sign and Cut)",   # b81 stream-franchise I18
     "team_number_scale": "the per-kit jersey number sizes",
     "run_blocking": "Run blocking",
     "pass_protection": "Pass protection",
@@ -185,9 +242,11 @@ STEP_LABELS: dict[str, str] = {
     "formation_art_spacing": "the play art icon spacing",
     "force_out": "Modern sideline catches",
     "practice_injuries": "Franchise practice injuries",
+    "backfield_cards": "the starting backfield cards",
     "sportscenter_lineup": "SportsCenter highlight lineups",
     "ball_carriers": "CPU ball carriers",
     "star_retention": "CPU clubs keep their stars",
+    "team_building": "CPU team building",
     "star_career": "Rookie stars and career stars",
     "draft_clock": "the franchise draft clock",
     "weekly_progression": "Weekly player progression",
@@ -196,15 +255,62 @@ STEP_LABELS: dict[str, str] = {
     "coach_career_fix": "the coach career counter fix",
     "history_pool": "the career history pool fix",
     "sim_cb_tackles": "Cornerback tackle credit",
-    "sim_stats": "the franchise sim pace fix",
+    "sim_stats": "franchise sim pace and Games Played",
     "option_defaults": "the SOFTDRINK default options",
+    "custom_slider_default": "the Custom slider default",
+    "forward_pass_line": "the illegal forward pass correction",
+    "title_any_button": "any button at the start screen",
+    "smooth_names": "last names on jerseys without stripes",
+    "heavy_neck": "the thicker necks for heavy players",
+    "name_small_c": "the small c in Mc names",
+    "first_person_helmet": "the helmet of First Person Football",
+    "full_picture": "the picture over the whole screen",
     "clock_led": "Modern clock digits",
     "inbox_standings": "Inbox standings",
-    "module_loader": "On-demand Career Home",
+    "trade_slots": "trades with three players and three picks a side",
+    "module_loader": "On-demand MyCareer Hub",
     "return_coverage": "Return coverage pursuit angles",
     "preseason_warning": "the pre-season roster warning",
     "sim_rb_injuries": "Simulated RB short injuries",
     "sim_realism": "Simulated season realism",
+    "sim_outcomes_r3": "Simulated games: try-play, touchback net and onside fixes",
+    "sim_int_tail": "Simulated games: interceptions",
+    "play_calling": "The pistol handoff, Ask Coach and kick return lanes",   # b81-playbooks
+    "coach_pick": "Coach's Pick suggestions",
+    "play_call_look": "The play call screen in the broadcast look",
+    "last_play_look": "The last play card in the broadcast look",
+    "pause_menu_look": "The pause menu in the broadcast look",
+    "field_art_look": "The play art on the field in the broadcast look",
+    "menu_look": "The menus in the broadcast look",
+    "field_message_look": "The messages on the field in the broadcast look",
+    "player_marker_look": "The name, ring, energy bars and kick meter in the broadcast look",
+    "audible_panel_look": "The audible panel in the broadcast look",
+    "gamecast_live": "GameCast Live and Play By Play in the broadcast look",   # b82: the areas of the menus
+    "roster_table": "Rosters, contracts and trades as wide tables",
+    "mynfl_pages": "The MyNFL pages in the broadcast look",
+    "create_pages": "Create a player and a team in the broadcast look",
+    "player_card_look": "The player card in the broadcast look",
+    "moments_look": "The NFL Moments pages with photos",
+    "league_scores_look": "Scores around the league under the scorebar",
+    "loading_show": "The loading pages in the broadcast look",
+    "sportscenter_look": "SportsCenter in the broadcast look",
+    "rest_pages": "Playoff Tree, awards and plain pages in the broadcast look",
+    "profile_pages": "VIP and Coach Profile in the broadcast look",
+    "controller_assign": "Controller Assign in the broadcast look",
+    "fantasy_leaders": "Fantasy Leaders on ESPN.com",
+    "team_select": "Team Select in the broadcast look",
+    "team_select_pictures": "Team Select: large helmets and uniforms",
+    "main_menu_film": "The film of the main menu",
+    "main_menu_page": "The main menu over its film",
+    "receiver_motion": "Receiver motion in the playbooks",
+    "run_lane": "Pistol tosses and the CPU's reading of outside runs",
+    "sim_qb_injuries": "Simulated injuries (all positions)",
+    "cpu_kick_range": "CPU kicker range",
+    "cpu_long_fg": "CPU long field goals",
+    "qb_room": "the quarterback room rules",  # b81 qb34
+    "cpu_trades": "Computer trades at every position",  # b81 trades-all (R6), right after the quarterback room
+    "gadget_play": "the gadget player on gadget plays",  # beta 81 Q62 (its step had no label)
+    "cpu_decisions": "CPU decisions (Modern 2)",  # beta 81 fake kicks: the single-setting update of a built disc
     # b780 rev1: the beta-80 late owners and the coaching staff's playbook copy (they had no step, so a failure in one
     # was reported under the step before it, "During the rookie faces: invalid SizeOfHeaders")
     "coach_staff_playbooks": "the playbooks your new head coaches bring",
@@ -213,12 +319,20 @@ STEP_LABELS: dict[str, str] = {
     "history_screen": "the franchise History screen",
     "standings_records": "Team Standings records",
     "cpu_passer_iq": "CPU quarterbacks throw on time",
+    "cpu_passer_rules": "CPU quarterbacks 2026",
+    "carrier_burst": "Computer ball carriers' sprint limit",
+    "easier_running": "Easier running for you",
     "cpu_clock2": "Modern CPU clock management",
     "cpu_runner_vision": "CPU ball carrier vision",
     "db_dive_window": "Defenders leap only for balls they can reach",
     "catch_snap_limit": "the defender catch snap limit",
     "speed_threshold": "Speed separation on deep routes",
     "scramble_blocking": "Receivers block for a scrambling QB",
+    "rookie_caps": "the rookie rating caps",
+    "new_league_settings": "Existing Injuries and Auto Save for a new MyNFL",
+    "open_catch": "Open receivers' catch roll",
+    "qb_break": "Your quarterback can break a tackle",
+    "line_play": "Line play: charged rush and tackles' reach",
     "protection_calls": "Protection calls",
     "intro_autoskip": "Intro auto-skip",
     "lineup_roles": "Situational lineup roles",  # b780 sub1
@@ -226,10 +340,32 @@ STEP_LABELS: dict[str, str] = {
     "injured_reserve": "Modern injured reserve",
     "load_user_team_guard": "the Franchise load user-team guard",
     "save_list_type_guard": "the boot save-list type guard",
+    "show_block_guard": "the show block guard",
+    "edition_save_notes": "the 64 MB edition's save messages",
     "quick_long_release": "Quicker deep and rollout throws",
+    "playoff_field_art": "Modern playoff field art",
+    "alt_fields": "Alternate field art per uniform",
+    "uniform_art_2026": "the finished 2026 uniforms",
+    "own_uniform_pictures": "your own uniform pictures",
+    "menu_helmet_fixes": "SportsCenter and menu helmet card cleanup",
+    "jaguars_logo_2026": "Jaguars 2013+ logo across menu cards and helmets",
+    "uniform_fixes_b81s": "Falcons Nike swoosh and Ravens smooth numbers",
+    "washington_alt_logos": "Washington Commanders logos on alternate style slots",
+    "commanders_goal_posts": "the goal post pads of the Commanders' stadium",
+    "commanders_uniforms": "the uniforms of the Commanders and the classic Redskins",
+    "old_team_marks": "the logos of the historic teams",
+    "season_uniforms": "the years of the historic teams' uniforms",
+    "redskins_menu_cards": "Washington Redskins team select cards",
+    "captain_patches": "Per-player NFL captain patches",
+    "player_parts_code": "the guardian caps and other added player gear",
+    "player_gear_2026": "the 2026 player gear",
     "coach_carousel_pool": "the coaching carousel's hiring pool",
     "indicator_names": "the player name label",
+    "small_y": "the small y of MyNFL in the menus",
     "champions_history": "the champions history",
+    "rain_snow": "finer rain and snow",
+    "snow_ground": "snow that builds up on the field",
+    "offset_toss_flip": "aligning the back and pitch on flipped offset tosses",
     "disc_compaction": "compacting the finished disc",
     "final_checks": "the final checks of the finished disc",
     "music_check": "the check of the music playlist",
@@ -260,27 +396,68 @@ KEPT: dict[str, str] = {
     "modern_board_kit": "Your disc keeps the stadium boards as they were.",
     "modern_practice_field": "Your disc keeps the practice field as it was.",
     "stadium_shadows": "Your disc keeps the field shadows as they were.",
+    "stadium_light": "Your disc keeps the stadiums' light and field shadows as they were.",
+    "helmet_mirror": "Your disc keeps the sky colour on the helmets by day as it was.",
+    "crowd_colours": "Your disc keeps the crowd in the stands as it was.",
+    "bench_hair": "Your disc keeps the hair of the players at the bench as it was.",
     "modern_surfaces": "Your disc keeps the playing surfaces as they were.",
     "missing_midfield": "Your disc keeps those midfield logos as they were.",
     "espn_marks_2026": "Your disc keeps the ESPN marks as they were.",
-    "espn_wipes_boards_2026": "Your disc keeps the replay wipes and boards as they were.",
     "kick_meter_2026": "Your disc keeps the kick meter as it was.",
     "modern_goalposts": "Your disc keeps the goalposts as they were.",
     "modern_coaches": "Your disc keeps the coach models and pictures as they were.",
     "modern_fans": "Your disc keeps the crowds as they were.",
+    "classic_crowd": ("Your disc keeps the Seamen's crowd in Dolphins gear, the Dolphins uniforms in their uniform "
+                      "choices and the Dolphins' menu colours, as before."),
     "modern_officials": "Your disc keeps the officials as they were.",
+    "title_shield_2026": "Your disc keeps the 2004 NFL shield on the legal page, the title picture or the player card.",
+    "shield_everywhere": "Your disc keeps the 2004 NFL shield on some screens, in the crowd or in some stadiums.",
+    "start_screen_2028": "Your disc keeps its old start screen and legal page.",
     "modern_helmets": "Your disc keeps the helmets and facemasks as they were.",
     "menu_icon_orientation": "Your disc keeps that picture as it was.",
-    "espn25_fields": "Your disc keeps the Anniversary moments on their current fields.",
+    "player_faces_b81": "Your disc keeps the player faces as they were.",
+    "player_heads": "Your disc keeps the player faces as they were.",
+    "borrowed_photos": "Your disc keeps the player photos as they were.",
+    "prospect_hair": "Your draft prospects keep the closest older hair models.",
+    "espn25_fields": "Your disc keeps the NFL Moments on their current fields.",
     "era_ball": "Your disc keeps the ball as it was.",
+    "small_y": "Your disc's menus write MyNFL in capitals.",
     "broadcast_greens": "Your disc keeps the field colours as they were.",
+    "full_size_stadiums": "Your disc keeps the space-saving Highmark Stadium.",
+    "real_surfaces": "Your disc keeps the grass and turf as they were.",
     "super_bowl_hosts": "Your franchise Super Bowls keep their neutral stadium.",
-    "moment_kits": "Your disc keeps the uniforms the Anniversary moments already had.",
+    "super_bowl_sites": "Your franchise Super Bowls from LXVI on keep their neutral stadium.",
+    "champion_props": "Your scenes after a won Super Bowl keep the 2004 club pictures.",
+    "super_bowl_booth": "Your franchise Super Bowls keep the retail booth lines.",
+    "majestic13": "Your disc keeps Alien Arena; Majestic 13 is not on it.",
+    "stadium_sounds": "Your stadiums keep the game's own music and crowd.",
+    "practice_places": "Your practices stay on the outdoor field.",
+    "practice_club_lock": "Your MyNFL practice still lets the triggers change the clubs.",
+    "two_minute_drill": "Your Game Modes menu has no 2-Minute Drill.",
+    "stadium_welcome": "Your pregame welcome keeps the retail stadium names.",
+    "stale_speech": "Your booth keeps the retail team and stadium lines.",
+    "play_calling": ("Your disc keeps the old pistol handoff timing, Ask Coach may suggest weak runs, and Return Left, "
+                     "Middle and Right play alike."),
+    "coach_pick": "Your disc keeps the game's own Coach's Pick suggestions.",
+    "receiver_motion": "Your disc keeps its playbooks without receivers in motion.",
+    "run_lane": ("Your disc keeps the game's own code for runs to the outside: a toss from the pistol is always pitched to the right, "
+                 "even when the play goes left, and the computer may call more outside runs."),
+    "sportscenter_news": "Your disc keeps SportsCenter's original injury report and news windows.",
+    "trade_story_guard": "Your disc keeps SportsCenter's trade story as it was; it can stop the game after a trade for draft picks only.",
+    "save_room": "Your disc saves over an older, smaller league without checking the free blocks first; keep 30 blocks free.",
+    "injured_reserve_screen": "Your disc keeps injured reserve in the Injury Report, without its own screen.",
+    "roster_refusals": "Your disc keeps quiet when a full roster holds up an accepted offer (or a trade at 64 MB).",
+    "trade_value": "Your disc keeps the older trade values: the computer can give a star away for one decent player.",
+    "sportscenter_lines": ("Your disc keeps SportsCenter's original playoff picture, sign-off and Primetime Players "
+                           "lines."),
+    "moment_kits": "Your disc keeps the uniforms the NFL Moments already had.",
     "team_sleeves": "Your disc keeps the long sleeves as they were.",
     **{step: "Your disc keeps those uniforms as they were." for step in (
         "era_kits", "unc_bowl_uniforms", "nyg_shoulder_numbers", "kit_fixes_2026", "kit_fixes_2026_alts",
         "kit_fixes_2026_uf3", "kit_fixes_2026_sea1", "kit_fixes_2026_ov1", "glyph_fixes_2026", "pants_hem_2026",
-        "kit_fixes_2026_ku1", "kit_fixes_2026_sw1", "kit_fixes_2026_names", "sideline_2026", "nameplate_fixes_2026")},
+        "kit_fixes_2026_ku1", "kit_fixes_2026_sw1", "kit_fixes_2026_names", "sideline_2026", "nameplate_fixes_2026",
+        "kit_fixes_2026_b81", "kit_fixes_2026_b81u", "glyph_fixes_2026_b81u", "sideline_2026_b81u",
+        "relief_2026_b81u", "relief_2026_classic", "kit_fixes_2026_b81s")},
     **{step: "Your disc keeps those menu pictures as they were." for step in (
         "menu_icon_uf3", "menu_helmet_w2026", "menu_chiefs_2026")},
 }
@@ -327,6 +504,11 @@ def plain_reason(exc: BaseException, limit: int = 400) -> str:
 # ------------------------------------------------------------------------------------------------------------------
 # The wrapped exception
 # ------------------------------------------------------------------------------------------------------------------
+
+class OwnArtMissing(ValueError):
+    """b81-jersey-fabric: a step found that the Studio's own art would be missing on the finished disc. Not a cosmetic
+    failure to leave out with a note: ``optional`` lets it stop the build."""
+
 
 class StepFailure(Exception):
     """An error that left one build step. ``str()`` is the "During <step> (<resource>): <message>" sentence."""
@@ -395,6 +577,18 @@ def _chain_attr(exc: BaseException, attribute: str) -> Any:
         current = current.__cause__ or current.__context__
         seen += 1
     return None
+
+
+def drive_full(exc: BaseException) -> bool:
+    """The operating system refused a write because a drive (or the user's quota on it) is full, here or in a cause."""
+    codes = {errno.ENOSPC, getattr(errno, "EDQUOT", errno.ENOSPC)}
+    seen, current = 0, exc
+    while current is not None and seen < 12:
+        if isinstance(current, OSError) and (current.errno in codes or getattr(current, "winerror", None) in (39, 112)):
+            return True
+        current = current.__cause__ or current.__context__
+        seen += 1
+    return False
 
 
 def stage_words(exc: BaseException, target: Path | None) -> str | None:
@@ -1365,6 +1559,14 @@ class optional:
                 _stamp(exc, "_studio_step", (self.step_id, self.label))
                 return False
             _stamp(exc, "_studio_step", (self.step_id, self.label))
+            if isinstance(exc, OwnArtMissing):
+                self.outcome = "failed"
+                _stamp(exc, "_studio_undo", "the Studio's own art would be missing, so the build stops")
+                return False
+            if drive_full(exc):      # every later step would be left out too, and the user would get a disc without them
+                self.outcome = "failed"
+                _stamp(exc, "_studio_undo", "the drive is full, so the build stops")
+                return False
             if strict():
                 self.outcome = "failed"
                 _stamp(exc, "_studio_undo", f"{STRICT_ENV}=1: optional steps stop the build")

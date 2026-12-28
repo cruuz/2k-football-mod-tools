@@ -46,5 +46,5 @@ LABELS = {
     'k_pressure': 224,
     'k_rate': 232,
     'k_start': 228,
-    'short': 0,
+    'short_pass': 0,
 }

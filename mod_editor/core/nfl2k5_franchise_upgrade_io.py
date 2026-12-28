@@ -9,12 +9,12 @@ from pathlib import Path, PurePosixPath
 import shutil
 import os
 import struct
-import tempfile
 import zipfile
 import zlib
 
 from . import nfl2k5_franchise_upgrade as upgrade
 from . import nfl2k5_roster_records as rr
+from . import platform_compat
 from . import nfl2k5_save_rost as sr
 
 #: The migrations a franchise can take. Hair styles and honors come from the disc;
@@ -88,7 +88,7 @@ def write_copy(container: rr.SaveContainer, payload: bytes, output: Path, before
     upgrade.require(destination != source and source not in destination.parents,
                     "output must be outside the input save")
     output.parent.mkdir(parents=True, exist_ok=True)
-    stage = Path(tempfile.mkdtemp(prefix=".franchise-upgrade-", dir=output.parent))
+    stage = Path(platform_compat.temporary_folder(prefix=".franchise-upgrade-", dir=output.parent))
     try:
         # A zip source normally makes SaveContainer.write choose zip output.
         # This command always exports a directory, preserving every member.

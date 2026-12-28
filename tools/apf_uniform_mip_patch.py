@@ -40,6 +40,7 @@ if _here not in _sys.path:
 
 import apf_inner
 import apf_outer
+import apf_room
 import apf_texture_patch as archive_patch
 import apf_xenos_mip_layout as xenos_mips
 
@@ -304,12 +305,13 @@ def _rebuild_entry(
     if any(old_tail):
         raise UniformPatchError("PORTME: uniform outer allocation tail is nonzero")
     active = bytes(header) + bytes(body) + footer
-    if len(active) > entry.size:
+    placed = apf_room.place(active, entry)
+    if placed is None:
         raise UniformPatchError(
             "rebuilt uniform IFF exceeds its fixed outer allocation by "
             f"{len(active) - entry.size} bytes; refusing output"
         )
-    rebuilt = active + b"\0" * (entry.size - len(active))
+    rebuilt, entry = placed
 
     memory_reader = archive_patch.BytesReader(rebuilt)
     rebuilt_record = apf_inner.parse_iff(memory_reader, entry)
@@ -428,7 +430,8 @@ def build_patch(index_path: Path, png_path: Path) -> archive_patch.PatchResult:
         for location, linear, rgba in zip(locations, original_linear, original_rgba)
     ]
 
-    if wanted_base == original_rgba[0]:
+    # The export shows the unused alpha as opaque; the stored value is zero.
+    if apf_inner.restore_unused_mask_alpha_for_encode(wanted_base, original_rgba[0]) == original_rgba[0]:
         return archive_patch.PatchResult(
             original_entry,
             {
@@ -540,7 +543,7 @@ def build_patch(index_path: Path, png_path: Path) -> archive_patch.PatchResult:
         "binary_patch_manifest": {
             "physical_volume": entry.segments[0].pack_name,
             "physical_offset": entry.segments[0].pack_offset,
-            "replacement_length": entry.size,
+            "replacement_length": len(rebuilt_entry),
             "original_sha256": _sha256(original_entry),
             "replacement_sha256": _sha256(rebuilt_entry),
             **archive_patch._changed_extents(original_entry, rebuilt_entry),  # type: ignore[attr-defined]

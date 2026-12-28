@@ -159,7 +159,7 @@ def error_stats(levels, palette, indices, unique_colors: int | None = None) -> d
         arr = np.frombuffer(level.rgba, dtype=np.uint8).reshape(-1, 4).astype(np.int32)
         mapped = pal[np.frombuffer(chunk, dtype=np.uint8)]
         err = arr - mapped
-        total_sq += int((err ** 2).sum())
+        total_sq += int((err ** 2).sum(dtype=np.int64))
         differing += int((err != 0).any(axis=1).sum())
         total += len(arr)
         channel_errors.append(np.abs(err).max(axis=1))

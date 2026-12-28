@@ -30,16 +30,8 @@ facilities (read for dimensions only; no map data ships).
 - **The field**: the retail field's layout kept, plain grass end zones, the conference shields and the playoff mark
   cleared, Modern colour's grade when that option is on, then job tf's natural-grass surface (Kentucky bluegrass,
   tf's painter with its detail normal and divots), so the field reads applied under Modern playing surfaces' own
-  signature. At midfield: the current NFL shield on a square quad when the 2026 venue art folder (the Build's
-  `modern_venues_2026`) carries the league marks; league marks never ship, so without that folder the midfield keeps
-  the game's own mark and quad.
-
-Modern playing surfaces (`modern_surfaces`) writes the 288 home-venue bundles only, so it leaves s32 to this option.
-The side-field and lawn greens follow tf's targets at build time; after tf changes its targets, re-record the pins
-(`python3 -m mod_editor.core.nfl2k5_practice_field_model record-pins SOURCE`).
-
-## Sources
-
+  signature. Nothing at midfield: the texture is clear and its
+  quad has no area, so no logo of a team or the league can appear there, whoever is practicing.
 - Photos: Wikimedia Commons (listed with their licences in the pf report, `PF_PRACTICE_FIELD_2026-09-27.md`),
   reference only.
 - Plans: OpenStreetMap (ODbL 1.0), read for field spacing and building sizes only.
@@ -47,7 +39,7 @@ The side-field and lawn greens follow tf's targets at build time; after tf chang
 
 ## Edition pack
 
-`tools/nfl2k5_practice_field_model_pack.py SOURCE MASTERS OUT [--art-root DIR]` writes the 4x pack manifest keyed on
+`tools/nfl2k5_practice_field_model_pack.py SOURCE MASTERS OUT` writes the 4x pack manifest keyed on
 the model's own scene layout; build it against the catalog of the disc that will be played.
 
 EXPERIMENTAL and UNWITNESSED in game.

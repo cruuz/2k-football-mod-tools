@@ -75,17 +75,20 @@ def early_from_late(payload: bytes) -> bytes:
     section digests repinned. Same allocation; the entry stays the 128 MB entry (it runs the early phase itself),
     or moves from k128_entry to the early entry without it."""
     code_va = k128.allocations(payload)['code']['va']
-    flags = struct.unpack_from('<I', XbeImage(payload).read(code_va, k128.CODE_SIZE), k128.OPTIONS_OFFSET)[0]
+    owned = XbeImage(payload).read(code_va, k128.CODE_SIZE)
+    flags = struct.unpack_from('<I', owned, k128.OPTIONS_OFFSET)[0]
     assert not flags & k128.OPT_EARLY
+    # the pinned RC has the 128 MB entry of its own release (beta 80, before the xbased start-up): both forms stay that one
+    form = k128._form(owned, code_va, flags)
     buf = bytearray(payload)
     at = rdata.offset_of(payload, k128.HOOK2_VA)
     assert bytes(buf[at:at + 10]) == k128.hook2_bytes(code_va)
     buf[at:at + 10] = k128.RETAIL_HOOK2
     # the entry: the 128 MB entry either way; without it, the early entry at +0x1A0 replaces k128_entry at +0
-    buf[k128.ENTRY_FIELD:k128.ENTRY_FIELD + 4] = k128.encode_entry(code_va + k128.entry_offset(flags | k128.OPT_EARLY))
+    buf[k128.ENTRY_FIELD:k128.ENTRY_FIELD + 4] = k128.encode_entry(code_va + k128.entry_offset(flags | k128.OPT_EARLY, previous=form))
     k128._repin(buf)
-    out, _ = space.install_code(bytes(buf), k128.OWNER, k128.code_for(code_va, flags | k128.OPT_EARLY),
-                                previous=k128.code_for(code_va, flags))
+    out, _ = space.install_code(bytes(buf), k128.OWNER, k128.code_for(code_va, flags | k128.OPT_EARLY, previous=form),
+                                previous=k128.code_for(code_va, flags, previous=form))
     buf = bytearray(out)
     k128._repin(buf)
     return bytes(buf)
@@ -267,7 +270,7 @@ class ReleaseCandidateHeapBTests(unittest.TestCase):
 
     # -- the measurement, reproduced ------------------------------------------------------------------------------------
     def test_the_rc_reproduces_the_lab_heap_b_and_the_null_director_at_baltimore(self):
-        self.assertEqual(k128.read_settings(self.rc), {'status': 'applied', 'k128': True, 'roster_heap': True,
+        self.assertEqual(k128.read_settings(self.rc), {'status': 'previous', 'k128': True, 'roster_heap': True,
                                                        'early': False, 'require_128': True})
         got = self.setup(self.rc, LAB_ROOM_RC)
         self.assertEqual(got['block'], LAB_ROOM_RC - 0x20000, got)          # 1,364,864 B, the lab's in-game block
@@ -294,10 +297,22 @@ class ReleaseCandidateHeapBTests(unittest.TestCase):
         self.assertLess(got['heap_b_free'], DIRECTOR + 128, got)
 
     # -- the fix: the K128 early form ---------------------------------------------------------------------------------
+    def test_this_releases_start_up_on_the_same_disc_leaves_heap_b_as_measured(self):
+        """The RC and its witness read "previous": their 128 MB entry is beta 80's. An update to this release's entry
+        (it also starts in xbased) keeps the options, commutes with the early form and gives the same heap B."""
+        late = k128.apply(self.rc, roster_heap=True, require=True)[0]
+        early = k128.apply(self.early, roster_heap=True, early=True, require=True)[0]
+        for new, old in ((late, self.rc), (early, self.early)):
+            self.assertEqual(k128.read_settings(new), {**k128.read_settings(old), 'status': 'applied'})
+            self.assertEqual(resident_bytes(new), resident_bytes(old))
+            for room in (LAB_ROOM_RC, LAB_ROOM_RC + EARLY_ARENA_GAIN):
+                self.assertEqual(self.setup(new, room), self.setup(old, room))
+        self.assertEqual(early_from_late(late), early)
+
     def test_the_early_form_is_the_late_install_plus_the_early_bit_with_0x327d1_retail(self):
         self.assertEqual(hashlib.sha256(self.early).hexdigest(), RC_EARLY_XBE_SHA256)
         self.assertEqual(len(self.early), len(self.rc))
-        self.assertEqual(k128.read_settings(self.early), {'status': 'applied', 'k128': True, 'roster_heap': True,
+        self.assertEqual(k128.read_settings(self.early), {'status': 'previous', 'k128': True, 'roster_heap': True,
                                                           'early': True, 'require_128': True})
         self.assertEqual(XbeImage(self.early).read(k128.HOOK2_VA, 10), k128.RETAIL_HOOK2)
         self.assertEqual(k128.decode_entry(self.early), k128.decode_entry(self.rc))     # the 128 MB entry either way

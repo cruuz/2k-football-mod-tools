@@ -7,7 +7,7 @@ leave it. With the Gillette Stadium model on, the row takes the town's own spell
   same in-place string-block repack the other rows use; the asset code stays;
 * +0x04, the capacity: 64,628 seats (Wikipedia);
 * +0x18, the indoor word, stays 0 (open air);
-* +0x1C, the surface word, stays 1 (retail's grass word: the grass word is Noah's call and stays retail; Modern playing
+* +0x1C, the surface word, stays 1 (retail's grass word: the grass word is the owner's call and stays retail; Modern playing
   surfaces draws the 2026 turf);
 * the climate floats are untouched.
 

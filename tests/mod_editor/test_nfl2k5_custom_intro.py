@@ -312,6 +312,14 @@ class InjectionTests(unittest.TestCase):
              mock.patch.object(mod_build.tt, "_naming_source_preflight"), \
              mock.patch.object(mod_build.tt, "_grown_status_fields", return_value={}), \
              mock.patch("mod_editor.core.nfl2k5_unc_bowl_uniforms.apply_to_image", return_value={"synthetic": True}), \
+             mock.patch.object(mod_build, "_apply_heavy_neck"), \
+             mock.patch.object(mod_build, "_apply_full_picture"), \
+             mock.patch.object(mod_build, "_apply_moments_name_in_place"), \
+             mock.patch.object(mod_build, "_apply_trade_story_guard"), \
+             mock.patch.object(mod_build, "_apply_save_room"), \
+             mock.patch.object(mod_build, "_apply_import_places"), \
+             mock.patch.object(mod_build, "_apply_small_y"), \
+             mock.patch.object(mod_build, "_apply_uniform_art_2026"), \
              mock.patch.object(mod_build, "_check_playbook_scoring", return_value={"synthetic": True}):
             receipt = mod_build.build(plan)
             self.assertEqual(receipt["result"]["custom_intro"], "applied")

@@ -10,10 +10,11 @@ rollover 0x246F90, the franchise start's roster injuries, the front office write
 
 from __future__ import annotations
 
-import shutil
 import struct
 import subprocess
 import unittest
+
+from tests.mod_editor._elf32 import needs_elf32
 
 from mod_editor.core import mod_build
 from mod_editor.core import nfl2k5_injured_reserve as ir
@@ -90,9 +91,8 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(ir.status(guarded), "guard")
         self.assertEqual(ir.status(ir.apply(guarded, "modern")[0]), "applied")
 
+    @needs_elf32
     def test_runtime_template_is_reproducible(self):
-        if shutil.which("gcc") is None or shutil.which("ld") is None:
-            self.skipTest("gcc/binutils are not installed")
         from pathlib import Path
         root = Path(__file__).resolve().parents[2]
         out = subprocess.run(["python3", str(root / "tools/nfl2k5_injured_reserve_build.py"), "--check"],
@@ -111,10 +111,19 @@ class PresetAndMemoryTests(unittest.TestCase):
     def test_cost_at_128_and_forced_off_at_64(self):
         self.assertIn("modern_injured_reserve", budget.REQUIRES_128)
         self.assertEqual(budget.OWNER_BYTES["injured_reserve"], (ir.CODE_SIZE, 0, 0, 0, ir.STORE_SIZE))
+        self.assertEqual(budget.OWNER_BYTES["franchise_ownership"], (ir.ownership.CODE_SIZE, 0, 0, 0, 0))
+        basic = {"injured_reserve_guard": True}
+        self.assertIn("franchise_ownership", budget.owners(basic, 128))
+        self.assertNotIn("injured_reserve", budget.owners(basic, 128))
+        self.assertNotIn("franchise_ownership", budget.owners(basic, 64))
         for preset in ("softdrink_advanced", "softdrink_experimental"):
             on = budget.predict({"preset": preset, "overrides": {"modern_injured_reserve": True}}, 128)
             off = budget.predict({"preset": preset, "overrides": {"modern_injured_reserve": False}}, 128)
-            self.assertEqual(on["room"], off["room"], preset)     # inside the scale-out pages the preset already has
+            # Advanced: inside the scale-out pages it already has. The recommended set overflows those into whole pages at the end
+            # of the pool, so there injured reserve costs at most the pages its own code and its own store fill.
+            pages = (off["room"] - on["room"]) / 4096
+            most = 0 if preset == "softdrink_advanced" else -(-ir.CODE_SIZE // 4096) + -(-ir.STORE_SIZE // 4096)
+            self.assertIn(pages, range(most + 1), preset)
             low = budget.predict({"preset": preset, "overrides": {"modern_injured_reserve": True}}, 64)
             self.assertIn("modern_injured_reserve", low["forced_off"])
 
@@ -188,7 +197,7 @@ class GameTests(unittest.TestCase):
         cls.body = retail_roster()
 
     # ---------------------------------------------------------------- helpers
-    def boot(self, payload=None, *, human=None, injure=()):
+    def boot(self, payload=None, *, human=None, injure=(), txn=None):
         m = Machine(payload or self.payload, trace_writes=False)
         m.load_retail_roster(self.body)
         m.seed(4242)
@@ -196,6 +205,12 @@ class GameTests(unittest.TestCase):
             m.put(address, value)
         m.leaf(0x177990, lambda: m.ret(pop=4), reason="progress renderer only")
         m.told = []
+        m.txn = []
+        if txn is not None:
+            def log():
+                m.txn.append(m.get(m.reg("ESP") + 4))
+                m.ret(pop=24)
+            m.leaf(0x2BFDF0, log, reason="transaction log: only the kind argument is recorded")
 
         def tell():
             m.told.append(bytes(m.uc.mem_read(m.reg("EDX"), 400)).decode("utf-16-le", "replace").split("\0")[0])
@@ -216,8 +231,11 @@ class GameTests(unittest.TestCase):
 
     @staticmethod
     def heal(m, p):
-        m.put(p + 0x20, m.get(p + 0x20) & ~(0xFF << 22) & 0x7FFFFFFF)
-        m.put(p + 0x24, m.get(p + 0x24) & 0x8FFFFFFF)
+        # b81 stream-franchise FIX-FIRST: the game's own recovery, 0xE6680 (the week countdown's clear): status off,
+        # weeks and the injured bit off, bit 30 set, and the injury type (+0x28 bits 0..9) cleared. The hand-written
+        # version left the type, which the modern IR now fills at placement (I06), so a "healed" man still carried
+        # an always-Out diagnosis the game itself never leaves behind.
+        m.call(0xE6680, ecx=p)
 
     @staticmethod
     def club(m, c):
@@ -289,6 +307,116 @@ class GameTests(unittest.TestCase):
         self.assertIn(p, self.roster(m, c))
         self.assertLessEqual(len(self.roster(m, c)), 53)
 
+    def test_a_return_from_ir_leaves_the_injury_type_and_depth_bits_alone(self):
+        # b81 stream-franchise FIX-FIRST: the first I07 version's promote_returner wrote "rows" into +0x28 bits 0..5,
+        # which hold the injury type (bits 0..9; the depth rows are bits 10..15), on the returner and on a starter.
+        # I07 is now the Front Office owner's locked-starter pass before the weekly sort; a return writes no +0x28 bit
+        # (diagnose() only fills an empty type at placement).
+        c = 5
+        m = self.boot(human=0)
+        roster = self.roster(m, c)
+        groups = {}
+        for i in roster:
+            groups.setdefault(m.uc.mem_read(i + 0x35, 1)[0], []).append(i)
+        p, q = next(v for v in groups.values() if len(v) > 1)[:2]
+        self.hurt(m, p, 6)
+        # the shape the first version acted on: his type's low bits 7, a locked teammate's 0, and he rates far higher
+        high = bytearray(m.uc.mem_read(p, 84))
+        low = bytearray(m.uc.mem_read(q, 84))
+        for off in range(0x36, 0x51):
+            high[off], low[off] = 100, 0
+        m.uc.mem_write(p + 0x36, bytes(high[0x36:0x51]))
+        m.uc.mem_write(q + 0x36, bytes(low[0x36:0x51]))
+        m.uc.mem_write(p + 0x28, struct.pack("<H", (m.get(p + 0x28) & 0xFC00) | 23 | (13 << 5)))
+        m.uc.mem_write(q + 0x28, struct.pack("<H", (m.get(q + 0x28) & 0xFC00) | 8 | (5 << 5)))
+        m.put(q + 0x52, m.get(q + 0x52) | 1)
+        self.assertEqual(m.call(0x246FF0, ecx=p, edx=self.club(m, c)), 1)
+        word_p = m.get(p + 0x28) & 0xFFFF
+        word_q = m.get(q + 0x28) & 0xFFFF
+        self.assertEqual(word_p & 0x3FF, 23 | (13 << 5))     # a real diagnosis is kept at placement
+        self.heal(m, p)
+        self.play(m, c, 4)
+        self.week(m)
+        self.assertIn(p, self.roster(m, c))                  # he is back
+        self.assertEqual(m.get(p + 0x28) & 0x3FF, 0)          # the game's own recovery cleared his type (0xE6680)
+        self.assertEqual(m.get(q + 0x28) & 0x3FF, word_q & 0x3FF)   # the teammate's injury type is untouched
+        # (with the hand-written heal that kept his type, the first version's promote_returner wrote 0x3F/0 into
+        # bits 0..5 of both words: 439 -> 384 on 795452ba4; the game itself never leaves a type behind, so there
+        # the code was dead, and now it is gone)
+
+    def test_preseason_placement_uses_four_regular_games_with_or_without_a_cold_load(self):
+        for reload in (False, True):
+            with self.subTest(reload=reload):
+                c = 5
+                m = self.boot(human=0)
+                p = self.roster(m, c)[0]
+                self.play(m, c, 2)
+                m.put(0xE576A4, 7)
+                self.hurt(m, p, 8)
+                self.assertEqual(m.call(0x246FF0, ecx=p, edx=self.club(m, c)), 1)
+                # Opening week swaps out the preseason fixture grid. Preserve the regular fixtures and clear scores.
+                for i in range(374):
+                    at = 0xE57C40 + i * 8
+                    if m.uc.mem_read(at, 1)[0] == 3:
+                        m.uc.mem_write(at, b"\0")
+                m.put(0xE576A4, 8)
+                if reload:
+                    buf, _ = self.office(m)
+                    m.call(0x2D0CE0, ecx=buf, budget=400_000_000)
+                self.heal(m, p)
+                self.play(m, c, 3)
+                self.week(m)
+                self.assertNotIn(p, self.roster(m, c))
+                self.play(m, c, 1)
+                self.week(m)
+                self.assertIn(p, self.roster(m, c))
+
+    def test_a_man_kept_over_the_rollover_may_still_come_back_at_once_after_a_preseason_load(self):
+        """League review 12/26, number 4: no room for him at the turn of the year, so he stays on the list and may return at
+        once; a preseason save loaded again made him wait four games. A credit beta 80 wrote in the preseason still counts 0."""
+        m = self.boot(human=0)
+        c = 12
+        kept, new = self.roster(m, c)[:2]
+        m.put(0xE576A4, 7)
+        for p in (kept, new):
+            self.hurt(m, p, 9)
+            self.assertEqual(m.call(0x246FF0, ecx=p, edx=self.club(m, c)), 1)
+            self.heal(m, p)
+        def bases():
+            return {row[0]: row[1] for row in self.store(m, c)[2]}
+        slot = [row[0] for row in self.store(m, c)[2]].index(kept)
+        m.uc.mem_write(self.store_va + STORE_HEAD + CLUB_STRIDE * c + 4 + 8 * slot + 4, struct.pack("<h", -100))   # CARRY
+        for _ in range(2):                                            # saved and loaded twice: still the same
+            buf, _raw = self.office(m)
+            m.call(0x2D0CE0, ecx=buf, budget=400_000_000)
+            self.assertLessEqual(bases()[kept], -4)
+            self.assertEqual(bases()[new], 0)
+        m.uc.mem_write(self.store_va + STORE_HEAD + CLUB_STRIDE * c + 4 + 8 * slot + 4, struct.pack("<h", -5))     # beta 80's
+        buf, _raw = self.office(m)
+        m.call(0x2D0CE0, ecx=buf, budget=400_000_000)
+        self.assertEqual(bases()[kept], 0)
+
+    def test_cap_manager_and_contracts_keep_the_same_ir_salary_after_placement_and_load(self):
+        m = self.boot(human=5)
+        c = 5
+        team = self.club(m, c)
+        p = self.roster(m, c)[0]
+        def forecast(year):
+            return m.call(0x347CA0, ecx=year, edx=team, args=(0, 0))
+        m.call(0xC3F00, ecx=team)
+        baseline = [forecast(year) for year in range(4)]
+        self.assertEqual(baseline[0], m.get(team + 0x124))
+        self.hurt(m, p, 8)
+        m.call(0x246FF0, ecx=p, edx=team)
+        self.assertEqual([forecast(year) for year in range(4)], baseline)
+        buf, _ = self.office(m)
+        m.put(team + 0x124, 0)
+        m.call(0x2D0CE0, ecx=buf, budget=400_000_000)
+        self.assertEqual((forecast(0), m.get(team + 0x124)), (baseline[0], baseline[0]))
+        self.assertEqual(m.call(0x13E190, ecx=p), 4)
+        m.call(0x133BD0, ecx=p)
+        self.assertEqual((m.get(p + 0x24) >> 28) & 7, 4)
+
     def test_a_short_injury_and_the_human_club_stay_off_ir(self):
         m = self.boot(human=0)
         short, mine = self.roster(m, 6)[0], self.roster(m, 0)[0]
@@ -321,25 +449,78 @@ class GameTests(unittest.TestCase):
         self.assertEqual(self.store(m, c)[:2], (0, 1))
         self.assertIn(p, self.roster(m, c))
 
-    def test_the_ninth_return_is_refused_and_he_stays_for_the_season(self):
+    def test_the_ninth_return_waits_for_the_postseason_which_adds_two(self):
+        """b81 (12/22): 8 returns in the regular season, best player first; the 2026 rule gives 2 more for the postseason."""
         m = self.boot(human=0)
         c = 9
-        best = sorted(self.roster(m, c), key=lambda p: -self.value(m, p))[:9]      # the club's nine most valuable
+        best = sorted(self.roster(m, c), key=lambda p: -self.value(m, p))[:11]     # the club's eleven most valuable
         for p in best:
             self.hurt(m, p, 5)
         self.week(m)
-        self.assertEqual(self.store(m, c)[0], 9)
+        self.assertEqual(self.store(m, c)[0], 11)
         for p in best:
             self.heal(m, p)
         self.play(m, c, 4)
         for _ in range(3):
             self.week(m)
         n, returns, entries = self.store(m, c)
-        self.assertEqual(returns, 8)
-        self.assertEqual(n, 1)
-        self.assertEqual(entries[0][2] & 1, 1)                             # stays on IR for the season
-        self.assertNotIn(entries[0][0], self.roster(m, c))
+        self.assertEqual((n, returns), (3, 8))
+        self.assertTrue(all(e[0] not in self.roster(m, c) and not e[2] & 1 for e in entries))
+        m.put(0xE576A4, 9)
+        for _ in range(3):
+            m.call(0x2BE020, budget=400_000_000)
+        n, returns, entries = self.store(m, c)
+        self.assertEqual((n, returns), (1, 10))
         self.assertLessEqual(len(self.roster(m, c)), 53)
+
+    def score(self, m, c, p):
+        """The CPU's order: the healthy rating, and 10 points more for one of the club's starters at his position."""
+        starters = (1, 1, 1, 3, 3, 1, 1, 1, 1, 1, 2, 2, 1, 2, 2, 2, 2)
+        pos = m.uc.mem_read(p + 0x35, 1)[0]
+        ahead = [q for q in self.roster(m, c) if q != p and m.uc.mem_read(q + 0x35, 1)[0] == pos
+                 and self.value(m, q) > self.value(m, p)]
+        return self.value(m, p) + (0.1 if len(ahead) < starters[pos] else 0)
+
+    def test_the_best_player_comes_back_first(self):
+        """With one return left, the CPU club brings back its best man, wherever he stands on the list."""
+        for turn in (1, -1):
+            m = self.boot(human=0)
+            c = 9
+            order = sorted(self.roster(m, c), key=lambda p: -self.score(m, c, p))
+            star, backups = order[0], order[-6:-3]
+            men = [star, *backups][::turn]
+            for p in men:
+                self.hurt(m, p, 5)
+                self.assertEqual(m.call(0x246FF0, ecx=p, edx=self.club(m, c), budget=200_000_000), 1)
+            for p in men:
+                self.heal(m, p)
+            self.play(m, c, 4)
+            m.uc.mem_write(self.store_va + STORE_HEAD + CLUB_STRIDE * c + 1, b"\x07")
+            self.week(m)
+            self.assertIn(star, self.roster(m, c))
+            self.assertEqual(self.store(m, c)[:2], (3, 8))
+
+    def test_two_returns_wait_for_clearly_better_players_due_later(self):
+        for weeks, back in ((6, False), (17, True)):                       # due in Week 7, or not before the season ends
+            m = self.boot(human=0)
+            c = 9
+            order = sorted(self.roster(m, c), key=lambda p: -self.score(m, c, p))
+            stars, solid = order[:2], next(p for p in order[2:] if self.score(m, c, order[1]) - self.score(m, c, p) > 0.07)
+            for p, w in ((stars[0], weeks), (stars[1], weeks), (solid, 4)):
+                self.hurt(m, p, w)
+                self.assertEqual(m.call(0x246FF0, ecx=p, edx=self.club(m, c), budget=200_000_000), 1)
+            self.heal(m, solid)
+            self.play(m, c, 4)
+            m.put(0xE576B4, 1)
+            m.uc.mem_write(self.store_va + STORE_HEAD + CLUB_STRIDE * c + 1, b"\x06")
+            self.week(m)
+            self.assertEqual(solid in self.roster(m, c), back, weeks)
+            if not back:                                                   # the stars get the two returns when healthy
+                for p in stars:
+                    self.heal(m, p)
+                self.week(m)
+                self.assertTrue(all(p in self.roster(m, c) for p in stars))
+                self.assertEqual(self.store(m, c)[1], 8)
 
     # ---------------------------------------------------------------- the user's IR button
     def test_the_user_places_and_activates_under_the_same_rules(self):
@@ -395,12 +576,42 @@ class GameTests(unittest.TestCase):
         p_long = entries[0][0]
         self.assertNotIn(p_long, self.roster(m, 3))
 
+    def test_the_franchise_start_does_not_burn_transaction_log_rows(self):
+        # b81 I12: 162 opening-day IR places filled 27% of the 600-row ring before Week 1.
+        m = self.boot(human=None, injure=((3, 1, 10), (3, 2, 9)), txn=True)
+        self.assertEqual(self.store(m, 3)[0], 2)        # both players are on IR
+        self.assertEqual(m.txn, [])                     # and neither wrote a kind-0xC row
+
     # ---------------------------------------------------------------- the save
     def office(self, m):
         buf = 0x2100000
         m.uc.mem_write(buf, bytes(OFFICE))
         m.call(0x2D0790, ecx=buf, budget=400_000_000)
         return buf, bytes(m.uc.mem_read(buf, OFFICE))
+
+    def test_a_modern_load_never_rewrites_an_undiagnosed_record(self):
+        # b81 stream-franchise review D3: the load path must keep every saved player byte (a signed franchise round
+        # trip is byte-identical, test_b81_ir_load_ownership). An older save's IR man with no diagnosis stays as saved;
+        # the Front Office owner's Injuries screen readers show him with the generic always-Out type instead
+        # (test_b81_sf_i06_injuries.InjuriesScreenTests). Fails while ir_load_ext diagnoses on load.
+        m = self.boot(human=0)
+        c = 14
+        p = self.roster(m, c)[0]
+        m.put(p + 0x20, (m.get(p + 0x20) & ~(0xFF << 22) & ~0x40000000 & 0xFFFFFFFF) | 0x80000000 | (9 << 22))
+        m.put(p + 0x24, (m.get(p + 0x24) & ~0x70000000 & 0xFFFFFFFF) | 0x40000000)
+        m.uc.mem_write(p + 0x28, struct.pack("<H", m.get(p + 0x28) & 0xFC00))  # no diagnosis, as nflverse rows had
+        self.week(m)
+        self.play(m, c, 2)
+        self.assertEqual(self.store(m, c)[0], 1)
+        buf, _office = self.office(m)
+        m.uc.mem_write(self.store_va + STORE_HEAD, bytes(32 * CLUB_STRIDE))
+        m.uc.mem_write(0xE421E0, bytes(640))
+        m.put(p + 0x20, m.get(p + 0x20) & ~0x40000000 & 0xFFFFFFFF)
+        m.uc.mem_write(p + 0x28, struct.pack("<H", m.get(p + 0x28) & 0xFC00))
+        record = bytes(m.uc.mem_read(p, 0x54))
+        m.call(0x2D0CE0, ecx=buf, budget=400_000_000)
+        self.assertEqual(self.store(m, c)[0], 1)                    # he is on IR again after the load
+        self.assertEqual(bytes(m.uc.mem_read(p, 0x54)), record)     # and his record is exactly as saved
 
     def test_save_and_load_round_trip_and_what_an_older_build_reads(self):
         m = self.boot(human=0)
@@ -451,6 +662,10 @@ class GameTests(unittest.TestCase):
         m = self.boot(human=0)
         c = 20
         players = self.roster(m, c)[:3]
+        # A retail IR placement removes the player from the club before its low-five pointers are saved.
+        for player in players:
+            m.call(0xC3EB0, ecx=self.club(m, c), edx=player)
+        self.assertFalse(set(players).intersection(self.roster(m, c)))
         buf, office = self.office(m)
         table = m.get(m.root + 4)
         clubs = [[] for _ in range(32)]
@@ -533,7 +748,7 @@ class ProBowlTests(unittest.TestCase):
 class MyCareerTests(GameTests):
     """In MyCareer the person is a player, not the GM: the career club's IR is the CPU's. MyCareer marks its club in the
     human-coach array 0xE5775C and hooks the user-club test (C4D50, under 13EC30) so management code sees the club as
-    CPU; the weekly IR pass asks 13EC30. Control: the same array without a loaded career is a Franchise human club, left
+    CPU; the weekly IR pass asks 13EC30. MyPlayer himself is never placed (test_b82_mycareer_injured_reserve). Control: the same array without a loaded career is a Franchise human club, left
     to its user (MODES2's Q29 state: the real MyCareer owner composed with this one, its state block written)."""
 
     @classmethod
@@ -615,6 +830,24 @@ class StudioPayrollTests(unittest.TestCase):
         stored = m.get(club + 0x124)
         m.call(0xC3F00, ecx=club, budget=50_000_000)
         return stored, m.get(club + 0x124)
+
+    def test_save_editor_discards_preseason_credits_from_beta80(self):
+        from mod_editor.core import nfl2k5_franchise_save as fs
+        save = fs.FranchiseSave(self.save)
+        team = 6
+        player = save.team_player_indices(team)[3]
+        clubs = irsave._clubs_of(irsave.read_state(save))
+        clubs[team].append((player, 4, False))
+        marked = fs.FranchiseSave(irsave.write_state(save, clubs, [0] * 32, extension=True))
+        marked.buffer[marked.season_block + fs.S_STAGE] = 7
+        entry = next(e for e in irsave.read_state(marked).club(team) if e.player_index == player)
+        self.assertEqual((entry.games_missed, entry.can_return, entry.reason), (0, False, irsave.REASONS["too_soon"]))
+        # 7, the most the save can say, is a man kept over the turn of the year: he may return at once (league review, number 4)
+        clubs[team][-1] = (player, 7, False)
+        marked = fs.FranchiseSave(irsave.write_state(save, clubs, [0] * 32, extension=True))
+        marked.buffer[marked.season_block + fs.S_STAGE] = 7
+        entry = next(e for e in irsave.read_state(marked).club(team) if e.player_index == player)
+        self.assertEqual((entry.games_missed, entry.reason == irsave.REASONS["too_soon"]), (7, False))
 
     def test_a_studio_place_and_activate_leave_the_games_own_payroll(self):
         from mod_editor.core import nfl2k5_franchise_save as fs

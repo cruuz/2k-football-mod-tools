@@ -1,4 +1,4 @@
-"""Team-coloured long sleeves (job sl1; Noah 10/22: "Team colored sleeves would be sick").
+"""Team-coloured long sleeves (job sl1; 10/22).
 
 What the game does (PROVED OFFLINE on the retail executable; the addresses are
 pinned by ``tests/mod_editor/test_nfl2k5_team_sleeves.py``):
@@ -522,3 +522,34 @@ def apply_to_image(path, *, strict: bool = False, catalog_path=None, keep=()) ->
                 "written_spans": written, "written_bytes": written_bytes,
                 "changed_bytes": changed, "packages": packages, "skipped": skipped, "kept": kept,
                 "runtime_witnessed": False}
+
+
+#: Added kits that are the uniform of an ordinary style under another index: the classic Redskins of 1987 and 1991
+#: (nfl2k5_moment_kits, K3B). NFL Moments kits must read back as they were installed, so they get their sleeves late.
+TWINS = {"29H11": "29H2", "29A11": "29A2"}
+
+
+def apply_to_twins(path, *, catalog_path=None) -> list[dict]:
+    """The same sleeves on the ``TWINS`` this disc has; the build calls it with the finished uniforms, behind the last
+    read-back of the added kits. A kit with long sleeves of its own stays as it is."""
+    from . import nfl2k5_historic_styles as hs
+
+    by_id, groups = load_targets() if catalog_path is None else load_targets(catalog_path)
+    selectors = _package_selectors(by_id)
+    done = []
+    with bump._Image.open(path, writable=True) as image:
+        index = bump._parsed_index(image)
+        entries = {entry.name_id: entry for entry in index.entries}
+        for kit, twin in TWINS.items():
+            entry = entries.get(hs.name_id(kit + ".IFF"))
+            if entry is None:
+                continue
+            raw = image.read_segments(index.sub_extents(entry, 0, entry.size))
+            chunks = {chunk.index: chunk for chunk in parse_chunks(raw, allow_trailing=True) if chunk.kind in ("TSET", "TXTR")}
+            rebuilt, receipt = compile_package(raw, chunks, groups[(selectors[twin], CHUNK)])
+            if receipt["state"] == "applied":
+                segments = index.sub_extents(entry, chunks[CHUNK].offset, len(rebuilt))
+                image.write_segments(segments, rebuilt)
+                require(image.read_segments(segments) == rebuilt, "written span read-back differs")
+            done.append({"selector": kit, **{key: value for key, value in receipt.items() if key != "fit"}})
+    return done

@@ -1,4 +1,4 @@
-"""Final commentary pass of an image build (beta 77, job c2; Noah 2026-10-07: "the 00 is on the replays").
+"""Final commentary pass of an image build (beta 77, job c2; 2026-10-07).
 
 What the announcer says for a player is a 16-bit id stored in the player's record (``pbp_id``, +0x04). The commentary
 engine looks it up in the cue table of the ``players`` bank (the SPCI resource inside outer entry 3). Ids 9000..9099
@@ -230,7 +230,7 @@ def finalize_resources(archive: Any, *, say: Callable[[str], None] = lambda _m: 
                           "players_changed": receipt["players_changed"],
                           "before_sha256": sha256(plan["raw"]), "after_sha256": sha256(check)})
     if changed:
-        say(f"Finalized the play-by-play ids of {changed} historic and Anniversary rosters")
+        say(f"Finalized the play-by-play ids of {changed} historic and NFL Moments rosters")
     return {"resources_scanned": len(plans) + len(skipped), "resources_changed": changed, "words_written": words,
             "field": "pbp_id", "record_offset": 4, "resources": resources, "unreadable_skipped": skipped}
 

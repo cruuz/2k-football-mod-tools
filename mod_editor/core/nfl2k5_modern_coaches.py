@@ -20,12 +20,20 @@ this option changes, each refit in place at its retail size and format (full mip
 * ``headShader1`` (256x128): the 2026 coach's face, painted from his official headshot onto the coach head layout
   (landmark warp, his skin tone over the whole head, his hair colour or a shaved head).
 
-The sideline staff (the ``coach_asst`` people along the sideline, gamedata.iff; one material ``SIDELINE`` with no
-embedded texture) wear the club's ``coachshirt`` texture, a standalone 256x256 P8 TXTR chunk (six mips) in each of the
-club's eight team packages (``{code}{h,a}{d,r}{n,s}.iff``): the polo in the d packages, the jacket in the r packages.
-Each is refit in place in the same colours as the head coach.
+On the sideline the game draws the head coach's shirt, jacket and cap from the club's ``coachshirt`` texture, not from
+the textures in his own archive (seen in the running game, 12/23: another picture written over it in memory changed
+Shanahan's and McCarthy's shirts and caps, and no one else's; the assistants have their own ``coach_asst_1..3``). It is
+a standalone 256x256 P8 TXTR chunk (six mips) in each of the club's eight team packages (``{code}{h,a}{d,r}{n,s}.iff``):
+the shirt with the cap patch in the d packages, the jacket in the r packages. Each takes the head coach's own art and is
+refit in place.
 
-The geometry, the skin, the animations, the other four textures, the wrapper and every byte outside chunk 0's span
+The wardrobe (b81 cw1): the 2026 coaches wear hoodies, crews, quarter-zips and long sleeves, so ``armsShader1`` takes
+sleeve art too; the trousers and the hands keep the disc's own textures and only take a new palette (``disc_tints``: the
+2004 khaki becomes the dark trousers they wear, the hands his face's tone). A coach whose 2026 cap or glasses his club's
+2004 model lacks is built from another retail model of the user's own disc (``donor``), refit into his club's span.
+The builds are vertex edits (``geometry.json``): lean, regular, athletic, big and heavy men on the same skeleton.
+
+The geometry, the skin, the animations, the other textures, the wrapper and every byte outside chunk 0's span
 are retail; each scene is refit into its retail stored span with the 32-byte wrapper identical and the in-place
 decode inside the retail scratch allowance (the stream is filled to within six bytes of the stored body).
 
@@ -38,14 +46,13 @@ The bodies (b77 co2): the game builds the coach archive name from the coach reco
 ``L"c%02d.iff"`` over its low 16 bits, home and away, for the sideline coach and every cutscene coach). Where another
 retail body fits the 2026 coach better, this option points the club's record at it: the 32 club models are permuted
 (``body_code`` per club; a 16-bit write at ``+0x18`` of the coach record, nothing else in the record changes) and each
-model's textures are authored for its new occupant. Kansas City's Andy Reid wears the retail 2004 Reid model (``c21``,
-Philadelphia's in 2004): its own body, head mesh and face texture, his hair and moustache moved to white and grey and
-his glasses painted on (the model has no glasses geometry). That face is derived at build time from the disc's own
-texture (an authored weight mask and glasses overlay, integer arithmetic), so no retail pixels ship.
+model's textures are authored for its new occupant. Kansas City's Andy Reid keeps the number of the
+2004 Reid model (``c21``); since b81 cw1 the model written there is one with real glasses (``donor`` in the pins).
 
 Skin (b778 cm2): every coach stands on a 2004 model of his own skin (``DARK_SKIN_MODELS``, checked against the pins'
 ``bodies[club]["skin"]``): no face is darkened or lightened onto another man's head, arms and hands. Tampa Bay's Todd
-Bowles wears the 2004 Dennis Green model (c00); Cleveland's Todd Monken (c26), Cincinnati's Zac Taylor (c36) and
+Bowles has the number of the 2004 Dennis Green model (c00) and, since b81 cw1, the capped model of another Black
+coach; Cleveland's Todd Monken (c26), Cincinnati's Zac Taylor (c36) and
 Indianapolis's Shane Steichen (c33) moved off the Black coaches' models c00, c06 and c11 (c33 and c36 are named by no
 coach record; c06 and c11 are worn by no club now and go back to retail on a disc built with an earlier version,
 ``retired`` in the pins). Pittsburgh's Mike McCarthy wears the capped c27 with his heavy build carried over
@@ -67,7 +74,7 @@ club: the coach record the club points at gets the model the coach wears (``+0x1
 own head, headset, glasses and geometry with the shirt, jacket and chest logo of the club he now leads (``APPAREL``).
 Every coach model maps the same UV layout for those three textures (measured on all 36 retail models), so a club's
 apparel art fits any coach. The cap the capped models wear samples the shirt texture, so it takes the new club's cap
-colour; the cap and chest logos the game binds at run time are the new club's own; the sideline staff stay the club's.
+colour; the cap and chest logos the game binds at run time are the new club's own; the shared clothes stay the club's.
 Dallas's and Washington's reserved pictures (7031, 7034) follow their coaches to the clubs they lead. A moved look is
 the coach's own compiled scene (pinned per club as ``scene_sha256``: the decoded scene without the three apparel
 textures) with the new club's apparel (pinned per club and palette size as ``apparel_sha256``), so it is recognised by
@@ -76,11 +83,12 @@ who leads no club keeps his model in his own club's look; a club led by a coach 
 keeps the model its record names.
 
 EXPERIMENTAL and UNWITNESSED: proved offline (decoded textures, byte receipts, renders from the data); the look in
-the game is for Noah's eyes.
+the game is for the owner's eyes.
 """
 from __future__ import annotations
 
 from collections.abc import Mapping
+import contextlib
 import hashlib
 import io
 import json
@@ -99,9 +107,9 @@ HELP_TEXT = (
     "Dresses every club's head coach on the sideline in his 2026 look: the club's 2026 colours on his polo, jacket "
     "and cap, the 2026 logo on his chest, a modern black headset, and his own face from his official headshot, "
     "blended onto the game's coach head. Each coach stands on the game's coach body closest to his build (lean "
-    "coaches on a lean body) and of his own skin (Tampa Bay's Todd Bowles on the game's 2004 Dennis Green model), "
-    "Pittsburgh's Mike McCarthy wears a cap, Washington's Dan Quinn has a bald head, and Kansas City's Andy Reid wears the game's own 2004 Andy Reid model with today's white hair and glasses. His "
-    "sideline staff wear the same 2026 colours. A head coach you move to another club in the Studio keeps his "
+    "coaches on a lean body) and of his own skin. Pittsburgh's Mike McCarthy has his heavy build and wears a cap, "
+    "Washington's Dan Quinn has a bald head, and only the coaches who wear glasses on the sideline have them. A "
+    "head coach you move to another club in the Studio keeps his "
     "own face and body there and wears his new club's colours; his picture goes with him. Dallas and Washington "
     "pictures come from the SOFTDRINK league data; without it they show the game's no-photo image. The animations "
     "are the game's own. Experimental: not yet seen in the game by the SOFTDRINK tester."
@@ -110,15 +118,23 @@ HELP_TEXT = (
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "data" / "nfl2k5_modern_coaches"
 PINS_PATH = DATA_DIR / "pins.json"
+#: Keep Washington Redskins: Washington's hooded shirt with the old name (``redskins_clothes``)
+REDSKINS_DIR = ROOT / "data" / "nfl2k5_keep_redskins_2026" / "coach"
+_REDSKINS = False
 PINS_SCHEMA = "nfl2k5_modern_coaches_pins/v1"
 # texture file -> the material whose embedded texture it replaces
 TEXTURES = (("shirt", "shirtShader1"), ("jacket", "jacketShader1"), ("logo", "shirtLogoShader1"),
-            ("headset", "accessoriesShader1"), ("head", "headShader1"))
+            ("arms", "armsShader1"), ("headset", "accessoriesShader1"), ("head", "headShader1"))
+# b81 cw1: two retail textures stay the disc's own and only take a new palette (``disc_tints`` of a pin row): the
+# trousers (2004 khaki to the dark trousers coaches wear now) and the hands (scaled to the coach's own face tone)
+DISC_TINTS = {"trousers": "pantsShader1", "hands": None}      # None: the texture every ``hand...`` material maps
 # b77-co3: the accessories atlas (128x64): the authored headset half ships (headset.png, 64x64); the shoe and clipboard
 # half is derived from the disc's own texture at build time (derive_accessories)
 HEADSET_WIDTH = 64
 ACCESSORIES_SIZE = (128, 64)
-# the sideline staff (coach_asst, material SIDELINE) wear the club's coachshirt texture from its eight team packages
+# the club's coachshirt texture in its eight team packages: what the head coach wears on the sideline (see above). Its
+# palette sizes tried in turn by record_pins; the chosen one is pinned per package (``sideline_palette_max``)
+SIDELINE_LADDER = (64, 56, 48, 40, 38, 36, 32)
 SIDELINE = (("d", "sideline_dry"), ("r", "sideline_rain"))
 PACKAGES = tuple(f"{side}{weather}{light}" for side in "ha" for weather in "dr" for light in "ns")
 ART_NAMES = tuple(name for name, _m in TEXTURES) + tuple(name for _w, name in SIDELINE)
@@ -148,13 +164,13 @@ GEOMETRY_SHAPES = ("coachBodyGrp1", "coachLodGrp1", "coachHeadGrp1")
 # b778 cm2: the retail coach models whose head, arms and hands are a Black man's (the 2004 head coaches Dennis Green
 # c00, Lovie Smith c05, Marvin Lewis c06, Tony Dungy c11 and Herman Edwards c19, and the created-team coaches c50 and
 # c51; measured on the retail textures: arms luma 78-121 against 135-172 on every other model). A coach is only ever
-# dressed on a model of his own skin (pins ``bodies[club]["skin"]``): Noah 10/21, after Todd Bowles stood on the 2004
-# Jon Gruden model with a darkened face, "we should use an actual black model".
+# dressed on a model of his own skin (pins ``bodies[club]["skin"]``): 10/21, after Todd Bowles stood on the 2004
+# Jon Gruden model with a darkened face.
 DARK_SKIN_MODELS = frozenset({"00", "05", "06", "11", "19", "50", "51"})
 SKINS = ("dark", "light")
 # b780 c3-looks: the textures a moved coach takes from the club he now leads (every other texture, the geometry and the
 # glasses are his own); TEXTURES names their materials. The chest logo texture also dresses jacketLogoShader1.
-APPAREL = ("shirt", "jacket", "logo")
+APPAREL = ("shirt", "jacket", "logo", "arms")
 # roster abbreviations a staff document may use for a 2026 club (the 2004 ones stay in the roster records)
 CLUB_ALIASES = {"WSH": "WAS", "ARZ": "ARI", "SD": "LAC", "STL": "LAR", "OAK": "LV"}
 
@@ -213,6 +229,8 @@ def _check_pins(document: dict) -> dict:
         require(len(row.get("sideline", ())) == len(PACKAGES), f"{row['team']}: the sideline packages are incomplete")
         require("geometry" not in row or (isinstance(row["geometry"], str) and len(row["geometry"]) == 64),
                 f"{row['team']}: the geometry pin is malformed")
+        require("donor" not in row or (_is_digest(row.get("donor_sha256")) and row["donor"] != row["archive"]),
+                f"{row['team']}: the coach's donor model is malformed")
         # b780 c3-looks: the coach's own scene without the apparel, and the club's apparel at every palette size
         require(_is_digest(row.get("scene_sha256")), f"{row['team']}: the coach scene pin is missing")
         apparel = row.get("apparel_sha256")
@@ -245,7 +263,7 @@ def skin_mismatches(document: dict) -> list[str]:
     out = []
     for row in document.get("teams", ()):
         skin = (bodies.get(row["team"]) or {}).get("skin")
-        if skin not in SKINS or (skin == "dark") != (row["body_code"] in DARK_SKIN_MODELS):
+        if skin not in SKINS or (skin == "dark") != (scene_archive(row)[1:3] in DARK_SKIN_MODELS):
             out.append(f"{row['team']} ({skin} on c{row['body_code']})")
     return out
 
@@ -444,7 +462,27 @@ def derive_accessories(retail_rgba, headset_rgba):
 
 
 def art_path(team: str, name: str) -> Path:
+    if _REDSKINS and team == "WAS" and (REDSKINS_DIR / f"{name}.png").is_file():
+        return REDSKINS_DIR / f"{name}.png"
     return DATA_DIR / team / f"{name}.png"
+
+
+@contextlib.contextmanager
+def redskins_clothes():
+    """Keep Washington Redskins: while this is open, Washington's coach wears the old name."""
+    global _REDSKINS
+    _REDSKINS = True
+    try:
+        yield
+    finally:
+        _REDSKINS = False
+
+
+def redskins_document() -> dict:
+    """The pins with Washington's row for the coach in the old name."""
+    from . import nfl2k5_keep_redskins as keep
+    row = keep.manifest()["coach"]
+    return _check_pins(dict(pins(), teams=[row if r["team"] == "WAS" else r for r in pins()["teams"]]))
 
 
 def geometry_path(team: str) -> Path:
@@ -495,8 +533,8 @@ def load_geometry(row: dict) -> dict:
     payload = path.read_bytes()
     require(sha(payload) == row["geometry"], f"{row['team']}: the coach geometry differs from its pin")
     document = json.loads(payload.decode("utf-8"))
-    require(document.get("schema") == GEOMETRY_SCHEMA and document.get("archive") == row["archive"],
-            f"{row['team']}: the coach geometry is not for {row['archive']}")
+    require(document.get("schema") == GEOMETRY_SCHEMA and document.get("archive") == scene_archive(row),
+            f"{row['team']}: the coach geometry is not for {scene_archive(row)}")
     return document
 
 
@@ -567,9 +605,7 @@ def _refit(template_span: bytes, decoded: bytes) -> tuple[bytes, dict]:
     _kind, stored, system, video, magic, scratch, _r0, _r1 = fields
     require(magic == tx.COMPRESSED_SENTINEL and len(decoded) == system + video, "the coach scene is not the retail layout")
     chunk = tx.parse_chunks(template_span, allow_trailing=True)[0]
-    _tdec, tinfo = tx.decode_chunk(template_span, chunk)
-    stream = template_span[tx.HEADER.size:tx.HEADER.size + tinfo.consumed_bytes]
-    tag, bits = struct.unpack_from("<I", stream, 4)[0], stream[8]
+    tag, bits = struct.unpack_from("<I", template_span, tx.HEADER.size + 4)[0], template_span[tx.HEADER.size + 8]
     candidates = []
     try:
         candidates.append(("greedy", tx.compress_vc_lz(decoded, stream_tag=tag, offset_bits=bits, max_encoded_size=stored,
@@ -603,6 +639,43 @@ def _refit(template_span: bytes, decoded: bytes) -> tuple[bytes, dict]:
     raise ModernCoachesError(f"the coach scene does not fit its retail span ({last})")
 
 
+# --- a model from another coach archive (b81 cw1: the caps) ----------------------------------------------------------
+#
+# Only eight of the 2004 coach models wear a cap (extra vertices of the body mesh; a cap cannot be added to the others
+# by moving vertices). ``donor`` in a pin row names the retail archive whose scene this club's archive holds instead of
+# its own: the donor's decoded scene, read from the user's own disc, is dressed like any other and refit into the
+# host archive's stored span. The wrapper keeps the donor's decoded sizes and flags with the host's stored size, so
+# chunk 1 and the archive's length stay where they are.
+
+def scene_archive(row: dict) -> str:
+    """The retail archive whose scene ``row``'s coach is built from: his own, or the donor's."""
+    return str(row.get("donor") or row["archive"])
+
+
+def donor_archive(archive, entries: dict, row: dict) -> bytes | None:
+    """The bytes of the archive a row's ``donor`` names on an open retail image (None for a coach on his own model)."""
+    if not row.get("donor"):
+        return None
+    entry = entries[name_id(row["donor"])]
+    return archive.read(entry.virtual_offset, entry.size)
+
+
+def _span_template(raw: bytes, row: dict, donor: bytes | None) -> bytes:
+    """The span the coach's scene is refit into: the retail one, or for a donor its wrapper over the host's size."""
+    tx, _fill = _tools()
+    host = raw[row["span_offset"]:row["span_offset"] + row["span_size"]]
+    if not row.get("donor"):
+        return host
+    require(donor is not None, f"{row['team']}: the {row['donor']} scene is missing")
+    chunk = tx.parse_chunks(donor)[0]
+    require(sha(donor[chunk.offset:chunk.offset + 0x20 + chunk.stored_size]) == row["donor_sha256"],
+            f"{row['donor']}: not the retail coach model")
+    fields = list(tx.HEADER.unpack_from(donor, chunk.offset))
+    fields[1] = row["span_size"] - tx.HEADER.size
+    body = donor[chunk.offset + tx.HEADER.size:chunk.offset + tx.HEADER.size + chunk.stored_size]
+    return tx.HEADER.pack(*fields) + body[:fields[1]].ljust(fields[1], b"\0")
+
+
 def _texture_rows(rec: dict) -> dict:
     """{material name: embedded texture row} of a parsed coach scene (the first texture that maps each material)."""
     rows: dict = {}
@@ -612,16 +685,49 @@ def _texture_rows(rec: dict) -> dict:
     return rows
 
 
+def tint_palette(palette, spec: dict):
+    """One retail palette ((n, 4) RGBA rows) recoloured in integer arithmetic (the same bytes on every platform).
+    ``{"gain": [r, g, b]}`` scales each channel by n/256; ``{"cloth": [r, g, b], "luma": Y}`` keeps only the light and
+    shade: the cloth colour times the entry's luma over ``Y`` (the texture's own middle tone). Alpha is unchanged."""
+    out = []
+    for r, g, b, a in ([int(v) for v in entry] for entry in palette):
+        if "gain" in spec:
+            rgb = [(v * int(k) + 128) >> 8 for v, k in zip((r, g, b), spec["gain"])]
+        else:
+            luma, middle = 77 * r + 150 * g + 29 * b, 256 * int(spec["luma"])
+            rgb = [(int(k) * luma + middle // 2) // middle for k in spec["cloth"]]
+        out.append([min(255, max(0, v)) for v in rgb] + [a])
+    return out
+
+
+def apply_disc_tints(edited: bytearray, rec: dict, tints: dict) -> dict:
+    """Recolour the disc's own trousers and hands through their palettes; every index and mip keeps its bytes."""
+    import numpy as np
+    system = int(rec["system_bytes"])
+    detail = {}
+    for name in sorted(tints):
+        require(name in DISC_TINTS, f"unknown coach tint {name}")
+        material = DISC_TINTS[name]
+        found = [t for t in rec["embedded_textures"] if any(
+            m == material if material else m.startswith("hand") for m in t.get("mapped_material_names") or ())]
+        require(len(found) == 1 and found[0].get("format_name") == "P8", f"the coach scene has no single {name} texture")
+        at = system + int(found[0]["palette_offset"])
+        palette = np.frombuffer(bytes(edited[at:at + 1024]), dtype=np.uint8).reshape(256, 4)[:, [2, 1, 0, 3]]
+        _mm().write_palette(edited, system, found[0], tint_palette(palette, tints[name]))
+        detail[name] = dict(texture_index=int(found[0]["index"]), palette_only=True)
+    return detail
+
+
 def compose_scene(raw: bytes, row: dict) -> tuple[dict, bytearray, dict]:
-    """(parsed scene, decoded scene, texture detail) of the coach archive ``raw`` (retail bytes) dressed in the 2026
-    art of ``row``, before it is compressed: what ``compile_archive`` refits into the retail span."""
+    """(parsed scene, decoded scene, texture detail) of the coach archive ``raw`` (retail bytes; the donor's for a row
+    that names one) dressed in the 2026 art of ``row``, before it is compressed: what ``compile_archive`` refits."""
     import numpy as np  # noqa: F401
     tx, _fill = _tools()
     mm = _mm()
     chunks = tx.parse_chunks(raw)
     chunk = chunks[0]
-    require(chunk.kind == "SCNE" and chunk.offset == row["span_offset"]
-            and 0x20 + chunk.stored_size == row["span_size"], f"{row['archive']}: not the retail coach layout")
+    require(chunk.kind == "SCNE" and (row.get("donor") or (chunk.offset == row["span_offset"]
+            and 0x20 + chunk.stored_size == row["span_size"])), f"{scene_archive(row)}: not the retail coach layout")
     rec, decoded = mm._scene(raw, chunk)
     require(rec.get("name") == "coach", f"{row['archive']}: chunk 0 is not the coach scene")
     system = int(rec["system_bytes"])
@@ -662,19 +768,42 @@ def compose_scene(raw: bytes, row: dict) -> tuple[dict, bytearray, dict]:
         clear[:, GLASSES_KEEP_COLUMNS:, :] = 0
         mm.write_p8(edited, system, tex, clear, maximum=int(row.get("palette_max", 256)))
         detail["glasses"] = dict(material=GLASSES_MATERIAL, hidden=True, kept_columns=GLASSES_KEEP_COLUMNS)
+    elif row.get("glasses"):
+        tex = rows.get(GLASSES_MATERIAL)
+        require(tex is not None and tex.get("format_name") == "P8", f"{row['archive']}: no glasses texture")
+        clear = tint_glasses(mm.read_p8(decoded, system, tex)[0], row["glasses"])
+        mm.write_p8(edited, system, tex, clear, maximum=int(row.get("palette_max", 256)))
+        detail["glasses"] = dict(material=GLASSES_MATERIAL, hidden=False, **row["glasses"])
+    if row.get("disc_tints"):
+        detail["disc_tints"] = apply_disc_tints(edited, rec, row["disc_tints"])
     if row.get("geometry"):
         detail["geometry"] = apply_geometry(edited, rec, load_geometry(row))
     return rec, edited, detail
 
 
-def compile_archive(raw: bytes, row: dict) -> tuple[bytes, dict]:
-    """The coach archive ``raw`` (retail bytes) with the 2026 textures of ``row`` refit into chunk 0."""
-    tx, _fill = _tools()
-    chunk = tx.parse_chunks(raw)[0]
-    _rec, edited, detail = compose_scene(raw, row)
-    span = raw[chunk.offset:chunk.offset + 0x20 + chunk.stored_size]
-    rebuilt, fit = _refit(span, bytes(edited))
-    out = raw[:chunk.offset] + rebuilt + raw[chunk.offset + len(rebuilt):]
+def tint_glasses(rgba, look: dict):
+    """The disc's own glasses with clear lenses (2004 drew them as grey glass) and his frame colour; integers only."""
+    import numpy as np
+    out = np.array(rgba, dtype=np.uint8)
+    alpha = out[..., 3].copy()
+    out[(alpha >= 140) & (alpha <= 150), 3] = int(look["lens_alpha"])
+    if look.get("frame"):
+        rim = (alpha > 150) & (np.arange(out.shape[0])[:, None] * 4 < out.shape[0] * 3)
+        luma = out[..., :3].astype(np.int64).sum(-1)
+        mean = max(int(luma[rim].sum()) // max(int(rim.sum()), 1), 1)
+        for ch in range(3):
+            out[..., ch][rim] = np.clip(luma[rim] * int(look["frame"][ch]) // mean, 0, 255)
+    return out
+
+
+def compile_archive(raw: bytes, row: dict, donor: bytes | None = None) -> tuple[bytes, dict]:
+    """The coach archive ``raw`` (retail bytes) with the 2026 look of ``row`` refit into chunk 0. ``donor``: the retail
+    bytes of the archive ``row["donor"]`` names, when it names one."""
+    lo, hi = row["span_offset"], row["span_offset"] + row["span_size"]
+    require(donor is not None or not row.get("donor"), f"{row['team']}: the {row.get('donor')} scene is missing")
+    _rec, edited, detail = compose_scene(donor if row.get("donor") else raw, row)
+    rebuilt, fit = _refit(_span_template(raw, row, donor), bytes(edited))
+    out = raw[:lo] + rebuilt + raw[hi:]
     require(len(out) == len(raw), "the coach archive changed size")
     return out, dict(textures=detail, fit=fit)
 
@@ -782,39 +911,23 @@ def compile_moved(template_span: bytes, base, rec: dict, row: dict, host_row: di
                              f"at any palette size ({last})")
 
 
-# --- the sideline staff -----------------------------------------------------------------------------------------
+# --- the clothes on the sideline -------------------------------------------------------------------------------------
 
-def compile_sideline(span: bytes, rgba, palette_max: int = 256) -> tuple[bytes, dict]:
-    """A team package's coachshirt TXTR chunk span recoloured to ``rgba`` through its palette only: every retail index
-    (all six mips) is kept and each of the 256 palette entries becomes the mean authored colour of the base-level
-    pixels that use it, so the compressed stream keeps the retail size (re-quantised new pixels do not fit the retail
-    spans; the 2004 shirts are a few flat palette ramps). ``palette_max`` is accepted for the pin format and unused."""
-    import numpy as np
+def compile_sideline(span: bytes, rgba, palette_max: int = 64) -> tuple[bytes, dict]:
+    """A team package's coachshirt TXTR chunk span repainted with ``rgba`` (all six mips) in at most ``palette_max``
+    colours. The retail spans are small, so the shipped art is already smoothed to fit (tools/b77/cw1_record_pins.py)."""
     tx, _fill = _tools()
     chunk = tx.parse_chunks(span, allow_trailing=True)[0]
     decoded, _info = tx.decode_chunk(span, chunk)
     texture = tx.parse_texture(decoded, chunk)
     require(chunk.kind == "TXTR" and texture.name == "coachshirt" and texture.format_name == "P8"
             and (texture.width, texture.height) == (256, 256), "not the retail coachshirt texture")
-    system = chunk.system_bytes
-    w, h = texture.width, texture.height
-    pixel = system + texture.pixel_offset
-    palette_at = system + texture.palette_offset
-    indices = np.frombuffer(tx.unswizzle_2d(bytes(decoded[pixel:pixel + w * h]), w, h, 1), np.uint8).reshape(h, w)
-    old = np.frombuffer(bytes(decoded[palette_at:palette_at + 1024]), np.uint8).reshape(256, 4)   # BGRA
-    target = np.asarray(rgba, dtype=np.float64).reshape(h, w, 4)
-    counts = np.bincount(indices.ravel(), minlength=256)
-    new = old.copy()
-    used = 0
-    for channel, bgra in ((0, 2), (1, 1), (2, 0)):
-        sums = np.bincount(indices.ravel(), weights=target[..., channel].ravel(), minlength=256)
-        mean = np.where(counts > 0, sums / np.maximum(counts, 1), old[:, bgra])
-        new[:, bgra] = np.clip(np.rint(mean), 0, 255).astype(np.uint8)
-    used = int((counts > 0).sum())
     edited = bytearray(decoded)
-    edited[palette_at:palette_at + 1024] = new.tobytes()          # alpha (and unused entries) stay retail
+    colours = _mm().write_p8(edited, chunk.system_bytes, dict(
+        width=256, height=256, mip_levels=texture.mip_levels, pixel_offset=texture.pixel_offset,
+        palette_offset=texture.palette_offset), rgba, maximum=palette_max)
     rebuilt, fit = _refit(span, bytes(edited))
-    return rebuilt, dict(method="palette", palette_entries_used=used, fit=fit)
+    return rebuilt, dict(method="pixels", palette_entries_used=int(colours), fit=fit)
 
 
 def _package_span(archive, entries, package: str, chunk_index: int):
@@ -1050,7 +1163,7 @@ def _parts(archive, document: dict, staff=None) -> list[dict]:
             at, span = _package_span(archive, entries, pkg["package"], pkg["chunk_index"])
             digest = sha(span)
             state = ("retail" if digest == pkg["retail_sha256"] else "applied" if digest == pkg["applied_sha256"]
-                     else "foreign")
+                     else "previous" if digest in pkg.get("superseded_sha256", ()) else "foreign")
             out.append(dict(kind="sideline", team=f"{row['team']}:{pkg['package']}", at=at, size=len(span),
                             state=state, row=dict(pkg, team=row["team"], palette_max=row.get("palette_max", 256))))
     for row in document.get("retired", ()):
@@ -1123,6 +1236,14 @@ def _retail_archive(retail, name: str) -> bytes:
         return archive.read(entry.virtual_offset, entry.size)
 
 
+def _retail_package_span(retail, row: dict) -> bytes:
+    """The retail coachshirt span of a sideline pin row, from the user's retail image."""
+    with _outer_image()(retail) as archive:
+        _at, span = _package_span(archive, {e.name_id: e for e in archive.entries}, row["package"], row["chunk_index"])
+    require(sha(span) == row["retail_sha256"], f"{row['package']}: the retail image does not hold the retail coachshirt")
+    return span
+
+
 def _coach_plan(archive, entries, part: dict, retail) -> tuple[bytes, bytes, dict]:
     """(before, after, detail) of one coach model: his 2026 look in the apparel of the club he leads."""
     row, host_row = part["row"], part["host_row"]
@@ -1131,7 +1252,13 @@ def _coach_plan(archive, entries, part: dict, retail) -> tuple[bytes, bytes, dic
     entry = entries[name_id(row["archive"])]
     raw = archive.read(entry.virtual_offset, entry.size)
     before = raw[lo:hi]
-    template = raw
+    template, donor = raw, None
+    if row.get("donor") and part["state"] in ("retail", "previous"):
+        if retail is not None:
+            donor = _retail_archive(retail, row["donor"])
+        else:
+            dentry = entries[name_id(row["donor"])]
+            donor = archive.read(dentry.virtual_offset, dentry.size)       # nothing is written before the plan is whole
     if part["state"] == "previous":
         template = _retail_archive(retail, row["archive"])
         require(len(template) == len(raw) and sha(template[lo:hi]) == row["retail_sha256"],
@@ -1139,18 +1266,19 @@ def _coach_plan(archive, entries, part: dict, retail) -> tuple[bytes, bytes, dic
         require(template[:lo] == raw[:lo] and template[hi:] == raw[hi:],
                 f"{row['archive']}: bytes outside the coach span differ from retail")
     if own and part["state"] in ("retail", "previous"):
-        compiled, detail = compile_archive(template, row)
+        compiled, detail = compile_archive(template, row, donor)
         require(compiled[:lo] == raw[:lo] and compiled[hi:] == raw[hi:],
                 f"{row['archive']}: bytes outside the coach span changed")
         after = compiled[lo:hi]
     else:
         if part["state"] in ("retail", "previous"):
-            rec, base, _detail = compose_scene(template, row)
+            rec, base, _detail = compose_scene(donor or template, row)
         else:                                       # home or moved: his compiled look is on the disc already
             found = decode_span(before)
             require(found is not None, f"{row['archive']}: the coach scene does not decode")
             rec, base = found
-        after, detail = compile_moved(template[lo:hi], base, rec, row, host_row)
+        span = _span_template(template, row, donor) if donor is not None else template[lo:hi]
+        after, detail = compile_moved(span, base, rec, row, host_row)
         require(len(after) == len(before), f"{row['archive']}: the moved coach changed size")
         detail = dict(detail, coach=coach_name(row["team"]), host=host_row["team"], source=part["state"])
     if own:
@@ -1169,12 +1297,12 @@ def plan_image(source, *, document: dict | None = None, progress=None, retail=No
     each moved coach's model in the apparel of the club he leads (None: the moves the disc already carries)."""
     document = pins() if document is None else _check_pins(document)
     say = progress or (lambda message, done, total: None)
-    plan, rows = [], []
+    plan, rows, clothes = [], [], {}
     with _outer_image()(source) as archive:
         parts = _parts(archive, document, staff)
         require(all(p["state"] != "foreign" for p in parts),
                 "a coach model or portrait is neither the retail nor the 2026 bytes; rebuild from a supported USA source")
-        require(retail is not None or all(p["state"] != "previous" for p in parts if p["kind"] in ("coach", "retired")),
+        require(retail is not None or all(p["state"] != "previous" for p in parts if p["kind"] in ("coach", "retired", "sideline")),
                 "a coach model holds an earlier version of the 2026 coaches; rebuild from a supported USA source")
         entries = {e.name_id: e for e in archive.entries}
         for index, part in enumerate(parts):
@@ -1193,10 +1321,16 @@ def plan_image(source, *, document: dict | None = None, progress=None, retail=No
                 plan.append((part["at"], before, after))
                 out.update(written=True, archive=row["archive"], before_sha256=sha(before), after_sha256=sha(after),
                            changed_bytes=sum(a != b for a, b in zip(before, after)), **detail)
-            elif part["state"] == "retail" and part["kind"] == "sideline":
-                before = archive.read(part["at"], part["size"])
-                after, detail = compile_sideline(before, _rgba(art_path(row["team"], row["design"]), 256, 256),
-                                                 int(row.get("sideline_palette_max", 256)))
+            elif part["state"] in ("retail", "previous") and part["kind"] == "sideline":
+                before = template = archive.read(part["at"], part["size"])
+                if part["state"] == "previous":
+                    template = _retail_package_span(retail, row)
+                    require(len(template) == len(before), f"{row['package']}: the retail coachshirt has another size")
+                key = (row["team"], row["design"], sha(template))         # home, away, noon and night share one texture
+                if key not in clothes:
+                    clothes[key] = compile_sideline(template, _rgba(art_path(row["team"], row["design"]), 256, 256),
+                                                    int(row["sideline_palette_max"]))
+                after, detail = clothes[key]
                 require(sha(after) == row["applied_sha256"], f"{row['package']}: the compiled coachshirt differs from its pin")
                 plan.append((part["at"], before, after))
                 out.update(written=True, package=row["package"], before_sha256=sha(before), after_sha256=sha(after),
@@ -1235,9 +1369,13 @@ def plan_image(source, *, document: dict | None = None, progress=None, retail=No
     return plan, rows
 
 
-def apply_to_image(target, *, document: dict | None = None, progress=None, retail=None, staff=None) -> dict[str, Any]:
+def apply_to_image(target, *, document: dict | None = None, progress=None, retail=None, staff=None,
+                   redskins: bool = False) -> dict[str, Any]:
     """Build-only: ``target`` is the caller's disposable output image. Retail or already-2026 parts only (an earlier
     version of this option only with ``retail``, the user's retail USA image). ``staff``: see ``plan_image``."""
+    if redskins:
+        with redskins_clothes():
+            return apply_to_image(target, document=redskins_document(), progress=progress, retail=retail, staff=staff)
     document = pins() if document is None else _check_pins(document)
     if staff is not None:
         assignment(staff, document=document)            # a staff naming one coach for two clubs stops before any write
@@ -1265,10 +1403,10 @@ def verify(source, *, enabled: bool = True, document: dict | None = None, staff=
 
 # --- pins (development) ------------------------------------------------------------------------------------------
 
-def look_pins(raw: bytes, row: dict) -> dict:
+def look_pins(raw: bytes, row: dict, donor: bytes | None = None) -> dict:
     """b780 c3-looks: ``scene_sha256`` (the coach's compiled scene without the apparel) and ``apparel_sha256`` (his
     club's shirt, jacket and chest logo at every palette size of the ladder) of a pin row, from its retail archive."""
-    rec, base, _detail = compose_scene(raw, row)
+    rec, base, _detail = compose_scene(donor or raw, row)
     regions = apparel_regions(rec)
     apparel = {}
     for size in PALETTE_LADDER:
@@ -1301,6 +1439,17 @@ def record_pins(retail_image, teams: dict, portraits: list[dict], superseded: di
                        hide_glasses=bool(spec.get("hide_glasses")))
             if spec.get("head_recipe"):
                 row["head_recipe"] = spec["head_recipe"]
+            if spec.get("disc_tints"):
+                row["disc_tints"] = spec["disc_tints"]
+            if spec.get("glasses"):
+                row["glasses"] = spec["glasses"]
+            donor = None
+            if spec.get("donor"):
+                dentry = entries[name_id(spec["donor"])]
+                donor = archive.read(dentry.virtual_offset, dentry.size)
+                dchunk = tx.parse_chunks(donor)[0]
+                row.update(donor=spec["donor"], donor_sha256=sha(donor[dchunk.offset:dchunk.offset + 0x20
+                                                                       + dchunk.stored_size]))
             row["art"] = {n: sha(art_path(team, n).read_bytes()) for n in art_names(row)}
             if geometry_path(team).is_file():
                 row["geometry"] = sha(geometry_path(team).read_bytes())
@@ -1309,7 +1458,7 @@ def record_pins(retail_image, teams: dict, portraits: list[dict], superseded: di
                 require(value == int(code), f"{team}: the retail coach record names body {value}, not {code}")
             for size in PALETTE_LADDER:
                 try:
-                    compiled, _detail = compile_archive(raw, dict(row, applied_sha256="", palette_max=size))
+                    compiled, _detail = compile_archive(raw, dict(row, applied_sha256="", palette_max=size), donor)
                 except ModernCoachesError:
                     continue
                 row["palette_max"] = size
@@ -1320,8 +1469,8 @@ def record_pins(retail_image, teams: dict, portraits: list[dict], superseded: di
             row["superseded_sha256"] = [d for d in superseded.get(name, ()) if d not in (row["applied_sha256"],
                                                                                           row["retail_sha256"])]
             row["fit"] = _detail["fit"]
-            row.update(look_pins(raw, row))
-            row["sideline"] = []
+            row.update(look_pins(raw, row, donor))
+            row["sideline"], clothes = [], {}
             for variant in PACKAGES:
                 package = f"{code}{variant}.iff"
                 pentry = entries[name_id(package)]
@@ -1336,17 +1485,21 @@ def record_pins(retail_image, teams: dict, portraits: list[dict], superseded: di
                 require(index is not None, f"{package} has no coachshirt")
                 span = praw[pchunk.offset:pchunk.offset + 0x20 + pchunk.stored_size]
                 design = dict(SIDELINE)[variant[1]]
-                for size in PALETTE_LADDER:
+                key = (design, sha(span))                 # home, away, noon and night share one texture
+                for size in SIDELINE_LADDER if key not in clothes else ():
                     try:
-                        after, sdetail = compile_sideline(span, _rgba(art_path(team, design), 256, 256), size)
+                        clothes[key] = (size, *compile_sideline(span, _rgba(art_path(team, design), 256, 256), size))
                     except ModernCoachesError:
                         continue
-                    break
-                else:
-                    raise ModernCoachesError(f"{package}: the sideline art does not fit at any palette size")
+                    if clothes[key][2]["fit"]["encoder"] == "greedy":        # the thorough encoder takes seconds
+                        break
+                require(key in clothes, f"{package}: the clothes texture does not fit at any palette size")
+                size, after, sdetail = clothes[key]
                 row["sideline"].append(dict(package=package, design=design, chunk_index=index,
                                             chunk_offset=pchunk.offset, span_size=len(span), retail_sha256=sha(span),
                                             applied_sha256=sha(after), sideline_palette_max=size,
+                                            superseded_sha256=[d for d in superseded.get(package, ())
+                                                               if d not in (sha(after), sha(span))],
                                             scratch_needed=sdetail["fit"]["scratch_needed"],
                                             scratch_retail=sdetail["fit"]["scratch_retail"]))
             rows.append(row)

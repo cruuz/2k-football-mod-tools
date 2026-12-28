@@ -17,7 +17,7 @@ from nfl2k5_playbook_position_recode import OuterImage,BOOK_ENTRIES
 IMAGE=Path(os.environ.get('NFL2K5_RETAIL_IMAGE','/media/noah/Storage/for codex 1.0/ESPN NFL 2K5 (USA).xiso.iso'))
 
 class LeagueTests(unittest.TestCase):
-    """PROVED OFFLINE: the shipped SOFTDRINK offense is the v3 generator's output (b776 pb1, pb/v2/generator.py)."""
+    """PROVED OFFLINE: the shipped SOFTDRINK offense, drawn by pb/v2/generator.py and repaired since (pb/v2/rebuild_shipped.py)."""
     @classmethod
     def setUpClass(cls):
         cls.manifest=json.loads((ROOT/'pb/league_manifest.json').read_text())['teams']
@@ -95,7 +95,7 @@ class LeagueTests(unittest.TestCase):
         events=[]
         fixture=complete_tests.PipelineTests()
         fixture.run_build([ROOT/r['pack'] for r in self.manifest],events)
-        self.assertEqual(events,['forward_pass_ruling',[p.OFFENSE_SCHEMA]*32,'menus','scoring'])
+        self.assertEqual(events,['forward_pass_ruling',[p.OFFENSE_SCHEMA]*32,'menus','offset_toss_flip','scoring'])
     def test_all_diagram_pages_have_the_correct_native_te_role(self):
         pages=json.loads((ROOT/'pb/diagrams/league_pages.json').read_text())
         self.assertEqual(set(pages),set(p.TEAM_BOOKS))
@@ -106,21 +106,23 @@ class LeagueTests(unittest.TestCase):
 
 @unittest.skipUnless(IMAGE.is_file(),'Retail image unavailable')
 class RetailLeagueTests(unittest.TestCase):
-    def test_generator_reproduces_a_shipped_pack(self):
-        # b776 pb1: the v3 generator is deterministic; a full league takes about an hour (4 workers), so one chain is
-        # rebuilt here only when NFL2K5_SLOW_TESTS=1 (the league manifest records the command).
+    def test_generator_draws_the_same_valid_book_twice(self):
+        # The generator is deterministic, but it is not what makes the shipped books any more: they are repaired in place, and
+        # test_b81_books_rebuild.py holds all 32 to that command, byte for byte.
+        # Two drawings of one club take about ten minutes, hence only with NFL2K5_SLOW_TESTS=1.
         if os.environ.get('NFL2K5_SLOW_TESTS')!='1':
-            self.skipTest('set NFL2K5_SLOW_TESTS=1 to rebuild a shipped pack')
+            self.skipTest('set NFL2K5_SLOW_TESTS=1 to draw a book twice')
         from pb.v2 import generator as g
         xbe=Path(os.environ.get('NFL2K5_RETAIL_XBE','/media/noah/Storage/for codex 1.0/extracted/ESPN NFL 2K5 (USA)/default.xbe'))
-        manifest=json.loads((ROOT/'pb/v2/manifest.json').read_text())
-        chain=manifest['chains'][0]
+        team=json.loads((ROOT/'pb/v2/manifest.json').read_text())['chains'][0][0]
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
-            g.build_league(IMAGE,chain,xbe=xbe,out_dir=Path(tmp),progress=lambda *_:None)
-            for team in chain:
-                name=generator.pack_path(team).name
-                self.assertEqual((Path(tmp)/name).read_bytes(),generator.pack_path(team).read_bytes(),team)
+            drawn=[]
+            for run in ('first','second'):
+                g.build_league(IMAGE,[team],xbe=xbe,out_dir=Path(tmp)/run,progress=lambda *_:None)
+                drawn.append(Path(tmp)/run/generator.pack_path(team).name)
+            self.assertEqual(drawn[0].read_bytes(),drawn[1].read_bytes(),team)
+            check=p.check_pack(p.load_pack(drawn[0]));self.assertTrue(check.ok,check.text())
     def test_replay_receipts_cover_every_formation_page_and_current_pack(self):
         receipt=json.loads((ROOT/'pb/v2/receipts/league-offline-v3.json').read_text())
         self.assertFalse(receipt['runtime_witness'])
@@ -137,3 +139,7 @@ class RetailLeagueTests(unittest.TestCase):
                     self.assertTrue(row['walks_ended'])
                     self.assertEqual(row['short_page_formations'],[])
                     self.assertTrue(row['coach_ai']['ok'])
+
+
+if __name__ == "__main__":
+    unittest.main()

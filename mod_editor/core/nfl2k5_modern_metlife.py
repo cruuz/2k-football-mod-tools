@@ -1090,10 +1090,10 @@ def _compile_one(job):
 
 
 def _workers(requested=None):
-    import os
+    from . import nfl2k5_late_steps as late
     if requested is not None:
         return max(1, int(requested))
-    return max(1, min(len(VARIANTS), (os.cpu_count() or 2) // 2))
+    return late.worker_count(len(VARIANTS), per_worker_mb=1100)     # one bundle needs about 1.05 GB
 
 
 def _name_failure(exc, job):
@@ -1104,7 +1104,8 @@ def _name_failure(exc, job):
 
 
 def run_jobs(function, jobs, *, workers=None, progress=None, label="Modern MetLife"):
-    """Map ``function`` over ``jobs`` in worker processes (in order of completion), reporting progress."""
+    """Map ``function`` over ``jobs`` in worker processes, in order, reporting progress. A lost worker process (out of
+    memory, ended by a security program) costs time, not the stadium: the remaining jobs run in this process."""
     say = progress or (lambda message, done, total: None)
     count = _workers(workers)
     results = []
@@ -1117,16 +1118,10 @@ def run_jobs(function, jobs, *, workers=None, progress=None, label="Modern MetLi
                 _name_failure(exc, job)
                 raise
         return results
-    from concurrent.futures import ProcessPoolExecutor, as_completed
-    with ProcessPoolExecutor(max_workers=count) as pool:
-        futures = {pool.submit(official.run_with_pack, function, job, official.selected_root()): job for job in jobs}
-        for index, future in enumerate(as_completed(futures)):
-            try:
-                results.append(future.result())
-            except BaseException as exc:
-                _name_failure(exc, futures[future])
-                raise
-            say(f"{label}: {results[-1][0]} ({index + 1} of {len(jobs)})", index + 1, len(jobs))
+    from . import nfl2k5_late_steps as late
+    for index, result in enumerate(late.ordered_map(function, jobs, count)):
+        results.append(result)
+        say(f"{label}: {result[0]} ({index + 1} of {len(jobs)})", index + 1, len(jobs))
     return results
 
 

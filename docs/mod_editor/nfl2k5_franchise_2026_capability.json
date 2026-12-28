@@ -37,7 +37,7 @@
   ],
   "runtime": {
     "status": "not-tested",
-    "scope": "Bounded kernel instructions plus composed native save/load, roster staging and complete result-resolver counterexamples. No running-game enforcement, console boot, rendered screen or Noah witness.",
+    "scope": "Bounded kernel instructions plus composed native save/load, roster staging and complete result-resolver counterexamples. No running-game enforcement, console boot, rendered screen or owner witness.",
     "evidence": []
   },
   "selectors": {

@@ -145,6 +145,12 @@ def _encoded(cell: dict, modern: bool) -> bytes:
                                cell["allocation_bytes"], cell["asset_id"])
 
 
+def _signed(cell: dict, after: bytes) -> bytes:
+    """The same name as nfl2k5_small_y leaves it for the game's own menus: its small y is that step's own letter."""
+    from . import nfl2k5_small_y as small_y
+    return small_y.signed(after) if cell.get("va") in small_y.ROWS else after
+
+
 def _structure(payload: bytes, domain: str, data: dict) -> None:
     if domain == "xbe":
         from . import nfl2k5_depth_chart_storage as storage, nfl2k5_xbe_space as space
@@ -193,7 +199,7 @@ def _inspect(payload: bytes, data: dict) -> str:
         offset = _offset(payload, cell)
         raw = payload[offset:offset + cell["allocation_bytes"]]
         before, after = _encoded(cell, False), _encoded(cell, True)
-        _require(raw in (before, after), f"Foreign or manually edited name: {cell['asset_id']}")
+        _require(raw in (before, after) or raw == _signed(cell, after), f"Foreign or manually edited name: {cell['asset_id']}")
         if before != after:
             states.add("retail" if raw == before else "applied")
     _require(len(states) <= 1, "Mixed retail and modern names; rebuild from the original source")
@@ -303,6 +309,8 @@ def _open(path, *, writable=False):
 
 def _read_image(archive, data: dict, include_xbe: bool) -> tuple[dict[str, bytes], dict[str, int]]:
     pin = data["resource"]
+    # a pack 0 whose archive table is shorter than the game's reads foreign (ValueError), never IndexError
+    _require(len(archive.entries) > pin["outer_index"], f"the archive has no outer entry {pin['outer_index']}")
     entry = archive.entries[pin["outer_index"]]
     _require(entry.name_id == int(pin["outer_id"], 0) and entry.size == pin["outer_size"],
              "Foreign Crib archive directory entry")
@@ -347,7 +355,7 @@ def image_preview(path: Path | str, *, enabled: bool = True,
     for row in rows:
         payload = payloads[row["domain"]]
         off = _offset(payload, row)
-        row["before"] = payload[off:off + row["allocation_bytes"]].decode("utf-16le").split("\0", 1)[0]
+        row["before"] = payload[off:off + row["allocation_bytes"]].decode("utf-16le").split("\0", 1)[0].replace("\x7f", "y")
         row["source_verified"] = True
     return rows
 

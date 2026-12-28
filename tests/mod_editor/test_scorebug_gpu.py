@@ -77,9 +77,12 @@ class ReferenceTests(unittest.TestCase):
         compiled=sprite.compile_folder()
         magic,count,offset=teams.FOOTER.unpack(compiled.table[-12:])
         self.assertEqual((magic,count),(teams.MAGIC,52))
-        for index,team in enumerate(sorted(teams.load().values(),key=lambda t:t['slot'])):
+        onair=teams.load_onair()
+        for index,(name,team) in enumerate(sorted(teams.load().items(),key=lambda t:t[1]['slot'])):
             values=teams.ENTRY.unpack_from(compiled.table,offset-sprite.TABLE_OFFSET+index*teams.ENTRY.size)
-            self.assertEqual(values[2:],tuple(0xff000000|int(team[r][1:],16) for r in ('wing','rim','plate')))
+            # b81 espn: wing and tab as measured on ESPN; a team without an on-air row keeps its own wing for both.
+            row=onair.get(name,{'wing':team['wing'],'tab':team['wing']})
+            self.assertEqual(values[2:],tuple(0xff000000|int(c[1:],16) for c in (row['wing'],team['rim'],row['tab'])))
 
 
 PACK=ROOT/'extracted/ESPN NFL 2K5 (USA)/vc_53450030/0'
@@ -119,7 +122,9 @@ class NativeTests(unittest.TestCase):
 
     def test_actual_native_tints_every_slot_possession_and_aspect(self):
         from mod_editor.core import nfl2k5_scorebug_runtime as owner
-        palette=teams.load();payload=owner.apply(self.preview.payload)[0]
+        # b81 espn: the bar wears the on-air colours; a team without an on-air row keeps its own wing for bar and tab.
+        onair=teams.load_onair();palette={n:{**t,'tab':t['wing'],**{k:v for k,v in onair.get(n,{}).items() if k in('wing','tab')}} for n,t in teams.load().items()}
+        payload=owner.apply(self.preview.payload)[0]
         code,data=owner.sites(payload);labels=owner.code_for(code['va'],data['va'])[1]
         for wide in (False,True):
             _,capture=self.preview.capture(dict(home='LV',away='DET'),wide)
@@ -136,15 +141,13 @@ class NativeTests(unittest.TestCase):
                             if tint=='none':continue
                             word=m.get(capture['body']+0x2d20+q['vertex']*10)
                             if tint=='play clock cell':
-                                # b76 sb: the play-clock cell is white, ESPN red (213,0,54) at 5 seconds and under; the
+                                # b81 espn: the play-clock cell is drawn only at 5 seconds and under, in ESPN red (213,0,54); the
                                 # standard preview state's play clock reads 4.
                                 from mod_editor.core import nfl2k5_scorebug_sprite as sprite
                                 red=sprite.STANDARD_STATE['play_clock']<=5
-                                self.assertEqual(word,0xffdd0038 if red else 0xffffffff,(name,wide,possession,q['name']));continue
+                                self.assertEqual(word,0xffdd0038 if red else 0,(name,wide,possession,q['name']));continue
                             if tint=='possessing team':
-                                # b778 sb5: the tab takes the midpoint of the wing display shade and the plate accent.
-                                w,pl=int(t['wing'][1:],16),int(t['plate'][1:],16)
-                                self.assertEqual(word,0xff000000|(((w&0xfefefe)>>1)+((pl&0xfefefe)>>1)),(name,wide,possession,q['name']));continue
+                                self.assertEqual(word,0xff000000|int(t['tab'][1:],16),(name,wide,possession,q['name']));continue
                             if 'rim' in tint:
                                 # b778 sb3: the rail is the wing's own lightened shade (runtime.c), not the accent rim.
                                 w=int(t['wing'][1:],16)

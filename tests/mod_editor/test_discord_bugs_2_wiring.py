@@ -107,9 +107,11 @@ class CopyWiringTests(unittest.TestCase):
             def writer(_source, stage, **kwargs):
                 stage.write_bytes(b'candidate'); target.write_bytes(b'racer')
                 return {'target': {'path': str(stage)}}
-            with self.assertRaises(FileExistsError):
+            from mod_editor.core.image_use import FinishedElsewhere
+            with self.assertRaises(FinishedElsewhere) as caught:        # beta 82: the finished disc is kept beside it
                 ns['_transactional_image_writer'](writer)(source,target)
             self.assertEqual(target.read_bytes(),b'racer')
+            self.assertEqual(caught.exception.path.read_bytes(),b'candidate')
 
 
 class GuiWiringTests(unittest.TestCase):

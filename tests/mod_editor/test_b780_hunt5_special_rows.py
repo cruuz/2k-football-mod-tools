@@ -1,8 +1,7 @@
 """b780 hunt5: what the SPECIAL 3DRB row does on the field, proved with the game's own code.
 
-Noah (11/03): "make sure every movement in the special part of the depth chart does something accurately, and it
-doesn't permanently make someone in a special position a starter somewhere else. If I make someone a third down back,
-they shouldn't be in every single play. The starting halfback should have priority."
+Every move in the special part of the depth chart does what it says and never makes the man a starter somewhere
+else; the starting halfback comes before the third-down back (11/03).
 
 Revision 1 of the SPECIAL rows (beta-76.4 to the beta-80 RC) drew 3DRB as chain 0: the RB rank list itself. Putting a
 back at the top of 3DRB made him RB1, and RB1 is the back every shipped formation asks for first (ordinal 0 in all

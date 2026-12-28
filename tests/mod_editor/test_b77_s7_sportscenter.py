@@ -81,9 +81,10 @@ class SportsCenterNativeTests(unittest.TestCase):
             # v0.5: the seventh SEED's row carries the retail sticker, the real first team out carries nothing
             self.assertEqual(cell(before, conf, OLD_STICKER)["text"], "On The Bubble")
             self.assertEqual(cell(before, conf, FIRST_OUT_CELL)["text"], "")
-            # after S7: nothing on the seventh row, "Better Luck Next Year" on the eighth (all 18 weeks played)
+            # after S7: nothing on the seventh row, the lane's shorter "Missed Playoffs" on the eighth
+            # (all 18 weeks played; "Better Luck Next Year" clipped at 18 characters)
             self.assertEqual(cell(after, conf, OLD_STICKER)["text"], "")
-            self.assertEqual(cell(after, conf, FIRST_OUT_CELL)["text"], "Better Luck Next Year")
+            self.assertEqual(cell(after, conf, FIRST_OUT_CELL)["text"], "Missed Playoffs")
             # the seven statuses are the 9/5 ones in both
             for rank, text in enumerate(["#1 Seed / Bye", "Division Title", "Division Title", "Division Title",
                                          "Playoff Berth", "Playoff Berth", "Playoff Berth"]):
@@ -109,7 +110,7 @@ class SportsCenterNativeTests(unittest.TestCase):
         for xbe, weeks in ((self.after, 18), (self.seventeen, 17)):
             for played in (weeks - 2, weeks - 1, weeks):
                 result = probe.probe_picture(xbe, weeks, None, played=played)
-                expected = "Better Luck Next Year" if played == weeks else "On The Bubble"
+                expected = "Missed Playoffs" if played == weeks else "On The Bubble"
                 self.assertEqual(cell(result, 0, FIRST_OUT_CELL)["text"], expected, (weeks, played))
                 self.assertEqual(cell(result, 0, OLD_STICKER)["text"], "", (weeks, played))
 

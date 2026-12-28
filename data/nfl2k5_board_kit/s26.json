@@ -1,112 +1,711 @@
 {
-  "boards": [
+ "art": [
+  {
+   "colours": 64,
+   "like": "fieldwall",
+   "name": "bk_name",
+   "png": "s26_name.png"
+  },
+  {
+   "colours": 64,
+   "like": "fieldwall",
+   "name": "bk_wallart",
+   "png": "s26_wall.png"
+  },
+  {
+   "colours": 32,
+   "like": "fieldwall",
+   "name": "bk_wallcorner",
+   "png": "s26_wallcorner.png"
+  }
+ ],
+ "boards": [
+  {
+   "frame": {
+    "border": 0.35,
+    "colour": [
+     60,
+     60,
+     64
+    ],
+    "depth": 0.12,
+    "material": "lambert15"
+   },
+   "inset": 0.05,
+   "name": "bk_board_ne",
+   "path": [
+    [
+     45.162,
+     128.26
+    ],
+    [
+     65.168,
+     120.28
+    ]
+   ],
+   "structure": {
+    "colour": [
+     60,
+     60,
+     64
+    ],
+    "depth": 1.5,
+    "material": "lambert66"
+   },
+   "width": 21.44,
+   "y": [
+    33.9,
+    46.062
+   ]
+  },
+  {
+   "frame": {
+    "border": 0.35,
+    "colour": [
+     60,
+     60,
+     64
+    ],
+    "depth": 0.12,
+    "material": "lambert15"
+   },
+   "inset": 0.05,
+   "name": "bk_board_nw",
+   "path": [
+    [
+     -65.445,
+     120.16
+    ],
+    [
+     -45.495,
+     128.28
+    ]
+   ],
+   "structure": {
+    "colour": [
+     60,
+     60,
+     64
+    ],
+    "depth": 1.5,
+    "material": "lambert66"
+   },
+   "width": 21.44,
+   "y": [
+    33.9,
+    46.062
+   ]
+  }
+ ],
+ "compact": {
+  "colour": 8,
+  "grid_cm": 0.5,
+  "uv": 8
+ },
+ "drop": [
+  {
+   "materials": [
+    "lambert73",
+    "lambert74"
+   ],
+   "shape": "group330"
+  },
+  {
+   "materials": [
+    "lambert73",
+    "lambert74"
+   ],
+   "shape": "group331"
+  },
+  {
+   "materials": [
+    "banner_corp"
+   ],
+   "shape": "group270"
+  },
+  {
+   "materials": [
+    "banner_corp",
+    "banner_home_team"
+   ],
+   "shape": "group469"
+  }
+ ],
+ "env": null,
+ "help": "the 2022 north-end boards, 70.34 x 39.9 ft",
+ "markers": {},
+ "name": "Lumen Field",
+ "panels": [
+  {
+   "name": "late_sign_name",
+   "parts": [
     {
-      "frame": {
-        "border": 0.35,
-        "colour": [
-          60,
-          60,
-          64
-        ],
-        "depth": 0.12,
-        "material": "lambert15"
-      },
-      "inset": 0.05,
-      "name": "bk_board_ne",
-      "path": [
-        [
-          45.162,
-          128.26
-        ],
-        [
-          65.168,
-          120.28
-        ]
+     "colour": [
+      240,
+      240,
+      240
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       7.1,
+       64.05,
+       129.78
       ],
-      "structure": {
-        "colour": [
-          60,
-          60,
-          64
-        ],
-        "depth": 1.5,
-        "material": "lambert66"
-      },
-      "width": 21.44,
-      "y": [
-        33.9,
-        46.062
+      [
+       -7.1,
+       64.05,
+       129.78
+      ],
+      [
+       -7.1,
+       73.32,
+       129.78
+      ],
+      [
+       7.1,
+       73.32,
+       129.78
       ]
+     ],
+     "toward": [
+      0.0,
+      68.69,
+      80.0
+     ],
+     "uv": [
+      0.00390625,
+      0.00390625,
+      0.99609375,
+      0.65234375
+     ]
     },
     {
-      "frame": {
-        "border": 0.35,
-        "colour": [
-          60,
-          60,
-          64
-        ],
-        "depth": 0.12,
-        "material": "lambert15"
-      },
-      "inset": 0.05,
-      "name": "bk_board_nw",
-      "path": [
-        [
-          -65.445,
-          120.16
-        ],
-        [
-          -45.495,
-          128.28
-        ]
+     "colour": [
+      240,
+      240,
+      240
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       7.14,
+       43.74,
+       129.78
       ],
-      "structure": {
-        "colour": [
-          60,
-          60,
-          64
-        ],
-        "depth": 1.5,
-        "material": "lambert66"
-      },
-      "width": 21.44,
-      "y": [
-        33.9,
-        46.062
+      [
+       -7.14,
+       43.74,
+       129.78
+      ],
+      [
+       -7.14,
+       48.12,
+       129.78
+      ],
+      [
+       7.14,
+       48.12,
+       129.78
       ]
-    }
-  ],
-  "drop": [
-    {
-      "materials": [
-        "lambert73",
-        "lambert74"
-      ],
-      "shape": "group330"
+     ],
+     "toward": [
+      0.0,
+      45.93,
+      80.0
+     ],
+     "uv": [
+      0.00390625,
+      0.66015625,
+      0.99609375,
+      0.98046875
+     ]
     },
     {
-      "materials": [
-        "lambert73",
-        "lambert74"
+     "colour": [
+      215,
+      215,
+      215
+     ],
+     "material": "fieldwall2",
+     "quad": [
+      [
+       7.1,
+       56.1,
+       129.78
       ],
-      "shape": "group331"
+      [
+       -7.1,
+       56.1,
+       129.78
+      ],
+      [
+       -7.1,
+       64.05,
+       129.78
+      ],
+      [
+       7.1,
+       64.05,
+       129.78
+      ]
+     ],
+     "toward": [
+      0.0,
+      60.08,
+      80.0
+     ],
+     "uv": [
+      0.3575,
+      0.225,
+      0.6375,
+      0.385
+     ]
+    },
+    {
+     "colour": [
+      170,
+      170,
+      170
+     ],
+     "material": "fieldwall2",
+     "quad": [
+      [
+       -2.66,
+       40.5,
+       129.78
+      ],
+      [
+       -7.16,
+       40.5,
+       129.78
+      ],
+      [
+       -7.16,
+       43.74,
+       129.78
+      ],
+      [
+       -2.66,
+       43.74,
+       129.78
+      ]
+     ],
+     "toward": [
+      -4.91,
+      42.12,
+      80.0
+     ],
+     "uv": [
+      0.467,
+      0.498,
+      0.773,
+      0.729
+     ]
     }
-  ],
-  "env": null,
-  "help": "the 2022 north-end boards, 70.34 x 39.9 ft",
-  "markers": {},
-  "name": "Lumen Field",
-  "schema": "nfl2k5_board_kit/v1",
-  "sources": [
-    "Seattle Seahawks, 'Lumen Field Celebrates 20 Years With New Stadium Enhancements' (2022-07-20, https://www.seahawks.com/news/lumen-field-celebrates-20-years-with-new-stadium-enhancements): two new north-end video boards, Mitsubishi Diamond Vision, 39.90 ft high by 70.34 ft wide, more than double the old north-end boards.",
-    "Wikipedia, Lumen Field (2022 renovations): 'the replacement of a pair of video display boards at the north end of the stadium with Diamond Vision boards from Mitsubishi Electric that were more than double the size of the pre-existing ones'; the U-shape opens to the north, where a 13-story tower carries the vertical scoreboard over the Hawks' Nest.",
-    "The retail s26 scene (PROVED OFFLINE): +z is the real north end (the tower, group464, over the Hawks' Nest). The pre-existing pair are the stats boards of group330 (x+) and group331 (x-): lambert73 quads 13.5 m wide and 12.9 m tall (bottom 34.4 m, top 47.4 m) on the north corner structures (top 33.7 m), each square to the field diagonally, over a lambert74 base strip (y 31.1 to 34.5). Both go.",
-    "Commons photos (2023: r007 toward the north end, r009 from the south-east) show the two landscape boards at the north corners, flanking the tower (reference only).",
-    "DESIGN: no pose was solved (the 2023 frames are soccer set-ups under a wide lens), so each new board stands on its corner structure's roof (33.55 m) at the roof's field edge, centred on it and square to the structure's front face (the retail face from (+-45.94 to +-46.55, 127.9) to (+-64.39, 120.59), 19.9 m), its frame's foot on the roof and its 1.5 m body over the roof, at the published 70.34 x 39.9 ft, so it reads as mounted on the corner towers the photos show; frames and bodies in lambert15 at a dark colour. The old pair stood 2.7 m further forward on the lower roof (31.0 m) on their base strips. The tower keeps its retail vertical board and the south end its low screen; the 2026 venue art puts LUMEN FIELD on the tower's name band.",
-    "The jumbotron markers stay on the retail screens (the tower's vertical board and the south end's low screen), which the kit keeps.",
-    "DESIGN (main, 2026-09-29): the boards' bodies and backs take lambert66, a plain retail material, at their dark colour (a solid panel from behind); the frame's material stays on the thin border only."
-  ],
-  "team": "SEA",
-  "venue": "s26"
+   ]
+  }
+ ],
+ "reduce": {
+  "clear_unused": true
+ },
+ "repaint": [
+  {
+   "material": "fieldwall",
+   "png": "s26_sign_fieldwall.png"
+  },
+  {
+   "material": "lambert69",
+   "png": "s26_sign_lambert69.png"
+  },
+  {
+   "material": "lambert70",
+   "png": "s26_sign_lambert70.png"
+  },
+  {
+   "material": "lambert74",
+   "png": "s26_sign_lambert74.png"
+  }
+ ],
+ "replace": [
+  {
+   "keep": [],
+   "shape": "group391"
+  },
+  {
+   "keep": [],
+   "shape": "group392"
+  }
+ ],
+ "schema": "nfl2k5_board_kit/v1",
+ "shrink": true,
+ "signs": [
+  {
+   "centre": [
+    -70.6,
+    8.2,
+    -58.7
+   ],
+   "colour": [
+    34,
+    34,
+    38
+   ],
+   "group": "bk_back",
+   "material": "lambert15",
+   "size": [
+    6.5,
+    4.2
+   ],
+   "uv": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "yaw": -90.0
+  },
+  {
+   "centre": [
+    -74.0,
+    8.2,
+    -36.8
+   ],
+   "colour": [
+    34,
+    34,
+    38
+   ],
+   "group": "bk_back",
+   "material": "lambert15",
+   "size": [
+    6.5,
+    4.2
+   ],
+   "uv": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "yaw": -90.0
+  },
+  {
+   "centre": [
+    -76.1,
+    8.2,
+    -12.6
+   ],
+   "colour": [
+    34,
+    34,
+    38
+   ],
+   "group": "bk_back",
+   "material": "lambert15",
+   "size": [
+    6.5,
+    4.2
+   ],
+   "uv": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "yaw": -90.0
+  },
+  {
+   "centre": [
+    -76.1,
+    8.2,
+    10.7
+   ],
+   "colour": [
+    34,
+    34,
+    38
+   ],
+   "group": "bk_back",
+   "material": "lambert15",
+   "size": [
+    6.5,
+    4.2
+   ],
+   "uv": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "yaw": -90.0
+  },
+  {
+   "centre": [
+    -74.3,
+    8.2,
+    33.6
+   ],
+   "colour": [
+    34,
+    34,
+    38
+   ],
+   "group": "bk_back",
+   "material": "lambert15",
+   "size": [
+    6.5,
+    4.2
+   ],
+   "uv": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "yaw": -90.0
+  },
+  {
+   "centre": [
+    -71.2,
+    8.2,
+    55.7
+   ],
+   "colour": [
+    34,
+    34,
+    38
+   ],
+   "group": "bk_back",
+   "material": "lambert15",
+   "size": [
+    6.5,
+    4.2
+   ],
+   "uv": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "yaw": -90.0
+  }
+ ],
+ "sources": [
+  "Seattle Seahawks, 'Lumen Field Celebrates 20 Years With New Stadium Enhancements' (2022-07-20, https://www.seahawks.com/news/lumen-field-celebrates-20-years-with-new-stadium-enhancements): two new north-end video boards, Mitsubishi Diamond Vision, 39.90 ft high by 70.34 ft wide, more than double the old north-end boards.",
+  "Wikipedia, Lumen Field (2022 renovations): 'the replacement of a pair of video display boards at the north end of the stadium with Diamond Vision boards from Mitsubishi Electric that were more than double the size of the pre-existing ones'; the U-shape opens to the north, where a 13-story tower carries the vertical scoreboard over the Hawks' Nest.",
+  "The retail s26 scene (PROVED OFFLINE): +z is the real north end (the tower, group464, over the Hawks' Nest). The pre-existing pair are the stats boards of group330 (x+) and group331 (x-): lambert73 quads 13.5 m wide and 12.9 m tall (bottom 34.4 m, top 47.4 m) on the north corner structures (top 33.7 m), each square to the field diagonally, over a lambert74 base strip (y 31.1 to 34.5). Both go.",
+  "Commons photos (2023: r007 toward the north end, r009 from the south-east) show the two landscape boards at the north corners, flanking the tower (reference only).",
+  "DESIGN: no pose was solved (the 2023 frames are soccer set-ups under a wide lens), so each new board stands on its corner structure's roof (33.55 m) at the roof's field edge, centred on it and square to the structure's front face (the retail face from (+-45.94 to +-46.55, 127.9) to (+-64.39, 120.59), 19.9 m), its frame's foot on the roof and its 1.5 m body over the roof, at the published 70.34 x 39.9 ft, so it reads as mounted on the corner towers the photos show; frames and bodies in lambert15 at a dark colour. The old pair stood 2.7 m further forward on the lower roof (31.0 m) on their base strips. The tower keeps its retail vertical board and the south end its low screen; the 2026 venue art puts LUMEN FIELD on the tower's name band.",
+  "The jumbotron markers stay on the retail screens (the tower's vertical board and the south end's low screen), which the kit keeps.",
+  "DESIGN (main, 2026-09-29): the boards' bodies and backs take lambert66, a plain retail material, at their dark colour (a solid panel from behind); the frame's material stays on the thin border only.",
+  "The field wall: 2026 broadcast frames of the home games (words, places and colours), the marks from the club files",
+  "NORTH TOWER 2026: LUMEN FIELD, BUD LIGHT, 12 AS ONE and Zillow are the signs themselves, straightened from the 2026 opening frame (fieldart/real/signs/SEA_2026_9.jpg) at their places on the tower; the club head on the screen's upper part; the SEAHAWKS and T-Mobile bars of the earlier art are not on the tower in that frame."
+ ],
+ "team": "SEA",
+ "venue": "s26",
+ "wrap": [
+  {
+   "box": {
+    "x": [
+     -34,
+     34
+    ],
+    "y": [
+     -0.3,
+     2.8
+    ],
+    "z": [
+     -90,
+     -54
+    ]
+   },
+   "facing": [
+    0,
+    -1
+   ],
+   "from": [
+    "fieldwall",
+    "fieldwall2"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_n",
+   "u_m": 72,
+   "v": [
+    0.504,
+    0.996
+   ],
+   "y": [
+    0,
+    2.4
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     -34,
+     34
+    ],
+    "y": [
+     -0.3,
+     2.8
+    ],
+    "z": [
+     54,
+     90
+    ]
+   },
+   "facing": [
+    0,
+    1
+   ],
+   "from": [
+    "fieldwall",
+    "fieldwall2"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_s",
+   "u_m": 72,
+   "v": [
+    0.504,
+    0.996
+   ],
+   "y": [
+    0,
+    2.4
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     24,
+     60
+    ],
+    "y": [
+     -0.3,
+     2.8
+    ],
+    "z": [
+     -52,
+     52
+    ]
+   },
+   "facing": [
+    1,
+    0
+   ],
+   "from": [
+    "fieldwall",
+    "fieldwall2"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_e",
+   "u_m": 50,
+   "v": [
+    0.004,
+    0.496
+   ],
+   "y": [
+    0,
+    2.4
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     -60,
+     -24
+    ],
+    "y": [
+     -0.3,
+     2.8
+    ],
+    "z": [
+     -52,
+     52
+    ]
+   },
+   "facing": [
+    -1,
+    0
+   ],
+   "from": [
+    "fieldwall",
+    "fieldwall2"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_w",
+   "u_m": 50,
+   "v": [
+    0.004,
+    0.496
+   ],
+   "y": [
+    0,
+    2.4
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     -60,
+     60
+    ],
+    "y": [
+     -0.3,
+     2.8
+    ],
+    "z": [
+     -90,
+     90
+    ]
+   },
+   "from": [
+    "fieldwall",
+    "fieldwall2"
+   ],
+   "material": "bk_wallcorner",
+   "name": "bk_wall_c",
+   "u_m": 4,
+   "v": [
+    0,
+    1
+   ],
+   "y": [
+    0,
+    2.4
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     -40,
+     40
+    ],
+    "y": [
+     2.5,
+     6.5
+    ],
+    "z": [
+     70,
+     82
+    ]
+   },
+   "from": [
+    "fieldwall",
+    "fieldwall2"
+   ],
+   "material": "bk_wallcorner",
+   "name": "bk_gates",
+   "u_m": 4,
+   "v": [
+    0,
+    1
+   ],
+   "y": [
+    3,
+    6
+   ]
+  }
+ ]
 }

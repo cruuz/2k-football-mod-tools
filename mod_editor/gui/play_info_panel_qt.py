@@ -17,7 +17,7 @@ class PlayInfoPanel(QWidget):
         self._report_dir = rules.REFERENCE_PATH.parents[2].resolve()
         self.setObjectName('playInfoPanel')
         root = QVBoxLayout(self)
-        root.addWidget(QLabel('PLAY reference | EXPERIMENTAL / UNWITNESSED'))
+        root.addWidget(QLabel('Play reference'))
         self.search = QLineEdit()
         self.search.setPlaceholderText('Search rules, opcodes, coverage, spy, packs or limits')
         self.search.setClearButtonEnabled(True)

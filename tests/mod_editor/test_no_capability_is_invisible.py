@@ -214,7 +214,7 @@ class CardsTellTheTruthTests(unittest.TestCase):
 
     def test_the_tab_bar_is_styled_for_the_dark_theme(self) -> None:
         """Unstyled QTabBar renders a light strip with unreadable labels."""
-        source = _STUDIO.read_text(encoding="utf-8")
+        source = _STUDIO.with_name("studio_style.py").read_text(encoding="utf-8")     # beta 81: the one style sheet
         for rule in ("QTabBar::tab", "QTabBar::tab:selected", "QTabWidget::pane"):
             self.assertIn(rule, source)
 

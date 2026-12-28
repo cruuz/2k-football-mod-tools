@@ -1,0 +1,43 @@
+{
+ "schema": "nfl2k5_start_screen/v1",
+ "art": {
+  "16:9": {
+   "legalpage": {
+    "file": "legalpage_169.dxt1.xz",
+    "sha256": "68c97f1836d775aa9dba4c59f7e8f42ae39bfe3ad10562d895084ab429401ca7"
+   },
+   "title": {
+    "file": "title_169.dxt1.xz",
+    "sha256": "3ff0d478cbe7182216200ab391ee101df31ae0a89b7cd36b1dd43be8981d0c38"
+   },
+   "legalpage64": {
+    "file": "legalpage64_169.dxt1.xz",
+    "sha256": "68c97f1836d775aa9dba4c59f7e8f42ae39bfe3ad10562d895084ab429401ca7"
+   }
+  },
+  "4:3": {
+   "legalpage": {
+    "file": "legalpage_43.dxt1.xz",
+    "sha256": "bbb7c9044de3da39c009bb4ff6aa5d7204eb5851f0188a06cc39c752c2bcf43e"
+   },
+   "title": {
+    "file": "title_43.dxt1.xz",
+    "sha256": "87a3fbd2d1329478e7a7f843b04a4e9c776c5ea01808fcba37ae9ccd79e16e88"
+   },
+   "legalpage64": {
+    "file": "legalpage64_43.dxt1.xz",
+    "sha256": "bbb7c9044de3da39c009bb4ff6aa5d7204eb5851f0188a06cc39c752c2bcf43e"
+   }
+  }
+ },
+ "old": {
+  "legalpage": [
+   "99337b97bd48e1b3f21b4be1aecd18508df06616214562e87ade56196d765dc6",
+   "a57807d014e26e776cfe4728ab1389c28cc1d6560dd346ac0af472ee6a7c4f15"
+  ],
+  "title": [
+   "ac311402b7cea9b33c71005d5575f2dca8746a31043a9ff589b508bd3ae02bed",
+   "99c4a9f9927ad9b8a29bf269f8769115e7cad37d0f68a5249b92f9342d0b012f"
+  ]
+ }
+}

@@ -6,12 +6,13 @@ import importlib
 import importlib.util
 import os
 from pathlib import Path
-import shutil
 import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+
+from tests.i386_toolchain import gnu_as_elf32
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -54,7 +55,7 @@ class PureTests(unittest.TestCase):
             self.assertEqual(patch._table(level)[:24], patch.RETAIL_CURVE[:24])
             self.assertLess(struct.unpack_from("<f", patch._table(level), 32)[0], .4)
 
-    @unittest.skipUnless(shutil.which("as") and sys.platform.startswith("linux"), "GNU ELF32 assembler required only for regeneration proof")
+    @unittest.skipUnless(gnu_as_elf32() is None and sys.platform.startswith("linux"), "GNU ELF32 assembler required only for regeneration proof")
     def test_assembler_source_reproduces_runtime_template(self):
         subprocess.run([sys.executable, str(ROOT / "tools/nfl2k5_momentum_assemble.py"), "--check"], check=True, cwd=ROOT)
 

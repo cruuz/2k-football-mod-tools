@@ -42,6 +42,7 @@ from PIL import Image, UnidentifiedImageError, __version__ as PILLOW_VERSION
 import apf_helmet_color_transport as dxn_transport
 import apf_inner
 import apf_outer
+import apf_room
 import apf_pants_color_transport as dxt1_transport
 import apf_texture_patch as archive_patch
 import apf_xenos_bc1_mip_layout as bc1_mips
@@ -992,7 +993,8 @@ def _rebuild_entry(
         raise NumberPatchError("number package fixed-allocation tail is not zero")
     active = bytes(header) + bytes(body) + footer
     capacity = package_capacity(entry, record, original_stored)
-    if len(active) > entry.size:
+    placed = apf_room.place(active, entry)
+    if placed is None:
         label_rows = overflow_rows or changed_rows
         raise_package_overflow(
             digits=(str(row["name"]) for row in label_rows),
@@ -1004,7 +1006,7 @@ def _rebuild_entry(
             slot_index=int(label_rows[0]["slot_index"]) if label_rows else None,
             outer_name=str(label_rows[0]["outer_name"]) if label_rows else None,
         )
-    rebuilt = active + bytes(entry.size - len(active))
+    rebuilt, entry = placed
     memory = archive_patch.BytesReader(rebuilt)
     reopened = apf_inner.parse_iff(memory, entry)
     reopened_blocks = [

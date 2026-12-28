@@ -20,12 +20,13 @@ from mod_editor.core.audio_conform import file_dialog_filter, is_supported_suffi
 from mod_editor.core.nfl2k5_music_policy import MENU_TEXT
 from mod_editor.core import nfl2k5_music_playlist as playlist
 from mod_editor.core.nfl2k5_music_catalog import TRACKS
+from mod_editor.gui.ux_text import SHUFFLE_BADGE, SHUFFLE_HELP, keep_shuffle_off
 from mod_editor.studio.music_service import PreparedMusicBatch
 
 
 class _Signals(QObject):
     done = pyqtSignal(object, object)
-    progress = pyqtSignal(str, int, int)
+    progress = pyqtSignal(str, object, object)  # byte counts exceed signed 32-bit Qt ints
 
 
 class _Task(QRunnable):
@@ -160,9 +161,15 @@ class PlaylistPage(QWidget):
         layout = QVBoxLayout(self)
         self.enabled = QCheckBox("Shuffle selected songs in menus, Crib and games")
         self.outtakes = QCheckBox("Include spoken outtakes")
-        self.outtakes.setChecked(True)
         self.beds = QCheckBox("Include 10 background music beds")
-        for widget in (self.enabled, self.outtakes, self.beds):
+        layout.addWidget(self.enabled)
+        keep_shuffle_off(self.enabled)
+        self.enabled.setToolTip(SHUFFLE_HELP)
+        self.enabled.setAccessibleDescription(SHUFFLE_HELP)
+        self.shuffle_note = QLabel(SHUFFLE_BADGE.capitalize() + ". " + SHUFFLE_HELP)
+        self.shuffle_note.setWordWrap(True)
+        layout.addWidget(self.shuffle_note)
+        for widget in (self.outtakes, self.beds):
             layout.addWidget(widget)
         note = QLabel("Choose up to 100 songs to shuffle. Songs you add on the Songs page appear here. "
                       "Loading and shows keep their own music.")
@@ -232,7 +239,7 @@ class PlaylistPage(QWidget):
         checked = {(catalog[i]["bank"], catalog[i]["index"]) for i in value["checked"]}
         for widget in (self.enabled, self.outtakes, self.beds):
             widget.blockSignals(True)
-        self.enabled.setChecked(value["music_shuffle"])
+        self.enabled.setChecked(False)      # b81: not offered (ux_text.SHUFFLE_HELP)
         self.outtakes.setChecked(value["include_outtakes"])
         self.beds.setChecked(value["include_beds"])
         self._catalog = catalog
@@ -360,7 +367,7 @@ class MusicPanel(QWidget):
         self.player = QProcess(self)
         self.player.errorOccurred.connect(lambda _error: self.status.setText("Audio preview failed. Install FFplay or choose another player."))
         layout = QVBoxLayout(self)
-        warning = QLabel("Experimental / unwitnessed: not yet tested in game.")
+        warning = QLabel("Not seen in the game yet.")
         warning.setWordWrap(True)
         layout.addWidget(warning)
         self.controls = QWidget()
@@ -415,7 +422,7 @@ class MusicPanel(QWidget):
         self.songs_page = QWidget()
         songs_layout = QVBoxLayout(self.songs_page)
         heading = QLabel("Add your music")
-        heading.setStyleSheet("font-size: 22px; font-weight: bold;")
+        heading.setObjectName("bigTitle")
         songs_layout.addWidget(heading)
         help_text = QLabel("Choose your original music files or drop them anywhere on this page. "
                           "The game plays music at 22,050 Hz (16-bit). Higher-rate files will be "
@@ -807,7 +814,7 @@ class MusicPanel(QWidget):
         if row.spoken:
             text += "Spoken outtake. "
         if row.presentation:
-            text += "Presentation timing and exact cue identity remain untested. "
+            text += "When the game plays it is not known for sure. "
         if metadata:
             fit = metadata["fit"]
             text += (f"Dropped file {fit['source_seconds']:.3f} seconds; trimmed {fit['trimmed_seconds']:.3f}; "

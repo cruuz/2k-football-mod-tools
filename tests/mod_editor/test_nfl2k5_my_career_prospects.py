@@ -108,7 +108,7 @@ class NativeCreationTests(unittest.TestCase):
         from tests.mod_editor.test_nfl2k5_my_career_frontend import retail_roster, FrontendTests
         payload = mode.apply(retail_bytes())[0]
         source = retail_roster()
-        for position in (0, 4):
+        for position in (0, 2, 4):
             for tier in range(1, 5):
                 with self.subTest(position=position, tier=tier), Machine(payload) as m:
                     m.frontend(source)
@@ -127,6 +127,15 @@ class NativeCreationTests(unittest.TestCase):
                     self.assertEqual(m.top(), m.labels['apartment'])
                     rank = m.call('mode_prospect_rank')
                     self.assertEqual((m.uc.mem_read(p + 41, 1)[0] >> 2) & 7, rank)
+                    # The level says how deep he begins, and never behind men who are not there: a punter with one
+                    # other punter on his club is P2 (he was P3 for his first week).
+                    club = m.get(m.state + 2588)
+                    chain = sorted((m.uc.mem_read(q + 41, 1)[0] >> 2) & 7
+                                   for q in (m.get(club + 4 * i) for i in range(m.uc.mem_read(club + 0x11C, 1)[0]))
+                                   if m.uc.mem_read(q + 53, 1)[0] == position)
+                    level = 7 if tier == 4 else tier + 1 if position == 4 else 1 if tier == 1 else 2
+                    self.assertEqual(rank, min(level, len(chain) - 1))
+                    if position == 2: self.assertEqual(chain, [0, 1])
                     # Routine launches retain the starting place. Start MyPlayer
                     # remains an explicit later promotion in Apartment Settings.
                     before = bytes(m.uc.mem_read(p, 84))

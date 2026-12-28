@@ -200,14 +200,7 @@ def merge_twins(palette, mud, planes, needed, limit, exclude):
     for plane in planes:
         counts += np.bincount(plane.ravel(), minlength=256)
     live = [i for i in range(256) if palette[i, 3] == 255 and counts[i] > 0 and i not in exclude]
-    pairs = []
-    for a in live:
-        for b in live:
-            if a == b or np.abs(palette[a, :3] - palette[b, :3]).max() > limit:
-                continue
-            if mud is not None and np.abs(mud[a, :3] - mud[b, :3]).max() > limit:
-                continue
-            pairs.append((int(counts[a]), a, b))
+    pairs = [(int(counts[a]), a, b) for a, b in kit.twins(palette, mud, live, limit)]
     freed, moved, gone, kept = [], 0, set(), set()
     for count, a, b in sorted(pairs):
         if len(freed) >= needed:
@@ -486,14 +479,23 @@ def rebuild_bump_span(span, chunk, new):
 
 # -- kit packages ----------------------------------------------------------------------------------------------------
 
+def _other_socks(row, raw) -> bool:
+    if row["kind"] != "pants":
+        return False
+    sock = kit._chunk_for(raw, int(row["socks_chunk"]))
+    return sha(raw[sock.offset:sock.end_offset]) != row["socks_sha256"]
+
+
+def _cache_key(span, row):
+    return row["kind"], row["texture"], sha(span), row.get("legging"), row.get("legging_wet")
+
+
 def compile_row(span, row, document, raw, cache=None):
     """Compile one pinned texture. ``cache`` (one build) reuses the output of an identical span compiled with the
     same parameters: kits of one club often share their retail bump map."""
-    if row["kind"] == "pants":
-        sock = kit._chunk_for(raw, int(row["socks_chunk"]))
-        if sha(raw[sock.offset:sock.end_offset]) != row["socks_sha256"]:
-            return None, "socks"
-    key = (row["kind"], row["texture"], sha(span), row.get("legging"), row.get("legging_wet"))
+    if _other_socks(row, raw):
+        return None, "socks"
+    key = _cache_key(span, row)
     if cache is not None and key in cache:
         return cache[key]
     out = _compile_row(span, row, document)
@@ -509,6 +511,38 @@ def _compile_row(span, row, document):
     if row["kind"] == "splayer":
         return compile_p8(span, row, hems["splayer"], "txtr")
     return compile_bump(span, row, hems["pants"])
+
+
+def _row_job(job):
+    """One texture in a helper process; None when it fails: the step then compiles it itself and says why."""
+    try:
+        return _compile_row(*job)
+    except Exception:       # noqa: BLE001 - reported by the ordinary path
+        return None
+
+
+def precompile(kits, document, cache):
+    """Fill ``cache`` for ``kits`` ((selector, package bytes) pairs) in helper processes. ``compile_resource`` still
+    decides what each kit takes, and checks every texture against its output pin."""
+    from . import nfl2k5_late_steps as late
+    jobs = {}
+    for selector, raw in kits:
+        for row in document["textures"]:
+            if row["selector"] != selector:
+                continue
+            try:
+                chunk = kit._chunk_for(raw, row["chunk"])
+                span = raw[chunk.offset:chunk.end_offset]
+                if (len(raw), chunk.offset, len(span)) == (row["resource_size"], row["offset"], row["length"]) and \
+                        sha(span) in known_pairs(row) and not _other_socks(row, raw):
+                    jobs.setdefault(_cache_key(span, row), (bytes(span), row, dict(hem=document["hem"])))
+            except (ValueError, IndexError, StopIteration):
+                continue
+    workers = late.worker_count(len(jobs), per_worker_mb=200)
+    if workers > 1:
+        for key, result in zip(jobs, late.ordered_map(_row_job, jobs.values(), workers)):
+            if result is not None:
+                cache[key] = result
 
 
 def known_pairs(row) -> dict:
@@ -566,13 +600,17 @@ def compile_resource(selector, raw, *, strict=True, document=None, cache=None):
                               changed_bytes=sum(p["changed_bytes"] for p in parts), parts=parts)
 
 
-def selectors(document=None):
+def selectors(document=None, *, keep_washington=False):
+    from .nfl2k5_keep_redskins import is_washington_selector
     document = document or spec()
-    return sorted({r["selector"] for r in document["textures"]})
+    return sorted({r["selector"] for r in document["textures"]
+                   if not (keep_washington and is_washington_selector(r["selector"]))})
 
 
-def apply_to_image(path, *, strict=False, document=None):
-    """Studio uniform finish pass (after the uf3 kit finish): only the pinned kit chunk spans are written."""
+def apply_to_image(path, *, strict=False, document=None, keep_washington=False):
+    """Studio uniform finish pass (after the uf3 kit finish): only the pinned kit chunk spans are written.
+    ``keep_washington`` (b81 W4) leaves Washington's 29H0/29A0/29H9/29A9 packages at retail: their retail bump map
+    matches this pass's input pin, so without it the Redskins would take the 2026 pants hem."""
     document = document or spec()
     try:
         with bump._Image.open(Path(path), writable=False) as source:
@@ -582,7 +620,7 @@ def apply_to_image(path, *, strict=False, document=None):
         if strict:
             raise
         return dict(state="other_image", written_spans=0, written_bytes=0, changed_bytes=0, kits=[])
-    wanted = selectors(document)
+    wanted = selectors(document, keep_washington=keep_washington)
     if not strict and not all(s + ".IFF" in names for s in wanted):
         return dict(state="other_uniform", written_spans=0, written_bytes=0, changed_bytes=0, kits=[])
     kits, written, written_bytes = [], 0, 0
@@ -593,6 +631,8 @@ def apply_to_image(path, *, strict=False, document=None):
             by_name.setdefault(bump.logical_name_for(entry.name_id), []).append(entry)
         # Preflight every kit before the first write, so a refusal leaves the image untouched.
         plans, cache = [], {}
+        precompile(((s, image.read_segments(index.sub_extents(e, 0, e.size)))
+                    for s in wanted for e in by_name.get(s + ".IFF", [])), document, cache)
         for selector in wanted:
             entries = by_name.get(selector + ".IFF", [])
             require(len(entries) == 1, selector + " kit package absent or duplicated")

@@ -1,0 +1,392 @@
+[
+ {
+  "index": 141,
+  "first": "Kyle",
+  "last": "Hamilton",
+  "why": "listed there by his club",
+  "position": 6,
+  "chart_order": 0
+ },
+ {
+  "index": 1415,
+  "first": "Nick",
+  "last": "Emmanwori",
+  "why": "listed there by his club",
+  "position": 6,
+  "chart_order": 0
+ },
+ {
+  "index": 2733,
+  "first": "Olisaemeka",
+  "last": "Udoh",
+  "why": "#68 is worn by a 53-man player",
+  "jersey": 52
+ },
+ {
+  "index": 3274,
+  "first": "Reddy",
+  "last": "Steward",
+  "why": "#27 is worn by a 53-man player",
+  "jersey": 2
+ },
+ {
+  "index": 2511,
+  "first": "Pierre",
+  "last": "Strong",
+  "why": "#22 is worn by a 53-man player",
+  "jersey": 1
+ },
+ {
+  "index": 2808,
+  "first": "James",
+  "last": "Proche",
+  "why": "#13 is worn by a 53-man player",
+  "jersey": 2
+ },
+ {
+  "index": 3195,
+  "first": "Christian",
+  "last": "Kirk",
+  "why": "#3 is worn by a man of the 53 while he is on injured reserve",
+  "jersey": 1
+ },
+ {
+  "index": 3453,
+  "first": "Jeremiah",
+  "last": "Owusu-Koramoah",
+  "why": "#6 is worn by a man of the 53 while he is on injured reserve",
+  "jersey": 14
+ },
+ {
+  "index": 36,
+  "first": "Gardner",
+  "last": "Minshew",
+  "why": "#15 is worn by a man of the 53 while he is on injured reserve",
+  "jersey": 11
+ },
+ {
+  "index": 644,
+  "first": "DaVon",
+  "last": "Hamilton",
+  "why": "#52 is worn by a man of the 53 while he is on injured reserve",
+  "jersey": 53
+ },
+ {
+  "index": 1035,
+  "first": "Blake",
+  "last": "Grupe",
+  "why": "#19 is worn by a man of the 53 while he is on injured reserve",
+  "jersey": 25
+ },
+ {
+  "index": 1507,
+  "first": "Tyjae",
+  "last": "Spears",
+  "why": "#2 is worn by a man of the 53 while he is on injured reserve",
+  "jersey": 9
+ },
+ {
+  "index": 1158,
+  "first": "DeVonta",
+  "last": "Smith",
+  "why": "89: no outside support for more",
+  "ratings": {
+   "consistency": 89
+  }
+ },
+ {
+  "index": 1166,
+  "first": "Joey",
+  "last": "Porter",
+  "why": "88: no outside support for more",
+  "ratings": {
+   "consistency": 57
+  }
+ },
+ {
+  "index": 20,
+  "first": "Jon",
+  "last": "Gaines",
+  "why": "center since Froholdt went on injured reserve (12/23); all 67 snaps there in week 15",
+  "position": 12,
+  "chart_order": 0
+ },
+ {
+  "index": 1078,
+  "first": "Trey",
+  "last": "Zuhn",
+  "why": "right guard on the club and the ESPN chart, not the second center",
+  "position": 13,
+  "chart_order": 1
+ },
+ {
+  "index": 162,
+  "first": "Cole",
+  "last": "Bishop",
+  "why": "free safety on the club and the ESPN chart, all 71 snaps in week 15; shown 77 as before the move (77), the new position alone would show 84",
+  "position": 5,
+  "chart_order": 0,
+  "ratings": {
+   "coverage": 66,
+   "run_coverage": 59,
+   "tackle": 61,
+   "catch": 49,
+   "consistency": 48
+  }
+ },
+ {
+  "index": 216,
+  "first": "Zakee",
+  "last": "Wheatley",
+  "why": "free safety on the ESPN chart; 193 snaps in three games, Ransom 24; shown 63 as before the move (63), the new position alone would show 68",
+  "position": 5,
+  "chart_order": 0,
+  "ratings": {
+   "coverage": 61,
+   "run_coverage": 42,
+   "tackle": 32,
+   "catch": 53,
+   "consistency": 36
+  }
+ },
+ {
+  "index": 302,
+  "first": "Cam",
+  "last": "Lewis",
+  "why": "first at safety on the club and the ESPN chart, back at practice in full 12/23; shown 70 as before the move (70), the new position alone would show 77",
+  "position": 5,
+  "chart_order": 0,
+  "ratings": {
+   "coverage": 72,
+   "run_coverage": 44,
+   "tackle": 57,
+   "catch": 55,
+   "consistency": 47
+  }
+ },
+ {
+  "index": 654,
+  "first": "Wyatt",
+  "last": "Milum",
+  "why": "left tackle on the ESPN chart since Van Lanen went on injured reserve (12/22)",
+  "position": 14,
+  "chart_order": 0
+ },
+ {
+  "index": 1290,
+  "first": "Trey",
+  "last": "Pipkins",
+  "why": "right tackle on the ESPN chart; 54, 58 and 69 snaps in the last three games; shown 66 as before the move (66), the new position alone would show 61",
+  "position": 14,
+  "chart_order": 1,
+  "ratings": {
+   "run_blocking": 87,
+   "pass_blocking": 78,
+   "consistency": 27
+  }
+ },
+ {
+  "index": 744,
+  "first": "Michael",
+  "last": "Taaffe",
+  "why": "free safety on the ESPN chart, first at safety on the club chart; 203 snaps in three games; shown 79 as before the move (79), the new position alone would show 86",
+  "position": 5,
+  "chart_order": 0,
+  "ratings": {
+   "coverage": 75,
+   "run_coverage": 59,
+   "tackle": 61,
+   "catch": 49,
+   "consistency": 49
+  }
+ },
+ {
+  "index": 687,
+  "first": "Daniel",
+  "last": "Faalele",
+  "why": "right tackle on the club chart (first) and the ESPN chart (first); limited (ankle) 12/23",
+  "position": 14,
+  "chart_order": 1
+ },
+ {
+  "index": 3444,
+  "first": "Patrick",
+  "last": "Mekari",
+  "why": "plays G now; shown 68 as before the move (68), the new position alone would show 72",
+  "ratings": {
+   "run_blocking": 66,
+   "pass_blocking": 65,
+   "consistency": 37
+  }
+ },
+ {
+  "index": 103,
+  "first": "Olamide",
+  "last": "Zaccheaus",
+  "why": "2026: 11 games, 8 catches, 43 yards, 0 TD; place 64 of 172 by rating, 158 by what he made a game",
+  "ratings": {
+   "break_tackle": 56,
+   "catch": 69,
+   "run_route": 71,
+   "hold_onto_ball": 68
+  }
+ },
+ {
+  "index": 3137,
+  "first": "Tank",
+  "last": "Dell",
+  "why": "2026: 8 games, 27 catches, 383 yards, 1 TD; place 103 of 172 by rating, 42 by what he made a game",
+  "ratings": {
+   "break_tackle": 52,
+   "catch": 88,
+   "run_route": 87,
+   "hold_onto_ball": 89
+  }
+ },
+ {
+  "index": 22,
+  "first": "Reggie",
+  "last": "Virgil",
+  "why": "2026: 5 games, 10 catches, 247 yards, 3 TD; place 104 of 172 by rating, 39 by what he made a game",
+  "ratings": {
+   "break_tackle": 50,
+   "catch": 74,
+   "run_route": 72,
+   "hold_onto_ball": 78
+  }
+ },
+ {
+  "index": 470,
+  "first": "Pat",
+  "last": "Bryant",
+  "why": "2026: 10 games, 39 catches, 541 yards, 6 TD; place 105 of 172 by rating, 32 by what he made a game",
+  "ratings": {
+   "break_tackle": 73,
+   "catch": 90,
+   "run_route": 64,
+   "hold_onto_ball": 99
+  }
+ },
+ {
+  "index": 3206,
+  "first": "Harrison",
+  "last": "Wallace",
+  "why": "2026: 5 games, 23 catches, 293 yards, 1 TD; place 153 of 172 by rating, 29 by what he made a game",
+  "ratings": {
+   "break_tackle": 43,
+   "catch": 70,
+   "run_route": 68,
+   "hold_onto_ball": 82
+  }
+ },
+ {
+  "index": 1316,
+  "first": "David",
+  "last": "Njoku",
+  "why": "2026: 7 games, 19 catches, 198 yards, 0 TD; place 81 of 96 by rating, 30 by what he made a game",
+  "ratings": {
+   "break_tackle": 99,
+   "catch": 93,
+   "run_route": 86,
+   "hold_onto_ball": 99
+  }
+ },
+ {
+  "index": 1400,
+  "first": "Emanuel",
+  "last": "Wilson",
+  "why": "2026: 10 games, 611 rushing and 117 receiving yards, 4 TD; place 62 of 107 by rating, 25 by what he made a game",
+  "ratings": {
+   "break_tackle": 86,
+   "catch": 76,
+   "run_route": 50,
+   "hold_onto_ball": 80
+  }
+ },
+ {
+  "index": 439,
+  "first": "Jonah",
+  "last": "Coleman",
+  "why": "2026: 10 games, 505 rushing and 229 receiving yards, 9 TD; place 82 of 107 by rating, 24 by what he made a game",
+  "ratings": {
+   "break_tackle": 77,
+   "catch": 74,
+   "run_route": 56,
+   "hold_onto_ball": 90
+  }
+ },
+ {
+  "index": 1294,
+  "first": "Kimani",
+  "last": "Vidal",
+  "why": "2026: 10 games, 217 rushing and 108 receiving yards, 2 TD; place 93 of 107 by rating, 57 by what he made a game",
+  "ratings": {
+   "break_tackle": 79,
+   "catch": 57,
+   "run_route": 42,
+   "hold_onto_ball": 80
+  }
+ },
+ {
+  "index": 288,
+  "first": "Kyle",
+  "last": "Monangai",
+  "why": "2026: 9 games, 536 rushing and 93 receiving yards, 7 TD; place 97 of 107 by rating, 28 by what he made a game",
+  "ratings": {
+   "break_tackle": 75,
+   "catch": 74,
+   "run_route": 48,
+   "hold_onto_ball": 99
+  }
+ },
+ {
+  "index": 1806,
+  "first": "Audric",
+  "last": "Estime",
+  "why": "2026: 7 games, 289 rushing and 26 receiving yards, 4 TD; place 105 of 107 by rating, 46 by what he made a game",
+  "ratings": {
+   "break_tackle": 62,
+   "catch": 51,
+   "hold_onto_ball": 88
+  }
+ },
+ {
+  "index": 1122,
+  "first": "Jonathan",
+  "last": "Greenard",
+  "why": "2026: 7 games, 2 sacks, 5 hits, 6 pressures on 308 snaps; place 37 of 126 by rating, 90 by what he made a game",
+  "ratings": {
+   "catch": 30,
+   "tackle": 78,
+   "run_coverage": 67,
+   "pass_rush": 76,
+   "coverage": 42
+  }
+ },
+ {
+  "index": 912,
+  "first": "Cameron",
+  "last": "Jordan",
+  "why": "2026: 11 games, 1 sacks, 2 hits, 3 pressures on 326 snaps; place 50 of 126 by rating, 121 by what he made a game",
+  "ratings": {
+   "catch": 29,
+   "tackle": 78,
+   "run_coverage": 65,
+   "pass_rush": 65,
+   "coverage": 41
+  }
+ },
+ {
+  "index": 484,
+  "first": "D.J.",
+  "last": "Wonnum",
+  "why": "2026: 11 games, 9 sacks, 15 hits, 20 pressures on 541 snaps; place 125 of 126 by rating, 26 by what he made a game",
+  "ratings": {
+   "catch": 52,
+   "tackle": 95,
+   "run_coverage": 71,
+   "pass_rush": 66,
+   "coverage": 57
+  }
+ }
+]

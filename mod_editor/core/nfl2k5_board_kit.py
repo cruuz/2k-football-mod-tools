@@ -44,10 +44,14 @@ The rule on the 2026 venue art (main, 2026-09-28): the kit never covers venue ar
 to a board housing the renovation replaced (the old boards' ad strips, frames and housings), and it cuts such a panel
 rather than leave it behind a new surface. covered_venue_art checks every venue's scene against the rule.
 
-The kit adds no texture and no material (the new boards draw the retail ``jumbo_tron`` and frame materials), and every
-texture keeps its index and bytes except the freed slots ``paint`` repaints, which nothing else draws and the 2026
-venue art never paints (checked against its table): the 2026 venue art (u4) and Modern colour, which write before it in
-a build, keep their work, and Modern playing surfaces, after it, leaves the stadium scene alone.
+The steps of beta 81 live in ``nfl2k5_board_kit_parts`` (its docstring describes each): new art sheets and materials,
+wall wraps laid along the field walls, a venue sheet's cells laid over (``repaint``), recoloured seats, signs turned the
+right way round, bowls, stands, shells, tubes and signs built new, and the shrinking that pays for them. A venue file
+that names none of them builds exactly the bytes it built before they existed.
+
+Every texture keeps its index, and its bytes too except the freed slots ``paint`` repaints and the sheets ``repaint``
+names. The 2026 venue art (u4) and Modern colour write before the kit in a build, so a ``repaint`` lands on top of
+their work; Modern playing surfaces, after it, leaves the stadium scene alone.
 
 A stadium the kit cannot build on is left as it is (b77 e4, Coach Edwards' photo of 4 October 2026: one stadium, Kansas
 City, refused a whole build after hours of work). Every stadium is judged whole, by what its nine bundles hold:
@@ -74,6 +78,7 @@ import struct
 from functools import lru_cache
 from pathlib import Path
 
+from . import nfl2k5_board_kit_parts as parts    # new art, upper stands, wall wraps, signs, towers (beta 81)
 from . import nfl2k5_metlife_model as mm        # Mesh, the camera and chunk helpers (landed)
 from . import nfl2k5_scne_builder as sb
 from . import nfl2k5_sofi_model as sm           # template shapes, submesh extraction, vertex reader (landed)
@@ -113,7 +118,7 @@ def spec(venue):
     sb.require(all(isinstance(doc.get(k), str) and doc[k] for k in ("name", "team", "help")) and doc.get("sources"),
                f"{p}: name, team, help and sources are required")
     known = {"schema", "venue", "name", "team", "help", "sources", "env", "replace", "drop", "cut", "move", "boards",
-             "paint", "ribbons", "panels", "markers"}
+             "paint", "ribbons", "panels", "markers", "light"} | set(parts.KEYS)
     sb.require(set(doc) <= known, f"{p}: unknown keys {sorted(set(doc) - known)}")
     return doc
 
@@ -131,8 +136,8 @@ def _help_text():
             "with the old boards and their frames taken out and the game clock and scores moved onto the new boards where "
             "the old boards carried them"
             + (f": {listed}" if listed else "") + ". The 2026 venue art and Modern colour keep their work on these "
-            "stadiums. A stadium the boards cannot be built on (Kansas City when Modern Arrowhead is on, or one another "
-            "tool changed) stays exactly as it is and is named when the disc is ready. "
+            "stadiums. A stadium the boards cannot be built on (Kansas City when Modern Arrowhead is on, or one this Studio "
+            "does not recognize) stays exactly as it is and is named when the disc is ready. "
             "Off in every preset; appearance in game is unwitnessed.")
 
 
@@ -471,10 +476,18 @@ def _drawn_materials(sc):
     return {sc.materials[sub.material].name for s in sc.shapes for sub in s.submeshes}
 
 
+#: Keep Washington Redskins: the pictures of Washington's boards and walls with the old name and logo. ``_REDSKINS`` is
+#: set only while such a build composes a bundle (``_compose``).
+REDSKINS_DIR = DATA_DIR.parent / "nfl2k5_keep_redskins_2026" / "boards"
+_REDSKINS = False
+
+
 def _art(name):
     """An authored RGBA image from the kit's art folder (reviewed PNGs; plain type, no marks)."""
     from PIL import Image
     p = ART_DIR / name
+    if _REDSKINS and (REDSKINS_DIR / name).is_file():
+        p = REDSKINS_DIR / name
     sb.require(p.is_file(), f"board kit art {name} is missing from this build")
     with Image.open(p) as im:
         return np.asarray(im.convert("RGBA"))
@@ -542,6 +555,9 @@ def _panel_mesh(panel, colours_of):
         w, h = float(math.np_norm(b - a)), float(math.np_norm(d - a))
         k = float(part.get("uv_m", 4.0))
         uv = [(0.0, h / k), (w / k, h / k), (w / k, 0.0), (0.0, 0.0)]
+        if "uv" in part:                                           # [u0, v0, u1, v1]: the first point is at u0, v1 (the foot)
+            u0, v0, u1, v1 = part["uv"]
+            uv = [(u0, v1), (u1, v1), (u1, v0), (u0, v0)]
         toward = np.array(part["toward"], float)
         m.quad(part["material"], a, b, c, d, *uv, facing=lambda p_, t=toward: t - p_)
         if part.get("two_sided"):
@@ -555,6 +571,7 @@ def renovate(sc, venue):
     s = spec(venue)
     tmpl_shape, tmpl_node = sm._template_shape(sc)
     info = dict(replaced=[], dropped=[], boards=[])
+    kit = parts.before_cuts(sc, s, _material_colour, _art)
     frame_colours = {}
     for board in s.get("boards", ()):
         for part in (board.get("frame"), board.get("structure")):
@@ -604,6 +621,8 @@ def renovate(sc, venue):
         _move(sc, mv_["shape"], set(mv_["materials"]), float(mv_.get("toward_field", 0.0)), float(mv_.get("dy", 0.0)),
               float(mv_.get("min_abs_z", 0.0)), mv_.get("axis", "radial"))
         for mv_ in s.get("move", ())]
+    if kit is not None:
+        info.update(parts.build(kit, tmpl_shape, tmpl_node, in_box=_in_box, triangles=_triangles, vertices=sm._vertices))
     # boards
     feed = (FEED_VERTEX, FEED_VERTEX, FEED_VERTEX, 255)
     centres = {}
@@ -656,6 +675,12 @@ def renovate(sc, venue):
     for marker, board in s.get("markers", {}).items():
         mk = sc.marker(marker)
         struct.pack_into("<3f", mk.record, 0x10, *(v * 100.0 for v in centres[board]))
+    if kit is not None and s.get("shrink"):
+        info["shrunk"] = kit.shrink(kit.drawn)
+    if kit is not None and s.get("reduce"):
+        info["reduced"] = kit.reduce()
+    if kit is not None and s.get("compact"):
+        info["compacted"] = kit.compact(s["compact"])
     return info
 
 
@@ -665,7 +690,7 @@ def made_shapes(venue):
     """The names of the shapes the kit makes at a venue (its boards, ribbons and panels)."""
     doc = spec(venue)
     out = {b["name"] for b in doc.get("boards", ())} | {p["name"] for p in doc.get("panels", ())}
-    return out | ({"bk_ribbons"} if doc.get("ribbons") else set())
+    return out | ({"bk_ribbons"} if doc.get("ribbons") else set()) | parts.made_shapes(doc)
 
 
 def _static_triangles(sc, keep):
@@ -821,6 +846,8 @@ PINS_DIR = DATA_DIR / "pins"
 RECEIPT_SCHEMA = "nfl2k5_board_kit_receipt/v1"
 BUILD_CAPTION = "Modern stadium boards (experimental)"
 HELP_TEXT = _help_text()
+#: named as the owner of the stadiums a 64 MB build leaves out (mod_build._board_kit_options)
+SMALL_MEMORY = "the 64 MB edition"
 #: how Modern Arrowhead is named in the boards' own sentences; Kansas City (s13) is the one kit stadium it also writes
 ARROWHEAD = "Modern Arrowhead"
 #: the bundle states the boards can be built on (``applied`` already carries them)
@@ -1043,13 +1070,14 @@ def venue_label(venue):
         return venue
 
 
-def plan_venues(states, owned=None):
+def plan_venues(states, owned=None, *, keep_washington=False):
     """What the boards do with each stadium, from {bundle name: bundle state}.
 
     {"write": [venues whose scenes the boards go on], "keep": [venues that already carry them],
-    "skip": {venue: {"kind": "owned" | "foreign", "by": option or None, "bundles": [names]}}}. A stadium is judged
-    whole: one changed bundle keeps all nine as they are, so the day, afternoon and night boards never disagree.
-    ``owned`` names the stadiums another selected option writes in this very build ({"s13": "Modern Arrowhead"})."""
+    "skip": {venue: {"kind": "owned" | "foreign" | "kept", "by": option or None, "bundles": [names]}}}. A stadium is
+    judged whole: one changed bundle keeps all nine as they are, so the day, afternoon and night boards never
+    disagree. ``owned`` names the stadiums another selected option writes in this very build ({"s13": "Modern
+    Arrowhead"}). ``keep_washington`` leaves Washington's stadium out of the plan entirely."""
     owned = dict(owned or {})
     grouped = {}
     for name, state in states.items():
@@ -1061,7 +1089,9 @@ def plan_venues(states, owned=None):
             continue
         by = owned.get(venue) or (ARROWHEAD if "arrowhead" in rows.values() else None)
         other = sorted(n for n, st in rows.items() if st not in BUILDABLE + ("applied", "arrowhead"))
-        if by is not None:
+        if keep_washington and venue == "s29" and not all(st == "applied" for st in rows.values()):
+            plan["skip"][venue] = dict(kind="kept", by=None, bundles=sorted(rows))
+        elif by is not None:
             plan["skip"][venue] = dict(kind="owned", by=by, bundles=sorted(rows))
         elif other:
             plan["skip"][venue] = dict(kind="foreign", by=None, bundles=other)
@@ -1077,6 +1107,11 @@ def _skipped(plan):
 
 
 def _why(row):
+    if row["kind"] == "kept":
+        return ("Washington is being kept as the retail Redskins, so this stadium's boards stay exactly as the "
+                "retail disc made them.")
+    if row["by"] == SMALL_MEMORY:
+        return "at 64 MB the game has no memory left for the boards here, so this stadium keeps the original ones."
     if row["kind"] == "owned":
         return (f"this stadium belongs to {row['by']} and the boards cannot be built on its scenes, so it stays "
                 f"exactly as {row['by']} made it.")
@@ -1122,26 +1157,26 @@ def _nothing_to_build_on(rows, plan):
     return text
 
 
-def image_report(source, *, owned=None, brief=False):
+def image_report(source, *, owned=None, brief=False, keep_washington=False):
     """One reading of an image for the Build page: its state, what the boards would write or keep, what stays."""
     rows = bundle_states(source, brief=brief)
-    plan = plan_venues(rows, owned)
+    plan = plan_venues(rows, owned, keep_washington=keep_washington)
     return dict(state=_state_of(rows, plan), write=list(plan["write"]), keep=list(plan["keep"]),
                 skipped=_skipped(plan), notes=skip_notes(plan))
 
 
-def image_status(source):
+def image_status(source, *, keep_washington=False):
     """retail / partial / applied / foreign across every pinned venue's nine bundles (a stadium scene carrying the
     2026 venue art's wall art, as that option's receipt records it, counts as retail: the kit builds on it)."""
-    return image_report(source)["state"]
+    return image_report(source, keep_washington=keep_washington)["state"]
 
 
 status = image_status
 
 
-def verify(source, *, enabled=True, states=None, owned=None):
+def verify(source, *, enabled=True, states=None, owned=None, keep_washington=False):
     rows = bundle_states(source) if states is None else states
-    plan = plan_venues(rows, owned)
+    plan = plan_venues(rows, owned, keep_washington=keep_washington)
     state = "applied" if (plan["keep"] and not plan["write"]) else _state_of(rows, plan)
     sb.require(state == ("applied" if enabled else "retail"), f"the stadium boards' state is {state}")
     covered = plan["keep"] if enabled else plan["write"]
@@ -1149,12 +1184,12 @@ def verify(source, *, enabled=True, states=None, owned=None):
                 skipped_venues=sorted(plan["skip"]))
 
 
-def check_request(source, *, owned=None):
+def check_request(source, *, owned=None, keep_washington=False, redskins=False):
     """The build's quick check before any copy: some stadium's scenes are retail (the 2026 venue art may repaint them
     later in the build; the kit writes after it) or already carry the boards. A stadium that is neither stays as it is
     (the result's ``skipped`` names it); only an image with no usable stadium at all is refused."""
     rows = bundle_states(source, brief=True)
-    plan = plan_venues(rows, owned)
+    plan = plan_venues(rows, owned, keep_washington=keep_washington)
     if rows:
         sb.require(plan["write"] or plan["keep"], _nothing_to_build_on(rows, plan))
     out = dict(state=_state_of(rows, plan))
@@ -1164,12 +1199,17 @@ def check_request(source, *, owned=None):
 
 
 def _compose(job):
-    name, current = job
-    out, info = model_bundle(current, name)
+    global _REDSKINS
+    name, current, *redskins = job
+    _REDSKINS = bool(redskins)
+    try:
+        out, info = model_bundle(current, name)
+    finally:
+        _REDSKINS = False
     return name, out, info
 
 
-def apply_to_image(target, *, progress=None, workers=None, owned=None):
+def apply_to_image(target, *, progress=None, workers=None, owned=None, keep_washington=False, redskins=False):
     """Build step (after Modern colour and the 2026 venue art, which may have repainted these stadium scenes' textures;
     the kit keeps every texture and changes geometry only): each stadium whose scenes the boards can be built on has its
     nine bundles renovated in place. The 2026 venue art's and Modern colour's receipts take the new bundle hashes, so
@@ -1186,13 +1226,14 @@ def apply_to_image(target, *, progress=None, workers=None, owned=None):
     say = progress or (lambda message, done, total: None)
     sb.require(read_receipt(target) is None, "the output already carries the modern stadium boards")
     states = bundle_states(target)
-    plan = plan_venues(states, owned)
+    plan = plan_venues(states, owned, keep_washington=keep_washington)
     skipped = _skipped(plan)
     sb.require(plan["write"] or plan["keep"], _nothing_to_build_on(states, plan))
     if skipped:
         say("Modern stadium boards: leaving " + ", ".join(row["stadium"] for row in skipped) + " as it is", 0, 0)
     if not plan["write"]:
-        return dict(verify(target, states=states, owned=owned), state="already_applied", skipped=skipped,
+        return dict(verify(target, states=states, owned=owned, keep_washington=keep_washington),
+                    state="already_applied", skipped=skipped,
                     venues_written=[], venues_kept=list(plan["keep"]), user_notes=skip_notes(plan))
     try:
         colour_receipt = colour.read_image_receipt(target)
@@ -1208,11 +1249,11 @@ def apply_to_image(target, *, progress=None, workers=None, owned=None):
                 data = archive.read(e.virtual_offset, e.size)
                 if venue in plan["write"] and states.get(name) in BUILDABLE:
                     pins[name] = vp
-                    jobs.append((name, data))
+                    jobs.append((name, data, "redskins") if redskins and venue == "s29" else (name, data))
                 else:
                     untouched[name] = (vp, sha(data))      # the scope receipt: what the boards must not change
     results = ml.run_jobs(_compose, jobs, workers=workers, progress=say, label="Modern stadium boards")
-    current = dict(jobs)
+    current = {job[0]: job[1] for job in jobs}
     receipt = dict(schema=RECEIPT_SCHEMA, label=LABEL, runtime_witnessed=False,
                    venues=sorted(plan["write"] + plan["keep"]),
                    skipped={row["venue"]: {k: v for k, v in row.items() if k != "venue"} for row in skipped}, bundles={})
@@ -1263,7 +1304,8 @@ def apply_to_image(target, *, progress=None, workers=None, owned=None):
     sb.require(not changed, f"the stadium boards changed stadiums they were to leave alone: {', '.join(changed[:6])}")
     receipt_path(target).write_text(json.dumps(receipt, indent=1, default=str) + "\n", encoding="utf-8", newline="\n")
     say("Modern stadium boards: done", 1, 1)
-    return dict(verify(target, owned=owned), bundles_written=len(results), colour=new_colour is not None,
+    return dict(verify(target, owned=owned, keep_washington=keep_washington), bundles_written=len(results),
+                colour=new_colour is not None,
                 venue_art=new_venues is not None, venues_written=list(plan["write"]), venues_kept=list(plan["keep"]),
                 skipped=skipped, user_notes=skip_notes(plan))
 

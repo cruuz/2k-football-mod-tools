@@ -5,7 +5,7 @@ stat leaders for each team and stuff like single game and single season records"
 MVPS, Super Bowl champs, DPOY ... player and team single season and single game records", SWeaR 10/10 "Yearly HOF
 inductions", SWeaR 11/01 "I can go back to a game I played earlier in the season and view the full game stats when
 selecting it in Schedule", adon 10/06 "Game logs too", LePromisedPrince 9/06 "History tracking tabs for previous season
-results and awards". Research and design: ``b77_session/reports/b780_r4-records_RESEARCH.md`` (Design A, job J4).
+results and awards". Research and design: ``b780_r4-records_RESEARCH.md`` (Design A, job J4).
 
 What the player sees
 --------------------
@@ -22,8 +22,8 @@ What the player sees
      franchise footer keeps them).
   4. RECORD BOOK: NFL single-game, single-season and career records; a club record set in this franchise that beats
      the real one takes its place, marked NEW.
-  5. AWARDS: L/R choose the award (MVP, OPOY, DPOY, OROY, DROY, Comeback, Coach of the Year, Super Bowl MVP); one line
-     per season, franchise seasons first, then the real winners.
+  5. AWARDS: L/R choose the award (MVP, OPOY, DPOY, OROY, DROY, Comeback, Coach of the Year, Super Bowl MVP); franchise
+     seasons first, then all real winners including shared awards.
   6. HALL OF FAME: classes newest first, franchise inductees then the real members; L/R filter by club (all clubs first).
 
 * **Box score from the Schedule**: X on a played game (the menu legend says "for Box Score") opens it: the line score by
@@ -50,8 +50,8 @@ Where the data comes from
   16-byte record {"HSX1", flip, rows, bio} kept right before the cloned ESPN.com rows (it follows the row pointer this
   owner sets at 0x525674), so neither owner links to the other and either can be installed first.
 
-Allocation: one late owner (``nfl2k5_xbe_space.LATE_OWNERS``), code (``CODE_SIZE``, 18 KiB), 64 RW bytes (page, club, scroll,
-the selected box score) and a read-only block (``RO_SIZE``, 36 KiB: descriptors, the cloned ESPN.com rows, the seed tables).
+Allocation: one late owner (``nfl2k5_xbe_space.LATE_OWNERS``), code (``CODE_SIZE``, 22 KiB), 64 RW bytes (page, club, view, selected
+line, the selected box score) and a read-only block (``RO_SIZE``, 44 KiB: descriptors, the cloned ESPN.com rows, the seed tables).
 Two retail sites: the ESPN.com descriptor's row-table pointer (0x525674, .rdata, a 4-byte pointer edit: the cloned table
 has the retail rows plus TEAM HISTORY) and the Schedule input (0x24D2E5, a 6-byte call). Nobody else patches either.
 
@@ -67,6 +67,7 @@ from __future__ import annotations
 import hashlib
 import importlib
 import json
+import re
 import struct
 from pathlib import Path
 from typing import Mapping
@@ -78,9 +79,11 @@ from .nfl2k5_cave_oracle import XbeImage
 
 OWNER = "nfl2k5_history_screen"
 EVIDENCE = "EXPERIMENTAL"
-CODE_SIZE = 0x4800                       # 18 KiB
+PREVIOUS_CODE_SIZE = 0x4800              # 18 KiB (beta 80 / v0.9)
+CODE_SIZE = 0x5800                       # 22 KiB
 DATA_SIZE = 64
-RO_SIZE = 0x9000          # 36 KiB, resident: j5's seed takes 20,426 bytes, with j5b's leaders and records 32,883
+PREVIOUS_RO_SIZE = 0x9000                # 36 KiB (beta 80 / v0.9 2002..2025 seed)
+RO_SIZE = 0xB000          # 44 KiB, resident: the 1966..2025 seed, club records (guides included), club and league leaders
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16), (OWNER, "data", DATA_SIZE, 16), (OWNER, "read_only", RO_SIZE, 16))
 
 UI_LABEL = "Franchise History screen, box scores and game logs"
@@ -89,7 +92,7 @@ HELP_TEXT = (
     "EXPERIMENTAL / UNWITNESSED. Retail: the game keeps no season history, records or award history, and a played "
     "game's box score is gone once the game ends. Patch: ESPN.com gets a TEAM HISTORY row: every club's seasons, "
     "club records, all-time leaders, the NFL record book, the season awards and the Hall of Fame, starting from real "
-    "NFL history (2002 to 2025) with everything made in your franchise added and marked NEW. Black/White change the "
+    "NFL history (1966 to 2025) with everything made in your franchise added and marked NEW. Black/White change the "
     "page, L/R the team. On the Schedule, X opens the box score of a played game (the score by quarter for every game, "
     "full team and player stats for your team's games), and with the Player Card honors option the card gets a game log "
     "page. Your franchise's own history needs the option Franchise history and records (it keeps that data in your "
@@ -97,6 +100,8 @@ HELP_TEXT = (
 
 SEED_PATH = Path(__file__).resolve().parents[2] / "data" / "nfl2k5_history_2026.json"
 LEADERS_PATH = Path(__file__).resolve().parents[2] / "data" / "nfl2k5_franchise_leaders_2026.json"
+GUIDES_PATH = LEADERS_PATH.with_name("nfl2k5_club_records_guides_2026.json")
+GUIDES_SCHEMA = "nfl2k5_club_records_guides/v1"
 LEADERS_SCHEMA = "nfl2k5_franchise_leaders/v1"
 
 # ---- retail anchors ------------------------------------------------------------------------------------------------
@@ -119,6 +124,18 @@ SITE_TABLE = (
     ("espn_rows", ESPN_ROWS_FIELD, struct.pack("<I", ESPN_ROWS), "rows"),
     ("schedule_input", SCHEDULE_SITE, bytes.fromhex("f7c320020000"), "call"),
 )
+# W5 (Comeback Player of the Year): modern vote at retail 0x115A30 -> AWARDS + 0x57F8, plus 8-entry Season Awards menu
+# tables (index 5 = Comeback Player of the Year -> getter 0x116530). Present on this release's runtime only; b780 keeps
+# these sites retail so released v0.9 recognition ("previous") stays exact.
+CPOY_SITE_TABLE = (
+    ("cpoy_vote", 0x00115A30, bytes.fromhex("83ec685733"), "jmp:cpoy_vote_entry"),
+    ("sa_getter_tbl", 0x0035812A, struct.pack("<I", 0x00AEA06C), "ptr:cpoy_award_getters"),
+    ("sa_title_card", 0x0035820B, struct.pack("<I", 0x00AEA050), "ptr:cpoy_award_titles"),
+    ("sa_trophy_tbl", 0x0035856C, struct.pack("<I", 0x00AEA088), "ptr:cpoy_award_trophies"),
+    ("sa_next_max", 0x00358793, b"\x06", "lit:07"),
+    ("sa_prev_max", 0x003587CD, b"\x06", "lit:07"),
+    ("sa_title_sub", 0x00358C71, struct.pack("<I", 0x00AEA050), "ptr:cpoy_award_titles"),
+)
 
 # Dependencies the runtime calls or reads, pinned by SHA-256 of their retail bytes (sites masked).
 GUARDS = (
@@ -134,7 +151,7 @@ GUARDS = (
     ("schedule selected game", 0x0024B680, 0x83),
     ("menu legend", 0x000F35A0, 0x2A),
     ("pads", 0x000709B0, 0xC0),
-    ("cursor sound", 0x0014D390, 0x24),
+    ("cursor sound", 0x0014D390, 0x24), ("cursor sound name", 0x00EB3C54, 52),
     ("text init", 0x00046920, 0x16),
     ("text font", 0x000469B0, 0xD),
     ("text align", 0x00046A00, 0x4),
@@ -149,12 +166,18 @@ GUARDS = (
     ("club index", 0x000C4CA0, 0x40),
     ("club count", 0x000C6430, 0x30),
     ("cell scores", 0x000C5110, 0x76),
+    ("cpoy vote", 0x00115A30, 0x10),
+    ("season awards getter", 0x00358120, 0x10),
+    ("season awards card title", 0x00358202, 0x0E),
+    ("season awards trophy", 0x00358560, 0x12),
+    ("season awards wrap", 0x00358780, 0x65),
+    ("season awards subbar title", 0x00358C64, 0x12),
 )
 # bytes inside guarded spans that other patches legitimately change: (VA, size): the regular-season length byte read by
 # the schedule accessors is outside every span; none so far.
 VARIABLE_BYTES = ()
 
-# b780 n8: three other owners hook native entry points inside the "screen push" and "menu dispatcher" spans. Each hook is
+# Other owners hook native entry points inside the guarded screen, dispatcher and background functions. Each hook is
 # accepted only as the exact bytes of a complete install that its own owner validates (status "applied"), and is read as
 # the retail bytes it displaced before the span is hashed; any other byte change there stays foreign. All three pass the
 # History screen's descriptors through unchanged (Unicorn: tests/mod_editor/test_b780_n8_history_compose.py):
@@ -165,32 +188,38 @@ VARIABLE_BYTES = ()
 #   MyCareer and Career Home descriptors, replays push edi / mov edi, edx / jge and resumes at 0x6E39F (or 0x6E3F0).
 # * Music playlist: the dispatcher prologue 0x6E4E0 jumps to screen_event, which queues background music on events 1
 #   and 3 of every screen and then runs the complete retail dispatcher (0x6E4E5 on).
+# * The pause scorebar draws only for the root Paused descriptor. History uses the native background tail.
 COMPANION_HOOKS = (
     # (label, VA, retail bytes, owner module)
     ("mycareer_screen_push", 0x0006E390, bytes.fromhex("568bf183be0001000020"), "nfl2k5_my_career"),
     ("module_loader_screen_push", 0x0006E39A, bytes.fromhex("578bfa7d51"), "nfl2k5_module_loader"),
     ("playlist_screen_event", 0x0006E4E0, bytes.fromhex("5155578bf9"), "nfl2k5_music_playlist"),
+    ("scorebar_pause_background", 0x0006C096, bytes.fromhex("e935ffffff"), "nfl2k5_scorebug_runtime"),
 )
 COMPANION_NAMES = {"nfl2k5_my_career": "MyCareer", "nfl2k5_module_loader": "the on-demand Career Home loader",
-                   "nfl2k5_music_playlist": "the music playlist"}
+                   "nfl2k5_music_playlist": "the music playlist", "nfl2k5_scorebug_runtime": "the pause scorebar"}
 
 # ---- the read-only block --------------------------------------------------------------------------------------------
 RO_MAGIC = b"HSR1"
 LOG_MAGIC = b"HSX1"
 RO_FIELDS = ("magic", "size", "clubs", "seasons", "season_count", "awards", "hof", "hof_count", "book", "book_count",
-             "club_records", "leaders", "names", "names_size", "seed_last", "box_descriptor", "box_legend")
+             "club_records", "leaders", "names", "names_size", "seed_last", "box_descriptor", "box_legend",
+             "nfl_leaders")
 RO_HEADER = 0x80
 AWARDS = ("mvp", "opoy", "dpoy", "oroy", "droy", "cpoy", "coy", "sbmvp")
 CATEGORIES = ("passing_yards", "passing_td", "completions", "rushing_yards", "rushing_td", "receptions",
               "receiving_yards", "receiving_td", "sacks_half", "interceptions", "tackles", "forced_fumbles")
+BOOK_CATEGORIES = CATEGORIES + ("points", "field_goals")
 LEADER_CATEGORIES = ("passing_yards", "passing_td", "rushing_yards", "rushing_td", "receptions", "receiving_yards",
                      "receiving_td", "sacks_half", "interceptions", "tackles")
+NFL_LEADER_CATEGORIES = LEADER_CATEGORIES + ("points", "field_goals")
+NFL_LEADER_DEPTH = 5
 CATEGORY_ALIASES = {"pass_yds": "passing_yards", "pass_td": "passing_td", "rush_yds": "rushing_yards",
                     "rush_td": "rushing_td", "rec": "receptions", "rec_yds": "receiving_yards",
                     "rec_td": "receiving_td", "sacks": "sacks_half", "int": "interceptions", "ints": "interceptions",
                     "def_int": "interceptions", "ff": "forced_fumbles", "comp": "completions",
                     "passing_yds": "passing_yards", "rushing_yds": "rushing_yards", "receiving_yds": "receiving_yards"}
-KINDS = ("game", "season", "career")
+KINDS = ("game", "season", "career", "playoff_game")
 PLAYOFFS = {"": 0, "missed": 0, "none": 0, "lost_wild_card": 1, "lost_divisional": 2, "lost_conference": 3,
             "lost_super_bowl": 4, "won_super_bowl": 5, "champion": 5}
 POSITIONS = ("QB", "K", "P", "WR", "CB", "FS", "SS", "HB", "FB", "TE", "OLB", "ILB", "C", "G", "T", "DT", "DE")
@@ -218,7 +247,8 @@ def _require(condition, message):
 def short_name(name: str) -> str:
     """'Patrick Mahomes' -> 'P. MAHOMES' (the screen's style, like the champions page; 20 characters at most)."""
 
-    parts = [p for p in str(name or "").replace(",", " ").split() if p]
+    # A quoted nickname ('Dick "Night Train" Lane') would push the surname past the 20 characters.
+    parts = [p for p in re.sub(r'"[^"]*"', " ", str(name or "")).replace(",", " ").split() if p]
     if not parts:
         return ""
     if len(parts) == 1:
@@ -228,10 +258,15 @@ def short_name(name: str) -> str:
     return "".join(c if 32 <= ord(c) < 127 else "?" for c in text)[:20]
 
 
+SEED_LINEBACKER = 17                     # shown as "LB": the real history does not always say which linebacker
+
+
 def position_code(text) -> int:
     if text is None:
         return 0xFF
     key = str(text).strip().upper()
+    if key in ("LB", "OLB", "ILB", "MLB"):
+        return SEED_LINEBACKER
     key = POSITION_ALIASES.get(key, key)
     return POSITIONS.index(key) if key in POSITIONS else 0xFF
 
@@ -257,7 +292,7 @@ def club_key(text: str) -> str:
 
 
 class _Names:
-    """ASCII name pool: offset 0 is reserved (an empty name)."""
+    """ASCII name pool, a name's last letter has bit 7 set: offset 0 is reserved (an empty name)."""
 
     def __init__(self):
         self.data = bytearray(b"\0")
@@ -270,12 +305,24 @@ class _Names:
         if text not in self.at:
             _require(len(self.data) + len(text) + 1 < 0xFFFF, "name pool full")
             self.at[text] = len(self.data)
-            self.data += text.encode("ascii", "replace") + b"\0"
+            raw = text.encode("ascii", "replace")
+            self.data += raw[:-1] + bytes([raw[-1] | 0x80])
         return self.at[text]
 
 
+def pool_name(pool: bytes, offset: int) -> str:
+    """The name at ``offset`` of the pool (the runtime's put_seed_name)."""
+    out = ""
+    while offset < len(pool) and pool[offset]:
+        out += chr(pool[offset] & 0x7F)
+        if pool[offset] & 0x80:
+            break
+        offset += 1
+    return out
+
+
 def _holder(row: Mapping) -> Mapping:
-    """The first listed holder of a seed record (ties list every holder; the screen names the first)."""
+    """The primary holder of a club record (one slot per club, category and scope)."""
     holders = row.get("holders") or ()
     return holders[0] if holders and isinstance(holders[0], Mapping) else row
 
@@ -288,18 +335,23 @@ def _year(value) -> int:
 
 
 def _row_value(row: Mapping, category: str) -> int:
-    """A row's value in the footer's units: rows from j5b-leaders carry them already (``units: footer``, half sacks)."""
+    """A row's value in the footer's units: rows from j5b-leaders carry them already (``units: footer``, half sacks),
+    and seed records tagged ``unit: half sacks`` are already in half sacks."""
 
-    if row.get("units") == "footer":
-        return int(row.get("value") or 0)
+    if row.get("units") == "footer" or (
+        category == "sacks_half" and str(row.get("unit") or "").strip().lower() == "half sacks"
+    ):
+        return int(round(float(row.get("value") or 0)))
     return category_value(category, row.get("value", 0))
 
 
-def with_leaders(seed: Mapping | None, leaders: Mapping | None) -> dict | None:
+def with_leaders(seed: Mapping | None, leaders: Mapping | None, guides: Mapping | None = None) -> dict | None:
     """The seed document with j5b-leaders' document (``nfl2k5_franchise_leaders/v1``) as its ``club_records`` (the
     club's season and game record holders) and ``club_leaders`` (career top three); j5b's checked lists replace any the
     seed carries. j5b's values are already in the footer's units (sacks in half sacks), so its rows are marked
-    ``units: footer``. Either document may be None."""
+    ``units: footer``. ``guides`` (``nfl2k5_club_records_guides/v1``) fills the record cells and career lists that are still
+    empty with the club's own printed list, says how many other holders a shown record has, and adds the league's
+    playoff game records. Any document may be None."""
 
     if not leaders:
         return dict(seed) if seed is not None else None
@@ -322,6 +374,21 @@ def with_leaders(seed: Mapping | None, leaders: Mapping | None) -> dict | None:
                     career.append({"club": code, "category": category, "rank": int(row["rank"]),
                                    "name": row.get("name", ""), "value": row.get("value", 0),
                                    "position": row.get("position"), "units": "footer"})
+    if guides:
+        _require(guides.get("schema") == GUIDES_SCHEMA, f"not a {GUIDES_SCHEMA} document")
+        shown = {(r["club"], r["kind"], r["category"]): r for r in records}
+        for row in guides.get("records", ()):
+            if (row["club"], row["kind"], row["category"]) not in shown:
+                records.append({**row, "year": row["season"], "units": "footer"})
+        for row in guides.get("shared", ()):
+            if (row["club"], row["kind"], row["category"]) in shown:
+                shown[row["club"], row["kind"], row["category"]]["shared"] = row["shared"]
+        lists = {(row["club"], row["category"]) for row in guides.get("career", ())}
+        career = [row for row in career if (row["club"], row["category"]) not in lists]
+        career += [{**row, "units": "footer"} for row in guides.get("career", ())]
+        career.sort(key=lambda row: (row["club"], row["category"], row["rank"]))
+        if guides.get("playoffs"):
+            out["nfl_records"] = [*(out.get("nfl_records") or ()), *guides["playoffs"]]
     out["club_records"], out["club_leaders"] = records, career
     return out
 
@@ -358,7 +425,7 @@ def _seed_tables(seed: Mapping | None):
         award = str(row.get("award", "")).lower().replace("sb_mvp", "sbmvp")
         if award not in awards:
             continue
-        for winner in (row.get("winners") or ())[:1]:      # shared awards: the first listed winner
+        for winner in row.get("winners") or ():
             awards[award].append(dict(year=int(row.get("season", 0)), name=winner.get("name", ""),
                                       pos=position_code(winner.get("position")), club=club_key(winner.get("club"))))
     for rows in awards.values():
@@ -366,14 +433,17 @@ def _seed_tables(seed: Mapping | None):
     book = []
     for row in seed.get("nfl_records", ()) or ():
         category, kind = category_key(row.get("category")), row.get("kind") or row.get("scope")
-        if category not in CATEGORIES or kind not in KINDS:
+        if category not in BOOK_CATEGORIES or kind not in KINDS:
             continue
-        holder = _holder(row)
-        year = 0 if kind == "career" else _year(holder.get("season") or holder.get("year") or row.get("year"))
-        book.append(dict(category=CATEGORIES.index(category), kind=KINDS.index(kind), name=holder.get("name", ""),
-                         value=category_value(category, row.get("value", 0)), year=year,
-                         club=club_key(holder.get("club") or row.get("club")),
-                         pos=position_code(holder.get("position") or row.get("position"))))
+        holders = row.get("holders") or [row]
+        dated = [(0 if kind == "career" else _year(h.get("season") or h.get("year") or row.get("year")), h)
+                 for h in holders if isinstance(h, Mapping)]
+        # The first eligible holder represents the record if a franchise mark later replaces the tie.
+        for i, (year, holder) in enumerate(sorted(dated, key=lambda pair: pair[0])):
+            book.append(dict(category=BOOK_CATEGORIES.index(category), kind=KINDS.index(kind), coholder=bool(i),
+                             name=holder.get("name", ""), value=_row_value(row, category),
+                             year=year, club=club_key(holder.get("club") or row.get("club")),
+                             pos=position_code(holder.get("position") or row.get("position"))))
     book.sort(key=lambda r: (r["category"], r["kind"]))
     hof = []
     members = seed.get("hall_of_fame", ())
@@ -391,6 +461,7 @@ def _seed_tables(seed: Mapping | None):
             holder = _holder(row)
             club_records[key].append(dict(category=CATEGORIES.index(category), kind=KINDS.index(kind),
                                           name=holder.get("name", ""), value=_row_value(row, category),
+                                          shared=min(7, int(row.get("shared") or 0)),
                                           year=_year(holder.get("season") or holder.get("year") or row.get("year")),
                                           pos=position_code(holder.get("position") or row.get("position"))))
     leaders = {key: [] for key in CLUBS_2026}
@@ -401,17 +472,31 @@ def _seed_tables(seed: Mapping | None):
             leaders[key].append(dict(category=LEADER_CATEGORIES.index(category), rank=int(row["rank"]) - 1,
                                      name=row.get("name", ""), value=_row_value(row, category),
                                      pos=position_code(row.get("position"))))
-    return seasons_by_club, awards, book, hof, club_records, leaders
+    for rows in leaders.values():                    # equal totals share a rank in the lists; the page needs 1, 2, 3
+        rows.sort(key=lambda r: (r["category"], r["rank"], -r["value"]))
+        for i, r in enumerate(rows):
+            r["rank"] = min(3, rows[i - 1]["rank"] + 1) if i and rows[i - 1]["category"] == r["category"] else 0
+    nfl_leaders = {}
+    for name, rows in (seed.get("nfl_career_leaders") or {}).items():
+        category = category_key(name)
+        if category in NFL_LEADER_CATEGORIES:
+            nfl_leaders[category] = [dict(name=row.get("name", ""), value=int(row.get("value") or 0),
+                                          years=[_year(y) for y in str(row.get("years") or "0-0").split("-")])
+                                     for row in sorted(rows, key=lambda r: int(r["rank"]))[:NFL_LEADER_DEPTH]]
+    return seasons_by_club, awards, book, hof, club_records, leaders, nfl_leaders
 
 
-def load_seed(path: Path | str | None = None, leaders_path: Path | str | None = None):
+def load_seed(path: Path | str | None = None, leaders_path: Path | str | None = None,
+              guides_path: Path | str | None = None):
     """The pinned seed documents as one (j5-seed's history, plus j5b-leaders' club leaders and records when the tree
     carries them: ``with_leaders``), or None when this build carries neither."""
 
     path, leaders_path = Path(path) if path else SEED_PATH, Path(leaders_path) if leaders_path else LEADERS_PATH
     seed = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
     leaders = json.loads(leaders_path.read_text(encoding="utf-8")) if leaders_path.is_file() else None
-    return with_leaders(seed, leaders) if seed is not None or leaders is not None else None
+    guides_path = Path(guides_path) if guides_path else leaders_path.with_name(GUIDES_PATH.name)
+    guides = json.loads(guides_path.read_text(encoding="utf-8")) if guides_path.is_file() else None
+    return with_leaders(seed, leaders, guides) if seed is not None or leaders is not None else None
 
 
 def _utf16(text: str) -> bytes:
@@ -472,20 +557,20 @@ def build_ro(ro_va: int, code_va: int, item_rows: bytes, seed: Mapping | None = 
     rows = put(item_rows + row + struct.pack("<I", 3) + bytes(ESPN_ROW_SIZE - 4))
     _require(rows >= 16 and (ro_va + rows) & 0xFFF >= 16 and out[rows - 16:rows - 12] == LOG_MAGIC, "game-log record")
     names = _Names()
-    seasons_by_club, awards, book, hof, club_records, leaders = _seed_tables(seed)
+    seasons_by_club, awards, book, hof, club_records, leaders, nfl_leaders = _seed_tables(seed)
     # clubs: 32 x {3 aliases x 4 ASCII, u16 first season line, u16 count}
     club_table, season_lines = bytearray(), bytearray()
     for key in CLUBS_2026:
         aliases = CLUB_ALIASES.get(key, (key,))[:3]
         packed = b"".join(a.encode("ascii")[:3].ljust(4, b"\0") for a in aliases).ljust(12, b"\0")
         rows_of = seasons_by_club[key]
-        club_table += packed + struct.pack("<HH", len(season_lines) // 10, len(rows_of))
+        club_table += packed + struct.pack("<HH", len(season_lines) // 7, len(rows_of))
         for s in rows_of:
-            season_lines += struct.pack("<HBBBBHBB", s["year"], min(s["w"], 255), min(s["l"], 255), min(s["t"], 255),
-                                        (min(s["place"], 15)) | (s["playoff"] & 15) << 4, names.add(s["coach"]), 0, 0)
+            season_lines += struct.pack("<BBBBBH", s["year"] - 1900, min(s["w"], 255), min(s["l"], 255), min(s["t"], 255),
+                                        (min(s["place"], 15)) | (s["playoff"] & 15) << 4, names.add(s["coach"]))
     fields["clubs"] = put(bytes(club_table))
     fields["seasons"] = put(bytes(season_lines))
-    fields["season_count"] = len(season_lines) // 10
+    fields["season_count"] = len(season_lines) // 7
     key_index = {k: i for i, k in enumerate(CLUBS_2026)}
 
     def club_byte(key):
@@ -502,29 +587,42 @@ def build_ro(ro_va: int, code_va: int, item_rows: bytes, seed: Mapping | None = 
     hof_rows = b"".join(struct.pack("<HHBB", r["year"], names.add(r["name"]), r["pos"], club_byte(r["club"]))
                         for r in hof)
     fields["hof"], fields["hof_count"] = put(hof_rows), len(hof)
-    book_rows = b"".join(struct.pack("<BBHIHBB", r["category"], r["kind"], names.add(r["name"]), r["value"], r["year"],
-                                     club_byte(r["club"]), r["pos"]) for r in book)
+    book_rows = b"".join(struct.pack("<BBHIHBB", r["category"], r["kind"] | (0x80 if r["coholder"] else 0),
+                                     names.add(r["name"]), r["value"], r["year"], club_byte(r["club"]), r["pos"])
+                         for r in book)
     fields["book"], fields["book_count"] = put(book_rows), len(book)
-    # club records: 32 x {u16 first, u16 count} (128 bytes), then 8-byte entries {u8 category << 1 | kind (0 game,
-    # 1 season), u8 pos, u16 name, u16 value, u16 year}
+    # club records: 32 x {u16 first, u16 count} (128 bytes), then 8-byte entries {u8 other holders << 5 | category << 1 |
+    # kind (0 game, 1 season), u8 pos, u16 name, u16 value, u16 year}
     head, body = bytearray(), bytearray()
     for key in CLUBS_2026:
         rows_of = club_records[key]
         head += struct.pack("<HH", len(body) // 8, len(rows_of))
         for r in rows_of:
             _require(0 <= r["value"] <= 0xFFFF and r["kind"] in (0, 1), f"club record out of range: {r}")
-            body += struct.pack("<BBHHH", r["category"] << 1 | r["kind"], r["pos"], names.add(r["name"]), r["value"],
+            body += struct.pack("<BBHHH", r["shared"] << 5 | r["category"] << 1 | r["kind"], r["pos"], names.add(r["name"]), r["value"],
                                 r["year"])
     fields["club_records"] = put(bytes(head) + bytes(body)) if any(club_records.values()) else 0
-    # club leaders: 32 x {u16 first, u16 count} (128 bytes), then 8-byte entries {u8 category << 2 | rank, u8 pos,
-    # u16 name, u32 value}
+    # club leaders: 32 x {u16 first, u16 count} (128 bytes), then 6-byte entries {u16 name, u16 value's low
+    # half, u8 category << 2 | rank, u8 pos (31 unknown) | value >> 16 << 5}
     head, body = bytearray(), bytearray()
     for key in CLUBS_2026:
         rows_of = leaders[key]
-        head += struct.pack("<HH", len(body) // 8, len(rows_of))
+        head += struct.pack("<HH", len(body) // 6, len(rows_of))
         for r in rows_of:
-            body += struct.pack("<BBHI", r["category"] << 2 | r["rank"], r["pos"], names.add(r["name"]), r["value"])
+            _require(0 <= r["value"] < 1 << 19, f"club leader out of range: {r}")
+            body += struct.pack("<HHBB", names.add(r["name"]), r["value"] & 0xFFFF, r["category"] << 2 | r["rank"],
+                                min(r["pos"], 31) | r["value"] >> 16 << 5)
     fields["leaders"] = put(bytes(head) + bytes(body)) if any(leaders.values()) else 0
+    # the league's career leaders: 12 categories x 5 entries {u8 first, u8 last season - 1900 (0 unknown), u16 name,
+    # u32 value} (0xFF: no entry)
+    body = bytearray()
+    for category in NFL_LEADER_CATEGORIES:
+        rows_of = nfl_leaders.get(category, ())
+        for rank in range(NFL_LEADER_DEPTH):
+            r = rows_of[rank] if rank < len(rows_of) else None
+            body += struct.pack("<BBHI", *(max(0, y - 1900) for y in (r["years"][0], r["years"][-1])),
+                                names.add(r["name"]), r["value"]) if r else b"\xff" * 8
+    fields["nfl_leaders"] = put(bytes(body)) if nfl_leaders else 0
     fields["names"] = put(bytes(names.data))
     fields["names_size"] = len(names.data)
     fields["seed_last"] = max((s["year"] for rows_of in seasons_by_club.values() for s in rows_of), default=0)
@@ -574,7 +672,7 @@ def ro_field(content: bytes, name: str) -> int:
 # of nfl2k5_franchise_extension). FOOTER_BLOCKS pins the ids, versions and minimum sizes the runtime checks.
 FOOTER_MAGIC = b"2K5XTND1"
 FOOTER_BLOCKS = {1: ("seasons", 18960), 2: ("totals", 528), 3: ("records", 9520), 4: ("leaders", 16176),
-                 5: ("hall", 4624), 6: ("boxscores", 12304)}
+                 5: ("hall", 4624), 6: ("boxscores", 12304), 9: ("names", 3152), 10: ("live", 15408)}
 FOOTER_OWNER_MODULE = "nfl2k5_franchise_footer"     # the native host (j23); its body-pointer word is linked here
 
 
@@ -597,27 +695,28 @@ def _rel32(source_end: int, target: int) -> bytes:
     return struct.pack("<i", target - source_end)
 
 
-def code_for(code_va: int, data_va: int, ro_va: int, xtnd_ptr_va: int = 0) -> bytes:
-    """The owned RX content with the template's relocations applied, padded to CODE_SIZE with int3. ``xtnd_ptr_va`` is
+def code_for(code_va: int, data_va: int, ro_va: int, xtnd_ptr_va: int = 0, *, template=runtime,
+             size: int = CODE_SIZE) -> bytes:
+    """The owned RX content with the template's relocations applied, padded to ``size`` with int3. ``xtnd_ptr_va`` is
     the footer owner's body-pointer word (0: no footer owner, the franchise parts read empty)."""
 
     symbols = {"code": code_va, "state": data_va, "ro": ro_va, "xtnd_ptr": xtnd_ptr_va}
-    result = bytearray(runtime.CODE)
-    for offset, kind, symbol, value in runtime.RELOCATIONS:
+    result = bytearray(template.CODE)
+    for offset, kind, symbol, value in template.RELOCATIONS:
         target = symbols[symbol] + value + struct.unpack_from("<i", result, offset)[0]
         if kind == 2:
             target -= code_va + offset
         struct.pack_into("<I", result, offset, target & 0xFFFFFFFF)
-    _require(len(result) <= CODE_SIZE, "the history screen runtime exceeds its fixed budget")
-    return bytes(result).ljust(CODE_SIZE, b"\xcc")
+    _require(len(result) <= size, "the history screen runtime exceeds its fixed budget")
+    return bytes(result).ljust(size, b"\xcc")
 
 
-def labels(code_va: int) -> dict[str, int]:
-    return {name: code_va + offset for name, offset in runtime.LABELS.items()}
+def labels(code_va: int, *, template=runtime) -> dict[str, int]:
+    return {name: code_va + offset for name, offset in template.LABELS.items()}
 
 
-def sites(code_va: int, ro_va: int, rows_offset: int) -> list[tuple[str, int, bytes, bytes]]:
-    at = labels(code_va)
+def sites(code_va: int, ro_va: int, rows_offset: int, *, template=runtime) -> list[tuple[str, int, bytes, bytes]]:
+    at = labels(code_va, template=template)
     out = []
     for label, va, before, kind in SITE_TABLE:
         if kind == "rows":
@@ -625,6 +724,16 @@ def sites(code_va: int, ro_va: int, rows_offset: int) -> list[tuple[str, int, by
         else:
             after = b"\xe8" + _rel32(va + 5, at["hist_schedule_hook"]) + b"\x90"
         out.append((label, va, before, after))
+    if "cpoy_vote_entry" in at:
+        for label, va, before, kind in CPOY_SITE_TABLE:
+            tag, arg = kind.split(":", 1)
+            if tag == "jmp":
+                after = b"\xe9" + _rel32(va + 5, at[arg])
+            elif tag == "ptr":
+                after = struct.pack("<I", at[arg])
+            else:
+                after = bytes.fromhex(arg)
+            out.append((label, va, before, after))
     return out
 
 
@@ -646,10 +755,17 @@ def _guard_digest(image: XbeImage, va: int, size: int, checked_sites, companions
 
 def _companion_bytes(payload: bytes, label: str) -> bytes:
     """The exact hook bytes the companion owner's current install writes at its site."""
+    if label == "scorebar_pause_background":
+        from . import nfl2k5_scorebug_runtime as scorebar
+        code, data = scorebar.sites(payload)
+        _, entry_points = scorebar.code_for(code["va"], data["va"])
+        return scorebar.hook_bytes(scorebar.PAUSE_HOOK_NAME, entry_points)
     if label == "mycareer_screen_push":
         from . import nfl2k5_my_career as legacy, nfl2k5_my_career_mode as mode
         code, data = legacy.allocations(payload)
-        edits = mode.sites(code["va"], data["va"]) if mode.recognized(payload) else legacy.sites(code["va"], data["va"])
+        # b81 stream-ui-text: the installed revision's hooks (a released v0.9 MyCareer jumps to its own runtime's labels,
+        # which this release's runtime has moved)
+        edits = mode.installed_sites(payload) if mode.recognized(payload) else legacy.sites(code["va"], data["va"])
         va = COMPANION_HOOKS[0][1]
     elif label == "module_loader_screen_push":
         from . import nfl2k5_module_loader as loader
@@ -657,17 +773,18 @@ def _companion_bytes(payload: bytes, label: str) -> bytes:
         va = COMPANION_HOOKS[1][1]
     else:
         from . import nfl2k5_music_playlist as playlist
-        code, data, ro = playlist.sites(payload)
-        edits = playlist.edits(playlist.code_for(code["va"], data["va"], ro["va"])[1])
+        edits = playlist.installed_edits(payload)
         va = COMPANION_HOOKS[2][1]
     found = [after for _name, at, _before, after in edits if at == va]
     _require(len(found) == 1, f"foreign history screen dependency: {label} ({va:#x})")
     return found[0]
 
 
-def companion_sites(payload: bytes, image: XbeImage | None = None) -> list[tuple[str, int, bytes, bytes]]:
+def companion_sites(payload: bytes, image: XbeImage | None = None,
+                    accept: tuple[str, ...] = ("applied",)) -> list[tuple[str, int, bytes, bytes]]:
     """(label, VA, retail bytes, installed bytes) of every companion hook present in ``payload`` (``COMPANION_HOOKS``).
-    A hook whose owner does not read as a complete current install refuses, naming that owner."""
+    A hook whose owner does not read as a complete current install refuses, naming that owner. ``accept`` widens the
+    companion states owned_state takes (b81 owner pass: the released v0.9 disc's MyCareer is the earlier release)."""
 
     image = image or XbeImage(payload)
     out = []
@@ -675,7 +792,8 @@ def companion_sites(payload: bytes, image: XbeImage | None = None) -> list[tuple
         if image.read(va, len(retail)) == retail:
             continue
         module = importlib.import_module(f"{__package__}.{owner}")
-        _require(module.status(payload) == "applied",
+        # the playlist of beta 80 and v0.9 has the same hook and the same screen handling: complete too
+        _require(module.status(payload) in (accept + ("previous",) if owner == "nfl2k5_music_playlist" else accept),
                  f"foreign history screen dependency: {label} ({va:#x}): {COMPANION_NAMES[owner]} hooks this "
                  "screen entry, but it is not this release's complete install. Rebuild from your retail game.")
         out.append((label, va, retail, _companion_bytes(payload, label)))
@@ -688,7 +806,7 @@ _RETAIL_SITES = None
 def _retail_sites():
     global _RETAIL_SITES
     if _RETAIL_SITES is None:
-        _RETAIL_SITES = [(label, va, before, before) for label, va, before, _kind in SITE_TABLE]
+        _RETAIL_SITES = [(label, va, before, before) for label, va, before, _kind in SITE_TABLE + CPOY_SITE_TABLE]
     return _RETAIL_SITES
 
 
@@ -699,8 +817,9 @@ def guard_digests(payload: bytes) -> dict[str, str]:
     return {name: _guard_digest(image, va, size, _retail_sites()) for name, va, size in GUARDS}
 
 
-def _check_guards(image: XbeImage, payload: bytes) -> None:
-    companions = companion_sites(payload, image)
+def _check_guards(image: XbeImage, payload: bytes, accept: tuple[str, ...] = ("applied",)) -> None:
+    from . import nfl2k5_menu_look as menu_look            # b82: its places in 'text draw' and the handler without a list
+    companions = companion_sites(payload, image, accept) + menu_look.applied_sites(payload)
     for name, va, size in GUARDS:
         _require(_guard_digest(image, va, size, _retail_sites(), companions) == GUARD_PINS[name],
                  f"foreign history screen dependency: {name} ({va:#x})")
@@ -711,8 +830,11 @@ def allocations(payload: bytes) -> dict[str, dict]:
     if not rows:
         return {}
     found = {r["kind"]: r for r in rows}
-    _require(len(rows) == 3 and set(found) == {"code", "data", "read_only"}
-             and all((found[k]["size"], found[k]["align"]) == (size, align) for _o, k, size, align in REQUESTS),
+    _require(len(rows) == 3 and set(found) == {"code", "data", "read_only"}, "foreign history screen allocation")
+    _require(found["code"]["size"] in (CODE_SIZE, PREVIOUS_CODE_SIZE) and found["code"]["align"] == 16
+             and (found["data"]["size"], found["data"]["align"]) == (DATA_SIZE, 16)
+             and found["read_only"]["align"] == 16
+             and found["read_only"]["size"] in (RO_SIZE, PREVIOUS_RO_SIZE),
              "foreign history screen allocation")
     return found
 
@@ -722,29 +844,53 @@ def _item_rows(image: XbeImage) -> bytes:
 
 
 def owned_state(payload: bytes):
-    """-> ("retail" | "applied", allocations | None); anything else raises."""
+    """Return the recognized retail, previous or applied state and any owner allocations."""
 
     _require(space.status(payload) != "foreign", "foreign XBE geometry, owner seal or section digest")
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     image = XbeImage(payload)
     found = allocations(payload)
-    _check_guards(image, payload)
+    try:
+        _check_guards(image, payload)
+        earlier_companion = False
+    except HistoryScreenError:
+        # b81 owner pass: the released v0.9 disc pairs the beta 80 screen with the beta 80 MyCareer,
+        # which reads "previous". Its hook bytes are the ones this release's MyCareer writes, so the guards hold with it;
+        # the screen beside it can then only be the earlier revision (checked below), never this release's or retail.
+        _check_guards(image, payload, ("applied", "previous"))
+        earlier_companion = True
     if not found:
+        _require(not earlier_companion, "foreign history screen dependency: an earlier MyCareer hooks a retail screen entry")
         _require(rdata.status(payload, _retail_sites()) == "retail", "history screen sites changed without an allocation")
         return "retail", None
     code_va, ro_va = found["code"]["va"], found["read_only"]["va"]
-    code = image.read(code_va, CODE_SIZE)
-    ro = image.read(ro_va, RO_SIZE)
-    if code == b"\xcc" * CODE_SIZE:
+    ro_size, code_size = found["read_only"]["size"], found["code"]["size"]
+    code = image.read(code_va, code_size)
+    ro = image.read(ro_va, ro_size)
+    if code == b"\xcc" * code_size:
+        _require(not earlier_companion, "foreign history screen dependency: an earlier MyCareer hooks an empty screen")
+        _require(code_size == CODE_SIZE, "foreign history screen allocation")
         _require(rdata.status(payload, _retail_sites()) == "retail", "history screen sites changed with an empty allocation")
         return "retail", found
     _require(ro[:4] == RO_MAGIC, "foreign history screen block")
     rows = ro_rows_offset(ro)
-    _require(0 < rows < RO_SIZE and ro[rows:rows + ESPN_ROW_SIZE * ESPN_RETAIL_ROWS] == _item_rows(image),
+    _require(0 < rows < ro_size and ro[rows:rows + ESPN_ROW_SIZE * ESPN_RETAIL_ROWS] == _item_rows(image),
              "the history screen's ESPN.com rows differ from the executable's")
     xtnd = struct.unpack_from("<I", ro, RO_HEADER - 12)[0]
-    _require(code == code_for(code_va, found["data"]["va"], ro_va, xtnd), "foreign history screen code")
-    _require(rdata.status(payload, sites(code_va, ro_va, rows)) == "applied", "mixed history screen sites")
-    return "applied", found
+    template, state = runtime, "applied"
+    if (code_size, ro_size) != (CODE_SIZE, RO_SIZE) or code != code_for(code_va, found["data"]["va"], ro_va, xtnd):
+        from . import nfl2k5_history_screen_code_b780 as template
+        _require(code == code_for(code_va, found["data"]["va"], ro_va, xtnd, template=template, size=code_size),
+                 "foreign history screen code")
+        state = "previous"
+    _require(rdata.status(payload, sites(code_va, ro_va, rows, template=template)) == "applied", "mixed history screen sites")
+    if state == "previous":
+        cpoy_retail = [(label, va, before, before) for label, va, before, _kind in CPOY_SITE_TABLE]
+        _require(rdata.status(payload, cpoy_retail) == "retail", "mixed history screen cpoy sites")
+    _require(state == "previous" or not earlier_companion,
+             "foreign history screen dependency: this release's screen beside an earlier release's MyCareer")
+    return state, found
 
 
 def status(payload: bytes) -> str:
@@ -754,18 +900,21 @@ def status(payload: bytes) -> str:
         return "foreign"
 
 
+PREVIOUS_REFUSAL = ("This disc has the beta 80 Franchise History screen. "
+                    "Rebuild from your retail game to install its updated historical records and menus.")
+
+
 def refusal(payload: bytes) -> str | None:
     """b780 n8: why ``status`` reads foreign (the first failed check, in plain words), or None."""
     try:
-        owned_state(payload)
-        return None
+        return PREVIOUS_REFUSAL if owned_state(payload)[0] == "previous" else None
     except (ValueError, IndexError, KeyError, TypeError, struct.error, OverflowError) as exc:
         return str(exc) or type(exc).__name__
 
 
 def reservations(payload: bytes) -> list[dict]:
     rows = [r for r in space.reservations(payload) if r["owner"] == OWNER]
-    edits = [(label, va, before, before) for label, va, before, _kind in SITE_TABLE]
+    edits = [(label, va, before, before) for label, va, before, _kind in SITE_TABLE + CPOY_SITE_TABLE]
     return rows + [dict(owner=OWNER, start=hex(va), end=hex(va + len(before)), size=len(before),
                         basis="pinned live " + label + "; not a cave") for label, va, before, _after in edits]
 
@@ -774,6 +923,7 @@ def install(payload: bytes, seed: Mapping | None = None, xtnd_ptr_va: int = 0) -
     """Allocate (a late owner), fill the code and the read-only block, patch the two sites. Idempotent."""
 
     state, found = owned_state(payload)
+    _require(state != "previous", PREVIOUS_REFUSAL)
     common = {"owner": OWNER, "experimental": True, "code_bytes": len(runtime.CODE),
               "owner_bytes": CODE_SIZE + DATA_SIZE + RO_SIZE}
     if state == "applied":
@@ -850,6 +1000,7 @@ GUARD_PINS: dict[str, str] = {
     "schedule selected game": "ec90c74a01a4d2beeb038b6521467c7622f63ad6e2320d7e51c72018a738edef",
     "menu legend": "49dc6d6961ea1982d8556df39afee5f00a2b1cbf3bf222d8d677920e058c0a80",
     "pads": "b7f411a8a6c4f00286a7df5e5238987e34a5c283632a89a27a238b75519a0ef6",
+    "cursor sound name": "a40f301d683d1347db013099dc876585d2f7fd01434e49daf68edb512b3914d0",
     "cursor sound": "f3e7a1b8abb6220d082e866b736c133189f3bf8a20a8b213ba694bf4c3355168",
     "text init": "715bb82c65136312646957ed6be69fef751004cc7d44f88d321e3c4fd01129e2",
     "text font": "df8e500f21e4fa0b671d89bca38e9934bda6334fe78b372e232d4be9c78d290a",
@@ -865,6 +1016,12 @@ GUARD_PINS: dict[str, str] = {
     "club index": "b9492612c41c8ebe2f6a64de893f9b72e03124f3738564c3c4de9678a5c48a53",
     "club count": "b954682454bbc2d4da9b59fa5a1212d82a45f0507204723663cf6a5bb4bc8c34",
     "cell scores": "02f2a4cd1ddb47cf01d772c45a8deb4c9220724049e09fe3033ff521f1ca1914",
+    "cpoy vote": "9953ece821d4dcd3d971edc4b7149d25c8e2fb69af6ad390e5523e238d900e18",
+    "season awards getter": "b9d880d29e4fb394f60ae575f7e97821cc467b88334cb9df21e737de6b23593c",
+    "season awards card title": "da76ea02702c34083d59969c73a8306e85533832d0b2ac40dc77539bd6d98884",
+    "season awards trophy": "47146d8c9eaeccacf1ddc39ade11148d3986623bf5bdf20bf4f9fd36ea7e22b3",
+    "season awards wrap": "3997a1c33ccb15f76c0325601f9463df8efc5f58eddc1fd84980d5642928b6df",
+    "season awards subbar title": "6b9ca16934fac29f6c117f446810e21d1345ef5277da116db3b6dddaa69757a1",
 }
 
 __all__ = ["OWNER", "REQUESTS", "UI_LABEL", "HELP_TEXT", "BUILD_CAPTION", "HistoryScreenError", "build_ro", "code_for",

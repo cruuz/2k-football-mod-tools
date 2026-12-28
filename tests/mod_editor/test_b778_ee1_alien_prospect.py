@@ -697,5 +697,31 @@ class ReleasedDisc(unittest.TestCase):
         self.assertEqual(set(ap.template_flags(RELEASED_ISO)), {0})
 
 
+B81_RETAIL = Path(os.environ.get("NFL2K5_RETAIL_XISO", "/nonexistent"))
+
+
+@unittest.skipUnless(B81_RETAIL.is_file(), "NFL2K5_RETAIL_XISO required")
+class BesideCaptainsAndGearTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from mod_editor.core import nfl2k5_player_scenes as scenes
+        cls.outer3 = scenes.read_outer3(B81_RETAIL)
+
+    def test_the_gray_textures_go_before_the_hair_with_captains_and_gear_behind_it(self):
+        """b81: the hair, the captain patches and the gear must still be recognised, and the gear must come off again."""
+        from mod_editor.core import nfl2k5_captain_patch as captain, nfl2k5_guardian_cap_nxt as cap
+        from mod_editor.core import nfl2k5_hair_styles as hair, nfl2k5_player_parts as parts
+        from mod_editor.core import nfl2k5_player_scenes as scenes
+        for using, captains in (((), True), ((cap,), False), ((cap,), True)):
+            with self.subTest(gear=bool(using), captains=captains):
+                before, _ = scenes.compose(self.outer3, using, captains=captains)
+                after, _ = ap.gray_collection(before)
+                self.assertEqual((hair.collection_status(after), ap.gray_status(after)), ("applied", "applied"))
+                self.assertEqual(captain.collection_status(after), "applied" if captains else "base")
+                self.assertEqual(cap.resource_status(after), "applied" if using else "retail")
+                self.assertEqual(ap.gray_status(parts.strip_collection(after)), "applied")
+                self.assertEqual(scenes.compose(after, using, captains=captains)[0], after)
+
+
 if __name__ == "__main__":
     unittest.main()

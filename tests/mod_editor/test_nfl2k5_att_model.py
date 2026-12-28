@@ -47,12 +47,13 @@ class Geometry(unittest.TestCase):
             self.assertTrue(sm._point_in_poly(x, z, ring), (round(x, 1), round(z, 1)))
 
     def test_the_roof_clears_the_stands_and_the_arches_hang_below_its_panels(self):
-        """The dome stays at least 2.5 m over every rim's top (the upper deck's back), and inside the arches' trusses hang
-        below the operable panels (the 2010 full view)."""
+        """The roof stays at least 2.5 m over the last seat row and over the tops of the windows behind it (the December 2025
+        photo: the windows run up to the roof), and inside the arches' trusses hang below the operable panels."""
         for lp in self.model.loop:
             sec = self.model.section(lp)
             x, _y, z = self.model.at(lp, sec["rim"][0], 0.0)
-            self.assertGreater(self.model.roof_height(x, z), sec["rim"][2] + 2.5, (round(x, 1), round(z, 1)))
+            self.assertGreater(self.model.roof_height(x, z), sec["upper"][-1][1] + 2.5, (round(x, 1), round(z, 1)))
+            self.assertGreater(self.model.roof_height(x, z), sec["rim"][2] + 0.2, (round(x, 1), round(z, 1)))
         a = hm.PARAMS["arches"]
         for z in (0.0, 40.0, 80.0):
             self.assertLess(self.model.arch_y(z) - a["depth"], self.model.roof_height(a["x"] - 1.0, z) - 1.0)
@@ -68,14 +69,16 @@ class Geometry(unittest.TestCase):
                 self.assertLess(max(us) - min(us), 0.25)
 
     def test_seats_and_decks(self):
-        """Every seating tier lays its three seat bands; the Party Pass decks carry their floors and railings."""
+        """Every seating tier lays its three seat bands; the suites, the Ring of Honor, the LED lines and the windows stand
+        between and over them."""
         mats = {mat for m in self.model.meshes.values() for mat in m.groups}
-        self.assertTrue({"att_seat_front", "att_seat_mid", "att_seat_back", "att_deck", "att_rail"} <= mats)
+        self.assertTrue({"att_seat_front", "att_seat_mid", "att_seat_back", "LIGHT_att_suite", "att_honor", "LIGHT_att_ribbon", "LIGHT_att_red", "LIGHT_att_window"} <= mats)
 
     def test_each_party_pass_floor_has_person_height_crowd(self):
         model = self.model
         end = min(model.loop, key=lambda lp: abs(lp.x) + abs(lp.nz - 1) * 1000)
-        floors = model.section(end)["t2"][:-1]
+        q = model.p["end"]
+        floors = [(q[k + "_d"] + 1.2 + 2.6 * i, q[k + "_y"][1] - 0.2 + 0.45 * i) for k in ("red", "top") for i in range(3)]
         pairs = []
         for mesh in model.meshes.values():
             for strip in mesh.groups.get("crowd", ()):
@@ -92,6 +95,74 @@ class Geometry(unittest.TestCase):
             self.assertTrue(matches, (depth, height))
             for foot, head in matches:
                 self.assertAlmostEqual(head[1] - foot[1], 1.8, places=6)
+
+    def test_the_lower_entrances_stay_under_the_ribbon(self):
+        """Seen in the game on 12/23: the framed entrances on top of the lower bowl cut the ribbon's lettering. From a camera at eye
+        height across the field no point of theirs may reach the ribbon's lower edge (9.5 m)."""
+        strips = [[mesh.P[i][1] for i in strip] for mesh in self.model.meshes.values() for strip in mesh.groups.get("att_lobby", ())]
+        tops = [max(ys) for ys in strips if min(ys) < 9.0]
+        self.assertGreater(len(tops), 30)
+        self.assertLessEqual(max(tops), 8.81)
+
+    def test_signs_read_left_to_right(self):
+        """Every sign and LED line reads forward for whoever stands before it: u grows to the viewer's right."""
+        checked = 0
+        for m in self.model.meshes.values():
+            for mat, strips in m.groups.items():
+                if not (mat.startswith("LIGHT_att_") and mat.split("_")[-1] in {"ribbon", "red", "stadium", "globe", "pepsi", "drpepper", "lite", "ford", "screen"}) \
+                        and mat not in {"att_wall", "att_honor"}:
+                    continue
+                for strip in strips:
+                    P = np.array([m.P[i] for i in strip]); N = np.array([m.N[i] for i in strip]).mean(axis=0); U = np.array([m.UV[i][0] for i in strip])
+                    right = np.cross(-N, (0.0, 1.0, 0.0))[[0, 2]]
+                    along = (P - P.mean(axis=0))[:, [0, 2]] @ right
+                    if len(strip) > 8 or np.ptp(along) < 0.5:
+                        continue                                   # a strip that turns with the bowl: its short pieces are checked below
+                    self.assertGreater(float(np.dot(along - along.mean(), U - U.mean())), 0.0, (mat, P.mean(axis=0).round(1).tolist()))
+                    checked += 1
+                    continue
+        self.assertGreater(checked, 12)
+        for m in self.model.meshes.values():                        # and the long runs, quad by quad
+            for mat in ("LIGHT_att_ribbon", "LIGHT_att_red", "att_wall", "att_honor"):
+                for strip in m.groups.get(mat, ()):
+                    for k in range(0, len(strip) - 3, 2):
+                        q = strip[k:k + 4]
+                        P = np.array([m.P[i] for i in q]); N = np.array([m.N[i] for i in q]).mean(axis=0); U = np.array([m.UV[i][0] for i in q])
+                        right = np.cross(-N, (0.0, 1.0, 0.0))[[0, 2]]
+                        along = (P - P.mean(axis=0))[:, [0, 2]] @ right
+                        if np.ptp(along) > 0.5 and np.ptp(U) > 1e-6:
+                            self.assertGreater(float(np.dot(along, U - U.mean())), 0.0, (mat, P.mean(axis=0).round(1).tolist()))
+
+    def test_the_ring_of_honour_shows_every_row_once(self):
+        """Each piece of the ring takes its own part of its own row of the name sheet, so no name repeats or is cut at a joint;
+        together they are the two sides from glass to glass, and the letters keep one scale along the band."""
+        rows, scale = {}, []
+        for m in self.model.meshes.values():
+            for strip in m.groups.get("att_honor", ()):
+                U, V = zip(*(m.UV[i] for i in strip))
+                length = sum(math.hypot(m.P[b][0] - m.P[a][0], m.P[b][2] - m.P[a][2]) for a, b in zip(strip[::2], strip[2::2]))
+                rows.setdefault((round(min(V), 4), round(max(V), 4)), []).append((min(U), max(U)))
+                scale.append(length / (max(U) - min(U)))
+        n = len(self.model.HONOR)
+        self.assertEqual(sorted(rows), [(round(k / n, 4), round((k + 1) / n, 4)) for k in range(n)])
+        for spans in rows.values():
+            spans.sort()
+            self.assertAlmostEqual(spans[0][0], 0.0, places=6)
+            self.assertAlmostEqual(spans[-1][1], 1.0, places=6)
+            for left, right in zip(spans, spans[1:]):
+                self.assertAlmostEqual(left[1], right[0], places=6)
+        self.assertLess(max(scale) / min(scale), 1.03)
+
+    def test_the_outside_matches_the_measured_photo(self):
+        """The roof's edge and the arches, solved from the June 2020 photo from the park: 68 m at the middle of the sides,
+        54 m at the wing tips, 64 m over the end glass; the end edge is straight between the tips."""
+        m = self.model
+        self.assertAlmostEqual(m.edge_y(129.0, 0.0), 68.0, delta=1.0)
+        self.assertAlmostEqual(m.edge_y(52.0, 160.0), 53.7, delta=1.0)
+        self.assertAlmostEqual(m.edge_y(0.0, 160.0), 63.8, delta=1.0)
+        ring, _y = m.eave_ring(240)
+        self.assertTrue(all(abs(abs(z) - 160.0) < 1e-6 for x, z in ring if abs(x) < 52.0))
+        self.assertTrue(all(abs(z) <= 160.0 + 1e-6 for _x, z in ring))
 
     def test_the_board_shows_the_feed_at_each_screens_aspect(self):
         """Four screens on the live feed: each maps a crop of the 640 x 448 feed picture (u 0 to 0.625, v 0 to 0.875 of the
@@ -281,11 +352,11 @@ class Pins(unittest.TestCase):
             self.assertEqual((pin["offset"], pin["length"]), (start, end - start))
             self.assertEqual(hm.sha(model[start:end]), pin["model_sha256"], name)
             self.assertEqual(hm.sha(retail[name][start:end]), pin["retail_sha256"])
-            # One billboard per standing floor adds up to 10,240 decoded bytes over retail.
-            # Keep the extra allocation bounded to 12 KiB; model_bundle also checks
-            # the original stored span and native decode/readback.
+            # b81: rebuilt from photographs, up to 280,320 decoded bytes over the 2004 scene (77 KB of it the ring of honour
+            # with all its names). Measured in a running game (12/22, 128 MB, Buffalo
+            # with 399,488 bytes over): 15.6 MB of main memory free. At 64 MB test_nfl2k5_memory_budget checks the whole sum with this row.
             self.assertLessEqual(info["system"] + info["video"],
-                                 info["retail_system"] + info["retail_video"] + 12 * 1024)
+                                 info["retail_system"] + info["retail_video"] + 276 * 1024)
 
     def test_every_bundle_is_pinned_and_under_retail(self):
         pins = hm.model_pins()
@@ -373,7 +444,9 @@ class ReleaseCatalog(unittest.TestCase):
         allow = set((ROOT / "packaging" / "release-allowlist.txt").read_text(encoding="utf-8").split())
         pngs = sorted((hm.DATA_DIR / "art").rglob("*.png"))
         manifest = json.loads((hm.DATA_DIR / "art" / "art.json").read_text(encoding="utf-8"))["art"]
-        self.assertEqual(len(pngs), len(manifest))
+        from mod_editor.core import nfl2k5_official_marks as official
+        external = [p for p in official.CATALOG if p.startswith("data/nfl2k5_att_model/art/")]
+        self.assertEqual(len(pngs) + len(external), len(manifest))
         for png in pngs:
             rel = png.relative_to(ROOT).as_posix()
             row = catalog[rel]

@@ -26,8 +26,10 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(len(code), pc.CODE_SIZE)
         self.assertLessEqual(assembly.LABELS["code_end"], pc.CODE_SIZE)
         k0, k1 = struct.unpack_from("<ff", code, assembly.LABELS["k_slide"])
-        self.assertAlmostEqual(k0, 274.32, places=3)          # RIGHT with the offense attacking +z
-        self.assertAlmostEqual(k1, -274.32, places=3)
+        self.assertAlmostEqual(k0, -274.32, places=3)         # RIGHT with the offense attacking +z
+        self.assertAlmostEqual(k1, 274.32, places=3)
+        old = struct.unpack_from("<ff", pc.code_for(0x14F0000, 0x14F8000, beta80=True), pc.BETA80_LABELS["k_slide"])
+        self.assertEqual(old, (k1, k0))                       # beta 80 had them the wrong way round
         self.assertEqual(struct.pack("<f", pc.SLIDE_CM), struct.pack("<I", 0x438928F6))   # the retail maximum, bit for bit
         self.assertEqual(code[assembly.LABELS["code_end"]:], b"\xcc" * (pc.CODE_SIZE - assembly.LABELS["code_end"]))
 
@@ -41,21 +43,29 @@ class TemplateTests(unittest.TestCase):
             else:
                 self.assertIn(struct.unpack_from("<I", code, off)[0] - symbols[symbol] - value, range(0, 16), symbol)
         self.assertEqual(pc.SYMBOLS, dict(slide_auto=0x23B6E0, select_play=0xFEFA0, case_resume=0x18FE6F,
-                                          case_done=0x18FF1C, game_reset=0x11A540))     # b780 modes2: the reset
+                                          case_done=0x18FF1C, game_reset=0x11A540, man_resume=0x18F8C5))
 
     def test_world_slide_sign(self):
-        # local +x is the offense's right; the world slide is the attack direction times the local slide
-        self.assertEqual(pc.world_slide(pc.CALL_RIGHT, 4572.0), pc.SLIDE_CM)
-        self.assertEqual(pc.world_slide(pc.CALL_RIGHT, -4572.0), -pc.SLIDE_CM)
-        self.assertEqual(pc.world_slide(pc.CALL_LEFT, 4572.0), -pc.SLIDE_CM)
-        self.assertEqual(pc.world_slide(pc.CALL_LEFT, -4572.0), pc.SLIDE_CM)
+        # local +x is the offense's left; the world slide is the attack direction times the local slide
+        self.assertEqual(pc.world_slide(pc.CALL_RIGHT, 4572.0), -pc.SLIDE_CM)
+        self.assertEqual(pc.world_slide(pc.CALL_RIGHT, -4572.0), pc.SLIDE_CM)
+        self.assertEqual(pc.world_slide(pc.CALL_LEFT, 4572.0), pc.SLIDE_CM)
+        self.assertEqual(pc.world_slide(pc.CALL_LEFT, -4572.0), -pc.SLIDE_CM)
         with self.assertRaises(ValueError):
             pc.world_slide(pc.CALL_NONE, 4572.0)
+
+    def test_left_is_the_side_seen_in_the_running_game(self):
+        # places read from the running game's memory beside the picture of the same frame, as seen from behind the
+        # attacking team: (attacked goal z, x in yards from the middle of the field, side in the picture)
+        seen = ((-4572.0, -2.96, pc.CALL_LEFT),       # Ravens in the pistol, the ball on the left hash
+                (4572.0, -8.1, pc.CALL_RIGHT))        # Chiefs kick returner, outside the right hash
+        for goal, x, side in seen:
+            self.assertGreater(pc.world_slide(side, goal) * x, 0, (goal, x))
 
     def test_site_shape(self):
         code_va = 0x14F0000
         rows = {name: (va, before, after) for name, va, before, after in pc.sites(code_va)}
-        self.assertEqual(set(rows), {"snap_slide", "line_button", "game_start"})
+        self.assertEqual(set(rows), {"snap_slide", "line_button", "man_button", "game_start"})
         va, before, after = rows["game_start"]                                            # b780 modes2 (Q4)
         self.assertEqual((va, before), (0x648A8, bytes.fromhex("e8935c0b00")))            # call 0x11A540
         self.assertEqual(after[0], 0xE8)                                                  # still a call
@@ -69,6 +79,12 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(after[0], 0xE9)
         self.assertEqual(va + 5 + struct.unpack_from("<i", after, 1)[0], code_va + assembly.LABELS["line_button"])
         self.assertEqual(after[5:], b"\x90" * 5)
+        va, before, after = rows["man_button"]
+        self.assertEqual((va, before), (0x18F8C0, bytes.fromhex("5356578bf9")))            # the event table's entry
+        self.assertEqual(va + 5 + struct.unpack_from("<i", after, 1)[0], code_va + assembly.LABELS["man_button"])
+        # beta 80 left that place alone
+        old = {name: after for name, _va, _before, after in pc.sites(code_va, beta80=True)}
+        self.assertEqual(old["man_button"], before)
 
     def test_user_text_is_plain(self):
         for text in (pc.BUILD_CAPTION, pc.HELP_TEXT):
@@ -97,13 +113,13 @@ class WriterTests(unittest.TestCase):
         for _name, at, _before, after in pc.sites(code_va):
             self.assertEqual(image.read(at, len(after)), after)
         self.assertEqual(self.receipt["runtime_witnessed"], False)
-        self.assertEqual({e["label"] for e in self.receipt["edits"]}, {"snap_slide", "line_button", "game_start"})
+        self.assertEqual({e["label"] for e in self.receipt["edits"]}, {"snap_slide", "line_button", "man_button", "game_start"})
         self.assertEqual(self.receipt["code_va"], hex(code_va))
         self.assertEqual(self.receipt["state_va"], hex(state_va))
         self.assertEqual(space.status(self.final), "applied")
         self.assertTrue(image.runtime_writable(state_va, pc.DATA_SIZE))
 
-    def test_only_the_two_sites_change_in_text(self):
+    def test_only_the_sites_change_in_text(self):
         a, b = XbeImage(self.retail), XbeImage(self.final)
         allowed = set()
         for _name, at, before, _after in pc.sites(pc.allocations(self.final)["code"]["va"]):
@@ -117,6 +133,20 @@ class WriterTests(unittest.TestCase):
         for va, size in ((0xFEDB0, 0x8F0), (0x189F00, 0x15B), (0xE1960, 0x67), (0xE1320, 0x80)):
             self.assertEqual(b.read(va, size), a.read(va, size), hex(va))
 
+    def test_a_beta_80_disc_is_brought_up_to_date(self):
+        rows = pc.allocations(self.final)
+        code_va, state_va = rows["code"]["va"], rows["data"]["va"]
+        old = pc.code_for(code_va, state_va, beta80=True)
+        before, _ = space.install_code(self.final, pc.OWNER, old, previous=pc.code_for(code_va, state_va))
+        self.assertEqual(pc.status(before), "foreign")          # beta 80's code behind today's jumps
+        for (_n, va, _r, now), (_n2, _va, _r2, was) in zip(pc.sites(code_va), pc.sites(code_va, beta80=True)):
+            if was != now:
+                before = repin_edit(before, va, was)
+        self.assertEqual(pc.status(before), "applied")
+        after, receipt = pc.apply(before)
+        self.assertEqual(after, self.final)
+        self.assertEqual(receipt["status"], "updated")
+
     def test_replay_and_foreign_refusal_before_mutation(self):
         again, receipt = pc.apply(self.final)
         self.assertEqual(again, self.final)
@@ -125,6 +155,9 @@ class WriterTests(unittest.TestCase):
         code_va, state_va = rows["code"]["va"], rows["data"]["va"]
         for label, (va, content) in {"snap hook": (0x23BC50, struct.pack("<i", 0)),
                                      "button hook": (0x18FE66, struct.pack("<i", 0)),
+                                     "man hook": (0x18F8C1, struct.pack("<i", 0)),
+                                     "man hook taken away": (0x18F8C0, bytes.fromhex("5356578bf9")),
+                                     "event table": (0xAABFE0, b"\x00"),
                                      "code": (code_va + 7, b"\x90"),
                                      "state block": (state_va + 8, b"\x01"),
                                      "slide call body": (0x23BC4A, b"\x90"),

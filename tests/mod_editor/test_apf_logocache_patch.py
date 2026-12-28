@@ -287,6 +287,16 @@ class CacheWriterFailClosedTests(unittest.TestCase):
             Image.frombytes("RGBA", (512, 512), noise).save(png)
             with self.assertRaisesRegex(cache_patch.PatchError, "exceeds the fixed"):
                 cache_patch.build_cache_patch(INDEX_PATH, CATALOG, png)
+            # A build that can move the payload keeps the picture instead.
+            with cache_patch.apf_room.moving():
+                result = cache_patch.build_cache_patch(INDEX_PATH, CATALOG, png)
+        self.assertGreater(len(result.payload_bytes), cache_patch.PAYLOAD_SIZE)
+        self.assertEqual(len(result.payload_bytes) % 2048, 0)
+        payload_row = result.manifest["binary_patch_manifest"]["extents"][1]
+        self.assertEqual(payload_row["replacement_length"], len(result.payload_bytes))
+        cache_verify.verify_cache_structure(result.directory_bytes, result.payload_bytes, moved=True)
+        with self.assertRaises(Exception):
+            cache_verify.verify_cache_structure(result.directory_bytes, result.payload_bytes)
 
 
 if __name__ == "__main__":

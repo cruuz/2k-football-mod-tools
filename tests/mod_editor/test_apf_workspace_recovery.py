@@ -436,7 +436,7 @@ class ApfRecoveryWindowTests(unittest.TestCase):
         return facade, window
 
     def _wait_for(
-        self, predicate: object, *, timeout: float = 3.0
+        self, predicate: object, *, timeout: float = 60.0      # returns at once when done; a busy PC needs more than 3 s
     ) -> None:
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:

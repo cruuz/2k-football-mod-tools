@@ -10,10 +10,12 @@ from functools import lru_cache
 from pathlib import Path, PurePosixPath
 import stat
 import struct
-import tempfile
+import threading
+import time
 from typing import Iterable, Mapping
 from uuid import uuid4
 import zipfile
+import zlib
 
 from .audio_annotations import (
     AudioAnnotationError,
@@ -299,6 +301,53 @@ class WorkspaceStateStore:
         self.root = self.root.resolve(strict=True)
         self.state_path = self.root / "workspace-state.json"
         self.recovery_path = self.root / RECOVERY_PROJECT_NAME
+        self._window_lock: int | None = None
+
+    def for_this_window(self) -> "WorkspaceStateStore":
+        """This store, or one of its own for a further window that is open at the same time.
+
+        There is one autosave. A second window offered the first one's unsaved edits as those of a crash, and 'Discard' or its own
+        next autosave destroyed them (beta 82). A further window starts with the same recent files."""
+
+        restarting = bool(os.environ.get("MOD_STUDIO_UPDATE_READY"))    # after an update, while the old window is closing
+        for number in range(1, 100):
+            store = self if number == 1 else WorkspaceStateStore(self.root / f"window-{number}")
+            held = store._claim()
+            if restarting and not held:         # its own as soon as the old window is gone, or the next window would take it
+                threading.Thread(target=store._claim_when_free, name="autosave lock", daemon=True).start()
+            if held or restarting:
+                if number > 1:
+                    try:
+                        first, own = self.read(), store.read()
+                        store._write(replace(own, recent_sources=first.recent_sources, recent_projects=first.recent_projects,
+                                             project_sources=first.project_sources, ui_state=own.ui_state or first.ui_state))
+                    except (OSError, ProjectError):
+                        pass
+                return store
+        return self
+
+    def _claim_when_free(self) -> None:
+        for _attempt in range(1200):
+            time.sleep(0.25)
+            if self._claim():
+                return
+
+    def _claim(self) -> bool:
+        """Hold this folder as long as the program runs; False when another window holds it."""
+
+        try:
+            descriptor = os.open(self.root / "window.lock", os.O_RDWR | os.O_CREAT | getattr(os, "O_CLOEXEC", 0) | _O_BINARY, 0o600)
+        except OSError:
+            return True
+        try:
+            platform_compat.exclusive_nonblocking_lock(descriptor)
+        except BlockingIOError:
+            os.close(descriptor)
+            return False
+        except OSError:                 # a network drive without locks: as before
+            pass
+        self._window_lock = descriptor
+        return True
 
     def read(self) -> WorkspaceState:
         try:
@@ -2154,7 +2203,7 @@ def save_project(
         > MAX_PROJECT_EXPANDED_BYTES
     ):
         raise ProjectError("Project expands beyond the supported limit")
-    temporary_descriptor, temporary_name = tempfile.mkstemp(
+    temporary_descriptor, temporary_name = platform_compat.temporary_file(
         prefix=f".{destination.name}.", suffix=".tmp", dir=destination.parent
     )
     os.close(temporary_descriptor)
@@ -2185,6 +2234,23 @@ def save_project(
 
 
 def load_project(
+    source: Path,
+    *,
+    expected_source_sha256: str,
+    destination_dir: Path,
+) -> tuple[
+    dict[str, object],
+    tuple[Modification, ...],
+    tuple[AudioCueAnnotation, ...],
+]:
+    try:
+        return _load_project(source, expected_source_sha256=expected_source_sha256, destination_dir=destination_dir)
+    except (zipfile.BadZipFile, EOFError, zlib.error) as exc:       # said only "File is not a zip file" (beta 82)
+        raise ProjectError(f"{Path(source).name} is not an APF 2K8 Mod Studio project, or the file is damaged or was not copied to its "
+                           "end. Copy it again, or open an earlier save. Your current edits are unchanged.") from exc
+
+
+def _load_project(
     source: Path,
     *,
     expected_source_sha256: str,

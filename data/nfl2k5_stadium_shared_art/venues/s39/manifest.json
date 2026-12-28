@@ -6,7 +6,7 @@
       "kind": "sponsor",
       "layer": "full",
       "master": "banner_corp_4x.png",
-      "master_sha256": "206c4a1a392faa8ecc00c01fa235a16aa1d23755d34b324adc36df1d599e5732",
+      "master_sha256": "4da960e236dd70e5f7876758e4f94a8cdf3e89f905adf08891acd06db849ba3d",
       "material": "banner_corp",
       "rects": [
         [
@@ -59,7 +59,7 @@
         ]
       ],
       "scene": "stadium",
-      "sha256": "4d24b214d28d9b0c8033e0ecf768d2fc09bceb5d9fc3f2f6af500c86d542fcd4",
+      "sha256": "ebf183317c2a3f88965e0260dc083c7de50c48718e6f6bfb6a47d5740909f49f",
       "size": [
         256,
         256
@@ -126,7 +126,7 @@
       "kind": "field-logo",
       "layer": "full",
       "master": "field_center_logo_4x.png",
-      "master_sha256": "6656a5c1434f3077e196d719a69bd286931cfc99e518348c961f1bab9bf5c5ba",
+      "master_sha256": "55835430790d42f1f5296afc91d80261a78eefe712e6cad75f428972ba4a179e",
       "material": "center_logo",
       "rects": [
         [
@@ -137,7 +137,7 @@
         ]
       ],
       "scene": "field",
-      "sha256": "9042867e0d01f1481795f5febfa43b29ee6233573bd45ddd5de76cfad8bf9196",
+      "sha256": "dbd8a3a0d4a844ccdcbe89b48e23353345b312eb58879fb91973859b9ea1fc07",
       "size": [
         256,
         256

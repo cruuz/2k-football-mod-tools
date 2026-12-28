@@ -19,6 +19,44 @@ SHAPE, MATERIAL = "D_graphic_overlays", "center_logo"
 #: the Anniversary aliases rename the material to ``era_midlogo`` (nfl2k5_espn25_fields.PERIOD_MATERIALS)
 MATERIALS = (MATERIAL, "era_midlogo")
 TOLERANCE_TEXELS = 1.0
+#: The size of each venue's midfield mark in yards, (along the field, across the field), of the whole centre-logo texture,
+#: measured on 2026 home games against the yard lines (5 yards apart) and the hash marks (6.17 yards apart). The team art
+#: fills its texture, so these are the painted sizes. A venue that is not listed keeps the quad it has.
+MIDFIELD_YARDS = {
+    "s00": (11.07, 10.4),   # ARI: week 13 broadcast frame straightened on the hash marks
+    "s02": (10.0, 11.53),   # BAL: week 9 broadcast
+    "s04": (14.92, 8.14),   # CAR: week 11 broadcast, five frames straightened and stacked
+    "s12": (13.6, 10.19),   # JAX: week 11 broadcast, ten frames straightened and stacked
+    "s21": (13.91, 9.58),   # PHI: week 5 broadcast frame, fitted to the painted lines
+    "s05": (14.87, 9.87),   # CHI: week 11 broadcast
+    "s08": (10.66, 6.22),   # DEN: week 8 broadcast
+    "s14": (13.83, 9.52),   # MIA: week 8 broadcast (the dolphin's tail reaches past the sun, so the mark sits off centre in its texture)
+    "s15": (13.71, 15.84),   # MIN: week 12 broadcast (off centre in its texture too)
+    "s16": (12.74, 6.13),   # NE: week 9 broadcast
+    "s17": (10.1, 12.31),   # NO: week 10 broadcast
+    "s20": (9.95, 10.54),   # LV: week 10 broadcast
+    "s27": (18.02, 15.99),   # TB: week 12 broadcast
+    "s01": (14.34, 14.35),   # ATL: week 6 broadcast (its regular field; week 13 was a throwback)
+    "s03": (14.99, 14.98),   # BUF: week 3 broadcast
+    "s06": (24.36, 12.18),   # CIN: broadcast of the Kansas City game
+    "s07": (10.3, 10.29),   # DAL: broadcast, checked against the hash marks
+    "s09": (13.2, 13.2),   # DET: broadcast
+    "s10": (11.77, 11.77),   # GB: week 8 broadcast (the G in its yellow ring)
+    "s13": (9.94, 9.94),   # KC: week 11 broadcast
+    "s25": (16.22, 16.21),   # SF: broadcast
+    "s26": (14.88, 14.91),   # SEA: broadcast
+    "s28": (14.88, 14.88),   # TEN: broadcast (the new round mark)
+    "s29": (17.63, 17.59),   # WAS: week 14 broadcast
+    "s30": (11.77, 11.77),   # CLE: broadcast
+    "s37": (10.1, 9.39),   # HOU: week 15 broadcast
+    "s11": (9.53, 9.09),   # IND: broadcast (8.95 x 8.8 painted)
+    "s22": (9.9, 9.9),       # PIT: the club's own straight-overhead photo
+}
+YARD_CM = 91.44
+#: The top of every mark points to -x, so it reads upright from +x. That is where the game puts its sideline cameras in every
+#: stadium and both halves: the retail wide shots (x 4300 to 5250 cm) and the Broadcast play camera. The real television side
+#: is the other sideline at Arizona, Denver, Miami, Minnesota and Pittsburgh; the game's camera decides here.
+MIDFIELD_TOP = -1
 ALPHA_INK = 16
 
 
@@ -145,4 +183,35 @@ def recentre(out, rec, decoded, texture, tolerance=TOLERANCE_TEXELS):
              "the midfield logo is not centred after the move")
     receipt["after_ink_offset_cm"] = [round(v, 4) for v in after["ink_offset_cm"]]
     receipt["moved_cm"] = [round(-dx, 3), round(-dz, 3)]
+    return ranges, receipt
+
+
+def half_extents_m(prefix, default):
+    """(half extent across the field, half extent along it) in metres for a midfield quad added to ``prefix``, or ``default``."""
+    size = MIDFIELD_YARDS.get(prefix)
+    return tuple(default) if size is None else (size[1] * YARD_CM / 200.0, size[0] * YARD_CM / 200.0)
+
+
+def place(out, rec, prefix, texture=None):
+    """Give the midfield quad of a field scene the measured size of ``prefix`` (MIDFIELD_YARDS), centred, its top toward -x
+    (MIDFIELD_TOP), in place on the bytearray ``out``. Exactly the eight x and z floats of the quad's four vertices are
+    written, each corner chosen by its own UV, so no texture, UV or draw changes. With ``texture`` (the painted logo, RGBA) the ink is centred too. Returns
+    (ranges, receipt); a venue without a measured size, or a scene without a private midfield quad, is left as it is."""
+    size = MIDFIELD_YARDS.get(prefix)
+    if size is None:
+        return [], dict(state="no measured size")
+    q = quad(rec, bytes(out))
+    if q is None:
+        return [], dict(state="no midfield logo")
+    signs = [(1 if u > 0 else -1, 1 if v > 0 else -1) for u, v in q["uvs"]]
+    _require(sorted(signs) == [(-1, -1), (-1, 1), (1, -1), (1, 1)], "the midfield quad's UVs do not name its four corners")
+    along, across = size[0] * YARD_CM / 2.0, size[1] * YARD_CM / 2.0
+    ranges = []
+    for at, (su, sv) in zip(q["at"], signs):
+        struct.pack_into("<f", out, at, -MIDFIELD_TOP * sv * across)    # v runs down the mark
+        struct.pack_into("<f", out, at + 8, MIDFIELD_TOP * su * along)  # u runs to the mark's right
+        ranges += [(at, 4), (at + 8, 4)]
+    receipt = dict(state="placed", yards=list(size))
+    if texture is not None:
+        _moved, receipt["centre"] = recentre(out, rec, bytes(out), texture)
     return ranges, receipt

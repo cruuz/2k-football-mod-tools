@@ -1,6 +1,6 @@
 """Rename the Halfback position to Running Back (RB) everywhere NFL 2K5 shows it (display text only).
 
-Noah, 2026-10-20: "also rename halfback to running back (RB) everywhere".
+Halfback is called running back (RB) everywhere (2026-10-20).
 
 What changes
 ------------
@@ -40,7 +40,7 @@ like ``nfl2k5_hback``), which changes the shared allocation layout; that was not
 2026-10-20 release.  "FB"/"Fullback" and the H-back companion (``nfl2k5_hback``) are untouched.
 
 The patch is pattern-checked (retail or already-applied bytes only; anything else is refused), the
-touched sections' digests are recomputed, and the file never grows.  Unverified at runtime (Noah
+touched sections' digests are recomputed, and the file never grows.  Unverified at runtime (the owner
 tests): nothing should clip, since every replacement is as long as or shorter than retail.
 """
 from __future__ import annotations

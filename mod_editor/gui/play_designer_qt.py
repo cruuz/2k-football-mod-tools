@@ -88,6 +88,28 @@ def from_scene(pt: QPointF) -> tuple[float, float]:
     return pt.x() / PX_PER_YD * YD, -pt.y() / PX_PER_YD * YD
 
 
+def game_side(x_cm: float) -> int:
+    """The side the game breaks a man's routes from: +1 right of the ball, -1 left.
+
+    A man within half a foot of the ball counts as left, normal and flipped (0x225070 settles it from the flip bit
+    alone). ``codec.route_side`` says right for him; that file is one of the address table's sources."""
+    return 1 if float(x_cm) > codec.ROUTE_SIDE_DEADBAND_CM else -1
+
+
+def game_play_art(nodes, start_xy: tuple[float, float]) -> list[codec.ArtSegment]:
+    """``codec.play_art`` as the game runs it: routes break from :func:`game_side`; runs, blocks and motions carry their
+    own left and right, whichever side the man stands on (1,980 of 1,980 original runs go to the side of their hole)."""
+    x, z = start_xy
+    sided = any(node.op == 0x12 and int(node.operands[0]) not in (0, 9) for node in nodes)
+    if not sided or game_side(x) == codec.route_side(x):
+        return codec.play_art(nodes, start_xy)
+    left = -(codec.ROUTE_SIDE_DEADBAND_CM + 1.0)
+    segments = codec.play_art(nodes, (left, z))
+    for segment in segments:
+        segment.points = [(px + x - left, pz) for px, pz in segment.points]
+    return segments
+
+
 class PlayerToken(QGraphicsEllipseItem):
     RADIUS = 9.0
 
@@ -857,8 +879,7 @@ class PlayDesignerDialog(QDialog):
         palette = [QColor("#ffffff"), QColor("#ffd54f"), QColor("#80deea"), QColor("#f48fb1")]
         for slot in range(11):
             x0, z0 = positions[slot]
-            side = 1 if x0 >= 0 else -1
-            segs = codec.play_art(self.chains[slot], (x0, z0), side=side)
+            segs = game_play_art(self.chains[slot], (x0, z0))
             color = palette[0] if not self.changed[slot] else palette[1]
             if slot == self.current_slot:
                 color = palette[2]

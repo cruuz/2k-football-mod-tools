@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from mod_editor.core import nfl2k5_awards as awards  # noqa: E402
 from mod_editor.core import nfl2k5_champions as champions  # noqa: E402
 from mod_editor.core import nfl2k5_champions_code as runtime  # noqa: E402
 from mod_editor.core import nfl2k5_champions_code_b779 as runtime_b779  # noqa: E402
@@ -210,16 +211,24 @@ class ReleaseV08Tests(unittest.TestCase):
                                      nfl2k5_defensive_try as defensive_try)
         self.assertEqual(champions.status(self.v08), "previous")
         self.assertEqual(honors.status(self.v08), "previous")
-        for module in (defensive_try, scrambles, reads):
+        self.assertEqual(defensive_try.status(self.v08), "previous")   # beta 81 tells both coaches how the try went
+        for module in (scrambles, reads):
             self.assertEqual(module.status(self.v08), "applied", module.__name__)
 
     def test_the_upgrade_rewrites_only_the_two_code_allocations_and_the_seals(self):
         self.assertEqual(honors.status(self.upgraded), "applied")
         self.assertEqual(champions.status(self.upgraded), "applied")
         self.assertEqual(self.receipt["upgraded_from"], "beta-79")
-        self.assertEqual(len(self.upgraded), len(self.v08))
+        # b81 awards: the upgrade also appends the award vote's fixed page (a late owner: the file grows, and a v3 image
+        # becomes v4 with the pool directory page); every earlier feature row stays where it was
+        self.assertLess(len(self.v08), len(self.upgraded))
         before = space.layout(self.v08)["allocations"]
-        self.assertEqual(before, space.layout(self.upgraded)["allocations"])
+        after = space.layout(self.upgraded)["allocations"]
+        self.assertEqual([r for r in after if r["owner"] not in (awards.OWNER, space.DIRECTORY_OWNER)],
+                         [r for r in before if r["owner"] != space.DIRECTORY_OWNER])
+        self.assertEqual([(r["owner"], r["va"]) for r in after if r["owner"] == awards.OWNER],
+                         [(awards.OWNER, space.AWARDS_VA)])
+        self.assertEqual(awards.status(self.upgraded), "applied")
         old, new = XbeImage(self.v08), XbeImage(self.upgraded)
         rewritten = {(honors.OWNER, "code"), (champions.OWNER, "code")}
         for row in before:
@@ -236,7 +245,9 @@ class ReleaseV08Tests(unittest.TestCase):
 
     def test_every_other_installed_owner_reads_the_same_after_the_upgrade(self):
         import importlib
-        names = [owner for owner in space.LATE_OWNERS if owner not in (honors.OWNER, champions.OWNER)]
+        # b81 awards: the award vote is installed by this upgrade (retail -> applied); every other owner reads the same
+        self.assertEqual((awards.status(self.v08), awards.status(self.upgraded)), ("retail", "applied"))
+        names = [owner for owner in space.LATE_OWNERS if owner not in (honors.OWNER, champions.OWNER, awards.OWNER)]
         names += ["nfl2k5_defensive_try", "nfl2k5_cpu_scrambles", "nfl2k5_cpu_money_downs", "nfl2k5_k128",
                   "nfl2k5_my_career", "nfl2k5_espn25_more_moments", "nfl2k5_abilities_runtime", "nfl2k5_coverage_trail"]
         checked = 0
@@ -248,7 +259,9 @@ class ReleaseV08Tests(unittest.TestCase):
             if not callable(getattr(module, "status", None)):
                 continue
             with self.subTest(owner=name):
-                self.assertEqual(module.status(self.upgraded), module.status(self.v08))
+                # the last play card's status reads a whole disc; its part of the program is its allocation
+                read = module._allocation if name == "nfl2k5_last_play_look" else module.status
+                self.assertEqual(read(self.upgraded), read(self.v08))
                 checked += 1
         self.assertGreater(checked, 30)
 
@@ -270,21 +283,26 @@ class CameraAndK128RetailTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from mod_editor.core import nfl2k5_camera as camera, nfl2k5_k128 as k128
+        from mod_editor.core import nfl2k5_camera as camera, nfl2k5_k128 as k128, nfl2k5_rdata_sites as rdata_sites
         cls.camera, cls.k128 = camera, k128
         cls.retail = _retail()
         if cls.retail is None:
             raise unittest.SkipTest("retail XBE pin differs")
         cls.cam_now, _ = camera.apply(cls.retail)
         va = camera.allocation(cls.cam_now)["va"]
-        cls.cam_then, _ = space.install_code(cls.cam_now, camera.OWNER, camera.code_for(va, camera.PREVIOUS_VERSION),
-                                             previous=camera.code_for(va))
+        from tests.mod_editor.test_b82_cpu_camera import older_install
+        cls.cam_then = older_install(cls.cam_now, camera.PREVIOUS_VERSION)   # b82: v9 also has five places of its own
         cls.k_now, _ = k128.apply(cls.retail, roster_heap=True, require=True)
         kva = k128.allocations(cls.k_now)["code"]["va"]
         flags = k128.options_word(roster_heap=True, require=True)
         cls.k_then, _ = space.install_code(cls.k_now, k128.OWNER, k128.code_for(kva, flags, previous=True),
                                            previous=k128.code_for(kva, flags))
         buf = bytearray(cls.k_then)
+        # b81 xbased: the earlier 128 MB edition entered at +0x200, was marked for 64 MB and left "any address" alone
+        buf[k128.ENTRY_FIELD:k128.ENTRY_FIELD + 4] = k128.encode_entry(kva + k128.REQUIRE_OFFSET)
+        buf[k128.INIT_FLAGS_FIELD] |= k128.LIMIT_DEVKIT_MEMORY
+        at = rdata_sites.offset_of(cls.k_then, k128.ANY_ADDRESS_VA)
+        buf[at:at + 5] = k128.RETAIL_ANY_ADDRESS
         k128._repin(buf)
         cls.k_then = bytes(buf)
 
@@ -478,11 +496,19 @@ class PreviousRecognitionReleaseTests(unittest.TestCase):
 
     def test_their_companions_read_applied_again(self):
         import importlib
-        for name in ("nfl2k5_franchise_autosave", "nfl2k5_franchise_practice", "nfl2k5_practice_reserves",
-                     "nfl2k5_player_star", "nfl2k5_franchise_edit_player", "nfl2k5_music_playlist",
+        for name in ("nfl2k5_franchise_practice", "nfl2k5_franchise_edit_player",
                      "nfl2k5_letter_grades_attributes", "nfl2k5_module_loader"):
             with self.subTest(owner=name):
                 self.assertEqual(importlib.import_module("mod_editor.core." + name).status(self.v08), "applied")
+        # later releases changed these three: the longer list of a practice with two full rosters, the shape of the star, and the song
+        # list, which takes the player's channel before its first song since the menu version
+        for name, state in (("nfl2k5_practice_reserves", "previous"), ("nfl2k5_player_star", "legacy"), ("nfl2k5_music_playlist", "previous")):
+            with self.subTest(owner=name):
+                self.assertEqual(importlib.import_module("mod_editor.core." + name).status(self.v08), state)
+        # integration round 3 (stream-franchise I19): the released Auto Save code (v0.8, v0.9 .. the beta 81 previews) is the
+        # earlier revision, so it reads "previous" (recognised, never foreign); its companions above still read applied
+        from mod_editor.core import nfl2k5_franchise_autosave as autosave
+        self.assertEqual(autosave.status(self.v08), "previous")
         # b780-int: the cornerback tackle tail changed after beta-79 (n3), so it reads previous, not foreign
         from mod_editor.core import nfl2k5_sim_cb_tackles as cb
         self.assertEqual(cb.status(self.v08), "previous")

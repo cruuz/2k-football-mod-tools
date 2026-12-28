@@ -276,7 +276,7 @@ class StarSettingTests(unittest.TestCase):
         star = lambda: m.uc.mem_read(player + 0x53, 1)[0] & 1  # noqa: E731
         self.assertEqual((m.get(m.state + 2700), star()), (0, 1), 'a new career: star On, MyPlayer a star')
         if setting:
-            m.select(5, budget=200000000)            # Settings + Save
+            m.select(6, budget=200000000)            # Settings + Save
             m.select(0, budget=200000000)            # Settings
             self.assertEqual(m.top(), m.labels['m3_settings_menu'])
             m.select(2, budget=200000000)            # MyPlayer star: Off

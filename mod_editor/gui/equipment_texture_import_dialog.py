@@ -5,6 +5,7 @@ from __future__ import annotations
 from PyQt5.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QLabel, QVBoxLayout,
 )
+from mod_editor.gui import option_texts
 from mod_editor.core.nfl2k5_equipment_import_intent import (
     CHOICE_CAPTION, CHOICE_HELP, PALETTE_HELP, SHOE_ROUTE_HELP, LARGER_ART_HELP, ARM_DIGIT_HELP, supports_own_texture,
 )
@@ -55,9 +56,11 @@ class EquipmentTextureImportDialog(QDialog):
         self.own_texture.setObjectName("equipmentOwnTexture")
         self.own_texture.setChecked(supports_own_texture(asset.asset_id))
         self.own_texture.setEnabled(supports_own_texture(asset.asset_id))
-        self.own_texture.setToolTip(CHOICE_HELP)
+        help_words = CHOICE_HELP.replace("Experimental / unwitnessed: check close up and at distance in a game.",
+                                         option_texts.NOT_SEEN + ": check it close up and from far away.").replace("colours", "colors")
+        self.own_texture.setToolTip(help_words)
         layout.addWidget(self.own_texture)
-        help_text = QLabel(CHOICE_HELP)
+        help_text = QLabel(help_words)
         help_text.setWordWrap(True)
         layout.addWidget(help_text)
         layout.addWidget(QLabel("Image size in the game:"))

@@ -1,15 +1,20 @@
 """EXPERIMENTAL / UNWITNESSED: the1wam's lineman rating adjustment for the game's own OVERALL.
 
-the1wam's 2026-09-23 post (#nfl2k28-softdrink-edition-mod) replaces his 09-22 two-band
-rule with five bands. Keep the original overall-only scope, never gameplay:
+the1wam's rule per position replaces the earlier single rule. It touches the overall only, neither gameplay nor
+appearance:
 
-    350 lb and above: calculated as 293 lb
-    340-349 lb: calculated as 307 lb
-    330-339 lb: calculated as 327 lb
-    306-329 lb: unchanged
-    305 lb and below: calculated as 317 lb
+    Tackle   360 lb and above: calculated as 295 lb
+             350-359 lb: calculated as 335 lb
+             330-349 lb: calculated as 325 lb
+             306-329 lb: unchanged
+             305 lb and below: calculated as 315 lb
+    Guard    340 lb and above: calculated as 315 lb
+             339 lb and below: calculated as 300 lb
+    Center   310 lb and above: calculated as 290 lb
+             309 lb and below: calculated as 295 lb
 
-The captured embed ends at "**Only m..."; its final qualification is unknown.
+Checked against his own lists (PROVED OFFLINE, the game's routine under Unicorn): of his 77 listed linemen 74 read
+exactly the overall he wrote down and three differ by one point.
 
 Research: where the overall comes from
 -------------------------------------
@@ -57,13 +62,13 @@ offensive lineman's overall does not move with height at all. Weight above 300 (
 and above 290 (attribute 1) adds 0.1 per pound to that attribute's 0-100 value, which is worth
 roughly 0.15 OVR per pound once the profile divides by ``hi - lo`` and the base/span rescale
 runs. A 72 strength / 68 run block / 66 pass block guard reads 69 at 294 lb, 72 at 317 lb and
-73 at 326 lb; at 360 lb the same player reads 78.
+73 at 326 lb; at 360 lb the same retail player reads 78.
 
 The patch
 ---------
 ``FUN_00246c00`` has exactly one caller in the image, the ``call`` at ``0x00246D6E`` inside
 ``FUN_00246d60``, and every overall in the game goes through it. The patch retargets that one
-call to a 63-byte wrapper in a dead cave. The wrapper, for the offensive line position codes
+call to an 89-byte wrapper in a dead cave. The wrapper, for the offensive line position codes
 only, writes the substituted weight into the record, calls the retail routine unchanged, and
 puts the real byte back before returning. A non-lineman takes a plain ``jmp`` to the retail
 routine and no memory is read or written at all.
@@ -107,15 +112,12 @@ WEIGHT_BIAS = 150
 
 # --- the1wam's rule --------------------------------------------------------------------------
 LINE_POSITION_CODES = (12, 13, 14)   # C, G, T
-HEAVY_FROM_LB = 350
-HEAVY_READS_LB = 293
-LIGHT_READS_LB = 317
-LIGHT_THROUGH_LB = 305
-# Descending lower bounds; the untouched 306-329 band falls through.
-UPPER_BANDS = ((350, 293), (340, 307), (330, 327))
-HEAVY_FROM_RAW = HEAVY_FROM_LB - WEIGHT_BIAS     # 200
-HEAVY_READS_RAW = HEAVY_READS_LB - WEIGHT_BIAS   # 143
-LIGHT_READS_RAW = LIGHT_READS_LB - WEIGHT_BIAS   # 167
+C, G, T = LINE_POSITION_CODES
+# Per position: descending (lower bound, calculated as), then the weight every lighter man is calculated as. A tackle has
+# a light band of his own: 305 lb and below. The 306-329 lb tackle keeps his real weight.
+UPPER_BANDS = {C: ((310, 290),), G: ((340, 315),), T: ((360, 295), (350, 335), (330, 325))}
+LIGHT_READS_LB = {C: 295, G: 300, T: 315}
+LIGHT_THROUGH_LB = {C: 309, G: 339, T: 305}
 
 
 class LinemanRatingError(ValueError):
@@ -127,11 +129,11 @@ def substituted_weight(position: int, weight: int) -> int:
 
     if int(position) not in LINE_POSITION_CODES:
         return int(weight)
-    weight = int(weight)
-    for lower, effective in UPPER_BANDS:
+    position, weight = int(position), int(weight)
+    for lower, effective in UPPER_BANDS[position]:
         if weight >= lower:
             return effective
-    return LIGHT_READS_LB if weight <= LIGHT_THROUGH_LB else weight
+    return LIGHT_READS_LB[position] if weight <= LIGHT_THROUGH_LB[position] else weight
 
 
 def substituted_weight_raw(position: int, weight_raw: int) -> int:
@@ -148,18 +150,20 @@ RETAIL_HOOK = bytes.fromhex("8b442404538b1c954849ac005051e88dfeffff5bc20400")
 HOOK_CALL_OFFSET = 0x0E              # the `call rel32` inside RETAIL_HOOK
 assert RETAIL_HOOK[HOOK_CALL_OFFSET] == 0xE8 and len(RETAIL_HOOK) == 0x17
 
-# 0x1D2400..0x1D2440: four 16-byte-aligned `mov eax,[eax+imm8]; ret` accessor stubs that no
+# 0x1D2400..0x1D2460: six 16-byte-aligned `mov eax,[eax+imm8]; ret` accessor stubs that no
 # call, jump or dword anywhere in the image reaches (scan 2026-09-22: every E8/E9 rel32 in
 # every section and every dword at every file offset). They sit inside a 464-byte dead run
 # from 0x1D23C1 (the `ret 0xc` of FUN_001d2390 ends at 0x1D23C1) to 0x1D2591, and the cave
 # reservation manifest claims none of it.
 CAVE_VA = 0x001D2400
-CAVE_SIZE = 0x40
+CAVE_SIZE = 0x60
 RETAIL_CAVE = bytes.fromhex(
     "8b400cc3" "909090909090909090909090"       # mov eax,[eax+0x0c] ; ret ; alignment padding
     "8b4014c3" "909090909090909090909090"       # mov eax,[eax+0x14] ; ret ; alignment padding
     "8b4014c3" "909090909090909090909090"       # mov eax,[eax+0x14] ; ret ; alignment padding
     "8b4014c3" "909090909090909090909090"       # mov eax,[eax+0x14] ; ret ; alignment padding
+    "8b4014c3" "909090909090909090909090"       # mov eax,[eax+0x14] ; ret ; alignment padding
+    "8b4010c3" "909090909090909090909090"       # mov eax,[eax+0x10] ; ret ; alignment padding
 )
 assert len(RETAIL_CAVE) == CAVE_SIZE
 
@@ -177,12 +181,18 @@ def cave_code(cave_va: int = CAVE_VA) -> bytes:
     float on the FPU stack and pop those two arguments, exactly like ``FUN_00246c00``.
 
         sub edx,12 ; cmp edx,2 ; ja .plain      ; C=12, G=13, T=14 and nothing else
-        mov al,[ecx+0x2a]                       ; the real stored weight byte
-        mov dl,143 ; cmp al,200 ; jae .store   ; 350+ -> 293
-        mov dl,157 ; cmp al,190 ; jae .store   ; 340-349 -> 307
-        mov dl,177 ; cmp al,180 ; jae .store   ; 330-339 -> 327
-        cmp al,155 ; ja .plain                 ; 306-329: retail, no write
-        mov dl,167                             ; <=305 -> 317
+        mov al,[ecx+0x2a]                       ; the real stored weight byte (flags kept)
+        je .tackle
+        test edx,edx ; jne .guard
+      .center: mov dl,140 ; cmp al,160 ; jae .store   ; 310+ -> 290
+        mov dl,145 ; jmp .store                       ; <=309 -> 295
+      .guard: mov dl,165 ; cmp al,190 ; jae .store    ; 340+ -> 315
+        mov dl,150 ; jmp .store                       ; <=339 -> 300
+      .tackle: mov dl,145 ; cmp al,210 ; jae .store   ; 360+ -> 295
+        mov dl,185 ; cmp al,200 ; jae .store          ; 350-359 -> 335
+        mov dl,175 ; cmp al,180 ; jae .store          ; 330-349 -> 325
+        cmp al,155 ; ja .plain                        ; 306-329: retail, no write
+        mov dl,165                                    ; <=305 -> 315
       .store: push ecx ; push eax              ; save player and real weight
         mov [ecx+0x2a],dl                       ; the substitution, live only over the call
         push [esp+0x10] ; push ecx              ; the blend's own two arguments, unchanged
@@ -194,36 +204,48 @@ def cave_code(cave_va: int = CAVE_VA) -> bytes:
     """
 
     body = bytearray()
-    body += bytes.fromhex("83ea0c")                                   # sub edx, 12
-    body += bytes.fromhex("83fa02")                                   # cmp edx, 2
-    ja_at = len(body)
-    body += b"\x77\x00"                                               # ja .plain (patched below)
+    jumps: list[tuple[int, str]] = []                                 # (offset of a rel8, label)
+    labels: dict[str, int] = {}
+
+    def jump(opcode: int, label: str) -> None:
+        body.extend((opcode, 0))
+        jumps.append((len(body) - 1, label))
+
+    def bands(position: int) -> None:
+        for lower, effective in UPPER_BANDS[position]:
+            body.extend((0xB2, effective - WEIGHT_BIAS))              # mov dl, effective byte
+            body.extend((0x3C, lower - WEIGHT_BIAS))                  # cmp al, lower byte
+            jump(0x73, "store")                                       # jae .store
+
+    body += bytes.fromhex("83ea0c" "83fa02")                          # sub edx, 12 ; cmp edx, 2
+    jump(0x77, "plain")                                               # ja .plain
     body += bytes((0x8A, 0x41, WEIGHT_FIELD))                         # mov al, [ecx+0x2a]
-    stores = []
-    for lower, effective in UPPER_BANDS:
-        body += bytes((0xB2, effective - WEIGHT_BIAS))                # mov dl, effective byte
-        body += bytes((0x3C, lower - WEIGHT_BIAS))                    # cmp al, lower byte
-        stores.append(len(body))
-        body += b"\x73\x00"                                           # jae .store
-    body += bytes((0x3C, LIGHT_THROUGH_LB - WEIGHT_BIAS))
-    unchanged_at = len(body)
-    body += b"\x77\x00"                                               # ja .plain
-    body += bytes((0xB2, LIGHT_READS_RAW))
-    store_at = len(body)
-    for at in stores:
-        body[at + 1] = store_at - (at + 2)
+    jump(0x74, "tackle")                                              # je .tackle
+    body += bytes.fromhex("85d2")                                     # test edx, edx
+    jump(0x75, "guard")                                               # jne .guard
+    for position, label in ((C, "center"), (G, "guard")):
+        labels[label] = len(body)
+        bands(position)
+        body += bytes((0xB2, LIGHT_READS_LB[position] - WEIGHT_BIAS))
+        jump(0xEB, "store")                                           # jmp .store
+    labels["tackle"] = len(body)
+    bands(T)
+    body += bytes((0x3C, LIGHT_THROUGH_LB[T] - WEIGHT_BIAS))
+    jump(0x77, "plain")                                               # ja .plain
+    body += bytes((0xB2, LIGHT_READS_LB[T] - WEIGHT_BIAS))
+    labels["store"] = len(body)
     body += b"\x51\x50"                                               # push ecx ; push eax
-    body += bytes((0x88, 0x51, WEIGHT_FIELD))                         # .store: mov [ecx+0x2a], dl
+    body += bytes((0x88, 0x51, WEIGHT_FIELD))                         # mov [ecx+0x2a], dl
     body += bytes.fromhex("ff742410")                                 # push dword [esp+0x10]
     body += b"\x51"                                                   # push ecx
     body += b"\xe8" + _rel32(cave_va + len(body) + 5, OVERALL_BLEND_VA)
     body += b"\x58\x59"                                               # pop eax ; pop ecx
     body += bytes((0x88, 0x41, WEIGHT_FIELD))                         # mov [ecx+0x2a], al
     body += bytes.fromhex("c20800")                                   # ret 8
-    plain_at = len(body)
-    body[ja_at + 1] = plain_at - (ja_at + 2)
-    body[unchanged_at + 1] = plain_at - (unchanged_at + 2)
+    labels["plain"] = len(body)
     body += b"\xe9" + _rel32(cave_va + len(body) + 5, OVERALL_BLEND_VA)
+    for at, label in jumps:
+        body[at] = labels[label] - (at + 1)
     if len(body) > CAVE_SIZE:
         raise LinemanRatingError(f"lineman-rating cave is {len(body)} bytes, over {CAVE_SIZE}")
     return bytes(body)
@@ -247,6 +269,14 @@ PATCHED_HOOK = patched_hook()
 PATCHED_CAVE = cave_bytes()
 CODE_BYTES = len(cave_code())
 
+# Beta 76 to beta 80 (and the beta 81 previews) carried the one rule of 09-23 for C, G and T in 0x40 bytes of the same
+# cave. An executable with it reads "legacy": ours, older. apply() updates it in place, revert() takes it out.
+LEGACY_CAVE_SIZE = 0x40
+LEGACY_CAVE = bytes.fromhex(
+    "83ea0c83fa0277328a412ab28f3cc87312b29d3cbe730cb2b13cb473063c9b7719b2a7515088512aff742410"
+    "51e8ce470700585988412ac20800e9c1470700cc") + RETAIL_CAVE[LEGACY_CAVE_SIZE:]
+assert len(LEGACY_CAVE) == CAVE_SIZE
+
 # Only the call target moves at the hook, and the retail call really did point at the blend.
 assert PATCHED_HOOK[:HOOK_CALL_OFFSET + 1] == RETAIL_HOOK[:HOOK_CALL_OFFSET + 1]
 assert PATCHED_HOOK[HOOK_CALL_OFFSET + 5:] == RETAIL_HOOK[HOOK_CALL_OFFSET + 5:]
@@ -258,13 +288,13 @@ assert (HOOK_VA + HOOK_CALL_OFFSET + 5
 UI_LABEL = "the1wam lineman rating adjustment"
 HELP_TEXT = ("Retail: the game's own OVERALL adds 0.1 rating point per pound over 300 lb (run "
              "blocking) and over 290 lb (pass blocking), so a heavier lineman reads higher for "
-             "nothing but his weight. Patch: while the overall for a Center, Guard or Tackle is "
-             "being computed, follow the1wam's 09-23 post (2026): 350 lb or more counts as "
-             "293 lb; 340-349 lb as 307 lb; 330-339 lb as 327 lb; 305 lb or less as 317 lb; "
-             "306-329 lb stays unchanged. The captured post's last line is cut off at "
-             "'**Only m...', so its final qualification is unknown. Only the overall changes: the stored weight, "
-             "blocking, collisions, animation and commentary all keep the real number, and the "
-             "roster file is untouched. EXPERIMENTAL / UNWITNESSED.")
+             "nothing but his weight. Patch: while the overall of an offensive lineman is being computed, his "
+             "weight follows the1wam's 12-22 rule (2026). Tackles: 360 lb or more counts as 295 lb; 350-359 lb "
+             "as 335 lb; 330-349 lb as 325 lb; 306-329 lb stays unchanged; 305 lb or less as 315 lb. Guards: "
+             "340 lb or more counts as 315 lb; 339 lb or less as 300 lb. Centers: 310 lb or more counts as "
+             "290 lb; 309 lb or less as 295 lb. Only the overall changes: the stored weight, blocking, "
+             "collisions, animation, body size and commentary all keep the real number, and the roster file is "
+             "untouched. A disc with the earlier rule is updated in place. EXPERIMENTAL / UNWITNESSED.")
 BUILD_CAPTION = "the1wam lineman rating adjustment"
 
 
@@ -273,24 +303,41 @@ def sites() -> list[tuple[str, int, bytes, bytes]]:
             ("lineman_weight_cave", CAVE_VA, RETAIL_CAVE, PATCHED_CAVE)]
 
 
-def revert_sites() -> list[tuple[str, int, bytes, bytes]]:
-    """The exact inverse: patched bytes back to retail, same two spans."""
+def legacy_sites() -> list[tuple[str, int, bytes, bytes]]:
+    """The same two spans as the 09-23 revision left them (the dispatch bytes are this revision's too)."""
 
-    return [(label, va, after, before) for label, va, before, after in sites()]
+    return [("overall_dispatch", HOOK_VA, RETAIL_HOOK, PATCHED_HOOK),
+            ("lineman_weight_cave", CAVE_VA, RETAIL_CAVE, LEGACY_CAVE)]
+
+
+def revert_sites(state: str = "applied") -> list[tuple[str, int, bytes, bytes]]:
+    """The exact inverse: patched (or, for "legacy", 09-23) bytes back to retail, same two spans."""
+
+    source = legacy_sites() if state == "legacy" else sites()
+    return [(label, va, after, before) for label, va, before, after in source]
 
 
 def status(payload: bytes) -> str:
-    return rdata.status(payload, sites())
+    """retail | applied | legacy (the 09-23 rule, updated in place) | foreign."""
+
+    state = rdata.status(payload, sites())
+    return "legacy" if state == "foreign" and rdata.status(payload, legacy_sites()) == "applied" else state
 
 
 def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
+    upgraded = status(payload) == "legacy"
     try:
-        patched, receipt = rdata.apply(payload, sites(), "lineman-rating")
+        source = rdata.apply(payload, revert_sites("legacy"), "lineman-rating update")[0] if upgraded else payload
+        patched, receipt = rdata.apply(source, sites(), "lineman-rating")
     except rdata.RdataSiteError as exc:
         raise LinemanRatingError(str(exc)) from exc
+    if upgraded:
+        receipt = {**receipt, "upgraded_from": "legacy",
+                   "changed_bytes": sum(a != b for a, b in zip(payload, patched))}
     return patched, {**receipt, "experimental": True, "witnessed": False, "label": UI_LABEL,
-                     "rule": (f"position {LINE_POSITION_CODES}: >= {HEAVY_FROM_LB} lb reads as "
-                              f"{HEAVY_READS_LB} lb, <= {HEAVY_FROM_LB - 1} lb reads as {LIGHT_READS_LB} lb"),
+                     "rule": {name: [*(f">= {lower} lb reads as {effective} lb" for lower, effective in UPPER_BANDS[code]),
+                                     f"<= {LIGHT_THROUGH_LB[code]} lb reads as {LIGHT_READS_LB[code]} lb"]
+                              for name, code in (("C", C), ("G", G), ("T", T))},
                      "scope": "the overall rating only; no gameplay reader of the weight changes",
                      "overall_dispatch": f"0x{HOOK_VA:x}", "overall_blend": f"0x{OVERALL_BLEND_VA:x}",
                      "attribute_routine": f"0x{ATTRIBUTE_VA:x}",
@@ -305,7 +352,7 @@ def revert(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
     if state == "retail":
         return bytes(payload), {"already_applied": True, "edits": [], "changed_bytes": 0}
     try:
-        reverted, receipt = rdata.apply(payload, revert_sites(), "lineman-rating revert")
+        reverted, receipt = rdata.apply(payload, revert_sites(state), "lineman-rating revert")
     except rdata.RdataSiteError as exc:
         raise LinemanRatingError(str(exc)) from exc
     if status(reverted) != "retail":
@@ -314,13 +361,12 @@ def revert(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
 
 
 __all__ = ["ATTRIBUTE_TABLE_VA", "ATTRIBUTE_VA", "BUILD_CAPTION", "CAVE_SIZE", "CAVE_VA",
-           "CODE_BYTES", "HEAVY_FROM_LB", "HEAVY_FROM_RAW", "HEAVY_READS_LB", "HEAVY_READS_RAW",
-           "HEIGHT_COEFFICIENT", "HEIGHT_COEFFICIENT_VA", "HEIGHT_READ_VA", "HELP_TEXT",
-           "HOOK_CALL_OFFSET", "HOOK_VA", "LIGHT_READS_LB", "LIGHT_READS_RAW",
+           "CODE_BYTES", "HEIGHT_COEFFICIENT", "HEIGHT_COEFFICIENT_VA", "HEIGHT_READ_VA", "HELP_TEXT",
+           "HOOK_CALL_OFFSET", "HOOK_VA", "LEGACY_CAVE", "LIGHT_READS_LB", "LIGHT_THROUGH_LB",
            "LINE_ATTRIBUTE_REFERENCES", "LINE_POSITION_CODES", "LinemanRatingError",
            "OVERALL_BLEND_VA", "OVERALL_DISPATCH_VA", "OVERALL_DISPLAY_VA", "OVERALL_ENTRY_VA",
            "PATCHED_CAVE", "PATCHED_HOOK", "POSITION_FIELD", "POSITION_PROFILE_TABLE_VA",
-           "RETAIL_CAVE", "RETAIL_HOOK", "UI_LABEL", "WEIGHT_BIAS", "WEIGHT_COEFFICIENT",
+           "RETAIL_CAVE", "RETAIL_HOOK", "UI_LABEL", "UPPER_BANDS", "WEIGHT_BIAS", "WEIGHT_COEFFICIENT",
            "WEIGHT_COEFFICIENT_VA", "WEIGHT_FIELD", "WEIGHT_READ_VA", "apply", "cave_bytes",
-           "cave_code", "patched_hook", "revert", "revert_sites", "sites", "status",
+           "cave_code", "legacy_sites", "patched_hook", "revert", "revert_sites", "sites", "status",
            "substituted_weight", "substituted_weight_raw"]

@@ -111,7 +111,7 @@ file sentinel once, after hydration, on `--repo`. `WORK/logs/checkout.log`
 records that decision and whether the inventory was already present. Release
 hydration preserves existing inputs: it cannot make a previously hydrated
 checkout lean. Use a fresh snapshot for CI-equivalent inputs and selection;
-the exact command sequence is in [Follow-up 2](../ASTRA_WIN_LOCAL_CI_REPORT.md#follow-up-2).
+the exact command sequence is in `ASTRA_WIN_LOCAL_CI_REPORT.md` of the source tree.
 
 Each file has a 420-second timeout (`--timeout SECS` overrides it), a full log
 at `WORK/logs/test_name.py.log`, and the same PASS/FAIL and SUMMARY accounting
@@ -163,7 +163,7 @@ installer pins, whose embeddable runtime lacks Tkinter. Claude's external
 acceptance run confirmed Windows imports and Qt offscreen, reproduced the
 beta-60 WinError 5 on RED, and passed GREEN. This follow-up was validated with
 pure tests and the supplied logs because Wine cannot run in its sandbox. See
-[`ASTRA_WIN_LOCAL_CI_REPORT.md`](../ASTRA_WIN_LOCAL_CI_REPORT.md) for exact
+`ASTRA_WIN_LOCAL_CI_REPORT.md` for exact
 acceptance results, the per-file classification and remaining validation.
 
 ## Application icons

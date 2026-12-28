@@ -22,6 +22,7 @@ ENTRY = struct.Struct('<5I')  # two UTF16 code units, team kind, wing, rim, plat
 FOOTER = struct.Struct('<3I')  # magic, count, scene-relative entries offset
 MAGIC = 0x35544e54
 ROLES = ('wing', 'rim', 'plate', 'wash')
+ONAIR_FILE = 'onair_2026.json'
 DISPLAY_FILE = 'broadcast_display.json'
 DISPLAY_ROLES = ('wing', 'wash')
 
@@ -200,11 +201,33 @@ def load(path=None):
     return teams
 
 
-def table(teams, scene_offset):
+def load_onair(path=None):
+    """b81: the 32 teams' bar and tab colours as ESPN draws them, solved with the layout's own light layers.
+
+    These are paired with the layout's tint cells (tools/scorebug_sprite/espn2026.py writes both). The sourced accents and the
+    display layer above stay the record; the tab is the wing colour unless a team has its own (Pittsburgh's is grey)."""
+    path = Path(path or DATA/ONAIR_FILE)
+    if not path.is_file():
+        return None
+    data = json.loads(path.read_text(encoding='utf-8'))
+    rows = data.get('teams', {})
+    if data.get('schema') != 'scorebug-onair-colours/v1' or len(rows) != 32:
+        raise ValueError('The on-air bar colours must cover the 32 teams')
+    for name, row in rows.items():
+        rgb(row['wing'])
+        rgb(row.get('tab', row['wing']))
+        if row.get('source') not in ('measured', 'fitted') or (row['source'] == 'measured' and not row.get('games')):
+            raise ValueError('Foreign on-air bar colour: ' + name)
+    return rows
+
+
+def table(teams, scene_offset, onair=None):
+    """The owner's accent rows. The third colour word is the down-and-distance tab."""
     result = bytearray()
-    for team in sorted(teams.values(), key=lambda t: t['slot']):
+    for name, team in sorted(teams.items(), key=lambda item: item[1]['slot']):
         code = struct.unpack('<I', team['asset_code'].encode('utf-16le'))[0]
-        result += ENTRY.pack(code, team['kind'], *(0xff000000 | int(team[r][1:], 16)
-                                                for r in ('wing', 'rim', 'plate')))
+        row = (onair or {}).get(name, {}) if team['slot'] < 32 else {}
+        wing = row.get('wing', team['wing'])
+        result += ENTRY.pack(code, team['kind'], *(0xff000000 | int(c[1:], 16) for c in (wing, team['rim'], row.get('tab', wing))))
     result += FOOTER.pack(MAGIC, len(teams), scene_offset)
     return result

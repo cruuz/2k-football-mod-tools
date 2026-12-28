@@ -26,7 +26,7 @@
       "The integrated allocator reserves two RX pages when required. The full selected owner union must be sealed before growth; rebuild from base when changing the union."
     ],
     "portme": [
-      "Run Noah's paired Cover 3 go/curl/comeback, Cover 2 safety, Cover 4 and lifecycle witness list."
+      "Run the owner's paired Cover 3 go/curl/comeback, Cover 2 safety, Cover 4 and lifecycle witness list."
     ],
     "public_distribution": {
       "game_data": "never-bundle-retail-data",
@@ -49,7 +49,7 @@
           "required": true
         }
       ],
-      "notes": "Implies xbe_space. Backend apply(cap=...) accepts 0.50..0.84 and requires a clean rebuild for a different cap. Only consider Experimental preset promotion after Noah's witness."
+      "notes": "Implies xbe_space. Backend apply(cap=...) accepts 0.50..0.84 and requires a clean rebuild for a different cap. Only consider Experimental preset promotion after the owner's witness."
     },
     "source_container": {
       "format": "XBE in XDVDFS",

@@ -6,11 +6,13 @@ from pathlib import Path
 import struct
 import sys
 import unittest
+from unittest import mock
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT),str(ROOT/'tools')]
 from mod_editor.core import nfl2k5_espn25_fields as fields
 from mod_editor.core import nfl2k5_moment_venues as venues
+from mod_editor.core import nfl2k5_super_bowl_fields as super_bowl_fields
 from mod_editor.core import nfl2k5_xbe_space as space
 from mod_editor.core import nfl2k5_espn25_rosters as rosters
 from mod_editor.core import nfl2k5_historic_styles as historic
@@ -18,6 +20,30 @@ from mod_editor.core.nfl2k5_cave_oracle import XbeImage
 
 SOURCE=Path('/media/noah/Storage/for codex 1.0/ESPN NFL 2K5 (USA).xiso.iso')
 HAVE_UNICORN=importlib.util.find_spec('unicorn') is not None
+
+
+def donor_row(number):
+    """The row as it is without end zone art of that day: then the club's own lettering strip of the game is used."""
+    return {k:v for k,v in fields.catalog()[number-1].items() if k!='endzone_files'}
+
+
+class BareTurf(unittest.TestCase):
+    def test_removed_letters_leave_real_grass_and_no_smear(self):
+        import numpy as np
+        rng=np.random.default_rng(1)
+        grass=[np.dstack([rng.integers(90,110,(128,256,3),dtype='uint8'),np.full((128,256),255,'uint8')]) for _ in range(3)]
+        cleaned=[p.copy() for p in grass]
+        for p in cleaned:p[40:90,100:180,:3]=60             # the dark smear where a letter was
+        out=fields._bare_turf(grass,cleaned)
+        for before,after in zip(grass,out):
+            self.assertGreaterEqual(int(after[...,:3].min()),88)
+            np.testing.assert_array_equal(after[:,:80],before[:,:80])   # untouched grass stays as it is
+            self.assertGreater(after[45:85,105:175,0].std(),2)          # grain, not one flat colour
+
+    def test_without_free_grass_the_cleaned_panels_stay(self):
+        import numpy as np
+        grass=[np.full((128,256,4),100,'uint8') for _ in range(3)];cleaned=[p.copy() for p in grass];cleaned[0][:,10:,0]=60
+        self.assertIs(fields._bare_turf(grass,cleaned),cleaned)
 
 
 class Catalog(unittest.TestCase):
@@ -57,6 +83,8 @@ class Catalog(unittest.TestCase):
         whiteout=fields.art(51,'endzone_N')
         opaque=whiteout[whiteout[:,:,3]>240,:3]
         self.assertGreater(np.count_nonzero(np.min(opaque,axis=1)>240),10000)
+        for number in (1,8):                               # photographs of those days: bare grass behind the goal lines
+            for end in 'NS':self.assertFalse(fields.art(number,'endzone_'+end)[:,:,3].any())
         center=fields.art(51,'center_logo')
         painted=np.argwhere(center[:,:,3]>240)
         self.assertGreater(painted[:,1].max()-painted[:,1].min(),235)
@@ -82,7 +110,7 @@ class DonorBounds(unittest.TestCase):
             base=np.zeros((128,768,4),dtype='uint8')
             blank=np.zeros((104,768,4),dtype='uint8')
             with patch.object(fields,'art',side_effect=lambda row,key:blank if key=='lettering' else base):
-                out=fields._endzone(fields.catalog()[number-1],'N',{team:donor})
+                out=fields._endzone(donor_row(number),'N',{team:donor})
             self.assertTrue(np.array_equal(out[32:47,30:45],donor[20:35,30:45]))
             self.assertTrue(np.array_equal(out[52:67,720:735],donor[40:55,720:735]))
             self.assertEqual(out.shape,(128,768,4))
@@ -90,7 +118,7 @@ class DonorBounds(unittest.TestCase):
     def test_authored_lettering_replaces_donor_text_and_keeps_side_decals(self):
         import numpy as np
         for team,number in (('WAS',10),('OAK',2),('OAK',5)):
-            row=fields.catalog()[number-1]
+            row=donor_row(number)
             self.assertEqual({e['lettering'] for e in row['endzones']},{'lettering'})
             donor=np.zeros((104,768 if team=='WAS' else 560,4),dtype='uint8')
             donor[20:35,30:45]=(21,42,111,255)
@@ -126,14 +154,14 @@ class DonorBounds(unittest.TestCase):
             base[20:80,8:90]=(13,27,99,255)
             base[20:80,680:760]=(99,27,13,255)
             with patch.object(fields,'art',return_value=base):
-                out=fields._endzone(fields.catalog()[number-1],'N',{team:donor})
+                out=fields._endzone(donor_row(number),'N',{team:donor})
             self.assertTrue(np.array_equal(out[:,:104],base[:,:104]))
             self.assertTrue(np.array_equal(out[:,664:],base[:,664:]))
 
     def test_malformed_donor_dimensions_are_rejected(self):
         import numpy as np
         with self.assertRaisesRegex(ValueError,'donor strip dimensions'):
-            fields._endzone(fields.catalog()[7],'N',{'MIA':np.zeros((104,767,4),dtype='uint8')})
+            fields._endzone(donor_row(8),'N',{'MIA':np.zeros((104,767,4),dtype='uint8')})
 
 
 @unittest.skipUnless(SOURCE.is_file(),'private retail source required')
@@ -146,7 +174,7 @@ class RetailField(unittest.TestCase):
                 donor=fields._wordmark(bundle,team)
                 self.assertEqual(donor.shape,(104,768,4))
                 self.assertGreater(np.count_nonzero(donor[:,:104,3])+np.count_nonzero(donor[:,664:,3]),0,team)
-                out=fields._endzone(fields.catalog()[number-1],'N',{team:donor})
+                out=fields._endzone(donor_row(number),'N',{team:donor})
                 # Strongly opaque side pixels preserve the donor's colours.
                 for lo,hi in fields.DONOR_SIDE_REGIONS[team]:
                     mask=donor[:,lo:hi,3]==255
@@ -183,7 +211,10 @@ class RetailField(unittest.TestCase):
             self.assertGreater(np.count_nonzero(donor[:,:35,3]),100)
             self.assertGreater(np.count_nonzero(donor[:,-35:,3]),100)
             template=source.get('s25nd.iff')
-        compiled,receipt=fields._field(template,fields.catalog()[-1],{'CIN':donor})
+        # the club's own lettering, on a field whose marks nobody moved (no layout, no end zone art of that day)
+        row=donor_row(51)
+        with mock.patch.object(super_bowl_fields,'moment',lambda _row:None):
+            compiled,receipt=fields._field(template,row,{'CIN':donor})
         self.assertTrue(receipt['geometry_and_descriptors_preserved'])
         self.assertNotEqual(receipt['template_field'],receipt['field'])
         tx=metlife._tools()[0];rec,decoded=metlife._scene(compiled,tx.parse_chunks(compiled)[0])

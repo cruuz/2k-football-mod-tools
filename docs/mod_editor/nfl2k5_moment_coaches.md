@@ -1,4 +1,4 @@
-# Historical Anniversary coaches
+# Historical NFL Moments coaches
 
 The Studio runs nfl2k5_moment_coaches before the period-field pass. The source disc supplies the preserved models. A versioned 172-byte extension follows each SITU objective string terminator; visible text and situation values stay intact. At selection, a 512-byte hook copies each chosen coach and both names into private 256-byte slots before SITU unloads. The new allocations use the remaining promoted MyCareer code footprint and the legacy RW tail without moving earlier owners. The main roster and modern model resources remain intact.
 

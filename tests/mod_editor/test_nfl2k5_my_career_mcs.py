@@ -23,7 +23,7 @@ from tests.nfl2k5_supersim_draft_fixture import retail_bytes
 
 TEAM_SELECT = 0x51B908
 DOWN, UP, A, B = 0x02000000, 0x01000000, 0x100, 0x200
-GRID, SCORES = 0xE57C40, 0xE587F0
+GRID, SCORES, KNOWN = 0xE57C40, 0xE587F0, 0xE57954   # KNOWN: two bytes a game, is the home club / the visitor known
 PLAYOFFS = ['Wild Card', 'Divisional', 'Conference', 'Super Bowl']
 CARDS = (290, 72, 620, 358)   # x0, y0, x1, y1 of the cards and scroll bar (HUD text space)
 
@@ -52,7 +52,8 @@ class ScheduleStaticTests(unittest.TestCase):
                 self.assertEqual(receipt['rows']['apartment'][:2], ['Play next game', 'Schedule'])
                 self.assertEqual(len(receipt['rows']['apartment']), home.MAX_VISIBLE_ROWS)
                 self.assertGreaterEqual(receipt['mycareer_spare_bytes'], 0)
-                self.assertGreater(receipt['spare_bytes'], 1024)
+                # the same reserve as in test_nfl2k5_my_career_home, 32 for this release; 17 weeks leave 54, 18 weeks 38
+                self.assertGreater(receipt['spare_bytes'], 32)      # the reason: test_nfl2k5_my_career_home
                 self.assertEqual(home.apply(payload)[0], payload)
 
     def test_every_label_address_is_independent_of_the_season_length(self):
@@ -76,7 +77,7 @@ class ScheduleStaticTests(unittest.TestCase):
         p = self.p18
         section = XbeImage(p).section(home.VA)
         self.assertEqual((section.start, section.raw, section.raw_size, section.flags, home.SIZE),
-                         (home.VA, home.RAW, home.SIZE, home.FLAGS, 0x3000))
+                         (home.VA, home.RAW, home.SIZE, home.FLAGS, 0xD000))
         # Still inside the extra section slot's zero file gap and its unmapped VA hole (the music slot's 64 KB).
         self.assertLessEqual(home.RAW + home.SIZE, space.CODE2_RAW)
         self.assertLessEqual(home.VA + home.SIZE, space.DATA_VA + space.PAGE + 0x10000)
@@ -103,13 +104,35 @@ class ScheduleStaticTests(unittest.TestCase):
         b780 mc1 spends 28 more: Play next game opens Choose team / Sign over Career Home for a MyPlayer without a club,
         a loaded free-agent career opens Career Home, only a rookie in his own draft resumes the draft screen (never
         reading through a lost career's empty identity), an injured MyPlayer is not made the starter, and the career
-        club has CPU depth management on (7 / 1)."""
-        code, data = mode.legacy.allocations(self.career17)
-        alone = mode.TAG_OFFSET - (mode.code_for(code['va'], data['va'])[1]['content_end'] - code['va'])
-        with_home = home.check_static(self.p17)['mycareer_spare_bytes']
-        self.assertEqual((alone, with_home), (7, 1))
-        self.assertEqual(alone - with_home, 6)       # Career Home's three addresses cost 6 bytes, as at ui1 and on the beta-78 base
-        self.assertGreaterEqual(home.check_static(self.p18)['mycareer_spare_bytes'], 0)
+        club has CPU depth management on (7 / 1). The beta-81 menu layout left 35 / 26 before the revised D11
+        Settings footer. With that text it leaves 23 / 14 on both schedule lengths. The extra week lives in
+        Career Home's own section."""
+        for n, payload in ((17, self.p17), (18, self.p18)):
+            with self.subTest(weeks=n):
+                code, data = mode.legacy.allocations(payload)
+                _, labels = mode.code_for(code['va'], data['va'])
+                alone = code['va'] + mode.TAG_OFFSET - labels['content_end']
+                receipt = home.check_static(payload)
+                with_home = receipt['mycareer_spare_bytes']
+                # merge round 3: stream-ui-text's I27 MyCareer runtime (346522a08; its lane head 7d6e9075b gives the
+                # same) is 124 bytes smaller, so 147 / 136 were left on both schedule lengths (was 23 / 14). The beta 81
+                # MyCareer fixes (the draft stops at his pick, number 00, simulated tries, menu labels) spend 126 of them
+                # The next game asks whether a playoff club is known yet, which gives 24 bytes back (was 21 / 10).
+                # MyPlayer's line in a game is handed to Career Home's strip (home_line): 28 bytes (was 45 / 36).
+                # resolve_team asks the injured reserve for a MyPlayer it finds nowhere, and says 3 or 5 shorter: 4 back.
+                # The Supersim's quarter end that counts once needs 4 (was 21 / 12).
+                # The Supersim's sentence goes to Career Home's bar together with its header: 2 (was 17 / 8).
+                # His own A leaves a scene on the bench with Supersim Off: the code is 16 bytes shorter (7916856a1; was 15 / 6).
+                # Sim to Next Appearance keeps the first man first, and a new player's first place is a real one: 6 (815cdb1c1).
+                # After Supersim MyPlayer kicks himself: 2 back beside Career Home (e47d784c9).
+                # A drafted career plays its first preseason: mode_draft sets the league's choice for it, 14 (def1aa5fd; was 25 / 16).
+                self.assertEqual((alone, with_home), (11, 2))
+                # The three Career Home addresses in the compressed menu: 9 bytes before stream-ui-text's I27 menu rework,
+                # 11 after (its lane head gives the same); still the same for 17 and 18 weeks, which is what this test pins.
+                # 9 again with the smaller next-game search: the addresses compress differently.
+                # 11 again after that change, for the same reason. 9 since MyPlayer kicks himself after Supersim (e47d784c9), likewise.
+                self.assertEqual(alone - with_home, 9)
+                self.assertLessEqual(home.HEADER + receipt['content_bytes'], home.SIZE)
 
     def test_runtime_reads_the_same_season_byte(self):
         """The runtime counts rows from the stage table's Season row byte +4, the byte the builder read."""
@@ -210,7 +233,7 @@ class ScheduleNativeTests(unittest.TestCase):
             for row in range(7):
                 if self.own(m, row) is None:
                     self.assertIn('BYE WEEK', texts)
-            self.assertEqual(texts[-2:], ['New York Giants  0-0', 'B: back to Career Home'])
+            self.assertEqual(texts[-2:], ['New York Giants  0-0', 'B: back to MyCareer Hub'])
             self.inside(shot)
             # The first card (this week) is the club gradient from the retail colour accessors.
             club = m.get(m.state + 2588)
@@ -277,6 +300,7 @@ class ScheduleNativeTests(unittest.TestCase):
                               (18, bytes((0, team, others[2], 1, 22, 0, 4, 30)))):
                 self.assertEqual(m.uc.mem_read(GRID + 8 * 17 * row, 1), b'\x07')
                 m.uc.mem_write(GRID + 8 * 17 * row, cell)
+                m.uc.mem_write(KNOWN + 2 * 17 * row, b'\1\1')
             self.open_schedule(m)
             for _ in range(20):
                 m.frame(DOWN)
@@ -287,6 +311,13 @@ class ScheduleNativeTests(unittest.TestCase):
             # A postseason record has no year byte: it takes the year of the club's last dated game (1/2/2005).
             self.assertIn('1/22/2005 at 4:30', texts)
             self.assertEqual(texts.count('TBD'), 2)
+            # Before the Wild Card is over nobody knows the visitor; the grid then says number 0, the 49ers.
+            m.uc.mem_write(GRID + 8 * 17 * 18 + 2, b'\0')
+            m.uc.mem_write(KNOWN + 2 * 17 * 18, b'\1\0')
+            m.frame()
+            texts = self.cards(m.screen())
+            self.assertIn('vs TBD', texts)
+            self.assertNotIn('vs 49ers', texts)
 
     def test_a_natively_simulated_week_shows_real_results(self):
         """One real league week (0x247D40, the game's own advance). Declared boundary: while it runs, MyCareer's fixture
@@ -296,13 +327,14 @@ class ScheduleNativeTests(unittest.TestCase):
         m = self.machine()
         with m:
             team = m.get(m.state + 56)
+            m.live_league_prng()
             m.replace_stub(0x177990, lambda: m.ret(pop=4))  # league-advance progress renderer only
             m.replace_stub(m.labels['career_fixture'], lambda: m.ret(0))
-            m.call(0x247D40, ecx=m.manager, budget=3_000_000_000)
+            scores = self.advance_week(m)
             m.replace_stub(m.labels['career_fixture'], None)
             slot, cell = self.own(m, 0)
             self.assertEqual(cell[0], 3)
-            home_score, away_score = m.call(0xC5110, ecx=0, edx=slot), m.call(0xC5150, ecx=0, edx=slot)
+            home_score, away_score = scores[slot]
             own, other = (home_score, away_score) if cell[1] == team else (away_score, home_score)
             mark = 'W' if own > other else 'L' if own < other else 'T'
             self.open_schedule(m)
@@ -314,6 +346,57 @@ class ScheduleNativeTests(unittest.TestCase):
             self.assertIn(f'{mark} {own}-{other}', texts)
             record = {'W': '1-0', 'L': '0-1', 'T': '0-0-1'}[mark]
             self.assertEqual(texts[-2], f'New York Giants  {record}')
+
+    def advance_week(self, m, phase_budget=500_000_000):
+        """Resume the native week across each game and history write, preserving the original call stack."""
+        simulate, commit = 0xC7A20, 0x1356D0
+        grid = bytearray(m.uc.mem_read(GRID, 8 * 17))
+        scores = bytearray(m.uc.mem_read(SCORES, 10 * 17))
+        self.assertEqual(list(grid[::8]), [0] * 16 + [7])
+        self.assertEqual((m.get(0xE6000C), m.get(0xE60010)), (15, 15))
+        self.assertEqual(m.get(0xE576B4), 0)
+        m.call(0x247D40, ecx=m.manager, stop=simulate, budget=500_000_000)
+        for slot in range(16):
+            self.assertEqual((m.reg('ECX'), m.reg('EDX')), (0, slot))
+            for target in (commit, simulate if slot < 15 else m.STOP):
+                # The same address is reached for every game. Stop on its native callback even when
+                # Unicorn already translated that block under an earlier emulation endpoint.
+                hook = None
+                if target != m.STOP:
+                    hook = m.uc.hook_add(m.u.UC_HOOK_CODE, lambda uc, *_: uc.emu_stop(), begin=target, end=target)
+                try:
+                    m.uc.emu_start(m.reg('EIP'), m.STOP, count=phase_budget)
+                finally:
+                    if hook is not None:
+                        m.uc.hook_del(hook)
+                pc = m.reg('EIP')
+                self.assertEqual(pc, target, f'week 1 slot {slot} stopped at {pc:#x} before {target:#x}')
+                if target == commit:
+                    self.assertEqual((m.get(0xE576B4), m.get(0xE576BC)), (0, slot))
+            grid[slot * 8] = 3
+            self.assertEqual(m.uc.mem_read(GRID, len(grid)), grid)
+            start = slot * 10
+            scores[start:start + 10] = m.uc.mem_read(SCORES + start, 10)
+            self.assertEqual(m.uc.mem_read(SCORES, len(scores)), scores)
+        self.assertEqual((m.get(0xE576B4), m.reg('ESP')), (1, m.STACK + 4))
+        totals = []
+        for slot in range(16):
+            periods = scores[slot * 10:(slot + 1) * 10]
+            game = m.call(0xC5110, ecx=0, edx=slot), m.call(0xC5150, ecx=0, edx=slot)
+            self.assertEqual(game, (sum(periods[:5]), sum(periods[5:])), f'week 1 slot {slot}')
+            totals.append(game)
+        return totals
+
+    def test_week_advance_rejects_a_game_that_never_commits(self):
+        with self.machine() as m:
+            m.live_league_prng()
+            m.replace_stub(0x177990, lambda: m.ret(pop=4))
+            m.replace_stub(m.labels['career_fixture'], lambda: m.ret(0))
+            m.uc.mem_write(0xC7A20, b'\xeb\xfe')  # the test machine spins at the first game
+            with self.assertRaisesRegex(AssertionError, 'slot 0 stopped at 0xc7a20'):
+                self.advance_week(m, phase_budget=1000)
+            self.assertEqual(m.get(0xE576B4), 0)
+            self.assertEqual(list(m.uc.mem_read(GRID, 8 * 17)[::8]), [0] * 16 + [7])
 
     def test_preseason_stage_cards_say_preseason(self):
         """With the franchise Preseason setting on, the grid holds the preseason games (stage 7) in its first rows; the

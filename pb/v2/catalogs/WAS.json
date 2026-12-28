@@ -100,12 +100,12 @@
    "align": "uc",
    "tag": "empty",
    "menu": [
-    "Slot Bubble Screen",
+    "RB Choice",
     "RB Verticals Seams",
-    "QB Keep",
-    "End Around",
     "Max Z Deep Post",
-    "RB Choice"
+    "End Around",
+    "QB Keep",
+    "Slot Bubble Screen"
    ],
    "cpu_situation": [
     4,
@@ -124,8 +124,8 @@
    "menu": [
     "Inside Zone Split",
     "Pin Pull Sweep",
-    "Slot Bubble Screen",
     "WAS Curl Flat",
+    "Slot Bubble Screen",
     "WAS Mills",
     "Z Hitch Seam",
     "Slot Choice Out",
@@ -267,11 +267,11 @@
    "align": "pistol",
    "tag": "base",
    "menu": [
-    "Pistol QB Draw",
+    "Y Whip Out and Up",
     "WAS Slant Flat",
     "WAS Post Wheel",
     "WAS Hank",
-    "Y Whip Out and Up",
+    "Pistol QB Draw",
     "WAS Dagger",
     "PA Boot Y Smash",
     "Y Return Flood",
@@ -292,8 +292,8 @@
    "align": "uc",
    "tag": "base",
    "menu": [
-    "RB Draw",
     "01 Trap Wk",
+    "RB Draw",
     "Z Hitch Seam",
     "Y Mills",
     "FB Screen",
@@ -400,10 +400,10 @@
    "tag": "empty",
    "menu": [
     "RB Choice Return",
-    "QB Power",
+    "Max Slot Post Go",
     "RB Scat Out Drag",
     "QB Draw",
-    "Max Slot Post Go",
+    "QB Power",
     "X Slip Screen"
    ],
    "cpu_situation": [
@@ -445,7 +445,7 @@
    "menu": [
     "Z Quick Outs",
     "WAS Slant Flat",
-    "Inside Zone",
+    "Inside Zone Wk",
     "Slot Whip",
     "Slot Stick Return",
     "Slot Smash Snag",
@@ -472,7 +472,7 @@
    "tag": "pass",
    "menu": [
     "Y Slot Fade Levels",
-    "Inside Zone Wk",
+    "Inside Zone",
     "Y Pivot",
     "Y Whip Out and Up",
     "01 Trap",
@@ -589,13 +589,13 @@
    "align": "pistol",
    "tag": "base",
    "menu": [
-    "Pistol QB Draw",
+    "WAS Post Wheel",
     "Z Hitch Seam",
     "Slot Comeback Seam",
     "Slot Curl Flat",
     "PA Boot Y Smash",
     "WAS Slant Flat",
-    "WAS Post Wheel",
+    "Pistol QB Draw",
     "Max Z Deep Post",
     "Z Out Seam Seam Out",
     "WAS Curl Flat",
@@ -700,9 +700,12 @@
    "align": "pistol",
    "tag": "base",
    "menu": [
+    "01 Trap Wk",
+    "Z Hitch Seam",
+    "Y Mills",
     "QB Draw",
     "FB Screen",
-    "Y Mills"
+    "RB Draw"
    ],
    "cpu_situation": [
     2,
@@ -767,8 +770,8 @@
    "menu": [
     "01 Trap Wk",
     "RB Draw",
-    "RB Slip Screen Wk",
     "Y Mills",
+    "RB Slip Screen Wk",
     "Z Steep In Seam",
     "X Steep In Seam"
    ],
@@ -789,7 +792,7 @@
    "menu": [
     "Z Quick Outs",
     "X Bang Hitch Outs",
-    "Inside Zone Wk",
+    "Inside Zone",
     "X Post Go Snag",
     "01 Trap",
     "Z Dagger Whip",
@@ -817,7 +820,7 @@
    "menu": [
     "RB China Return",
     "Z Dagger Spot Out",
-    "Lead Stretch",
+    "Outside Zone",
     "X China Out and Up",
     "Z Dagger Seam Out",
     "X Post Go Snag",
@@ -841,17 +844,17 @@
    "tag": "short",
    "menu": [
     "01 Trap",
-    "RB Draw Wk",
-    "RB China Out Smash",
     "Counter GT",
+    "RB China Out Smash",
+    "01 Trap Wk",
     "PA X Snag Outs",
     "PA Y Smash Snag",
     "Y Sail",
+    "RB Draw Wk",
     "RB Draw",
-    "Outside Zone",
     "PA Y Deep Over Out",
     "X Choice Out",
-    "01 Trap Wk"
+    "Outside Zone"
    ],
    "cpu_situation": [
     3,
@@ -868,18 +871,18 @@
    "align": "pistol",
    "tag": "short",
    "menu": [
-    "RB Draw",
-    "Outside Zone",
+    "01 Trap Wk",
+    "01 Trap",
     "X Choice Out",
     "PA Y Deep Over Out",
-    "01 Trap Wk",
+    "Counter GT",
     "Max U Skinny Shot",
     "Y Sail",
-    "RB Draw Wk",
+    "RB Draw",
     "PA Y Smash Snag",
-    "01 Trap",
+    "Outside Zone",
     "RB China Out Smash",
-    "Counter GT"
+    "RB Draw Wk"
    ],
    "cpu_situation": [
     2,
@@ -2061,6 +2064,7 @@
     "Singleback Doubles",
     "Gun Doubles",
     "Pistol Wing",
+    "Pistol Weak",
     "Gun Trey"
    ]
   },
@@ -2429,6 +2433,7 @@
    "deep": false,
    "lane": 2,
    "formations": [
+    "Pistol Weak",
     "Singleback Wing Tight",
     "Pistol Wing Pair"
    ]
@@ -2450,6 +2455,8 @@
    "deep": false,
    "lane": 2,
    "formations": [
+    "Gun Wing Slot Offset",
+    "Gun Deuce Close",
     "Singleback Wing Tight",
     "Pistol Wing Pair"
    ]
@@ -2614,8 +2621,7 @@
    "deep": false,
    "lane": 3,
    "formations": [
-    "Singleback Wing Tight",
-    "Pistol Wing Pair"
+    "Singleback Wing Tight"
    ]
   },
   {
@@ -2661,6 +2667,7 @@
    "deep": false,
    "lane": 2,
    "formations": [
+    "Pistol Weak",
     "Singleback Wing Tight",
     "Pistol Wing Pair"
    ]
@@ -3174,7 +3181,7 @@
   {
    "play": "p085",
    "play_index": 144,
-   "name": "Inside Zone",
+   "name": "Inside Zone Wk",
    "concept": "Inside Zone",
    "family": "run",
    "header": "run",
@@ -3495,7 +3502,7 @@
   {
    "play": "p099",
    "play_index": 158,
-   "name": "Inside Zone Wk",
+   "name": "Inside Zone",
    "concept": "Inside Zone",
    "family": "run",
    "header": "run",
@@ -4095,8 +4102,8 @@
   {
    "play": "p125",
    "play_index": 208,
-   "name": "Lead Stretch",
-   "concept": "Lead Stretch",
+   "name": "Outside Zone",
+   "concept": "Outside Zone",
    "family": "run",
    "header": "run",
    "play_type": "run",
@@ -4248,22 +4255,21 @@
   {
    "play": "p132",
    "play_index": 215,
-   "name": "01 Trap",
-   "concept": "01 Trap",
+   "name": "Counter GT",
+   "concept": "Counter GT",
    "family": "run",
    "header": "run",
    "play_type": "run",
-   "personnel": "12",
-   "home": "Gun Deuce Close",
+   "personnel": "13",
+   "home": "Pistol Wing Pair",
    "primary": null,
    "screen": null,
    "must": "",
    "routes": [],
    "deep": false,
-   "lane": 2,
+   "lane": 3,
    "formations": [
-    "Gun Wing Slot Offset",
-    "Gun Deuce Close"
+    "Pistol Wing Pair"
    ]
   },
   {
@@ -4827,9 +4833,9 @@
    },
    {
     "entry": 3,
-    "role": "screen",
-    "formation": "Gun Trips TE",
-    "play": "Slot Bubble Screen"
+    "role": "outside_run",
+    "formation": "Gun Doubles",
+    "play": "Pin Pull Sweep"
    },
    {
     "entry": 4,

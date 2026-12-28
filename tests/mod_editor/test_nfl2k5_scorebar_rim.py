@@ -10,6 +10,8 @@ import sys
 import tempfile
 import unittest
 
+from tests.i386_toolchain import gnu_as_elf32
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT/'tools'), str(Path(__file__).resolve().parent)]
 import test_nfl2k5_scorebar_v3 as v3_tests
@@ -40,7 +42,7 @@ class RimContractTests(unittest.TestCase):
         self.assertEqual(rim.rim_color(0xff0065e6, 0xff00a0ff), 0xffd1d2d3)
         self.assertEqual(rim.rim_color(0xff9a494c, 0xff000000), 0xff9a494c)
 
-    @unittest.skipUnless(all(shutil.which(n) for n in ('as', 'ld', 'objcopy')) and sys.platform == 'linux',
+    @unittest.skipUnless(gnu_as_elf32(link=True) is None and shutil.which('objcopy') and sys.platform == 'linux',
                          'GNU ELF32 binutils on Linux required for assembly reproduction')
     def test_assembly_exactly_fills_the_existing_span(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,0 +1,2734 @@
+{
+ "schema": "nfl2k5.ir_injuries.v1",
+ "as_of": "2026-11-25",
+ "about": "Real 2026 injuries of the roster refresh's opening-day injured-reserve players (status RES), keyed by gsis id; built by tools/b81/b81_ir_injuries_2026.py. nfl2k5_roster_refresh maps 'finding' to the game's closest injury type (REAL_INJURY_TYPES) that is Out and not career-ending at 'weeks'.",
+ "attribution": "nflverse contributors, CC-BY-4.0; ESPN injury feed",
+ "sources": [
+  {
+   "name": "plan",
+   "file": "63ff847e040a84ad6aa9_roster-edits-b81-refresh-20261125.json",
+   "sha256": "3e3048e0ebe6562844986ef0d285c0ec128feecc32267d997dba31b6b2fdaf94"
+  },
+  {
+   "name": "roster",
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2026.csv",
+   "sha256": "eaf39f34edb856d90f97a176e74886e9bfe12f4c9e9864e9049f49f1e63e963e"
+  },
+  {
+   "name": "weekly_rosters",
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/weekly_rosters/roster_weekly_2026.csv",
+   "sha256": "97112b30f869f7263f7e8618558325e57c858c858ed8712c6faf01546e592a5f",
+   "newest_week": 14
+  },
+  {
+   "name": "injuries",
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_2026.csv",
+   "sha256": "d23fab63001bce1a2c0832465ffd6de5fa68baa93080c7043241afe69be35c6b"
+  },
+  {
+   "name": "espn_athlete_injuries",
+   "url": "https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/seasons/2026/athletes/{espn_id}/injuries?limit=100",
+   "files": 187,
+   "sha256_of_file_list": "fcfa6a609f7986e04b12c3c0965b7bdbd8e8fbdfe973135a519fc54fc8aad320"
+  },
+  {
+   "name": "schedule",
+   "file": "data/nfl_2026_schedule.json",
+   "sha256": "5494f10ca7607442970bf99b744ecd9bca0eb41e3f9b44be631ec01963022d2d"
+  }
+ ],
+ "players": {
+  "00-0031381": {
+   "name": "Davante Adams",
+   "team": "LAR",
+   "finding": "hamstring_tear",
+   "weeks": 8,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 7,
+   "espn": {
+    "type": "Hamstring",
+    "detail": "Surgery",
+    "side": "Left",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-12-07"
+   }
+  },
+  "00-0031595": {
+   "name": "Michael Burton",
+   "team": "CLE",
+   "finding": "calf",
+   "weeks": 5,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 10,
+   "espn": {
+    "type": "Calf",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-14"
+   },
+   "nflverse_part": "Calf"
+  },
+  "00-0032265": {
+   "name": "Mario Edwards",
+   "team": "HOU",
+   "finding": "knee_acl",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 4,
+   "espn": {
+    "type": "Knee - ACL",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-01"
+   }
+  },
+  "00-0032380": {
+   "name": "Laremy Tunsil",
+   "team": "WAS",
+   "finding": "triceps_tear",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Triceps",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2027-01-16",
+    "status": "Injured Reserve",
+    "date": "2026-12-09"
+   }
+  },
+  "00-0032667": {
+   "name": "Roy Robertson",
+   "team": "NYG",
+   "finding": "achilles",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Achilles",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-09-08"
+   }
+  },
+  "00-0033038": {
+   "name": "Eric Murray",
+   "team": "JAX",
+   "finding": "elbow",
+   "weeks": 10,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Elbow",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-04"
+   },
+   "nflverse_part": "Elbow"
+  },
+  "00-0033051": {
+   "name": "David Onyemata",
+   "team": "NYJ",
+   "finding": "abdomen",
+   "weeks": 11,
+   "basis": "returned week 14",
+   "missed_from_week": 3,
+   "nflverse_part": "Abdomen"
+  },
+  "00-0033109": {
+   "name": "Javon Hargrave",
+   "team": "GB",
+   "finding": "achilles",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 6,
+   "espn": {
+    "type": "Achilles",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-18"
+   },
+   "nflverse_part": "Achilles"
+  },
+  "00-0033217": {
+   "name": "Mo Alie-Cox",
+   "team": "IND",
+   "finding": "groin",
+   "weeks": 5,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 10,
+   "espn": {
+    "type": "Groin",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-14"
+   },
+   "nflverse_part": "Groin"
+  },
+  "00-0033284": {
+   "name": "Taylor Moton",
+   "team": "CAR",
+   "finding": "leg_fracture",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 8,
+   "espn": {
+    "type": "Lower Leg",
+    "detail": "Surgery",
+    "side": "Left",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-26"
+   },
+   "nflverse_part": "Lung"
+  },
+  "00-0033307": {
+   "name": "Kendrick Bourne",
+   "team": "ARI",
+   "finding": "leg_fracture",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Lower Leg",
+    "detail": "Fracture",
+    "side": "Right",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-03"
+   }
+  },
+  "00-0033553": {
+   "name": "James Conner",
+   "team": "ARI",
+   "finding": "foot",
+   "weeks": 14,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Foot",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-18"
+   }
+  },
+  "00-0033901": {
+   "name": "Ethan Pocic",
+   "team": "BAL",
+   "finding": "knee",
+   "weeks": 11,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 4,
+   "espn": {
+    "type": "Knee",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-10-04"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0033945": {
+   "name": "Samson Ebukam",
+   "team": "ATL",
+   "finding": "hamstring",
+   "weeks": 6,
+   "basis": "expected back week 15 (ESPN return 2026-12-13)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Hamstring",
+    "return": "2026-12-13",
+    "status": "Injured Reserve",
+    "date": "2026-12-09"
+   },
+   "nflverse_part": "Hamstring"
+  },
+  "00-0033955": {
+   "name": "Jeremy McNichols",
+   "team": "WAS",
+   "finding": "foot",
+   "weeks": 10,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Foot",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-04"
+   },
+   "nflverse_part": "Quadricep"
+  },
+  "00-0034234": {
+   "name": "Poona Ford",
+   "team": "LAR",
+   "finding": "triceps_tear",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 7,
+   "espn": {
+    "type": "Triceps",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-20"
+   }
+  },
+  "00-0034285": {
+   "name": "Zach Sieler",
+   "team": "MIA",
+   "finding": "biceps_tear",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 10,
+   "espn": {
+    "type": "Biceps",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-11"
+   },
+   "nflverse_part": "Shoulder"
+  },
+  "00-0034320": {
+   "name": "Kentavius Street",
+   "team": "CHI",
+   "finding": "knee",
+   "weeks": 10,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Knee",
+    "side": "Left",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-05"
+   }
+  },
+  "00-0034333": {
+   "name": "Daron Payne",
+   "team": "WAS",
+   "finding": "foot",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 8,
+   "espn": {
+    "type": "Foot",
+    "detail": "Surgery",
+    "side": "Left",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-04"
+   },
+   "nflverse_part": "Foot"
+  },
+  "00-0034371": {
+   "name": "Da'Shawn Hand",
+   "team": "ATL",
+   "finding": "quad_tear",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 2,
+   "espn": {
+    "type": "Quadriceps",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-09-17"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0034446": {
+   "name": "Jalen Davis",
+   "team": "CIN",
+   "finding": "hamstring",
+   "weeks": 9,
+   "basis": "returned week 13",
+   "missed_from_week": 4,
+   "nflverse_part": "Hamstring"
+  },
+  "00-0034613": {
+   "name": "Tanner Hudson",
+   "team": "CIN",
+   "finding": "pectoral_tear",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 6,
+   "espn": {
+    "type": "Pectoral",
+    "detail": "Strain",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-19",
+    "blurb": "Hudson suffered a torn pectoral muscle during the team's 31-24 win over Miami in Week 5, so his transition to IR comes as no surprise."
+   }
+  },
+  "00-0034673": {
+   "name": "Tremaine Edmunds",
+   "team": "NYG",
+   "finding": "pectoral_tear",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 7,
+   "espn": {
+    "type": "Chest",
+    "side": "Left",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-24",
+    "blurb": "Edmunds will miss the rest of the 2026 season due to a torn chest muscle, so his placement on injured reserve opens up a spot on the Giants' 53-man roster."
+   },
+   "nflverse_part": "Shoulder"
+  },
+  "00-0034754": {
+   "name": "Oren Burks",
+   "team": "CIN",
+   "finding": "groin",
+   "weeks": 4,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 11,
+   "espn": {
+    "type": "Groin",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-21"
+   },
+   "nflverse_part": "Groin"
+  },
+  "00-0034775": {
+   "name": "Christian Kirk",
+   "team": "SF",
+   "finding": "knee_meniscus",
+   "weeks": 7,
+   "basis": "expected back week 15 (ESPN return 2026-12-17)",
+   "missed_from_week": 8,
+   "espn": {
+    "type": "Knee - Meniscus",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2026-12-17",
+    "status": "Injured Reserve",
+    "date": "2026-11-19"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0034790": {
+   "name": "Derwin James",
+   "team": "LAC",
+   "finding": "hamstring",
+   "weeks": 10,
+   "basis": "expected back week 15 (ESPN return 2026-12-17)",
+   "missed_from_week": 5,
+   "espn": {
+    "type": "Hamstring",
+    "return": "2026-12-17",
+    "status": "Injured Reserve",
+    "date": "2026-12-01"
+   },
+   "nflverse_part": "Hamstring"
+  },
+  "00-0034796": {
+   "name": "Lamar Jackson",
+   "team": "BAL",
+   "finding": "hand",
+   "weeks": 7,
+   "basis": "expected back week 16 (ESPN return 2026-12-27)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Thumb",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2026-12-27",
+    "status": "Injured Reserve",
+    "date": "2026-11-30"
+   },
+   "nflverse_part": "Thumb"
+  },
+  "00-0034798": {
+   "name": "Durham Smythe",
+   "team": "BAL",
+   "finding": "achilles",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 5,
+   "espn": {
+    "type": "Achilles",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-07"
+   },
+   "nflverse_part": "Achilles"
+  },
+  "00-0034810": {
+   "name": "Sebastian Joseph-Day",
+   "team": "PIT",
+   "finding": "triceps",
+   "weeks": 8,
+   "basis": "expected back week 15 (ESPN return 2026-12-14)",
+   "missed_from_week": 7,
+   "espn": {
+    "type": "Triceps",
+    "return": "2026-12-14",
+    "status": "Injured Reserve",
+    "date": "2026-10-23"
+   },
+   "nflverse_part": "Triceps"
+  },
+  "00-0034828": {
+   "name": "Harold Landry",
+   "team": "NE",
+   "finding": "undisclosed",
+   "weeks": 14,
+   "basis": "expected back week 15 (ESPN return 2026-12-21)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Undisclosed",
+    "return": "2026-12-21",
+    "status": "Out",
+    "date": "2026-08-31"
+   }
+  },
+  "00-0034987": {
+   "name": "E.J. Speed",
+   "team": "HOU",
+   "finding": "quad_tear",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Quadriceps",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Out",
+    "date": "2026-08-31"
+   }
+  },
+  "00-0035125": {
+   "name": "Alec Ingold",
+   "team": "LAC",
+   "finding": "shoulder",
+   "weeks": 9,
+   "basis": "expected back week 15 (ESPN return 2026-12-17)",
+   "missed_from_week": 6,
+   "espn": {
+    "type": "Shoulder",
+    "return": "2026-12-17",
+    "status": "Injured Reserve",
+    "date": "2026-10-15"
+   },
+   "nflverse_part": "Shoulder"
+  },
+  "00-0035166": {
+   "name": "Azeez Al-Shaair",
+   "team": "HOU",
+   "finding": "groin",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 10,
+   "espn": {
+    "type": "Groin",
+    "detail": "Surgery",
+    "return": "2027-01-16",
+    "status": "Injured Reserve",
+    "date": "2026-12-01"
+   },
+   "nflverse_part": "Groin"
+  },
+  "00-0035249": {
+   "name": "Josh Oliver",
+   "team": "MIN",
+   "finding": "biceps_tear",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 4,
+   "espn": {
+    "type": "Biceps",
+    "detail": "Surgery",
+    "return": "2027-01-17",
+    "status": "Injured Reserve",
+    "date": "2026-09-30"
+   }
+  },
+  "00-0035289": {
+   "name": "Gardner Minshew",
+   "team": "ARI",
+   "finding": "elbow",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 10,
+   "espn": {
+    "type": "Elbow",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-18"
+   }
+  },
+  "00-0035378": {
+   "name": "Andrew Wingard",
+   "team": "ARI",
+   "finding": "wrist",
+   "weeks": 5,
+   "basis": "expected back week 16 (ESPN return 2026-12-27)",
+   "missed_from_week": 11,
+   "espn": {
+    "type": "Wrist",
+    "return": "2026-12-27",
+    "status": "Injured Reserve",
+    "date": "2026-11-18"
+   },
+   "nflverse_part": "Groin"
+  },
+  "00-0035544": {
+   "name": "Tom Kennedy",
+   "team": "DET",
+   "finding": "knee_mcl",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 6,
+   "espn": {
+    "type": "Knee - MCL",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-17"
+   }
+  },
+  "00-0035659": {
+   "name": "Terry McLaurin",
+   "team": "WAS",
+   "finding": "knee_patellar",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 7,
+   "espn": {
+    "type": "Knee",
+    "detail": "Surgery",
+    "side": "Left",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-30",
+    "blurb": "McLaurin (knee) underwent surgery Friday to repair the torn patellar tendon in his left knee, Nicki Jhabvala of The Athletic reports."
+   },
+   "nflverse_part": "Hamstring"
+  },
+  "00-0035705": {
+   "name": "Jalen Thompson",
+   "team": "DAL",
+   "finding": "hamstring",
+   "weeks": 9,
+   "basis": "returned week 13",
+   "missed_from_week": 4,
+   "nflverse_part": "Hamstring"
+  },
+  "00-0035713": {
+   "name": "Brian Burns",
+   "team": "NYG",
+   "finding": "knee_acl",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 4,
+   "espn": {
+    "type": "Knee - ACL",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-09-29"
+   },
+   "nflverse_part": "Ankle"
+  },
+  "00-0035889": {
+   "name": "Tommy Townsend",
+   "team": "TEN",
+   "finding": "knee",
+   "weeks": 7,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 8,
+   "espn": {
+    "type": "Knee",
+    "side": "Right",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-15"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0035942": {
+   "name": "Christian Rozeboom",
+   "team": "TB",
+   "finding": "hand",
+   "weeks": 6,
+   "basis": "returned week 13",
+   "missed_from_week": 7,
+   "nflverse_part": "Finger"
+  },
+  "00-0035993": {
+   "name": "Tyler Huntley",
+   "team": "BAL",
+   "finding": "toe",
+   "weeks": 10,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Toe",
+    "detail": "Sprain",
+    "side": "Right",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-05"
+   },
+   "nflverse_part": "Toe"
+  },
+  "00-0036198": {
+   "name": "Mike Onwenu",
+   "team": "NE",
+   "finding": "ankle_fracture",
+   "weeks": 12,
+   "basis": "expected back week 15 (ESPN return 2026-12-21)",
+   "missed_from_week": 3,
+   "espn": {
+    "type": "Ankle",
+    "detail": "Fracture",
+    "side": "Right",
+    "return": "2026-12-21",
+    "status": "Injured Reserve",
+    "date": "2026-09-23"
+   }
+  },
+  "00-0036215": {
+   "name": "Danny Pinter",
+   "team": "BAL",
+   "finding": "knee_patellar",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Knee",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-08-26",
+    "blurb": "Pinter suffered a torn patella tendon in his right knee during Baltimore's joint practice with the Vikings on Aug."
+   }
+  },
+  "00-0036252": {
+   "name": "Michael Pittman",
+   "team": "PIT",
+   "finding": "foot",
+   "weeks": 8,
+   "basis": "returned week 13",
+   "missed_from_week": 5,
+   "nflverse_part": "Foot"
+  },
+  "00-0036260": {
+   "name": "Javon Kinlaw",
+   "team": "WAS",
+   "finding": "knee_mcl",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 8,
+   "espn": {
+    "type": "Knee - MCL",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-04"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0036262": {
+   "name": "DaVon Hamilton",
+   "team": "JAX",
+   "finding": "knee_sprain",
+   "weeks": 10,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Knee",
+    "detail": "Strain",
+    "side": "Right",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-04"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0036272": {
+   "name": "Ben Bartch",
+   "team": "DET",
+   "finding": "foot",
+   "weeks": 12,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 3,
+   "espn": {
+    "type": "Foot",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-10-17"
+   },
+   "nflverse_part": "Foot"
+  },
+  "00-0036290": {
+   "name": "Cole Kmet",
+   "team": "CHI",
+   "finding": "knee",
+   "weeks": 11,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 8,
+   "espn": {
+    "type": "Knee",
+    "side": "Right",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-23"
+   }
+  },
+  "00-0036298": {
+   "name": "Akeem Davis-Gaither",
+   "team": "IND",
+   "finding": "knee",
+   "weeks": 6,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Knee",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-14"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0036356": {
+   "name": "Isaiah Simmons",
+   "team": "CAR",
+   "finding": "knee",
+   "weeks": 4,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 11,
+   "espn": {
+    "type": "Knee",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-22"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0036374": {
+   "name": "L'Jarius Sneed",
+   "team": "KC",
+   "finding": "knee",
+   "weeks": 7,
+   "basis": "expected back week 15 (ESPN return 2026-12-13)",
+   "missed_from_week": 8,
+   "espn": {
+    "type": "Knee",
+    "return": "2026-12-13",
+    "status": "Injured Reserve",
+    "date": "2026-12-09"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0036376": {
+   "name": "Tyler Biadasz",
+   "team": "LAC",
+   "finding": "knee",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Knee",
+    "side": "Left",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-08-23"
+   }
+  },
+  "00-0036389": {
+   "name": "Jalen Hurts",
+   "team": "PHI",
+   "finding": "calf",
+   "weeks": 13,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 6,
+   "espn": {
+    "type": "Calf",
+    "side": "Left",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-12-07"
+   },
+   "nflverse_part": "Calf"
+  },
+  "00-0036418": {
+   "name": "Zack Baun",
+   "team": "PHI",
+   "finding": "back",
+   "weeks": 5,
+   "basis": "expected back week 15 (ESPN return 2026-12-19)",
+   "missed_from_week": 10,
+   "espn": {
+    "type": "Back",
+    "return": "2026-12-19",
+    "status": "Injured Reserve",
+    "date": "2026-11-22"
+   },
+   "nflverse_part": "Back"
+  },
+  "00-0036480": {
+   "name": "Dayo Odeyingbo",
+   "team": "CHI",
+   "finding": "quad",
+   "weeks": 9,
+   "basis": "expected back week 15 (ESPN return 2026-12-19)",
+   "missed_from_week": 6,
+   "espn": {
+    "type": "Quadriceps",
+    "return": "2026-12-19",
+    "status": "Injured Reserve",
+    "date": "2026-10-17"
+   },
+   "nflverse_part": "Quadricep"
+  },
+  "00-0036626": {
+   "name": "Dyami Brown",
+   "team": "WAS",
+   "finding": "calf",
+   "weeks": 4,
+   "basis": "returned week 13",
+   "missed_from_week": 9,
+   "nflverse_part": "Calf"
+  },
+  "00-0036915": {
+   "name": "Jeremiah Owusu-Koramoah",
+   "team": "CLE",
+   "finding": "neck",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Neck",
+    "return": "2027-02-15",
+    "status": "Out",
+    "date": "2026-09-08"
+   }
+  },
+  "00-0036922": {
+   "name": "Patrick Johnson",
+   "team": "LV",
+   "finding": "stinger",
+   "weeks": 6,
+   "basis": "returned week 14",
+   "missed_from_week": 8,
+   "nflverse_part": "Stinger"
+  },
+  "00-0036944": {
+   "name": "Jaycee Horn",
+   "team": "CAR",
+   "finding": "quad",
+   "weeks": 11,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 4,
+   "espn": {
+    "type": "Quadriceps",
+    "detail": "Strain",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-12-09"
+   }
+  },
+  "00-0036953": {
+   "name": "Teven Jenkins",
+   "team": "CLE",
+   "finding": "back",
+   "weeks": 14,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Back",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-10-24"
+   },
+   "nflverse_part": "Back"
+  },
+  "00-0036979": {
+   "name": "Alijah Vera-Tucker",
+   "team": "NE",
+   "finding": "hamstring",
+   "weeks": 6,
+   "basis": "returned week 13",
+   "missed_from_week": 7,
+   "nflverse_part": "Hamstring"
+  },
+  "00-0036982": {
+   "name": "Chauncey Golston",
+   "team": "NYG",
+   "finding": "neck",
+   "weeks": 10,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 5,
+   "espn": {
+    "type": "Neck",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-10-11"
+   },
+   "nflverse_part": "Neck"
+  },
+  "00-0036988": {
+   "name": "Josh Palmer",
+   "team": "BUF",
+   "finding": "hamstring",
+   "weeks": 6,
+   "basis": "expected back week 15 (ESPN return 2026-12-19)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Hamstring",
+    "side": "Right",
+    "return": "2026-12-19",
+    "status": "Injured Reserve",
+    "date": "2026-12-09"
+   },
+   "nflverse_part": "Hamstring"
+  },
+  "00-0036996": {
+   "name": "Greg Newsome",
+   "team": "NYG",
+   "finding": "ankle_sprain",
+   "weeks": 4,
+   "basis": "expected back week 16 (ESPN return 2026-12-28)",
+   "missed_from_week": 12,
+   "espn": {
+    "type": "Ankle",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2026-12-28",
+    "status": "Injured Reserve",
+    "date": "2026-11-25",
+    "blurb": "Newsome is expected to undergo surgery for a sprained ankle that he sustained in the Giants' 23-18 win over the Jaguars on Sunday."
+   },
+   "nflverse_part": "Concussion"
+  },
+  "00-0037009": {
+   "name": "Rashawn Slater",
+   "team": "LAC",
+   "finding": "ankle_sprain",
+   "weeks": 10,
+   "basis": "expected back week 15 (ESPN return 2026-12-17)",
+   "missed_from_week": 5,
+   "espn": {
+    "type": "Ankle",
+    "detail": "Surgery",
+    "return": "2026-12-17",
+    "status": "Injured Reserve",
+    "date": "2026-12-01",
+    "blurb": "Slater has been on IR since suffering a high-ankle sprain in Week 4 at Seattle that required surgery, but it seems there's still a chance he could play again in 2026."
+   },
+   "nflverse_part": "Ankle"
+  },
+  "00-0037012": {
+   "name": "Trey Lance",
+   "team": "LAC",
+   "finding": "groin",
+   "weeks": 10,
+   "basis": "expected back week 15 (ESPN return 2026-12-17)",
+   "missed_from_week": 5,
+   "espn": {
+    "type": "Groin",
+    "return": "2026-12-17",
+    "status": "Injured Reserve",
+    "date": "2026-10-11"
+   },
+   "nflverse_part": "Groin"
+  },
+  "00-0037081": {
+   "name": "Braxton Jones",
+   "team": "CHI",
+   "finding": "knee_surgery",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 4,
+   "espn": {
+    "type": "Knee",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-05"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0037085": {
+   "name": "Tyler Badie",
+   "team": "DEN",
+   "finding": "hand",
+   "weeks": 6,
+   "basis": "returned week 13",
+   "missed_from_week": 7,
+   "nflverse_part": "Thumb"
+  },
+  "00-0037094": {
+   "name": "Jonathan Ford",
+   "team": "GB",
+   "finding": "calf",
+   "weeks": 9,
+   "basis": "expected back week 15 (ESPN return 2026-12-13)",
+   "missed_from_week": 6,
+   "espn": {
+    "type": "Calf",
+    "return": "2026-12-13",
+    "status": "Injured Reserve",
+    "date": "2026-12-06"
+   },
+   "nflverse_part": "Calf"
+  },
+  "00-0037120": {
+   "name": "Tyler Goodson",
+   "team": "DAL",
+   "finding": "knee_sprain",
+   "weeks": 5,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 10,
+   "espn": {
+    "type": "Knee - ACL + MCL",
+    "detail": "Sprain",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-14"
+   },
+   "nflverse_part": "Ankle"
+  },
+  "00-0037195": {
+   "name": "Jaylen Watson",
+   "team": "LAR",
+   "finding": "shoulder",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Shoulder",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-07"
+   },
+   "nflverse_part": "Shoulder"
+  },
+  "00-0037229": {
+   "name": "Ikem Ekwonu",
+   "team": "CAR",
+   "finding": "knee_patellar",
+   "weeks": 14,
+   "basis": "expected back week 15 (ESPN return 2026-12-13)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Knee",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2026-12-13",
+    "status": "Out",
+    "date": "2026-12-09",
+    "blurb": "Ekwonu hasn't played since tearing his patellar tendon last season in the Wild Card Round against the Rams."
+   }
+  },
+  "00-0037236": {
+   "name": "Aidan Hutchinson",
+   "team": "DET",
+   "finding": "knee_acl",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 11,
+   "espn": {
+    "type": "Knee - ACL",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-18"
+   }
+  },
+  "00-0037241": {
+   "name": "Trevor Penning",
+   "team": "LAC",
+   "finding": "concussion",
+   "weeks": 10,
+   "basis": "expected back week 15 (ESPN return 2026-12-17)",
+   "missed_from_week": 5,
+   "espn": {
+    "type": "Concussion",
+    "detail": "Concussion",
+    "return": "2026-12-17",
+    "status": "Injured Reserve",
+    "date": "2026-10-11"
+   },
+   "nflverse_part": "Concussion"
+  },
+  "00-0037251": {
+   "name": "Alex Wright",
+   "team": "CLE",
+   "finding": "achilles",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Achilles",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-08-23"
+   }
+  },
+  "00-0037275": {
+   "name": "DaRon Bland",
+   "team": "DAL",
+   "finding": "ankle_sprain",
+   "weeks": 5,
+   "basis": "expected back week 16 (ESPN return 2026-12-27)",
+   "missed_from_week": 11,
+   "espn": {
+    "type": "Ankle",
+    "detail": "Sprain",
+    "return": "2026-12-27",
+    "status": "Injured Reserve",
+    "date": "2026-11-23"
+   },
+   "nflverse_part": "Ankle"
+  },
+  "00-0037297": {
+   "name": "Cade Mays",
+   "team": "DET",
+   "finding": "ankle_sprain",
+   "weeks": 6,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Ankle",
+    "detail": "Sprain",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-22"
+   },
+   "nflverse_part": "Ankle"
+  },
+  "00-0037526": {
+   "name": "Marcelino McCrary-Ball",
+   "team": "NYJ",
+   "finding": "ankle",
+   "weeks": 12,
+   "basis": "expected back week 15 (ESPN return 2026-12-13)",
+   "missed_from_week": 3,
+   "espn": {
+    "type": "Ankle",
+    "return": "2026-12-13",
+    "status": "Injured Reserve",
+    "date": "2026-12-08"
+   }
+  },
+  "00-0037664": {
+   "name": "Alec Pierce",
+   "team": "IND",
+   "finding": "foot",
+   "weeks": 14,
+   "basis": "expected back week 17 (ESPN return 2027-01-03)",
+   "missed_from_week": 3,
+   "espn": {
+    "type": "Heel",
+    "side": "Left",
+    "return": "2027-01-03",
+    "status": "Injured Reserve",
+    "date": "2026-12-07"
+   },
+   "nflverse_part": "Heel"
+  },
+  "00-0037746": {
+   "name": "Brian Robinson",
+   "team": "ATL",
+   "finding": "hamstring",
+   "weeks": 8,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 7,
+   "espn": {
+    "type": "Hamstring",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-12-09"
+   },
+   "nflverse_part": "Hamstring"
+  },
+  "00-0037817": {
+   "name": "Zach Bako-Bewele",
+   "team": "GB",
+   "finding": "knee_patellar",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 3,
+   "espn": {
+    "type": "Knee",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-09-29",
+    "blurb": "Bako-Bewele sustained a complete tear of his right patellar tendon in the Packers' Week 2 overtime win over the Jets."
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0037819": {
+   "name": "Leo Chenal",
+   "team": "WAS",
+   "finding": "neck",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 4,
+   "espn": {
+    "type": "Neck",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-09-29"
+   },
+   "nflverse_part": "Chest"
+  },
+  "00-0038101": {
+   "name": "Akayleb Evans",
+   "team": "CAR",
+   "finding": "triceps",
+   "weeks": 7,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 8,
+   "espn": {
+    "type": "Triceps",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-10-30"
+   },
+   "nflverse_part": "Triceps"
+  },
+  "00-0038104": {
+   "name": "Tyquan Thornton",
+   "team": "KC",
+   "finding": "ankle_dislocation",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 5,
+   "espn": {
+    "type": "Ankle",
+    "detail": "Surgery",
+    "side": "Left",
+    "return": "2027-01-17",
+    "status": "Injured Reserve",
+    "date": "2026-12-07",
+    "blurb": "Thornton sustained the gruesome ankle dislocation in Week 4 against the Raiders, as he was enjoying a career-best game with five catches for 111 yards and two touchdowns before going down with the inj"
+   }
+  },
+  "00-0038106": {
+   "name": "Eyioma Uwazurike",
+   "team": "DEN",
+   "finding": "shoulder",
+   "weeks": 6,
+   "basis": "expected back week 15 (ESPN return 2026-12-13)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Shoulder",
+    "return": "2026-12-13",
+    "status": "Injured Reserve",
+    "date": "2026-12-10"
+   },
+   "nflverse_part": "Shoulder"
+  },
+  "00-0038114": {
+   "name": "Max Mitchell",
+   "team": "NYJ",
+   "finding": "concussion",
+   "weeks": 8,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 7,
+   "espn": {
+    "type": "Concussion",
+    "detail": "Concussion",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-04"
+   },
+   "nflverse_part": "Concussion"
+  },
+  "00-0038117": {
+   "name": "Wan'Dale Robinson",
+   "team": "TEN",
+   "finding": "ankle",
+   "weeks": 8,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 11,
+   "espn": {
+    "type": "Ankle",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-18"
+   }
+  },
+  "00-0038128": {
+   "name": "Malik Willis",
+   "team": "MIA",
+   "finding": "groin",
+   "weeks": 5,
+   "basis": "expected back week 15 (ESPN return 2026-12-13)",
+   "missed_from_week": 10,
+   "espn": {
+    "type": "Groin",
+    "return": "2026-12-13",
+    "status": "Injured Reserve",
+    "date": "2026-12-09"
+   },
+   "nflverse_part": "Groin"
+  },
+  "00-0038136": {
+   "name": "Coby Bryant",
+   "team": "CHI",
+   "finding": "knee_surgery",
+   "weeks": 14,
+   "basis": "expected back week 15 (ESPN return 2026-12-19)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Knee",
+    "detail": "Surgery",
+    "side": "Left",
+    "return": "2026-12-19",
+    "status": "Injured Reserve",
+    "date": "2026-12-01"
+   }
+  },
+  "00-0038393": {
+   "name": "Dontayvion Wicks",
+   "team": "PHI",
+   "finding": "ankle",
+   "weeks": 8,
+   "basis": "expected back week 15 (ESPN return 2026-12-19)",
+   "missed_from_week": 7,
+   "espn": {
+    "type": "Ankle",
+    "return": "2026-12-19",
+    "status": "Injured Reserve",
+    "date": "2026-11-21"
+   },
+   "nflverse_part": "Ankle"
+  },
+  "00-0038440": {
+   "name": "Zavier Scott",
+   "team": "CHI",
+   "finding": "wrist",
+   "weeks": 6,
+   "basis": "expected back week 15 (ESPN return 2026-12-19)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Wrist",
+    "return": "2026-12-19",
+    "status": "Injured Reserve",
+    "date": "2026-11-05"
+   },
+   "nflverse_part": "Wrist"
+  },
+  "00-0038489": {
+   "name": "Ben VanSumeren",
+   "team": "KC",
+   "finding": "knee_sprain",
+   "weeks": 4,
+   "basis": "expected back week 16 (ESPN return 2026-12-27)",
+   "missed_from_week": 12,
+   "espn": {
+    "type": "Knee",
+    "detail": "Sprain",
+    "return": "2026-12-27",
+    "status": "Injured Reserve",
+    "date": "2026-11-24"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0038505": {
+   "name": "Tavius Robinson",
+   "team": "BAL",
+   "finding": "pectoral",
+   "weeks": 12,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 7,
+   "espn": {
+    "type": "Pectoral",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-24"
+   },
+   "nflverse_part": "Pectoral"
+  },
+  "00-0038540": {
+   "name": "Paris Johnson",
+   "team": "ARI",
+   "finding": "biceps_tear",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 5,
+   "espn": {
+    "type": "Biceps",
+    "detail": "Surgery",
+    "side": "Left",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-07"
+   }
+  },
+  "00-0038555": {
+   "name": "Tank Bigsby",
+   "team": "PHI",
+   "finding": "abdomen",
+   "weeks": 10,
+   "basis": "expected back week 15 (ESPN return 2026-12-13)",
+   "missed_from_week": 5,
+   "espn": {
+    "type": "Abdomen",
+    "detail": "Surgery",
+    "return": "2026-12-13",
+    "status": "Injured Reserve",
+    "date": "2026-12-09"
+   },
+   "nflverse_part": "Abdomen"
+  },
+  "00-0038559": {
+   "name": "Michael Wilson",
+   "team": "ARI",
+   "finding": "neck_fracture",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 10,
+   "espn": {
+    "type": "Neck",
+    "detail": "Fracture",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-10"
+   },
+   "nflverse_part": "Ribs"
+  },
+  "00-0038589": {
+   "name": "Josh Whyle",
+   "team": "GB",
+   "finding": "concussion",
+   "weeks": 6,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Concussion",
+    "detail": "Concussion",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-14"
+   },
+   "nflverse_part": "Concussion"
+  },
+  "00-0038619": {
+   "name": "Andrei Iosivas",
+   "team": "CIN",
+   "finding": "hand",
+   "weeks": 10,
+   "basis": "returned week 13",
+   "missed_from_week": 3,
+   "nflverse_part": "Thumb"
+  },
+  "00-0038629": {
+   "name": "Jovaughn Gwyn",
+   "team": "BAL",
+   "finding": "leg_fracture",
+   "weeks": 11,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 4,
+   "espn": {
+    "type": "Ankle",
+    "detail": "Surgery",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-10-04",
+    "blurb": "This move was anticipated after Gwyn was diagnosed with a fractured fibula earlier in the week and given a 2-to-3 month return timetable."
+   },
+   "nflverse_part": "Ankle"
+  },
+  "00-0038640": {
+   "name": "Jalen Brooks",
+   "team": "ARI",
+   "finding": "wrist",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 8,
+   "espn": {
+    "type": "Wrist",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-27"
+   }
+  },
+  "00-0038791": {
+   "name": "Thomas Incoom",
+   "team": "CAR",
+   "finding": "calf",
+   "weeks": 6,
+   "basis": "returned week 13",
+   "missed_from_week": 7,
+   "nflverse_part": "Calf"
+  },
+  "00-0038905": {
+   "name": "Blake Grupe",
+   "team": "LAR",
+   "finding": "knee_acl",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 7,
+   "espn": {
+    "type": "Knee - ACL",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-19"
+   }
+  },
+  "00-0038934": {
+   "name": "Anton Harrison",
+   "team": "JAX",
+   "finding": "knee_acl",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 6,
+   "espn": {
+    "type": "Knee",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-24",
+    "blurb": "Harrison was diagnosed with a torn ACL while undergoing a procedure on his right knee Thursday, Ian Rapoport of NFL Network reports."
+   },
+   "nflverse_part": "Elbow"
+  },
+  "00-0038995": {
+   "name": "Bryan Bresee",
+   "team": "NO",
+   "finding": "knee_acl",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Knee - ACL",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-08-19"
+   }
+  },
+  "00-0039018": {
+   "name": "Jack Campbell",
+   "team": "DET",
+   "finding": "neck",
+   "weeks": 7,
+   "basis": "expected back week 16 (ESPN return 2026-12-28)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Neck",
+    "return": "2026-12-28",
+    "status": "Injured Reserve",
+    "date": "2026-12-01"
+   },
+   "nflverse_part": "Neck"
+  },
+  "00-0039032": {
+   "name": "Tyjae Spears",
+   "team": "TEN",
+   "finding": "knee",
+   "weeks": 4,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 11,
+   "espn": {
+    "type": "Knee",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-21"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0039034": {
+   "name": "Peter Skoronski",
+   "team": "TEN",
+   "finding": "hamstring",
+   "weeks": 6,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Hamstring",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-14"
+   },
+   "nflverse_part": "Hamstring"
+  },
+  "00-0039040": {
+   "name": "De'Von Achane",
+   "team": "MIA",
+   "finding": "knee_acl",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 4,
+   "espn": {
+    "type": "Knee - ACL",
+    "detail": "Surgery",
+    "side": "Left",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-09-28"
+   }
+  },
+  "00-0039075": {
+   "name": "Puka Nacua",
+   "team": "LAR",
+   "finding": "knee_mcl",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 10,
+   "espn": {
+    "type": "Knee - MCL",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-22"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0039138": {
+   "name": "Kobie Turner",
+   "team": "LAR",
+   "finding": "groin",
+   "weeks": 6,
+   "basis": "returned week 13",
+   "missed_from_week": 7,
+   "nflverse_part": "Groin"
+  },
+  "00-0039146": {
+   "name": "Jayden Reed",
+   "team": "GB",
+   "finding": "neck",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 3,
+   "espn": {
+    "type": "Neck",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-09-30"
+   },
+   "nflverse_part": "Neck"
+  },
+  "00-0039237": {
+   "name": "Nick Samac",
+   "team": "MIN",
+   "finding": "knee",
+   "weeks": 12,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 3,
+   "espn": {
+    "type": "Knee",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-09-26"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0039284": {
+   "name": "Braiden McGregor",
+   "team": "NYJ",
+   "finding": "pectoral_tear",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 5,
+   "espn": {
+    "type": "Pectoral",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-07"
+   }
+  },
+  "00-0039299": {
+   "name": "George Holani",
+   "team": "SEA",
+   "finding": "knee_sprain",
+   "weeks": 5,
+   "basis": "expected back week 16 (ESPN return 2026-12-25)",
+   "missed_from_week": 11,
+   "espn": {
+    "type": "Knee - MCL",
+    "detail": "Sprain",
+    "return": "2026-12-25",
+    "status": "Injured Reserve",
+    "date": "2026-11-23"
+   },
+   "nflverse_part": "Ribs"
+  },
+  "00-0039344": {
+   "name": "Jonathon Brooks",
+   "team": "CAR",
+   "finding": "groin",
+   "weeks": 10,
+   "basis": "returned week 13",
+   "missed_from_week": 3,
+   "nflverse_part": "Groin"
+  },
+  "00-0039358": {
+   "name": "Mason McCormick",
+   "team": "PIT",
+   "finding": "ankle_dislocation",
+   "weeks": 6,
+   "basis": "expected back week 17 (ESPN return 2027-01-03)",
+   "missed_from_week": 11,
+   "espn": {
+    "type": "Ankle",
+    "detail": "Dislocated",
+    "return": "2027-01-03",
+    "status": "Injured Reserve",
+    "date": "2026-11-19"
+   }
+  },
+  "00-0039370": {
+   "name": "JD Bertrand",
+   "team": "ATL",
+   "finding": "undisclosed",
+   "weeks": 14,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Undisclosed",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-08-31"
+   }
+  },
+  "00-0039377": {
+   "name": "Jaylon Carlies",
+   "team": "IND",
+   "finding": "neck",
+   "weeks": 6,
+   "basis": "expected back week 16 (ESPN return 2026-12-27)",
+   "missed_from_week": 10,
+   "espn": {
+    "type": "Neck",
+    "return": "2026-12-27",
+    "status": "Injured Reserve",
+    "date": "2026-11-18"
+   },
+   "nflverse_part": "Neck"
+  },
+  "00-0039384": {
+   "name": "Tyrone Tracy",
+   "team": "NYG",
+   "finding": "hamstring",
+   "weeks": 7,
+   "basis": "expected back week 15 (ESPN return 2026-12-13)",
+   "missed_from_week": 8,
+   "espn": {
+    "type": "Hamstring",
+    "detail": "Strain",
+    "return": "2026-12-13",
+    "status": "Injured Reserve",
+    "date": "2026-12-09"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0039412": {
+   "name": "Javontae Jean-Baptiste",
+   "team": "WAS",
+   "finding": "pectoral",
+   "weeks": 9,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 6,
+   "espn": {
+    "type": "Pectoral",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-10-19"
+   },
+   "nflverse_part": "Pectoral"
+  },
+  "00-0039430": {
+   "name": "James Williams",
+   "team": "TEN",
+   "finding": "groin",
+   "weeks": 6,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Groin",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-10"
+   },
+   "nflverse_part": "Elbow"
+  },
+  "00-0039603": {
+   "name": "British Brooks",
+   "team": "HOU",
+   "finding": "hamstring",
+   "weeks": 11,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 4,
+   "espn": {
+    "type": "Hamstring",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-10-03"
+   },
+   "nflverse_part": "Hamstring"
+  },
+  "00-0039660": {
+   "name": "Thomas Harper",
+   "team": "DET",
+   "finding": "ankle",
+   "weeks": 12,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 3,
+   "espn": {
+    "type": "Ankle",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-09-26"
+   },
+   "nflverse_part": "Ankle"
+  },
+  "00-0039692": {
+   "name": "Dell Pettus",
+   "team": "NE",
+   "finding": "ankle",
+   "weeks": 12,
+   "basis": "expected back week 15 (ESPN return 2026-12-21)",
+   "missed_from_week": 3,
+   "espn": {
+    "type": "Ankle",
+    "return": "2026-12-21",
+    "status": "Injured Reserve",
+    "date": "2026-09-24"
+   }
+  },
+  "00-0039718": {
+   "name": "Bo Richter",
+   "team": "MIN",
+   "finding": "foot",
+   "weeks": 4,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 11,
+   "espn": {
+    "type": "Foot",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-19"
+   }
+  },
+  "00-0039751": {
+   "name": "Jordan Whittington",
+   "team": "LAR",
+   "finding": "back",
+   "weeks": 5,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 10,
+   "espn": {
+    "type": "Back",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-11"
+   },
+   "nflverse_part": "Back"
+  },
+  "00-0039809": {
+   "name": "Jonah Elliss",
+   "team": "DEN",
+   "finding": "ankle",
+   "weeks": 8,
+   "basis": "expected back week 15 (ESPN return 2026-12-13)",
+   "missed_from_week": 7,
+   "espn": {
+    "type": "Ankle",
+    "return": "2026-12-13",
+    "status": "Injured Reserve",
+    "date": "2026-11-25"
+   },
+   "nflverse_part": "Ankle"
+  },
+  "00-0039814": {
+   "name": "Erick All",
+   "team": "CIN",
+   "finding": "knee_acl",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 8,
+   "espn": {
+    "type": "Knee - ACL",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-28"
+   }
+  },
+  "00-0039817": {
+   "name": "Jacob Monk",
+   "team": "GB",
+   "finding": "quad",
+   "weeks": 7,
+   "basis": "expected back week 15 (ESPN return 2026-12-13)",
+   "missed_from_week": 8,
+   "espn": {
+    "type": "Quadriceps",
+    "return": "2026-12-13",
+    "status": "Injured Reserve",
+    "date": "2026-12-10"
+   },
+   "nflverse_part": "Quadricep"
+  },
+  "00-0039824": {
+   "name": "Jared Wiley",
+   "team": "KC",
+   "finding": "ankle_fracture",
+   "weeks": 4,
+   "basis": "expected back week 15 (ESPN return 2026-12-21)",
+   "missed_from_week": 11,
+   "espn": {
+    "type": "Ankle",
+    "detail": "Fracture",
+    "side": "Right",
+    "return": "2026-12-21",
+    "status": "Injured Reserve",
+    "date": "2026-11-19"
+   }
+  },
+  "00-0039830": {
+   "name": "Dylan McMahon",
+   "team": "LAR",
+   "finding": "knee",
+   "weeks": 5,
+   "basis": "expected back week 16 (ESPN return 2026-12-25)",
+   "missed_from_week": 11,
+   "espn": {
+    "type": "Knee",
+    "return": "2026-12-25",
+    "status": "Injured Reserve",
+    "date": "2026-11-17"
+   }
+  },
+  "00-0039842": {
+   "name": "Michael Jerrell",
+   "team": "ATL",
+   "finding": "biceps",
+   "weeks": 8,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 7,
+   "espn": {
+    "type": "Biceps",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-10-24"
+   },
+   "nflverse_part": "Biceps"
+  },
+  "00-0039850": {
+   "name": "Edgerrin Cooper",
+   "team": "GB",
+   "finding": "achilles",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 5,
+   "espn": {
+    "type": "Achilles",
+    "detail": "Surgery",
+    "side": "Left",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-06"
+   },
+   "nflverse_part": "Shoulder"
+  },
+  "00-0039855": {
+   "name": "Jalen McMillan",
+   "team": "TB",
+   "finding": "knee",
+   "weeks": 9,
+   "basis": "returned week 13",
+   "missed_from_week": 4,
+   "nflverse_part": "Knee"
+  },
+  "00-0039886": {
+   "name": "T'Vondre Sweat",
+   "team": "NYJ",
+   "finding": "knee",
+   "weeks": 6,
+   "basis": "returned week 14",
+   "missed_from_week": 8,
+   "nflverse_part": "Knee"
+  },
+  "00-0040016": {
+   "name": "Warren Brinson",
+   "team": "GB",
+   "finding": "calf",
+   "weeks": 14,
+   "basis": "expected back week 15 (ESPN return 2026-12-13)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Calf",
+    "return": "2026-12-13",
+    "status": "Injured Reserve",
+    "date": "2026-11-13"
+   },
+   "nflverse_part": "Calf"
+  },
+  "00-0040074": {
+   "name": "Tyler Loop",
+   "team": "BAL",
+   "finding": "groin",
+   "weeks": 6,
+   "basis": "expected back week 15 (ESPN return 2026-12-13)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Groin",
+    "side": "Right",
+    "return": "2026-12-13",
+    "status": "Injured Reserve",
+    "date": "2026-12-09"
+   },
+   "nflverse_part": "Groin"
+  },
+  "00-0040078": {
+   "name": "Brashard Smith",
+   "team": "KC",
+   "finding": "hamstring",
+   "weeks": 8,
+   "basis": "expected back week 15 (ESPN return 2026-12-21)",
+   "missed_from_week": 7,
+   "espn": {
+    "type": "Hamstring",
+    "return": "2026-12-21",
+    "status": "Injured Reserve",
+    "date": "2026-10-24"
+   },
+   "nflverse_part": "Hamstring"
+  },
+  "00-0040116": {
+   "name": "Josh Simmons",
+   "team": "KC",
+   "finding": "back_disc",
+   "weeks": 9,
+   "basis": "expected back week 15 (ESPN return 2026-12-21)",
+   "missed_from_week": 6,
+   "espn": {
+    "type": "Back",
+    "return": "2026-12-21",
+    "status": "Injured Reserve",
+    "date": "2026-10-22",
+    "blurb": "Though he had been on the Chiefs' 53-man roster all season, Simmons had yet to make his 2026 debut while working his way back from a bulging and herniated disc in his lower back."
+   },
+   "nflverse_part": "Back"
+  },
+  "00-0040137": {
+   "name": "Jordan Burch",
+   "team": "ARI",
+   "finding": "knee_mcl",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 11,
+   "espn": {
+    "type": "Knee - MCL",
+    "side": "Left",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-18"
+   }
+  },
+  "00-0040138": {
+   "name": "Jaylin Noel",
+   "team": "HOU",
+   "finding": "toe",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 8,
+   "espn": {
+    "type": "Toe",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-28"
+   }
+  },
+  "00-0040164": {
+   "name": "Jaylin Lane",
+   "team": "WAS",
+   "finding": "ankle_surgery",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 5,
+   "espn": {
+    "type": "Ankle",
+    "detail": "Surgery",
+    "side": "Left",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-22"
+   },
+   "nflverse_part": "Groin"
+  },
+  "00-0040174": {
+   "name": "Cam Jackson",
+   "team": "CAR",
+   "finding": "shoulder",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 5,
+   "espn": {
+    "type": "Shoulder",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-14"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0040175": {
+   "name": "Jordan Phillips",
+   "team": "MIA",
+   "finding": "biceps_tear",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 11,
+   "espn": {
+    "type": "Biceps",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-18"
+   }
+  },
+  "00-0040186": {
+   "name": "Francisco Mauigoa",
+   "team": "NYJ",
+   "finding": "quad",
+   "weeks": 8,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 7,
+   "espn": {
+    "type": "Quadriceps",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-10-24"
+   },
+   "nflverse_part": "Quadricep"
+  },
+  "00-0040190": {
+   "name": "Jackson Slater",
+   "team": "TEN",
+   "finding": "foot",
+   "weeks": 11,
+   "basis": "expected back week 15 (ESPN return 2026-12-13)",
+   "missed_from_week": 4,
+   "espn": {
+    "type": "Foot",
+    "return": "2026-12-13",
+    "status": "Injured Reserve",
+    "date": "2026-12-05"
+   }
+  },
+  "00-0040197": {
+   "name": "Dorian Strong",
+   "team": "BUF",
+   "finding": "neck",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Neck",
+    "return": "2027-02-15",
+    "status": "Out",
+    "date": "2026-09-08"
+   }
+  },
+  "00-0040212": {
+   "name": "Branson Taylor",
+   "team": "LAC",
+   "finding": "ankle",
+   "weeks": 5,
+   "basis": "expected back week 15 (ESPN return 2026-12-17)",
+   "missed_from_week": 10,
+   "espn": {
+    "type": "Ankle",
+    "return": "2026-12-17",
+    "status": "Injured Reserve",
+    "date": "2026-11-16"
+   },
+   "nflverse_part": "Ankle"
+  },
+  "00-0040248": {
+   "name": "Zeek Biggers",
+   "team": "MIA",
+   "finding": "knee_meniscus",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 11,
+   "espn": {
+    "type": "Knee - Meniscus",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-18"
+   },
+   "nflverse_part": "Ankle"
+  },
+  "00-0040395": {
+   "name": "Jared Bartlett",
+   "team": "JAX",
+   "finding": "leg",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Leg",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-08-19"
+   }
+  },
+  "00-0040577": {
+   "name": "Jalon Walker",
+   "team": "ATL",
+   "finding": "knee_acl",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Knee - ACL",
+    "detail": "Surgery",
+    "side": "Left",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-08-19"
+   }
+  },
+  "00-0040582": {
+   "name": "Arian Smith",
+   "team": "NYJ",
+   "finding": "knee_acl",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 3,
+   "espn": {
+    "type": "Knee - ACL",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-09-23"
+   }
+  },
+  "00-0040649": {
+   "name": "Robbie Ouzts",
+   "team": "SEA",
+   "finding": "neck",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Neck",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-08-19"
+   }
+  },
+  "00-0040661": {
+   "name": "Donovan Jackson",
+   "team": "MIN",
+   "finding": "knee_meniscus",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 5,
+   "espn": {
+    "type": "Knee - Meniscus",
+    "detail": "Surgery",
+    "return": "2027-01-17",
+    "status": "Injured Reserve",
+    "date": "2026-10-07"
+   }
+  },
+  "00-0040691": {
+   "name": "Jaxson Dart",
+   "team": "NYG",
+   "finding": "knee_meniscus",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 3,
+   "espn": {
+    "type": "Knee - Meniscus",
+    "detail": "Surgery",
+    "side": "Left",
+    "return": "2027-01-17",
+    "status": "Injured Reserve",
+    "date": "2026-12-05"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0040721": {
+   "name": "Alfred Collins",
+   "team": "SF",
+   "finding": "knee_patellar",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Knee",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-09-10",
+    "blurb": "This  move was anticipated, as Collins is set to miss the entire 2026 campaign as a result of tearing his patellar tendon during practice Tuesday."
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0040730": {
+   "name": "RJ Harvey",
+   "team": "DEN",
+   "finding": "knee",
+   "weeks": 5,
+   "basis": "returned week 13",
+   "missed_from_week": 8,
+   "nflverse_part": "Knee"
+  },
+  "00-0040734": {
+   "name": "TreVeyon Henderson",
+   "team": "NE",
+   "finding": "illness",
+   "weeks": 6,
+   "basis": "expected back week 15 (ESPN return 2026-12-21)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Illness",
+    "return": "2026-12-21",
+    "status": "Injured Reserve",
+    "date": "2026-12-02"
+   },
+   "nflverse_part": "Illness"
+  },
+  "00-0040737": {
+   "name": "Terrance Ferguson",
+   "team": "LAR",
+   "finding": "ankle_surgery",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 4,
+   "espn": {
+    "type": "Ankle",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-23"
+   },
+   "nflverse_part": "Ankle"
+  },
+  "00-0040739": {
+   "name": "Elijah Arroyo",
+   "team": "SEA",
+   "finding": "shoulder",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 7,
+   "espn": {
+    "type": "Shoulder",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-10-23"
+   }
+  },
+  "00-0040746": {
+   "name": "Nic Scourton",
+   "team": "CAR",
+   "finding": "knee_acl",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Knee - ACL",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-07-24"
+   }
+  },
+  "00-0040751": {
+   "name": "Will Johnson",
+   "team": "ARI",
+   "finding": "neck",
+   "weeks": 16,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 3,
+   "espn": {
+    "type": "Neck",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-09-23"
+   },
+   "nflverse_part": "Ankle"
+  },
+  "00-0040873": {
+   "name": "Julian Neal",
+   "team": "SEA",
+   "finding": "hamstring",
+   "weeks": 10,
+   "basis": "expected back week 15 (ESPN return 2026-12-19)",
+   "missed_from_week": 5,
+   "espn": {
+    "type": "Hamstring",
+    "return": "2026-12-19",
+    "status": "Injured Reserve",
+    "date": "2026-10-11"
+   },
+   "nflverse_part": "Hamstring"
+  },
+  "00-0040881": {
+   "name": "Fernando Carmona",
+   "team": "TEN",
+   "finding": "ankle",
+   "weeks": 9,
+   "basis": "returned week 13",
+   "missed_from_week": 4,
+   "nflverse_part": "Ankle"
+  },
+  "00-0041027": {
+   "name": "Jeremiyah Love",
+   "team": "ARI",
+   "finding": "ankle_sprain",
+   "weeks": 6,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Ankle",
+    "detail": "Sprain",
+    "side": "Right",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-12-07"
+   },
+   "nflverse_part": "Ankle"
+  },
+  "00-0041104": {
+   "name": "Demond Claiborne",
+   "team": "MIN",
+   "finding": "knee",
+   "weeks": 6,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Knee",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-10"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0041111": {
+   "name": "Caden Curry",
+   "team": "IND",
+   "finding": "wrist",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 12,
+   "espn": {
+    "type": "Wrist",
+    "detail": "Surgery",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-26"
+   }
+  },
+  "00-0041128": {
+   "name": "Ar'maj Reed-Adams",
+   "team": "BUF",
+   "finding": "back",
+   "weeks": 4,
+   "basis": "expected back week 15 (ESPN return 2026-12-19)",
+   "missed_from_week": 11,
+   "espn": {
+    "type": "Back",
+    "return": "2026-12-19",
+    "status": "Injured Reserve",
+    "date": "2026-11-18"
+   },
+   "nflverse_part": "Back"
+  },
+  "00-0041381": {
+   "name": "Rodney Shelley",
+   "team": "LAC",
+   "finding": "ankle",
+   "weeks": 4,
+   "basis": "expected back week 15 (ESPN return 2026-12-17)",
+   "missed_from_week": 11,
+   "espn": {
+    "type": "Ankle",
+    "return": "2026-12-17",
+    "status": "Injured Reserve",
+    "date": "2026-11-22"
+   },
+   "nflverse_part": "Ankle"
+  },
+  "00-0041390": {
+   "name": "Christen Miller",
+   "team": "NO",
+   "finding": "knee",
+   "weeks": 5,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 10,
+   "espn": {
+    "type": "Knee",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-15"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0041396": {
+   "name": "Gennings Dunker",
+   "team": "PIT",
+   "finding": "knee",
+   "weeks": 10,
+   "basis": "returned week 13",
+   "missed_from_week": 3,
+   "nflverse_part": "Knee"
+  },
+  "00-0041402": {
+   "name": "Quintayvious Hutchins",
+   "team": "NE",
+   "finding": "knee",
+   "weeks": 12,
+   "basis": "expected back week 15 (ESPN return 2026-12-21)",
+   "missed_from_week": 3,
+   "espn": {
+    "type": "Knee",
+    "return": "2026-12-21",
+    "status": "Injured Reserve",
+    "date": "2026-09-26"
+   },
+   "nflverse_part": "Knee"
+  },
+  "00-0041415": {
+   "name": "Dean Connors",
+   "team": "LAR",
+   "finding": "hand",
+   "weeks": 6,
+   "basis": "expected back week 15 (ESPN return 2026-12-13)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Hand",
+    "detail": "Surgery",
+    "return": "2026-12-13",
+    "status": "Injured Reserve",
+    "date": "2026-11-04"
+   }
+  },
+  "00-0041442": {
+   "name": "Jimmy Rolder",
+   "team": "DET",
+   "finding": "hamstring",
+   "weeks": 10,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Hamstring",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-04"
+   },
+   "nflverse_part": "Hamstring"
+  },
+  "00-0041468": {
+   "name": "Chase Bisontis",
+   "team": "ARI",
+   "finding": "knee_mcl",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Knee - MCL",
+    "detail": "Surgery",
+    "side": "Left",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-08-19"
+   }
+  },
+  "00-0041526": {
+   "name": "Trey Moore",
+   "team": "MIA",
+   "finding": "ankle_surgery",
+   "weeks": 14,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 1,
+   "espn": {
+    "type": "Ankle",
+    "detail": "Surgery",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-12-10"
+   }
+  },
+  "00-0041537": {
+   "name": "Malachi Lawrence",
+   "team": "DAL",
+   "finding": "ankle",
+   "weeks": 4,
+   "basis": "returned week 13",
+   "missed_from_week": 9,
+   "nflverse_part": "Ankle"
+  },
+  "00-0041546": {
+   "name": "Cashius Howell",
+   "team": "CIN",
+   "finding": "wrist",
+   "weeks": 6,
+   "basis": "expected back week 15 (ESPN return 2026-12-20)",
+   "missed_from_week": 9,
+   "espn": {
+    "type": "Wrist",
+    "detail": "Surgery",
+    "side": "Right",
+    "return": "2026-12-20",
+    "status": "Injured Reserve",
+    "date": "2026-11-04"
+   }
+  },
+  "00-0041557": {
+   "name": "Gracen Halton",
+   "team": "SF",
+   "finding": "leg_fracture",
+   "weeks": 17,
+   "basis": "season-ending (ESPN return after the regular season)",
+   "missed_from_week": 10,
+   "espn": {
+    "type": "Ankle",
+    "detail": "Surgery",
+    "side": "Left",
+    "return": "2027-02-15",
+    "status": "Injured Reserve",
+    "date": "2026-11-14",
+    "blurb": "Halton recently underwent surgery to repair a broken leg and dislocated ankle that he suffered during the 49ers' Week 9 win over the Raiders, Adam Schefter of ESPN reports."
+   },
+   "nflverse_part": "Quadricep"
+  }
+ }
+}

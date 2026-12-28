@@ -1,6 +1,10 @@
 """b778 sb2 (Noah, stream c2-15, "the font on the records"): the shipped record cells are exactly what
 tools/scorebug_sprite/record_font.py draws from the traced broadcast digits, and the layout carries its record.
 
+b81 espn (2026-12-22): the shipped cells now come from tools/scorebug_sprite/espn2026.py (traced from eleven more games at
+two texels per pixel; test_nfl2k5_scorebug_espn2026). This module keeps proving that record_font.py still draws the b778
+design, which is the base folder the new author starts from.
+
 Offline only. The in-game look is covered by the native preview tests in test_nfl2k5_scorebug_records.
 """
 from pathlib import Path
@@ -12,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT/'tools/scorebug_sprite')]
 import record_font as rf  # noqa: E402
 
-FOLDER = ROOT/'data/nfl2k5_scorebug_sprite'
+FOLDER = ROOT/'data/nfl2k5_scorebug_espn_2026/base'     # the b778 design
 
 
 class RecordFontTests(unittest.TestCase):

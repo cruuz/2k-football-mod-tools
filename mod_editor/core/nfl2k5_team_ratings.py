@@ -4,6 +4,12 @@ Only four confirmed UI CALL instructions are redirected. C4830/C4860/C48A0
 and every simulation/AI caller keep their original bytes. Raw modern scores
 are computed on demand and mapped through fixed, strictly increasing quartile
 curves calibrated against the USA retail roster. See team_ratings.md.
+
+b81, outside a season: Team Select counted this week's injured men with their hurt numbers (49ers 75, Broncos' defense
+73), but the game heals every man of the match copies at kickoff (0x61540 calls 0xE6680 in every mode but the league
+games 5..7), so Choose Side in the same game showed 87 and 93. While no season is loaded (0xE576A0 = 0) a man is now
+rated as the healed copy the game would make of him; the copy lives on the stack, his record is only read. In MyNFL,
+MyCareer and Tournament the numbers stay. An earlier install reads "previous" and is upgraded in place.
 """
 from __future__ import annotations
 
@@ -36,8 +42,12 @@ KNOTS = (
 RAW_OFFSETS = (0, 64, 128)
 DISPLAY_OFFSETS = (192, 224, 256)
 MAP_OFFSET = 320
+HEALTHY_OFFSET = 272              # 48 free bytes behind the third display entry
 SPREAD_OFFSET = 288
 CURVE_SIZE = 56
+PLAYER_VA, HEAL_VA, LEAGUE_VA = 0x246D80, 0xE6680, 0xE576A0      # one man's number; heals a record; 0 = no season
+PLAYER_SIZE = 0x54
+UPGRADES_PREVIOUS = True
 NATIVE_ROUTINES = (
     (0xC4830,48,'797813dbbf9c1be6b50f43d8c939d0c20293ea22df3fcd5a0818aa9fec3ccdff'),
     (0xC4860,64,'861789af6c92d77f49c2b5b81fcffd96993c9e739c328e26646880830883560d'),
@@ -47,6 +57,7 @@ GUARDS = NATIVE_ROUTINES + (
     (0xC45A0,164,'869e8796c1149d642fa45905469bd0484a767a55c3d84197e4b8c6a336794148'),
     (0xC4400,413,'300512909be3f527884f0611627b73c60d06577fc2dd059d684c5831b7589db5'),
     (0x246D80,16,'14151a04d17c38132fedfdc5f87173ccf04fb8d55f435cdc7ca1ef0c7bb6b03f'),
+    (0xE6680,34,'2114d6644ff8277581b02e560f927f7f215a023aeec26ab7d76627c07c7a53b6'),
 )
 # Complete direct CALL/JMP census: (instruction VA, native target, classification).
 # Internal OVR calls are retained with the native simulation getter.
@@ -84,16 +95,18 @@ def map_score(value, unit):
     return 1.
 
 
-def table_bytes(size=RO_SIZE):
+def table_bytes(size=RO_SIZE, player=PLAYER_VA):
+    """``player``: the function asked for one man's number (the game's own, or code_for's healthy one)."""
     if size not in (RO_SIZE, 512):
         raise ValueError('Foreign display-rating table size')
-    weights = b''.join(struct.pack('<HBBIfff',w,n,p,0x246D80,.10,0.,1.)
+    weights = b''.join(struct.pack('<HBBIfff',w,n,p,player,.10,0.,1.)
                        for p,n,w in OFFENSE+DEFENSE).ljust(SPREAD_OFFSET,b'\0')
     curves = b''.join(struct.pack('<ff',*p) for curve in KNOTS for p in curve)
     return (weights+curves).ljust(size,b'\0')
 
 
-def code_for(code_va, table_va, size=CODE_SIZE):
+def code_for(code_va, table_va, size=CODE_SIZE, *, previous=False):
+    """``previous``: the code of the releases before b81, without the healthy count."""
     if size not in (CODE_SIZE, 512):
         raise ValueError('Foreign display-rating code size')
     buf = bytearray(b'\xcc'*size)
@@ -134,7 +147,20 @@ def code_for(code_va, table_va, size=CODE_SIZE):
         a.call(code_va+RAW_OFFSETS[unit])
         a.b('ba'+struct.pack('<I',table_va+SPREAD_OFFSET+unit*CURVE_SIZE).hex())
         a.jmp_abs(code_va+MAP_OFFSET)
-        put(offset,a,32)
+        put(offset,a,HEALTHY_OFFSET-DISPLAY_OFFSETS[2] if unit==2 else 32)
+
+    if size == CODE_SIZE and not previous:
+        # one man's number, ECX his record, EDX as the game passes it, ST0 the answer: healed on the stack outside a season
+        a = _Asm(code_va+HEALTHY_OFFSET)
+        a.b('83 3d'+struct.pack('<I',LEAGUE_VA).hex()+'00')
+        a.j8('75','season')
+        a.b('56 57 83 ec 54 8b f1 8b fc 6a 15 59 f3 a5 8b cc')   # the record (21 words) onto the stack, ECX there
+        a.call(HEAL_VA)                                       # uses EAX only
+        a.call(PLAYER_VA)
+        a.b('83 c4 54 5f 5e c3')
+        a.label('season')
+        a.jmp_abs(PLAYER_VA)
+        put(HEALTHY_OFFSET,a,MAP_OFFSET-HEALTHY_OFFSET)
 
     # ST0 raw score, EDX curve. Clamp to [0,1], find its interval, interpolate.
     # Locals contain input and temporary product; no shared writable scratch.
@@ -160,6 +186,13 @@ def code_for(code_va, table_va, size=CODE_SIZE):
     a.b('83 c4 04 c3')
     put(MAP_OFFSET,a,CODE_SIZE-MAP_OFFSET)
     return bytes(buf)
+
+
+def contents(code_va, table_va, code_size=CODE_SIZE, table_size=RO_SIZE, *, previous=False):
+    """(code, table) as installed at these addresses; the 512-byte allocation of the first builds never had more."""
+    old = previous or code_size != CODE_SIZE
+    return (code_for(code_va,table_va,code_size,previous=old),
+            table_bytes(table_size,PLAYER_VA if old else code_va+HEALTHY_OFFSET))
 
 
 def allocations(payload):
@@ -218,8 +251,10 @@ def _state(payload, *, require_pools=True):
         ro_size=rows['read_only']['size']; code_size=rows['code']['size']
         ro=image.read(rows['read_only']['va'],ro_size)
         code=image.read(rows['code']['va'],code_size)
-        if ro!=(table_bytes(ro_size) if state=='applied' else bytes(ro_size)) or code!=(
-                code_for(rows['code']['va'],rows['read_only']['va'],code_size) if state=='applied' else b'\xcc'*code_size):
+        at=(rows['code']['va'],rows['read_only']['va'],code_size,ro_size)
+        if state=='applied' and (code,ro)==contents(*at): pass
+        elif state=='applied' and (code,ro)==contents(*at,previous=True): state='previous'
+        elif state=='applied' or (code,ro)!=(b'\xcc'*code_size,bytes(ro_size)):
             raise ValueError('Foreign display-rating owner contents')
     return state,rows
 
@@ -238,12 +273,15 @@ def apply(payload):
         payload,_=space.extend_scaleout(payload,REQUESTS) if space.status(payload)=='applied' else space.apply(payload,REQUESTS,scaleout=True)
         rows=allocations(payload)
     code_va,table_va=rows['code']['va'],rows['read_only']['va']
+    at=(code_va,table_va,rows['code']['size'],rows['read_only']['size']); code,table=contents(*at)
+    old_code,old_table=contents(*at,previous=True) if state=='previous' else (None,None)
     sites=[(f'UI_rating_{site:x}',site,site_bytes(site,NATIVE_ROUTINES[unit][0]),
             site_bytes(site,code_va+DISPLAY_OFFSETS[unit])) for site,_n,unit in SITES]
-    payload,_=space.install_read_only(payload,rows['code']['owner'],table_bytes(rows['read_only']['size']))
-    payload,_=space.install_code(payload,rows['code']['owner'],code_for(code_va,table_va,rows['code']['size']))
-    payload,_=rdata.apply(payload,sites,rows['code']['owner'])
+    payload,_=space.install_read_only(payload,rows['code']['owner'],table,previous=old_table)
+    payload,_=space.install_code(payload,rows['code']['owner'],code,previous=old_code)
+    if state!='previous': payload,_=rdata.apply(payload,sites,rows['code']['owner'])
     if status(payload)!='applied': raise ValueError('Display-rating readback failed')
     return payload,dict(owner=rows['code']['owner'],changed_bytes=sum(a!=b for a,b in zip(original,payload)),
                         already_applied=False,table_va=hex(table_va),code_va=hex(code_va),
-                        dynamic=True,simulation_native=True,ui_callers=len(SITES))
+                        dynamic=True,simulation_native=True,ui_callers=len(SITES),healthy_outside_a_season=hex(code_va+HEALTHY_OFFSET),
+                        **({'upgraded_from':'previous'} if state=='previous' else {}))

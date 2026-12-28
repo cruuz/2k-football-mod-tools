@@ -9,10 +9,10 @@
   "notes": "DESIGN: Anthony Weaver (Ravens multiple under Minter); 2025 baseline MIA. Clean technique fronts (pb/v2/defense/design.py), retail 2K5 coverage scripts with native pre-snap alignment, situational formation ratings and CPU score bands fitted to the sourced 2025 coverage and blitz rates. Exact offense source required. Gameplay unwitnessed."
  },
  "base": {
-  "book_fingerprint": "3bc53933f3687fd312aaf95d13ac5f6d63ff8a10d240e8a384d2b61e7c4bc9c1",
+  "book_fingerprint": "1ca5bd0b392d9bb083121ff1c385f3815006bf841319bbae44b04b9b48eeb554",
   "donor_formation_count": 50,
   "donor_play_count": 270,
-  "donor_node_count": 2261
+  "donor_node_count": 2258
  },
  "budget": {
   "formations": 50,

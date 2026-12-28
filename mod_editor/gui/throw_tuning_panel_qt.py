@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from PyQt5.QtCore import QObject, QPointF, QRunnable, Qt, QThreadPool, pyqtSignal
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import roomy_pool, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtGui import QColor, QPainter, QPen, QPolygonF
 from PyQt5.QtWidgets import (
     QAbstractItemView,
@@ -39,8 +39,9 @@ from PyQt5.QtWidgets import (
 
 from mod_editor.core import nfl2k5_throw_tuning as tt
 from mod_editor.core import nfl2k5_throw_arc as flight
+from mod_editor.gui import option_texts
 from mod_editor.gui.ux_text import XEMU_LINE, Details, show_operation_error, source_captions, suggest_copy_name, write_caption
-from mod_editor.gui.task_delivery import bound
+from mod_editor.gui.task_delivery import bound, set_bar
 
 ProgressSink = Callable[[str, int, int], None]
 
@@ -86,7 +87,7 @@ class FlightPreview(QWidget):
 class _TaskSignals(QObject):
     result = pyqtSignal(object)
     error = pyqtSignal(str)
-    progress = pyqtSignal(str, int, int)
+    progress = pyqtSignal(str, object, object)  # disc byte counts exceed signed 32-bit Qt ints
     finished = pyqtSignal()
 
 
@@ -275,8 +276,8 @@ class ThrowTuningPanel(QWidget):
             "from an updated patch."
         )
         layout.addWidget(self.arc_by_distance_check)
-        self.flatter_check = QCheckBox("Flight arc: flatter deep ball (EXPERIMENTAL / UNWITNESSED)")
-        self.flatter_check.setToolTip(flight.HELP_TEXT)
+        self.flatter_check = QCheckBox("Flight arc: flatter deep ball (not seen in the game yet)")
+        self.flatter_check.setToolTip(option_texts.plain_details(flight.HELP_TEXT))
         layout.addWidget(self.flatter_check)
         realistic_note = QLabel(
             "Real deep balls are not moon balls: the longest tracked NFL completions (62-68 air yards) "
@@ -290,9 +291,9 @@ class ThrowTuningPanel(QWidget):
             self.notes_details.content.addWidget(note)
         layout.addWidget(self.notes_details)
 
-        # The same toggles ★ Build & Share carries, for a one-page copy.  Ticking them here does
+        # The same toggles Build & Share carries, for a one-page copy.  Ticking them here does
         # not tick them on the Build tab (and the other way round): each page writes its own copy.
-        self.also_details = Details("Also include (same changes as ★ Build & Share)")
+        self.also_details = Details("Also include (same changes as Build & Share)")
         also_note = QLabel("These apply to the copy made on this page only; the Build tab keeps its own selection.")
         also_note.setObjectName("throwMuted")
         also_note.setWordWrap(True)
@@ -321,9 +322,8 @@ class ThrowTuningPanel(QWidget):
 
         self.accel_check = QCheckBox("Gradual player acceleration")
         self.accel_check.setToolTip(
-            "EXPERIMENTAL / UNWITNESSED. Retail already has acceleration. This older option adds "
-            "a gradual change to the effective Speed rating. It compounds native acceleration and "
-            "does not treat human and CPU steering alike. This is separate from the slow-QB carrier curve."
+            "The player you control builds up speed by his ratings. An older option; most people leave it off. "
+            "The original game already has its own acceleration, and this adds to it."
         )
         also.addWidget(self.accel_check)
 
@@ -620,7 +620,7 @@ class ThrowTuningPanel(QWidget):
             self._quiet_failure = False
             self.apply_report(result)
 
-        self._run(lambda progress: flight.read_any(source), done)
+        self._run(lambda progress: flight.read_any(source), done, writes=False)
 
     def apply_report(self, report: dict[str, object]) -> None:
         """Populate the panel from a ``read_any`` report (also used by tests)."""
@@ -723,7 +723,7 @@ class ThrowTuningPanel(QWidget):
         retail = " (retail default.xbe by SHA-256)" if report.get("matches_retail_sha256") else ""
         state = ("retail throw tables" if not edited
                  else "already tuned: " + ", ".join(edited) + " edited")
-        flight_text = ("flatter flight (EXPERIMENTAL / UNWITNESSED)" if self.flatter_check.isChecked()
+        flight_text = ("flatter flight (not seen in the game yet)" if self.flatter_check.isChecked()
                   else report.get("arc_table", {}).get("label", "arc by distance") if getattr(settings, "arc_by_distance", False)
                   else "realistic flight" if settings.realistic_flight else f"arc {int(round(settings.arc * 100))} %")
         catch_text = {"retail": "catch patch not applied", "applied": "catch patch applied",
@@ -894,9 +894,11 @@ class ThrowTuningPanel(QWidget):
 
     # ------------------------------------------------------------ plumbing
     def _run(self, operation: Callable[[ProgressSink], object],
-             on_success: Callable[[object], None]) -> None:
+             on_success: Callable[[object], None], *, writes: bool = True) -> None:
         if self._busy:
             return
+        if writes:
+            operation = writing(self, "The throw tuning copy", operation, self._pool)
         self._busy = True
         self.operation_state_changed.emit(True)
         self.progress_bar.setRange(0, 0)
@@ -931,11 +933,7 @@ class ThrowTuningPanel(QWidget):
 
     def _progress(self, stage: str, completed: int, total: int) -> None:
         self.progress_label.setText(stage)
-        if total > 0:
-            self.progress_bar.setRange(0, total)
-            self.progress_bar.setValue(max(0, min(total, completed)))
-        else:
-            self.progress_bar.setRange(0, 0)
+        set_bar(self.progress_bar, completed, total)
 
     def _failed(self, message: str) -> None:
         self.status_label.setText(f"Failed: {message}")

@@ -242,13 +242,15 @@ class PresetTests(unittest.TestCase):
         real_inspect = mod_build.inspect
         pretend_image = lambda _path: True   # noqa: E731 - only the plan's image gate
 
-        def inspect_for_real(target, **options):
-            # inspect() reads the real container; only the plan gate is pretending
-            mod_build.tt.is_disc_image = real_is_image
-            try:
-                return real_inspect(target, **options)
-            finally:
-                mod_build.tt.is_disc_image = pretend_image
+        def for_real(function):
+            # reads and writes the real container; only the plan gate is pretending
+            def call(*args, **options):
+                before, mod_build.tt.is_disc_image = mod_build.tt.is_disc_image, real_is_image
+                try:
+                    return function(*args, **options)
+                finally:
+                    mod_build.tt.is_disc_image = before
+            return call
 
         real_check_menus = mod_build._check_playbook_menus
         real_check_scoring = mod_build._check_playbook_scoring
@@ -262,12 +264,26 @@ class PresetTests(unittest.TestCase):
 
         packs.apply_packs_to_image = fake_apply
         mod_build.tt.is_disc_image = pretend_image
-        mod_build.inspect = inspect_for_real
+        mod_build.inspect = for_real(real_inspect)
         mod_build._check_playbook_menus = fake_check_menus
         mod_build._check_playbook_scoring = lambda target, progress: {"books": 1, "faults": 0, "status": "applied"}
         try:
-            # This synthetic XBE also supplies the new disc-only uniform stage.
-            with tempfile.TemporaryDirectory() as tmp, mock.patch(
+            # This synthetic XBE also supplies the new disc-only uniform stage. It holds no stadium files, so nothing follows them.
+            with tempfile.TemporaryDirectory() as tmp, mock.patch.object(
+                mod_build, "_follow_stadiums", return_value=None,
+            ), mock.patch.object(    # steps whose option is off still look whether an earlier build left something to take back
+                mod_build, "_xbe_bytes", for_real(mod_build._xbe_bytes),
+            ), mock.patch.object(
+                mod_build, "_write_xbe_bytes", for_real(mod_build._write_xbe_bytes),
+            ), mock.patch.object(    # reads the program of a real disc before and after itself; its own tests are test_b81_uniform_art_2026
+                mod_build, "_apply_uniform_art_2026", return_value=None,
+            ), mock.patch.object(    # the same; its own tests are test_nfl2k5_moments_name
+                mod_build, "_apply_moments_name_in_place",
+            ), mock.patch.object(    # counts the places of a real roster; its own tests are test_b81_import_places
+                mod_build, "_apply_import_places",
+            ), mock.patch.object(    # reads the names in the program of a real disc; its own tests are test_b82_small_y
+                mod_build, "_apply_small_y",
+            ), mock.patch(
                 "mod_editor.core.nfl2k5_unc_bowl_uniforms.apply_to_image",
                 return_value={"state": "other_moment_slots", "changed": False},
             ), mock.patch(

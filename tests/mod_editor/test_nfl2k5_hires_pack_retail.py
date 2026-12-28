@@ -63,6 +63,26 @@ class RetailTests(unittest.TestCase):
             with self.subTest(address=hex(row["address"])),self.assertRaisesRegex(ValueError,"Foreign .* consumer"):
                 pack.validate_consumer_xbe(bytes(bad),tuple(texture.BY_KEY))
 
+    def test_consumer_ranges_accept_the_arena_hook_of_an_earlier_release(self):
+        # b81 xbased: a late-form 128 MB disc from beta 79 or beta 80 reads "previous"; its hook is the same call
+        from mod_editor.core import nfl2k5_k128 as k128
+        from mod_editor.core import nfl2k5_rdata_sites as rdata
+        flags = k128.options_word(roster_heap=True,require=True)
+        for form in (k128.BETA_79,k128.BETA_80):
+            with self.subTest(form=form):
+                old,_ = k128.space.apply(self.xbe,k128.REQUESTS,scaleout=True)
+                va = k128.allocations(old)["code"]["va"]
+                old,_ = k128.space.install_code(old,k128.OWNER,k128.code_for(va,flags,previous=form))
+                old,_ = rdata.apply(old,k128.sites(va,flags,previous=form),k128.OWNER)
+                buf = bytearray(old)
+                buf[k128.ENTRY_FIELD:k128.ENTRY_FIELD+4] = k128.encode_entry(va+k128.REQUIRE_OFFSET)
+                k128._repin(buf); old = bytes(buf)
+                self.assertEqual(k128.status(old),"previous")
+                self.assertTrue(pack.validate_consumer_xbe(old,tuple(texture.BY_KEY))["k128_hook_accepted"])
+                buf[rdata.offset_of(old,k128.HOOK2_VA)-1] ^= 1
+                with self.assertRaisesRegex(ValueError,"Foreign memory consumer at 0x000326e0"):
+                    pack.validate_consumer_xbe(bytes(buf),tuple(texture.BY_KEY))
+
     def test_consumer_ranges_accept_exactly_the_k128_arena_hook(self):
         # b76-k1: K128's late hook sits inside the pinned arena init (0x326E0); its exact install passes, with or
         # without the roster heap, and the same bytes without the rest of K128, or any other change, still refuse.

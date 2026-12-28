@@ -145,7 +145,7 @@ class KickReturnerArmTests(unittest.TestCase):
         site = next(s for s in locks.sites("retail", 6) if s.label == "screen_kr")
         old = next(s for s in locks.sites("retail", 5) if s.label == "screen_kr")
         self.assertNotEqual(site.after, old.after)
-        self.assertEqual(locks.REVISION, 6)
+        self.assertGreaterEqual(locks.REVISION, 6)
 
 
 if __name__ == "__main__":

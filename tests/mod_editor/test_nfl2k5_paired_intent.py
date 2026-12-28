@@ -60,7 +60,7 @@ class PairedIntentTests(unittest.TestCase):
             m.uc.reg_write(x86.UC_X86_REG_ESP, m.STACK)
             m.u32(m.STACK, m.STOP)
             m.uc.emu_start(code+pair.assembly.LABELS['pair_bind'], m.STOP,
-                           count=150000000, timeout=30000000)
+                           count=150000000, timeout=300_000_000)  # a hang guard only: the count is the budget
             self.assertEqual(m.uc.reg_read(x86.UC_X86_REG_EIP), m.STOP,
                              f'pair bind budget exhausted after {len(m.hits)} instructions')
             self.assertEqual(m.get(state+36+side*64), 0, 'pair merge refused source')

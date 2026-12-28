@@ -1,6 +1,6 @@
 """b780-m64b: the Build tab's console memory target, offscreen.
 
-"128 MB, xemu (full SOFTDRINK)" is the default; "64 MB, original Xbox and Android hakuX (experimental)" turns off and
+"Full (128 MB, recommended: xemu set to 128 MB)" is the default; "LITE (64 MB: xbased, original Xbox, Android)" turns off and
 greys out every option that needs 128 MB or the real Xbox kernel (with a plain reason), shows what each remaining option
 costs from the memory model, says whether the selection is predicted to fit, applies the recommended 64 MB set, and
 refuses a selection that will not fit. Back at 128 MB the page, its plan and its recipe are exactly what they were.
@@ -59,13 +59,49 @@ class _Page(unittest.TestCase):
 
 
 class Selector(_Page):
+    def test_switching_back_to_standard_clears_the_compact_save_warning(self):
+        panel = self.page()
+        for via_widget in (False, True):
+            with self.subTest(via_widget=via_widget):
+                panel.set_console_memory(64)
+                panel._boxes()["edition_save_notes"].setChecked(True)
+                self.assertTrue(panel.plan().edition_save_notes)
+                if via_widget:
+                    panel.console_memory_combo.setCurrentIndex(panel.console_memory_combo.findData(128))
+                else:
+                    panel.set_console_memory(128)
+                self.assertEqual(panel.plan().console_memory, 128)
+                self.assertFalse(panel.plan().edition_save_notes)
+
+    def test_a_preset_pressed_in_lite_builds_without_a_greyed_out_requirement_and_comes_back_whole(self):
+        # 12/23: Advanced and Experimental in LITE stopped at "song openings requires: Real stadium sounds" (greyed out)
+        for name in mod_build.PRESETS:
+            with self.subTest(preset=name), without_model():
+                panel = self.page()
+                panel.apply_preset(name)
+                full = {key for key, box in panel._boxes().items() if box.isChecked()}
+                panel.set_console_memory(64)
+                self.assertNotIn("requires", panel.blocker())
+                panel.apply_preset(name)
+                self.assertNotIn("requires", panel.blocker())
+                want = mod_build.apply_preset(mod_build.BuildPlan("s", "t", console_memory=64), name)
+                for key in ("stadium_sound_songs", "name_small_c", "modern_officials", "majestic13", "modern_injured_reserve"):
+                    self.assertEqual(getattr(panel.plan(), key), getattr(want, key), key)
+                    self.assertFalse(getattr(want, key), key)
+                panel.set_console_memory(128)
+                if name == "softdrink_experimental":
+                    # b82: at 128 MB this preset has simulated injuries, which check the 2026 franchise economy they need;
+                    # pressed in LITE it has none, and none come back by themselves
+                    self.assertNotIn(panel.qb_injury_mode.currentData(), ("realistic", "custom"))
+                    full = full - {"franchise_economy"}
+                self.assertEqual({key for key, box in panel._boxes().items() if box.isChecked()}, full)
+
     def test_the_selector_offers_both_targets_and_defaults_to_128(self):
         with without_model():
             panel = self.page()
             combo = panel.console_memory_combo
             self.assertEqual([combo.itemText(i) for i in range(combo.count())],
-                             ["128 MB, xemu (full SOFTDRINK)", "64 MB, original Xbox and Android hakuX (experimental, "
-                              "estimated, not yet tested on a real Xbox or hakuX)"])
+                             ["Full (128 MB, recommended: xemu set to 128 MB)", "LITE (64 MB: xbased, original Xbox, Android)"])
             self.assertEqual([combo.itemData(i) for i in range(combo.count())], [128, 64])
             self.assertEqual(panel.console_memory(), 128)
             self.assertEqual(panel.plan().console_memory, 128)
@@ -89,10 +125,10 @@ class Selector(_Page):
             self.assertIn("For the full experience use xemu at 128 MB", panel.console_memory_note.text())
             self.assertTrue(panel.memory_budget_label.isVisibleTo(panel))
             self.assertTrue(panel.memory_recommended_button.isVisibleTo(panel))
-            self.assertEqual(panel.memory_recommended_button.text(), "Use the recommended 64 MB set")
+            self.assertEqual(panel.memory_recommended_button.text(), "Use the recommended LITE set")
             text = panel.confirmation_text(panel.plan())
             self.assertIn("Console memory: " + cm.LABELS[64], text)
-            self.assertIn("not yet tested on a real Xbox or hakuX", text)
+            self.assertIn("LITE (64 MB", text)
 
 
 class ForcedOff(_Page):
@@ -111,8 +147,8 @@ class ForcedOff(_Page):
                     self.assertFalse(box.isEnabled())
                     self.assertFalse(getattr(plan, key))
                     self.assertTrue(panel._badges[key].text().startswith("Off at 64 MB: "), panel._badges[key].text())
-                    self.assertIn("Off for the 64 MB build", box.toolTip())
-                    self.assertIn("Choose Console memory 128 MB", box.toolTip())
+                    self.assertIn("Off in LITE (64 MB)", box.toolTip())
+                    self.assertIn("Choose Console memory Full (128 MB)", box.toolTip())
             self.assertEqual(panel._badges["k128_memory"].text(),
                              "Off at 64 MB: needs xemu at 128 MB and the real Xbox kernel")
             self.assertEqual(panel._badges["guardian_overlay"].text(), "Off at 64 MB: needs 128 MB")
@@ -167,7 +203,7 @@ class ForcedOff(_Page):
             panel.set_console_memory(64)
             self.assertTrue(panel.k128_memory_check.isChecked())     # it is on the disc; the page says so
             blocker = panel.blocker()
-            self.assertIn("This disc already has 128 MB memory (K128, xemu set to 128 MB)", blocker)
+            self.assertIn("This disc already has 128 MB memory, which needs 128 MB", blocker)
             self.assertIn("unmodified game disc", blocker)
             self.assertFalse(panel.build_button.isEnabled())
             panel.set_console_memory(128)
@@ -194,6 +230,7 @@ class RosterCapacity(_Page):
             grown = Path(self.tmp.name) / "softdrink-rosters.json"
             grown.write_text(json.dumps(grown_roster_edits(records=612)))
             panel.throw_check.setChecked(True)
+            panel.position_pools_check.setChecked(True)   # a dated roster update needs the merged positions, 64 MB too
             panel.roster_edits_check.setChecked(True)
             panel.roster_edits_field.setText(str(grown))
             before = panel.blocker()                   # 128 MB: the page says what it said before this option
@@ -309,7 +346,7 @@ class Budget(_Page):
             self.assertIn("cannot predict whether this selection fits in 64 MB", panel.memory_budget_label.text())
 
     def test_the_recommended_set_applies_the_model_profile(self):
-        model = fake_model(profile={"hair_styles": False, "modern_coaches": False, "throw": True})
+        model = fake_model(profile={"hair_styles": False, "modern_coaches": False, "throw": True, "my_career_home": False})
         with with_model(model):
             panel = self.page()
             self.softdrink(panel)
@@ -319,6 +356,7 @@ class Budget(_Page):
             self.assertEqual(plan.console_memory, 64)
             self.assertFalse(plan.hair_styles)
             self.assertFalse(plan.modern_coaches)
+            self.assertFalse(plan.my_career_home)
             self.assertTrue(plan.throw)
             for key in FORCED:
                 self.assertFalse(getattr(plan, key), key)
@@ -366,7 +404,7 @@ class WithTheModel(_Page):
         self.assertTrue(panel.build_button.isEnabled())
         self.assertEqual(mod_build.validate_plan(panel.plan()), [])
         confirmation = panel.confirmation_text(panel.plan())
-        self.assertIn("Console memory: 64 MB", confirmation)
+        self.assertIn("Console memory: LITE (64 MB", confirmation)
         prediction = panel._memory_budget_result[0]
         if cm.alternate_kit_shortfall(prediction):
             self.assertIn("if a game loops on the stadium shots, use the default uniforms", confirmation)
@@ -390,6 +428,23 @@ class WithTheModel(_Page):
 
 
 class SavedAndShared(_Page):
+    def test_career_home_choice_survives_save_restore_and_old_presets(self):
+        panel = self.page()
+        for choice in (False, True):
+            with self.subTest(career_home=choice):
+                panel.restore_project_build_settings({"my_career": True, "my_career_home": choice})
+                self.assertIs(panel.plan().my_career_home, choice)
+                self.assertIs(panel.project_build_settings()["my_career_home"], choice)
+        panel.restore_project_build_settings({"my_career_home": False})
+        panel.restore_project_build_settings({})
+        self.assertTrue(panel.plan().my_career_home)
+        panel.restore_project_build_settings({"my_career_home": False})
+        panel.apply_preset("softdrink_experimental")
+        self.assertTrue(panel.plan().my_career_home)
+        panel.restore_project_build_settings({"my_career_home": False})
+        panel.apply_state({**panel._state, "path": str(Path(self.tmp.name) / "other.iso")})
+        self.assertTrue(panel.plan().my_career_home)
+
     def test_project_settings_round_trip_and_old_projects_read_128(self):
         with without_model():
             panel = self.page()
@@ -424,16 +479,16 @@ class SavedAndShared(_Page):
             panel.load_softdrink_sources(recipe)            # no choice: the full 128 MB build
             self.assertEqual(panel.console_memory(), 128)
 
-    def test_share_offers_the_choice_and_says_the_pack_is_128(self):
+    def test_share_follows_the_pack_by_default_and_offers_both_overrides(self):
         from mod_editor.gui.share_panel_qt import SharePanel
         share = SharePanel()
         self.addCleanup(share.deleteLater)
         combo = share.customize_memory_combo
-        self.assertEqual([combo.itemData(i) for i in range(combo.count())], [128, 64])
+        self.assertEqual([combo.itemData(i) for i in range(combo.count())], [None, 128, 64])
         self.assertEqual(share.customize_memory(), 128)
         self.assertEqual(share.customize_memory_caption.text(), "Build for")
-        self.assertIn("full 128 MB build for xemu", share.memory_note.text())
-        self.assertIn("the 2026 rosters, fitted to the original game's roster size", share.memory_note.text())
+        self.assertIn("xemu at 128 MiB", share.memory_note.text())
+        self.assertIn("64 MB roster fits the original game's roster size", share.memory_note.text())
         combo.setCurrentIndex(combo.findData(64))
         self.assertEqual(share.customize_memory(), 64)
 
@@ -442,7 +497,7 @@ class SavedAndShared(_Page):
         self.assertEqual(disc_next_steps("x.iso"), disc_next_steps("x.iso", console_memory=128))
         self.assertIn("System Memory to 128 MiB", disc_next_steps("x.iso"))
         text = disc_next_steps("x.iso", console_memory=64, next_steps_64=cm.NEXT_STEPS_64)  # the 2K5 build page passes it
-        self.assertIn("64 MB build", text)
+        self.assertIn("LITE (64 MB) build", text)
         self.assertIn(cm.STATUS_64, text)
         self.assertNotIn("\u2014", text)
 

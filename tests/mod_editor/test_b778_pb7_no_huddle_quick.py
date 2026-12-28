@@ -3,7 +3,7 @@
 * the pack names its five No Huddle plays and the compiler writes them into the PLAY header table at 0x4C (failed on
   the base: the table kept retail formation indices with links 0, 1, 2, 2, 2, so TEN's No Huddle opened on Tush Push
   from Goal Line Sneak and Bubble Screen from Gun Wildcat);
-* the five are an inside run, a quick-game pass, a sideline pass, a screen and a shot, from normal-down sets;
+* the five are an inside run, a quick-game pass, a sideline pass, an outside run (a screen until b81) and a shot, from normal-down sets;
 * every normal-down menu of TEN (a weak line) lists a quick-game play, most of them two or more (failed on the base:
   five TEN menus had none), and no book lists fewer quick-game plays or has more menus without one than this job left;
 * the line grades and the weak-line rule are the documented ones.

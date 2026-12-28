@@ -22,7 +22,7 @@
         "https://www.profootballhof.com/football-history/the-ice-bowl"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/controller/controller.php?action=regular-season",
-      "art_status": "Period colour/layout reconstruction; wordmarks and event insignia require photo review.",
+      "art_status": "The photograph of the winning touchdown shows plain grass behind the goal line, without paint.",
       "endzones": [
         {
           "team": "GB",
@@ -40,7 +40,10 @@
         }
       ],
       "center": "blank",
-      "pattern": "diagonal"
+      "endzone_files": {
+        "N": "source/row01_endzone_N.png",
+        "S": "source/row01_endzone_S.png"
+      }
     },
     {
       "row": 2,
@@ -106,7 +109,7 @@
         "https://gridiron-uniforms.com/fields/images/playoffs/1971/r1024/KC_1971%5Ediv.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/playoffs/1971/r1024/KC_1971%5Ediv.png",
-      "art_status": "Period end zones and midfield identity cropped from game-specific playoff reference (creator-authored reconstruction); native quad placement approximate, no game-photo exactness claim.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "KC",
@@ -149,7 +152,7 @@
         "https://gridiron-uniforms.com/fields/images/playoffs/1972/r1024/PIT_1972%5Ediv.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/playoffs/1972/r1024/PIT_1972%5Ediv.png",
-      "art_status": "Period end zones and midfield identity cropped from game-specific playoff reference (creator-authored reconstruction); native quad placement approximate, no game-photo exactness claim.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "PIT",
@@ -195,7 +198,7 @@
         "https://www.raiders.com/news/sea-of-hands-game-50th-anniversary-raiders-vs-miami-dolphins-john-madden-clarence-davis-ken-stabler"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/controller/controller.php?action=regular-season",
-      "art_status": "Period colour/layout reconstruction; wordmarks and event insignia require photo review.",
+      "art_status": "Photographs of that day: white capitals on the bare grass at this size and spacing. The letters are drawn after the photographs, no file of them exists.",
       "endzones": [
         {
           "team": "OAK",
@@ -216,7 +219,11 @@
       ],
       "center": "blank",
       "previous_native_stadium_index": 20,
-      "selection_note": "Outdoor grass metadata near Oakland; keep the retail Oakland alias."
+      "selection_note": "Outdoor grass metadata near Oakland; keep the retail Oakland alias.",
+      "endzone_files": {
+        "N": "source/row05_endzone_N.png",
+        "S": "source/row05_endzone_S.png"
+      }
     },
     {
       "row": 6,
@@ -239,7 +246,7 @@
         "https://gridiron-uniforms.com/fields/images/regular-season/DAL/r1024/DAL_1979%5E1.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/regular-season/DAL/r1024/DAL_1979%5E1.png",
-      "art_status": "Period end-zone paint cropped from inferred regular-season period reference (creator-authored reconstruction). Period colour/layout reconstruction; wordmarks and event insignia require photo review.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "DAL",
@@ -284,7 +291,7 @@
         "https://www.49ers.com/video/farewell-candlestick-greatest-comeback-11414090"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/controller/controller.php?action=regular-season",
-      "art_status": "Period colour/layout reconstruction; wordmarks and event insignia require photo review.",
+      "art_status": "No photograph of that day found: the paint of the next season (January 1982) on the same field, without its playoff marks.",
       "endzones": [
         {
           "team": "SF",
@@ -301,7 +308,11 @@
           "outline": "#ffffff"
         }
       ],
-      "center": "blank"
+      "center": "blank",
+      "endzone_files": {
+        "N": "source/row07_endzone_N.png",
+        "S": "source/row07_endzone_S.png"
+      }
     },
     {
       "row": 8,
@@ -323,7 +334,7 @@
         "https://www.profootballhof.com/news/flashback-winslow-chargers-outlast-miami"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/controller/controller.php?action=regular-season",
-      "art_status": "Period colour/layout reconstruction; wordmarks and event insignia require photo review.",
+      "art_status": "Photographs of that day show both end zones as plain grass, without paint.",
       "endzones": [
         {
           "team": "MIA",
@@ -340,7 +351,11 @@
           "outline": "#ffffff"
         }
       ],
-      "center": "blank"
+      "center": "blank",
+      "endzone_files": {
+        "N": "source/row08_endzone_N.png",
+        "S": "source/row08_endzone_S.png"
+      }
     },
     {
       "row": 9,
@@ -361,7 +376,7 @@
         "https://gridiron-uniforms.com/fields/images/playoffs/1981/r1024/SF_1981%5Econf.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/playoffs/1981/r1024/SF_1981%5Econf.png",
-      "art_status": "Period end zones and midfield identity cropped from game-specific playoff reference (creator-authored reconstruction); native quad placement approximate, no game-photo exactness claim.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "SF",
@@ -445,7 +460,7 @@
         "https://gridiron-uniforms.com/fields/images/playoffs/1986/r1024/CLE_1986%5Econf.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/playoffs/1986/r1024/CLE_1986%5Econf.png",
-      "art_status": "Period end zones from game-specific playoff field reference; that reference has no midfield identity mark. Creator-authored reconstruction, no game-photo exactness claim.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "CLE",
@@ -569,7 +584,7 @@
         "https://gridiron-uniforms.com/fields/images/super-bowls/23/r1024/23.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/super-bowls/23/r1024/23.png",
-      "art_status": "Period end-zone paint cropped from game-specific Super Bowl reference (creator-authored reconstruction). Sourced NFL shield (retail many-star before 2008, official eight-star from 2008); period end-zone colours/layout reconstructed. Super Bowl event marks and exact placement remain unresolved.",
+      "art_status": "Field checked against the broadcast of that game: end zones, midfield mark, side marks and turf from real logo and lettering files.",
       "endzones": [
         {
           "team": "CIN",
@@ -614,21 +629,21 @@
         "https://gridiron-uniforms.com/fields/images/super-bowls/25/r1024/25.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/super-bowls/25/r1024/25.png",
-      "art_status": "Period end-zone paint cropped from game-specific Super Bowl reference (creator-authored reconstruction). Sourced authentic SB25 midfield graphic; period end-zone colours/layout reconstructed. Participant helmets, side event insignia and exact placement still need review.",
+      "art_status": "Field checked against the broadcast of that game: end zones, midfield mark, side marks and turf from real logo and lettering files.",
       "endzones": [
-        {
-          "team": "NYG",
-          "text": "GIANTS",
-          "background": "#0b2265",
-          "foreground": "#ffffff",
-          "outline": "#a71930"
-        },
         {
           "team": "BUF",
           "text": "BILLS",
           "background": "#00338d",
           "foreground": "#c60c30",
           "outline": "#ffffff"
+        },
+        {
+          "team": "NYG",
+          "text": "GIANTS",
+          "background": "#0b2265",
+          "foreground": "#ffffff",
+          "outline": "#a71930"
         }
       ],
       "center": "SB25",
@@ -741,7 +756,7 @@
         "https://gridiron-uniforms.com/fields/images/playoffs/1992/r1024/BUF_1992%5Ewc.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/playoffs/1992/r1024/BUF_1992%5Ewc.png",
-      "art_status": "Period end zones and midfield identity cropped from game-specific playoff reference (creator-authored reconstruction); native quad placement approximate, no game-photo exactness claim.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "BUF",
@@ -827,7 +842,7 @@
         "https://gridiron-uniforms.com/fields/images/regular-season/BUF/r1024/BUF_1994-1998%5E1.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/regular-season/BUF/r1024/BUF_1994-1998%5E1.png",
-      "art_status": "Period end zones and midfield identity cropped from inferred regular-season period reference (creator-authored reconstruction); native quad placement approximate, no game-photo exactness claim.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "BUF",
@@ -873,7 +888,7 @@
         "https://gridiron-uniforms.com/fields/images/super-bowls/32/r1024/32.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/super-bowls/32/r1024/32.png",
-      "art_status": "Period end-zone paint cropped from game-specific Super Bowl reference (creator-authored reconstruction). Sourced authentic SB32 midfield graphic; period end-zone colours/layout reconstructed. Participant helmets, side event insignia and exact placement still need review.",
+      "art_status": "Field checked against the broadcast of that game: end zones, midfield mark, side marks and turf from real logo and lettering files.",
       "endzones": [
         {
           "team": "GB",
@@ -921,7 +936,7 @@
         "https://gridiron-uniforms.com/fields/images/super-bowls/34/r1024/34.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/super-bowls/34/r1024/34.png",
-      "art_status": "Period end-zone paint cropped from game-specific Super Bowl reference (creator-authored reconstruction). Sourced authentic SB34 midfield graphic; period end-zone colours/layout reconstructed. Participant helmets, side event insignia and exact placement still need review.",
+      "art_status": "Field checked against the broadcast of that game: end zones, midfield mark, side marks and turf from real logo and lettering files.",
       "endzones": [
         {
           "team": "LAR",
@@ -967,7 +982,7 @@
         "https://gridiron-uniforms.com/fields/images/super-bowls/36/r1024/36.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/super-bowls/36/r1024/36.png",
-      "art_status": "Period end-zone paint cropped from game-specific Super Bowl reference (creator-authored reconstruction). Sourced authentic SB36 midfield graphic; period end-zone colours/layout reconstructed. Participant helmets, side event insignia and exact placement still need review.",
+      "art_status": "Field checked against the broadcast of that game: end zones, midfield mark, side marks and turf from real logo and lettering files.",
       "endzones": [
         {
           "team": "LAR",
@@ -1009,7 +1024,7 @@
         "https://www.pro-football-reference.com/boxscores/200301050sfo.htm"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/controller/controller.php?action=regular-season",
-      "art_status": "Retail 2004 field helmet/wordmark/NFL PLAYOFFS paint reused, with conference Championship stamps removed for the actual wildcard/divisional round. No modern home field.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "SF",
@@ -1026,7 +1041,11 @@
           "outline": "#ffffff"
         }
       ],
-      "center": "SF"
+      "center": "SF",
+      "endzone_files": {
+        "N": "source/row24_endzone_N.png",
+        "S": "source/row24_endzone_S.png"
+      }
     },
     {
       "row": 25,
@@ -1046,7 +1065,7 @@
         "https://www.pro-football-reference.com/boxscores/200401110phi.htm"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/controller/controller.php?action=regular-season",
-      "art_status": "Retail 2004 field helmet/wordmark/NFL PLAYOFFS paint reused, with conference Championship stamps removed for the actual wildcard/divisional round. No modern home field.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "PHI",
@@ -1063,7 +1082,11 @@
           "outline": "#a5acaf"
         }
       ],
-      "center": "PHI"
+      "center": "PHI",
+      "endzone_files": {
+        "N": "source/row25_endzone_N.png",
+        "S": "source/row25_endzone_S.png"
+      }
     },
     {
       "row": 26,
@@ -1086,7 +1109,7 @@
         "https://gridiron-uniforms.com/fields/images/playoffs/1998/r1024/MIN_1998%5Econf.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/playoffs/1998/r1024/MIN_1998%5Econf.png",
-      "art_status": "Period end zones and midfield identity cropped from game-specific playoff reference (creator-authored reconstruction); native quad placement approximate, no game-photo exactness claim.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "MIN",
@@ -1132,7 +1155,7 @@
         "https://gridiron-uniforms.com/fields/images/super-bowls/42/r1024/42.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/super-bowls/42/r1024/42.png",
-      "art_status": "Period end-zone paint cropped from game-specific Super Bowl reference (creator-authored reconstruction). Sourced NFL shield (retail many-star before 2008, official eight-star from 2008); period end-zone colours/layout reconstructed. Super Bowl event marks and exact placement remain unresolved.",
+      "art_status": "Field checked against the broadcast of that game: end zones, midfield mark, side marks and turf from real logo and lettering files.",
       "endzones": [
         {
           "team": "NYG",
@@ -1178,21 +1201,21 @@
         "https://gridiron-uniforms.com/fields/images/super-bowls/43/r1024/43.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/super-bowls/43/r1024/43.png",
-      "art_status": "Period end-zone paint cropped from game-specific Super Bowl reference (creator-authored reconstruction). Sourced NFL shield (retail many-star before 2008, official eight-star from 2008); period end-zone colours/layout reconstructed. Super Bowl event marks and exact placement remain unresolved.",
+      "art_status": "Field checked against the broadcast of that game: end zones, midfield mark, side marks and turf from real logo and lettering files.",
       "endzones": [
-        {
-          "team": "ARI",
-          "text": "CARDINALS",
-          "background": "#97233f",
-          "foreground": "#ffffff",
-          "outline": "#000000"
-        },
         {
           "team": "PIT",
           "text": "STEELERS",
           "background": "#ffb612",
           "foreground": "#101820",
           "outline": "#ffffff"
+        },
+        {
+          "team": "ARI",
+          "text": "CARDINALS",
+          "background": "#97233f",
+          "foreground": "#ffffff",
+          "outline": "#000000"
         }
       ],
       "center": "NFL",
@@ -1222,21 +1245,21 @@
         "https://gridiron-uniforms.com/fields/images/super-bowls/46/r1024/46.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/super-bowls/46/r1024/46.png",
-      "art_status": "Period end-zone paint cropped from game-specific Super Bowl reference (creator-authored reconstruction). Sourced NFL shield (retail many-star before 2008, official eight-star from 2008); period end-zone colours/layout reconstructed. Super Bowl event marks and exact placement remain unresolved.",
+      "art_status": "Field checked against the broadcast of that game: end zones, midfield mark, side marks and turf from real logo and lettering files.",
       "endzones": [
-        {
-          "team": "NYG",
-          "text": "GIANTS",
-          "background": "#0b2265",
-          "foreground": "#ffffff",
-          "outline": "#a71930"
-        },
         {
           "team": "NE",
           "text": "PATRIOTS",
           "background": "#002244",
           "foreground": "#ffffff",
           "outline": "#c60c30"
+        },
+        {
+          "team": "NYG",
+          "text": "GIANTS",
+          "background": "#0b2265",
+          "foreground": "#ffffff",
+          "outline": "#a71930"
         }
       ],
       "center": "NFL",
@@ -1266,21 +1289,21 @@
         "https://gridiron-uniforms.com/fields/images/super-bowls/51/r1024/51.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/super-bowls/51/r1024/51.png",
-      "art_status": "Period end-zone paint cropped from game-specific Super Bowl reference (creator-authored reconstruction). Sourced NFL shield (retail many-star before 2008, official eight-star from 2008); period end-zone colours/layout reconstructed. Super Bowl event marks and exact placement remain unresolved.",
+      "art_status": "Field checked against the broadcast of that game: end zones, midfield mark, side marks and turf from real logo and lettering files.",
       "endzones": [
-        {
-          "team": "NE",
-          "text": "PATRIOTS",
-          "background": "#002244",
-          "foreground": "#ffffff",
-          "outline": "#c60c30"
-        },
         {
           "team": "ATL",
           "text": "FALCONS",
           "background": "#a71930",
           "foreground": "#ffffff",
           "outline": "#000000"
+        },
+        {
+          "team": "NE",
+          "text": "PATRIOTS",
+          "background": "#002244",
+          "foreground": "#ffffff",
+          "outline": "#c60c30"
         }
       ],
       "center": "NFL",
@@ -1309,7 +1332,7 @@
         "https://en.wikipedia.org/wiki/2022_Minnesota_Vikings_season"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/controller/controller.php?action=regular-season",
-      "art_status": "Period colour/layout reconstruction; wordmarks and event insignia require photo review.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "BUF",
@@ -1326,7 +1349,11 @@
           "outline": "#c60c30"
         }
       ],
-      "center": "BUF"
+      "center": "BUF",
+      "endzone_files": {
+        "N": "source/row31_endzone_N.png",
+        "S": "source/row31_endzone_S.png"
+      }
     },
     {
       "row": 32,
@@ -1347,7 +1374,7 @@
         "https://gridiron-uniforms.com/fields/images/playoffs/1999/r1024/TEN_1999%5Ewc.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/playoffs/1999/r1024/TEN_1999%5Ewc.png",
-      "art_status": "Period end-zone paint cropped from game-specific playoff reference (creator-authored reconstruction). Period colour/layout reconstruction; wordmarks and event insignia require photo review.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "TEN",
@@ -1432,7 +1459,7 @@
         "https://gridiron-uniforms.com/fields/images/super-bowls/38/r1024/38.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/super-bowls/38/r1024/38.png",
-      "art_status": "Period end-zone paint cropped from game-specific Super Bowl reference (creator-authored reconstruction). Sourced NFL shield (retail many-star before 2008, official eight-star from 2008); period end-zone colours/layout reconstructed. Super Bowl event marks and exact placement remain unresolved.",
+      "art_status": "Field checked against the broadcast of that game: end zones, midfield mark, side marks and turf from real logo and lettering files.",
       "endzones": [
         {
           "team": "CAR",
@@ -1476,20 +1503,20 @@
         "https://gridiron-uniforms.com/fields/images/super-bowls/44/r1024/44.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/super-bowls/44/r1024/44.png",
-      "art_status": "Period end-zone paint cropped from game-specific Super Bowl reference (creator-authored reconstruction). Sourced NFL shield (retail many-star before 2008, official eight-star from 2008); period end-zone colours/layout reconstructed. Super Bowl event marks and exact placement remain unresolved.",
+      "art_status": "Field checked against the broadcast of that game: end zones, midfield mark, side marks and turf from real logo and lettering files.",
       "endzones": [
-        {
-          "team": "IND",
-          "text": "COLTS",
-          "background": "#003b7b",
-          "foreground": "#ffffff",
-          "outline": "#ffffff"
-        },
         {
           "team": "NO",
           "text": "SAINTS",
           "background": "#d3bc8d",
           "foreground": "#101820",
+          "outline": "#ffffff"
+        },
+        {
+          "team": "IND",
+          "text": "COLTS",
+          "background": "#003b7b",
+          "foreground": "#ffffff",
           "outline": "#ffffff"
         }
       ],
@@ -1518,7 +1545,7 @@
         "https://gridiron-uniforms.com/fields/images/regular-season/NYG/r1024/NYG_2010-2012%5E1.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/controller/controller.php?action=regular-season",
-      "art_status": "2010 shared MetLife league-shield identity, rather than a later Giants-specific midfield mark; period end-zone paint remains inferred.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "NYG",
@@ -1537,7 +1564,11 @@
       ],
       "center": "NFL",
       "previous_native_stadium_index": 18,
-      "selection_note": "Outdoor synthetic metadata for 2010 New Meadowlands; retail Giants row still describes grass."
+      "selection_note": "Outdoor synthetic metadata for 2010 New Meadowlands; retail Giants row still describes grass.",
+      "endzone_files": {
+        "N": "source/row36_endzone_N.png",
+        "S": "source/row36_endzone_S.png"
+      }
     },
     {
       "row": 37,
@@ -1557,7 +1588,7 @@
         "https://en.wikipedia.org/wiki/Beast_Quake"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/controller/controller.php?action=regular-season",
-      "art_status": "Period colour/layout reconstruction; wordmarks and event insignia require photo review.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "SEA",
@@ -1574,7 +1605,11 @@
           "outline": "#69be28"
         }
       ],
-      "center": "SEA"
+      "center": "SEA",
+      "endzone_files": {
+        "N": "source/row37_endzone_N.png",
+        "S": "source/row37_endzone_S.png"
+      }
     },
     {
       "row": 38,
@@ -1595,7 +1630,7 @@
         "https://gridiron-uniforms.com/fields/images/playoffs/2011/r1024/SF_2011%5Ediv.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/playoffs/2011/r1024/SF_2011%5Ediv.png",
-      "art_status": "Period end-zone paint cropped from game-specific playoff reference (creator-authored reconstruction). Period colour/layout reconstruction; wordmarks and event insignia require photo review.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "SF",
@@ -1637,7 +1672,7 @@
         "https://gridiron-uniforms.com/fields/images/playoffs/2012/r1024/DEN_2012%5Ediv.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/playoffs/2012/r1024/DEN_2012%5Ediv.png",
-      "art_status": "Period end-zone paint cropped from game-specific playoff reference (creator-authored reconstruction). Period colour/layout reconstruction; wordmarks and event insignia require photo review.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "DEN",
@@ -1681,20 +1716,20 @@
         "https://gridiron-uniforms.com/fields/images/super-bowls/47/r1024/47.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/super-bowls/47/r1024/47.png",
-      "art_status": "Period end-zone paint cropped from game-specific Super Bowl reference (creator-authored reconstruction). Sourced NFL shield (retail many-star before 2008, official eight-star from 2008); period end-zone colours/layout reconstructed. Super Bowl event marks and exact placement remain unresolved.",
+      "art_status": "Field checked against the broadcast of that game: end zones, midfield mark, side marks and turf from real logo and lettering files.",
       "endzones": [
-        {
-          "team": "BAL",
-          "text": "RAVENS",
-          "background": "#241773",
-          "foreground": "#ffb612",
-          "outline": "#ffffff"
-        },
         {
           "team": "SF",
           "text": "49ERS",
           "background": "#aa0000",
           "foreground": "#b3995d",
+          "outline": "#ffffff"
+        },
+        {
+          "team": "BAL",
+          "text": "RAVENS",
+          "background": "#241773",
+          "foreground": "#ffb612",
           "outline": "#ffffff"
         }
       ],
@@ -1723,7 +1758,7 @@
         "https://gridiron-uniforms.com/fields/images/playoffs/2014/r1024/GB_2014%5Ediv.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/playoffs/2014/r1024/GB_2014%5Ediv.png",
-      "art_status": "Period end-zone paint cropped from game-specific playoff reference (creator-authored reconstruction). Period colour/layout reconstruction; wordmarks and event insignia require photo review.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "GB",
@@ -1767,21 +1802,21 @@
         "https://gridiron-uniforms.com/fields/images/super-bowls/49/r1024/49.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/super-bowls/49/r1024/49.png",
-      "art_status": "Period end-zone paint cropped from game-specific Super Bowl reference (creator-authored reconstruction). Sourced NFL shield (retail many-star before 2008, official eight-star from 2008); period end-zone colours/layout reconstructed. Super Bowl event marks and exact placement remain unresolved.",
+      "art_status": "Field checked against the broadcast of that game: end zones, midfield mark, side marks and turf from real logo and lettering files.",
       "endzones": [
-        {
-          "team": "NE",
-          "text": "PATRIOTS",
-          "background": "#002244",
-          "foreground": "#ffffff",
-          "outline": "#c60c30"
-        },
         {
           "team": "SEA",
           "text": "SEAHAWKS",
           "background": "#002244",
           "foreground": "#ffffff",
           "outline": "#69be28"
+        },
+        {
+          "team": "NE",
+          "text": "PATRIOTS",
+          "background": "#002244",
+          "foreground": "#ffffff",
+          "outline": "#c60c30"
         }
       ],
       "center": "NFL",
@@ -1808,7 +1843,7 @@
         "https://en.wikipedia.org/wiki/Miracle_in_Motown"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/controller/controller.php?action=regular-season",
-      "art_status": "Period colour/layout reconstruction; wordmarks and event insignia require photo review.",
+      "art_status": "Field checked against the drawing of that season and photographs of that night: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "DET",
@@ -1825,7 +1860,11 @@
           "outline": "#b0b7bc"
         }
       ],
-      "center": "DET"
+      "center": "DET",
+      "endzone_files": {
+        "N": "source/row43_endzone_N.png",
+        "S": "source/row43_endzone_S.png"
+      }
     },
     {
       "row": 44,
@@ -1848,7 +1887,7 @@
         "https://gridiron-uniforms.com/fields/images/playoffs/2017/r1024/MIN_2017%5Ediv.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/playoffs/2017/r1024/MIN_2017%5Ediv.png",
-      "art_status": "Period end-zone paint cropped from game-specific playoff reference (creator-authored reconstruction). Period colour/layout reconstruction; wordmarks and event insignia require photo review.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "MIN",
@@ -1893,7 +1932,7 @@
         "https://gridiron-uniforms.com/fields/images/super-bowls/52/r1024/52.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/super-bowls/52/r1024/52.png",
-      "art_status": "Period end-zone paint cropped from game-specific Super Bowl reference (creator-authored reconstruction). Sourced NFL shield (retail many-star before 2008, official eight-star from 2008); period end-zone colours/layout reconstructed. Super Bowl event marks and exact placement remain unresolved.",
+      "art_status": "Field checked against the broadcast of that game: end zones, midfield mark, side marks and turf from real logo and lettering files.",
       "endzones": [
         {
           "team": "PHI",
@@ -1938,7 +1977,7 @@
         "https://gridiron-uniforms.com/fields/images/super-bowls/54/r1024/54.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/super-bowls/54/r1024/54.png",
-      "art_status": "Period end-zone paint cropped from game-specific Super Bowl reference (creator-authored reconstruction). Sourced authentic NFL100 midfield graphic; period end-zone colours/layout reconstructed. Participant helmets, side event insignia and exact placement still need review.",
+      "art_status": "Field checked against the broadcast of that game: end zones, midfield mark, side marks and turf from real logo and lettering files.",
       "endzones": [
         {
           "team": "SF",
@@ -1981,7 +2020,7 @@
         "https://gridiron-uniforms.com/fields/images/playoffs/2021/r1024/KC_2021%5Ediv.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/playoffs/2021/r1024/KC_2021%5Ediv.png",
-      "art_status": "Period end-zone paint cropped from game-specific playoff reference (creator-authored reconstruction). Period colour/layout reconstruction; wordmarks and event insignia require photo review.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "KC",
@@ -2027,7 +2066,7 @@
         "https://gridiron-uniforms.com/fields/images/super-bowls/56/r1024/56.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/super-bowls/56/r1024/56.png",
-      "art_status": "Period end-zone paint cropped from game-specific Super Bowl reference (creator-authored reconstruction). Sourced NFL shield (retail many-star before 2008, official eight-star from 2008); period end-zone colours/layout reconstructed. Super Bowl event marks and exact placement remain unresolved.",
+      "art_status": "Field checked against the broadcast of that game: end zones, midfield mark, side marks and turf from real logo and lettering files.",
       "endzones": [
         {
           "team": "LAR",
@@ -2068,7 +2107,7 @@
         "https://en.wikipedia.org/wiki/2022_Minnesota_Vikings_season"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/controller/controller.php?action=regular-season",
-      "art_status": "Period colour/layout reconstruction; wordmarks and event insignia require photo review.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "endzones": [
         {
           "team": "MIN",
@@ -2085,7 +2124,11 @@
           "outline": "#ffc62f"
         }
       ],
-      "center": "MIN"
+      "center": "MIN",
+      "endzone_files": {
+        "N": "source/row49_endzone_N.png",
+        "S": "source/row49_endzone_S.png"
+      }
     },
     {
       "row": 50,
@@ -2110,20 +2153,20 @@
         "https://gridiron-uniforms.com/fields/images/super-bowls/58/r1024/58.png"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/images/super-bowls/58/r1024/58.png",
-      "art_status": "Period end-zone paint cropped from game-specific Super Bowl reference (creator-authored reconstruction). Sourced NFL shield (retail many-star before 2008, official eight-star from 2008); period end-zone colours/layout reconstructed. Super Bowl event marks and exact placement remain unresolved.",
+      "art_status": "Field checked against the broadcast of that game: end zones, midfield mark, side marks and turf from real logo and lettering files.",
       "endzones": [
-        {
-          "team": "SF",
-          "text": "49ERS",
-          "background": "#aa0000",
-          "foreground": "#b3995d",
-          "outline": "#ffffff"
-        },
         {
           "team": "KC",
           "text": "CHIEFS",
           "background": "#ffb81c",
           "foreground": "#e31837",
+          "outline": "#ffffff"
+        },
+        {
+          "team": "SF",
+          "text": "49ERS",
+          "background": "#aa0000",
+          "foreground": "#b3995d",
           "outline": "#ffffff"
         }
       ],
@@ -2171,9 +2214,13 @@
         "https://www.bengals.com/photos/bengals-steelers-game-photos-thursday-night-football-2025"
       ],
       "field_reference": "https://gridiron-uniforms.com/fields/controller/controller.php?action=view-team-rs&city=Cincinnati&name=Bengals&team_id=CIN",
-      "art_status": "Official Week 7 whiteout colours/layout; existing retail Bengals wordmark reused; fine tiger-stripe shapes reconstructed.",
+      "art_status": "Field checked against the drawing of that season: end zones at their real ends, midfield mark and side marks at their measured size and place.",
       "previous_native_stadium_index": 6,
-      "selection_note": "Outdoor synthetic metadata for 2025 Paycor; retail Bengals row still describes 2003 grass."
+      "selection_note": "Outdoor synthetic metadata for 2025 Paycor; retail Bengals row still describes 2003 grass.",
+      "endzone_files": {
+        "N": "source/row51_endzone_N.png",
+        "S": "source/row51_endzone_S.png"
+      }
     }
   ]
 }

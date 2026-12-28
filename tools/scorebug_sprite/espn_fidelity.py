@@ -485,7 +485,7 @@ def apply(folder=DEFAULT_FOLDER, check=False):
             previous.setdefault('zoom', {})['BUF'] = [plan['before'], plan['after']]
     spec['provenance'][RECORD] = dict(
         job='b778 sb3 2026-10-23',
-        request='Noah 10/23: border/glow, deeper team gradient over the logo, down-and-distance gradient',
+        request='Border and glow, a deeper team gradient over the logo, a gradient for down and distance',
         wing={k: WING[k] for k in WING},
         plate_rows=SB3_PLATE_ROWS,
         plate_source=[274, 38],
@@ -501,7 +501,7 @@ def apply(folder=DEFAULT_FOLDER, check=False):
                   '.b77-scratch/b778/sb2/ref_bars.png (measurement only, no broadcast pixels)')
     spec['provenance'][CAPSULE_RECORD] = dict(
         job='b778 sb4 2026-10-23',
-        request='Noah 10/23 02:00: one connected clock capsule and a smaller play clock',
+        request='One connected clock capsule and a smaller play clock',
         layout=list(CAPSULE_LAYOUT), source=[81, 16], design_source=list(CAPSULE_SOURCE),
         dividers_layout=[902.5, 1021.5], dividers_source=[round(v, 2) for v in CAPSULE_DIVIDERS],
         ink=dict(quarter=[32, 18], clock=[99, 26], play_clock=[15, 19]),
@@ -510,14 +510,13 @@ def apply(folder=DEFAULT_FOLDER, check=False):
         reference='read-only 2026 Broncos at Chiefs still, sb3/ds/work/ref_full.png (measurement only)')
     spec['provenance'][PLATE_RECORD] = dict(
         job='b778 sb4 2026-10-23',
-        request='Noah 10/23 02:00: the down and distance tab grows out of the bar top with a strong gradient',
+        request='The down and distance tab grows out of the bar top with a strong gradient',
         layout=list(PLATE_LAYOUT), source=[90, 19], design_source=list(PLATE_SOURCE), tab_rows=PLATE_TAB_ROWS,
         rows=PLATE_ROWS, shadow_rows=PLATE_SHADOW_ROWS, top_inset=0, bottom_inset=15,
         reference='read-only 2026 Broncos at Chiefs still, sb3/ds/work/ref_full.png (measurement only)')
     spec['provenance'][TAB_RECORD] = dict(
         job='b778 sb5 2026-10-23',
-        request="Noah 10/23 03:40: the down and distance tab is a weird shape, not ESPN's smooth curves, and it "
-                "does not blend into the possessing team's gradient",
+        request="The down and distance tab has the smooth curves of the broadcast bar and blends into the gradient of the team with the ball",
         layout=list(PLATE_LAYOUT), source=[90, 19], design=list(TAB_DESIGN), supersample=TAB_SUPERSAMPLE,
         shoulder_bezier=[list(point) for point in TAB_FLARE], side_inset=TAB_SIDE, corner_radius=TAB_CORNER,
         bottom=TAB_BOTTOM, peak=TAB_PEAK, across=[list(row) for row in TAB_ACROSS],

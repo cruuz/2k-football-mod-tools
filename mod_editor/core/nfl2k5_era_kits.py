@@ -1,4 +1,4 @@
-"""The five Anniversary era kits as a Studio stage (b77 a5k trades, Noah approved 10/8).
+"""The five Anniversary era kits as a Studio stage (b77 a5k, 10/8).
 
 The v0.6 disc built five kits by recombining existing native kit parts into five retail slots and relabelling them:
 NE 11 (2017), PHI 14 (2017), NO 6 (2006-2016), BAL 1 (2008-2025) and PIT 4 (2025, the Unc Bowl black away kit).
@@ -48,7 +48,7 @@ COMPACT_CACHE: dict = {}
 
 def require(ok, message):
     if not ok:
-        raise ValueError("Anniversary era kits: " + message)
+        raise ValueError("NFL Moments era kits: " + message)
 
 
 def sha(data):

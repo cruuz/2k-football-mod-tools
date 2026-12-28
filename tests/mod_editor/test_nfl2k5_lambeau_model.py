@@ -340,7 +340,7 @@ class Composition(unittest.TestCase):
         self.assertEqual(steps, sorted(steps))
 
     def test_softdrink_presets_keep_the_retail_lambeau_field(self):
-        # b776-sm1 (Noah, 2026-10-18, after the b775 video): the SOFTDRINK build uses the retail Lambeau Field. The st2 model
+        # b776-sm1 (2026-10-18): the SOFTDRINK build uses the retail Lambeau Field. The st2 model
         # and its venue record stay in the repo as an option, but no preset or Studio default may turn them on.
         from mod_editor.core import mod_build
         from mod_editor.core import nfl2k5_lambeau_venue as venue

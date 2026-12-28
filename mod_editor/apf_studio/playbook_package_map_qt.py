@@ -37,6 +37,7 @@ from mod_editor.core.apf2k8_package_map_writer import (
 )
 from mod_editor.core.apf2k8_playbook_route_writer import read_master_play_body
 from mod_editor.core.errors import ValidationError
+from .page_layout import FlowLayout
 
 
 TaskRunner = Callable[..., bool]
@@ -157,7 +158,7 @@ class ApfPackageMapPanel(QWidget):
         copy_row.addWidget(self.copy_button)
         right.addLayout(copy_row)
 
-        commit = QHBoxLayout()
+        commit = FlowLayout()               # wraps on a narrow window
         self.revert_button = QPushButton("Revert this formation")
         self.revert_button.setObjectName("dangerQuietButton")
         self.revert_all_button = QPushButton("Revert all who-lines-up")
@@ -169,7 +170,6 @@ class ApfPackageMapPanel(QWidget):
         self.stage_button.clicked.connect(self._stage)
         self.queue_edits = QCheckBox("Keep edits pending")
         commit.addWidget(self.queue_edits)
-        commit.addStretch(1)
         commit.addWidget(self.revert_button)
         commit.addWidget(self.revert_all_button)
         commit.addWidget(self.stage_button)

@@ -57,6 +57,7 @@ from . import nfl2k5_metlife_model as mm
 from . import nfl2k5_scne_builder as sb
 from . import nfl2k5_sofi_model as sm
 from . import nfl2k5_stadium_environment as env
+from . import nfl2k5_stadium_places as stadium_places
 
 OWNER = "nfl2k5_usbank_model"
 LABEL = "EXPERIMENTAL / UNWITNESSED"
@@ -74,8 +75,8 @@ GRADE = 17.0
 TOWER_AREA = 1200.0
 #: the budget: downtown's towers of 90 m and more; the blocks round the site within 420 m as boxes
 TOWER_MIN_H, TOWN_RADIUS = 90.0, 420.0
-#: downtown through the west glass (st2, 2026-10-14; Noah: the windows "like the ones at the existing Ford Field where you
-#: can actually see the city in the background"): one panorama drawn from SKYLINE_EYE over the field, on a panel just
+#: downtown through the west glass (st2, 2026-10-14: windows like those of the existing Ford Field, with the city
+#: behind them): one panorama drawn from SKYLINE_EYE over the field, on a panel just
 #: inside the glass. Azimuth in degrees from -z toward +x, SKYLINE_AZ[0] to SKYLINE_AZ[2], split at SKYLINE_AZ[1] between
 #: the texture's top half and its bottom half (twice the width a single 256 texel row gives); down each half the tangent
 #: of the elevation from SKYLINE_TAN[1] to SKYLINE_TAN[0]
@@ -150,7 +151,7 @@ PARAMS = dict(
     ),
     tier=dict(tread=0.88, fascia_h=1.25, gap=0.45),
     rim=dict(back_wall=2.6, walk=5.0, dark=3.0),
-    crowd=dict(rows_per_band=2, lift=0.20, extra=1.0, v_per_m=1 / 9.14, lean=0.35, aisle=1.2),
+    crowd=dict(rows_per_band=2, lift=0.20, extra=1.0, v_per_m=1 / 9.14, lean=0.35, aisle=1.05),
     seats=dict(u_per_m=1 / 13.0, rows_per_v=21.0, rows_per_grid=4),
     sections=dict(straight_m=14.0, corner=3),
     portals=dict(every_m=24.0, lower_row=12, upper_row=6, width=2.4, height=2.2),
@@ -191,9 +192,10 @@ PARAMS = dict(
     #: edge's height and z, lean back in degrees); the 3M panel along the top concourse's back (from x, to x, height,
     #: bottom, offset toward the field); the Land O'Lakes panel over the north upper deck's west end, facing the field
     #: (its ends' x and z, height, bottom: the south end triangulated from u014 and u044, 2.5 m apart; the north end on
-    #: u014's ray, within 20 px of the photo in both)
+    #: u014's ray, within 20 px of the photo in both; its right end stands on u039's ray, clear of the curved window row
+    #: behind it, which used to cut off the last letters)
     east=dict(banner=(38.0, 14.0, 47.0, 119.5, 20.0), panel_3m=(27.5, 53.0, 8.2, 47.0, 0.6),
-              panel_lol=(57.5, -110.0, 84.7, -93.0, 8.5, 47.5)),
+              panel_lol=(57.5, -110.0, 83.4, -87.7, 8.5, 48.0)),
     lights=dict(every=2, w=4.4, h=2.2, drop=1.5, x=64.0, z=(-88.0, 92.0), step=9.0),
     sky=dict(radius=1900.0, points=48, height=800.0),
 )
@@ -347,7 +349,7 @@ class USBank(sm.SoFi):
     #: ``mm.place_cutaway``): in free air over the front of the +x lower bowl, where every fan of the 180 retail crowd
     #: cutscenes stands clear of the stands and every cutscene camera clear of the model (chosen by the sd2 search, 0.5 m
     #: over the lowest clear point; held by test_b778_crowd_cutaway). It stood on an upper-deck row: the fans stood in
-    #: the seats (Noah's 2026-10-21 stream at Lucas Oil Stadium).
+    #: the seats (seen 2026-10-21 at Lucas Oil Stadium).
     CUTAWAY = (47.0, 7.5, 0.00)
 
     def build(self):
@@ -485,7 +487,7 @@ class USBank(sm.SoFi):
     def _portals(self, m, loop, secs, key, row):
         q = self.p["portals"]
         if not q.get("draw", False):
-            # b778 sd1: the flat dark opening read as a black square in the crowd (Noah's 2026-10-21 stream at
+            # b778 sd1: the flat dark opening read as a black square in the crowd (seen 2026-10-21 at
             # EverBank, also Gillette, AT&T and MetLife), so no model draws it; "draw": True brings it back
             return
         every = q["every_m"]
@@ -605,7 +607,7 @@ class USBank(sm.SoFi):
         """(z, x_south, x_north) cross-sections of the outline at key vertices and every ``station`` metres, filtered so
         near-duplicate east/south outline vertices do not create sliver rows. U.S. Bank Stadium only: the stations
         are tied to its own outline (the must-keep z values), so the models that reuse this builder keep v1."""
-        if type(self) is not USBank:
+        if not isinstance(self, USBankStadium):
             return self._roof_stations_v1()
         q = self.p["roof"]
         P = self.outline()
@@ -832,7 +834,7 @@ class USBank(sm.SoFi):
         q = self.p["flag"]
         m = self.meshes.setdefault("usb_flag", Mesh("usb_flag"))
         x, z = q["at"]
-        top = self.roof_under(x, z) - 0.5
+        top = self.flag_top(x, z)
         w, h = q["size"]
         face = -np.array([x, 0.0, z]); face /= math.np_norm(face)
         right = np.cross(face, (0.0, 1.0, 0.0)); right /= -math.np_norm(right)
@@ -845,6 +847,9 @@ class USBank(sm.SoFi):
         k = face * 0.05
         m.quad("usb_flag", B - dn - k, A - dn - k, A - k, B - k, uv["br"], uv["bl"], uv["tl"], uv["tr"],
                facing=lambda p_, f=face: -f)
+
+    def flag_top(self, x, z):
+        return self.roof_under(x, z) - 0.5
 
     # -- the video boards --------------------------------------------------------------------------------------------
     FEED_U = ag.Allegiant.FEED_U
@@ -1439,8 +1444,1678 @@ class USBank(sm.SoFi):
                facing=down)
 
 
+# ------------------------------------------------------------------------------------------------ the 2026 rebuild
+
+#: b81 (2026-12-22): the inside rebuilt from solved photos. Three cameras were solved from the field's own lines (the 2016
+#: opening-day photo from the east concourse, 0.43 px rms; a 2019 photo from the east upper deck, 3.3 px; a 2024 walk-round
+#: video frame from the west, 0.5 px) and a fourth, a 2018 photo from the west stands, from points shared with them (about
+#: 2 px). Points seen by two of them are triangulated (heights within about 0.5 m, plan within 1 to 4 m). Metres, x north,
+#: y over the field, z east. The game's sideline props need the wall 4.5 m farther out than the real one at midfield, so
+#: the lower bowl starts there and reaches the real decks over it.
+INTERIOR = dict(
+    #: the field wall's corners, counter-clockwise from the north side (2024 camera solves: 14.6 m off each sideline, 6 m off
+    #: each end line)
+    wall=((39.2, 18.0), (36.6, 36.0), (34.6, 47.5), (30.0, 57.5), (23.5, 60.8), (-23.5, 60.8), (-30.0, 57.5), (-34.4, 47.5),
+          (-36.8, 33.0), (-38.6, 18.0), (-38.6, -18.0), (-36.8, -33.0), (-34.4, -47.5), (-30.0, -57.5), (-23.5, -60.2), (23.5, -60.2),
+          (30.0, -57.5), (34.6, -47.5), (36.6, -36.0), (39.2, -18.0)),
+    #: Every stand's stair lines, triangulated between solved photos from opposite ends of the empty bowl (2024 and 2018; the
+    #: rays meet within 0.3 m): (front x, front z, back x, back z, the share of the rows where the stair starts; None is only
+    #: a bend of the plan line). The club and upper levels give their fronts; ``depth`` carries them back. Counter-clockwise
+    #: from the north for the east end, clockwise for the west, left to right as seen from the field.
+    low_e=dict(st=((34.2, 56.6, 64.6, 52.6, 0), (32.8, 58.6, 61.4, 68.0, 0.4), (29.4, 60.6, 52.2, 79.6, 0), (26.0, 62.0, 39.8, 87.0, 0.4),
+                   (22.6, 62.0, 27.0, 87.4, 0), (11.6, 62.0, 14.0, 87.4, 0), (0.8, 62.0, 1.6, 87.4, 0), (-9.5, 62.0, -10.6, 87.4, 0),
+                   (-20.0, 62.0, -24.2, 87.4, 0), (-25.6, 62.0, -37.0, 87.0, 0.4), (-29.6, 60.6, -50.6, 79.6, 0),
+                   (-32.8, 58.6, -60.4, 68.0, 0.4), (-34.2, 56.6, -64.0, 52.6, 0)), y0=3.3, y1=16.9, rows=31, curve=0.20),
+    low_w=dict(st=((-34.0, -57.4, -64.0, -52.4, 0), (-32.6, -59.4, -60.5, -71.8, 0.4), (-30.6, -61.6, -51.2, -82.0, 0),
+                   (-27.0, -62.8, -40.0, -96.6, 0.4), (-22.0, -62.8, -27.0, -97.2, 0), (-11.0, -62.8, -12.6, -97.2, 0),
+                   (-0.3, -62.8, -0.3, -97.2, 0), (10.6, -62.8, 12.2, -97.2, 0), (21.8, -62.8, 26.6, -97.2, 0),
+                   (27.0, -62.8, 40.0, -96.6, 0.4), (30.6, -61.6, 51.4, -82.0, 0), (32.8, -59.4, 61.0, -71.8, 0.4),
+                   (34.2, -57.4, 64.6, -52.4, 0)), y0=2.0, y1=16.2, rows=38, curve=0.22),
+    low_n=dict(st=((34.2, -57.4, 64.6, -52.4, 0), (36.2, -43.2, 65.2, -44.6, 0), (38.2, -30.8, 66.4, -31.2, 0), (39.4, -18.6, 67.0, -18.6, 0),
+                   (39.6, -6.0, 67.4, -6.0, 0), (39.6, 6.6, 67.4, 6.6, 0), (39.4, 18.6, 67.0, 18.6, 0), (38.2, 31.0, 66.4, 31.4, 0),
+                   (36.2, 43.2, 65.2, 44.6, 0), (34.2, 56.6, 64.6, 52.6, 0)), y0=2.1, y1=11.7, rows=32, curve=0.0),
+    low_s1=dict(st=((-39.2, 29.2, -53.6, 29.4, 0), (-40.3, 19.7, -53.8, 20.2, 0), (-40.6, 7.0, -54.2, 7.8, 0), (-40.5, -8.0, -54.2, -8.4, 0),
+                    (-40.1, -19.8, -53.8, -20.6, 0), (-39.1, -30.7, -53.6, -31.6, 0)), y0=2.9, y1=6.8, rows=15, curve=0.0),
+    low_se=dict(st=((-34.4, 56.6, -56.0, 53.6, 0), (-37.4, 43.6, -56.4, 42.2, 0), (-39.2, 29.2, -56.6, 29.4, 0)), y0=2.9, y1=7.9, rows=19, curve=0.0),
+    low_sw=dict(st=((-39.1, -30.7, -56.6, -31.6, 0), (-37.4, -44.6, -56.4, -43.6, 0), (-34.2, -57.4, -56.0, -53.6, 0)), y0=2.9, y1=7.9, rows=19, curve=0.0),
+    low_s2=dict(st=((-53.6, 53.9, -62.9, 53.0, 0), (-54.3, 48.4, -63.3, 50.2, 0), (-55.6, 36.8, -65.8, 38.4, 0), (-56.2, 29.8, -67.0, 30.4, 0),
+                    (-57.0, 19.6, -67.8, 20.6, 0), (-57.7, 7.6, -68.4, 7.6, 0), (-57.8, -8.4, -68.4, -8.8, 0), (-57.2, -20.9, -67.8, -22.0, 0),
+                    (-56.2, -31.3, -67.0, -31.9, 0), (-55.6, -38.1, -65.8, -39.6, 0), (-54.2, -50.0, -63.3, -51.8, 0),
+                    (-53.8, -53.9, -62.9, -53.0, 0)), y0=10.4, y1=14.8, rows=13, curve=0.0),
+    #: the 200 level (club): the south side's corner past the 40s mirrors the north's; the north has the terraces and runs on
+    #: behind the east end to the video board
+    mid_s=dict(st=((-40.0, 83.4, 0), (-45.0, 80.4, 0), (-53.0, 73.6, 0), (-58.6, 66.2, 0), (-63.4, 58.2, 0), (-66.6, 50.0, 0), (-68.4, 38.2, 0),
+                   (-69.0, 31.3, 0), (-70.0, 20.0, 0), (-70.6, 7.0, 0), (-70.6, -8.9, 0), (-70.0, -21.7, 0), (-68.8, -32.7, 0), (-68.0, -39.8, 0),
+                   (-66.0, -52.0, 0), (-63.0, -60.6, 0), (-58.8, -68.4, 0), (-52.4, -76.8, 0), (-47.8, -80.6, 0)),
+               walls=(7, 12), depth=11.8, y0=19.95, y1=26.2, rows=14),
+    mid_n=dict(st=((30.0, -92.0, 0), (36.4, -88.6, 0), (44.6, -83.0, 0), (52.4, -76.8, 0), (58.8, -68.4, 0), (63.0, -60.6, 0), (66.0, -52.6, 0), (68.0, -40.6, 0),
+                   (68.8, -33.4, 0), (70.0, -21.7, 0), (70.6, -8.9, 0), (70.6, 7.0, 0), (70.0, 20.0, 0), (69.0, 31.3, 0), (68.4, 38.2, 0),
+                   (66.6, 50.0, 0), (63.4, 58.2, 0), (58.6, 66.2, 0), (53.6, 71.8, 0), (46.6, 77.4, 0), (37.8, 83.4, 0), (24.9, 86.2, 0), (13.0, 86.4, 0),
+                   (1.0, 86.4, 0), (-3.6, 86.4, 0)),
+               walls=(8, 13), depth=11.8, y0=19.95, y1=26.2, rows=14),
+    #: the 300 level, with the four loft rows and the lit concourse under it; one curve, mirrored
+    up_s=dict(st=((1.2, 99.4, 0), (-8.6, 99.4, 0), (-20.6, 99.4, 0), (-30.0, 98.8, 0), (-39.4, 96.0, 0), (-47.6, 92.4, 0), (-55.0, 87.2, 0),
+                  (-62.1, 80.8, 0), (-68.9, 72.2, 0), (-74.6, 59.4, 0), (-78.2, 48.2, 0), (-79.6, 35.0, 0), (-80.6, 21.4, 0), (-81.1, 8.0, 0),
+                  (-81.0, -8.7, 0), (-80.4, -22.8, 0), (-79.2, -36.4, 0), (-77.6, -49.8, 0), (-74.6, -59.0, 0), (-71.2, -66.8, 0),
+                  (-66.8, -74.8, 0), (-62.4, -80.6, 0), (-57.4, -85.4, 0)), depth=20.4, y0=36.3, y1=49.0, rows=24),
+    up_n=dict(st=((28.6, -98.6, 0), (33.4, -98.0, 0), (41.4, -95.4, 0), (48.4, -91.8, 0), (55.2, -87.0, 0), (61.6, -81.4, 0), (66.8, -74.8, 0),
+                  (71.6, -66.0, 0), (75.4, -56.6, 0), (78.2, -46.4, 0), (79.5, -33.2, 0), (80.5, -20.7, 0), (81.0, -8.0, 0), (81.0, 7.0, 0),
+                  (80.4, 20.7, 0), (79.5, 33.2, 0), (78.2, 46.4, 0), (75.4, 56.6, 0), (72.0, 65.0, 0), (67.8, 73.0, 0), (62.4, 80.4, 0),
+                  (56.0, 86.0, 0), (49.0, 90.8, 0), (41.6, 95.0, 0), (33.6, 98.4, 0), (25.6, 99.4, 0), (14.0, 99.4, 0)),
+              depth=20.4, y0=36.3, y1=49.0, rows=24),
+    loft=dict(inset=0.9, depth=3.2, y0=32.2, y1=33.9, rows=4, recess=7.5),
+    walk=1.8,
+    #: the ceiling under the roof: the ridge's line in plan (z, x), its height at two stations, and each side's fall per
+    #: metre there (the east end's ceiling hangs well under the outside roof)
+    ceiling=dict(ridge=((130.0, 5.6), (-115.0, 28.0), (-175.8, 35.4)), y=((112.0, 68.5), (-115.0, 91.0)),
+                 south=((112.0, 0.155), (70.0, 0.20), (0.0, 0.235), (-60.0, 0.235), (-115.0, 0.18)),
+                 north=((112.0, 0.205), (60.0, 0.265), (0.0, 0.30), (-115.0, 0.30)), under=0.9),
+    truss=dict(count=11, z=(-100.0, 106.0), w=1.7, depth=2.3, chord=0.62, drop=6.4, inset=12.0),
+    purlin=dict(at=(0.2, 0.42, 0.64, 0.86), w=2.2, depth=3.0),
+    #: the stair openings: low in the outer sections, high between the two concrete side walls
+    openings=dict(low=(0.06, 0.36), mid=(0.24, 0.56), high=(0.70, 0.96)),
+    #: the 300 level's last rows are missing where the back wall's columns and booths stand; the west end has them all
+    reach=dict(share=0.83, up_n=(0, 5), up_s=(18, 22)),
+    ridge_truss=dict(w=5.0, depth=11.0, z=(-118.0, 116.0)),
+    #: the ridge truss's end masts, each leaning in from the end wall: foot and head (x, y, z)
+    masts=(((7.0, 28.1, 98.6), (10.5, 62.2, 73.0)), ((25.6, 31.2, -87.0), (22.0, 74.0, -50.0))),
+    lights=dict(h=1.7, w=1.5, every=9.0, path=((-62.0, 50.0, -85.0), (-71.0, 50.0, -69.0), (-79.0, 49.8, -45.0), (-82.0, 48.8, -10.0),
+                                              (-81.4, 48.5, 20.0), (-79.0, 48.1, 48.0), (-69.5, 47.3, 74.5), (-60.0, 46.6, 84.5),
+                                              (-50.5, 46.5, 91.5), (-40.0, 46.5, 96.5)),
+                # the north one climbs to the west (2018 solve: 57.5 m over the Land O'Lakes wall)
+                north=((52.5, 58.4, -98.5), (62.0, 57.4, -85.0), (71.0, 56.2, -69.0), (79.0, 54.4, -45.0), (82.0, 52.6, -10.0),
+                       (81.4, 51.2, 20.0), (79.0, 49.3, 48.0), (69.5, 48.0, 74.5), (60.0, 47.2, 84.5), (50.5, 46.8, 91.5), (40.0, 46.5, 96.5))),
+    column=dict(every=11.0, w=1.3, d=1.1),
+    #: the signs over the east upper deck, each (x, y) a corner seen from the field, clockwise from the top left
+    sign_3m=dict(z=109.0, tl=(49.7, 56.7), tr=(14.3, 65.0), br=(14.8, 50.0), bl=(50.6, 51.6)),
+    sign_usb=dict(z=104.0, tl=(-0.2, 63.6), tr=(-41.3, 55.9), br=(-41.1, 49.9), bl=(-5.5, 49.3)),
+    strip_usb=dict(z=104.4, tl=(-9.6, 49.5), tr=(-41.1, 50.0), br=(-41.0, 47.1), bl=(-10.9, 46.1)),
+    flag=dict(at=(10.6, 70.0), top=66.4, size=(8.8, 15.4)),
+)
+
+
+def _mitred(line, d):
+    """The open plan line moved ``d`` metres away from the field's side, corners mitred."""
+    P = np.asarray(line, float)
+    e = P[1:] - P[:-1]
+    n = np.stack([e[:, 1], -e[:, 0]], 1) / math.np_norm(e, axis=1, keepdims=True)
+    mid = 0.5 * (P[1:] + P[:-1])
+    if float(np.sum(n * mid)) < 0:
+        n = -n
+    out = [P[0] + n[0] * d]
+    for a, b, p in zip(n[:-1], n[1:], P[1:-1]):
+        m = a + b
+        out.append(p + m * (2.0 * d / float(np.sum(m * m))))
+    out.append(P[-1] + n[-1] * d)
+    return [tuple(float(v) for v in p) for p in out]
+
+
+def _run_lengths(P):
+    return [0.0] + [float(v) for v in np.cumsum([math.dist(a, b) for a, b in zip(P[:-1], P[1:])])]
+
+
+class USBankStadium(USBank):
+    """U.S. Bank Stadium as the game draws it. :class:`USBank` stays as it was for Lucas Oil Stadium and State Farm Stadium,
+    which are built and pinned on its methods; everything inside the building here is this class's own."""
+    Q = INTERIOR
+    #: the crowd cutaway in free air of the measured, closer stands (the lowest clear point is y 9.5; half a metre over it)
+    CUTAWAY = (45.0, 10.0, 0.00)
+    SECTION_M = 13.5
+    #: the boards where the solved photos put them: the west one in front of the glass at 101 m, the east one right of the
+    #: axis (seen from the west) under the usbankstadium banner; and the flag
+    PARAMS = {**PARAMS, "boards": {**PARAMS["boards"], "w_x": -1.0, "w_y": 19.8, "w_z": -101.5, "e_x": -21.6, "e_y": 19.7, "e_z": 95.6,
+                                   "header": (0.80, 4.4)},
+              "flag": {"at": INTERIOR["flag"]["at"], "size": INTERIOR["flag"]["size"]}}
+
+    def __init__(self, params=None, venue=VENUE):
+        super().__init__(params, venue)
+        self.Q = {k: (dict(v) if isinstance(v, dict) else v) for k, v in self.Q.items()}
+        self.st = {}
+        self._survey()
+        self.loop = self._wall_loop()
+
+    # -- the seating plan -----------------------------------------------------------------------------------------------
+    def _survey(self):
+        """Every deck's stations from its measured stair lines: ``self.st[deck]`` holds (front point, back point, the share of
+        the rows where a stair starts there, or None where only the plan line bends)."""
+        for key, q in self.Q.items():
+            if not isinstance(q, dict) or "st" not in q:
+                continue
+            front = [tuple(x[:2]) for x in q["st"]]
+            back = [tuple(x[2:4]) for x in q["st"]] if len(q["st"][0]) == 5 else _mitred(front, q["depth"])
+            self.st[key] = [(f, b, None if x[-1] is None else float(x[-1])) for f, b, x in zip(front, back, q["st"])]
+            q["front"] = tuple(front)
+            if "depth" not in q:
+                q["back"] = tuple(back)
+
+    def section_counts(self):
+        """Seating sections a deck, between aisles (what the photos are counted against)."""
+        return {k: sum(1 for x in st if x[2] is not None) - 1 for k, st in self.st.items()}
+
+    # -- plan and ceiling ---------------------------------------------------------------------------------------------
+    def _wall_loop(self, step=7.0):
+        W = [np.array(p) for p in self.Q["wall"]]
+        corners = W + [W[0]]
+        pts, s, prev = [], 0.0, None
+        for a, b in zip(corners[:-1], corners[1:]):
+            e = b - a
+            L = math.hypot(*e)
+            n = (float(e[1] / L), float(-e[0] / L))
+            k = max(1, int(round(L / step)))
+            for i in range(k):
+                pts.append((*(a + e * (i / k)), *n))
+        out = []
+        for x, z, nx, nz in pts + [pts[0]]:
+            if prev is not None:
+                s += math.dist(prev, (x, z))
+            prev = (x, z)
+            lp = ag.LoopPoint(float(x), float(z), nx, nz, s, abs(nx), abs(nz))
+            w = ag.side_weights(nx, nz)
+            lp.w = dict(N=w["E"], S=w["W"], E=w["S"], W=w["N"])
+            out.append(lp)
+        return out
+
+    def ridge_x(self, z):
+        r = sorted(self.Q["ceiling"]["ridge"])
+        return float(np.interp(z, [p[0] for p in r], [p[1] for p in r]))
+
+    def _between(self, key, z):
+        r = sorted(self.Q["ceiling"][key])
+        if key == "y":                                      # one straight line, carried past both stations
+            (z0, v0), (z1, v1) = r
+            return v0 + (v1 - v0) * (z - z0) / (z1 - z0)
+        return float(np.interp(z, [p[0] for p in r], [p[1] for p in r]))
+
+    def roof_under(self, x, z):
+        """The ceiling's height: down from the ridge at each side's own fall, never through the roof over it."""
+        d = x - self.ridge_x(z)
+        y = self._between("y", z) - (self._between("north", z) * d if d > 0 else -self._between("south", z) * d)
+        return min(y, self.roof_top(x, z) - self.Q["ceiling"]["under"])
+
+    # -- the decks ----------------------------------------------------------------------------------------------------
+    def _stations(self, front, back):
+        """(front, back) points of the deck's section edges: each corner of the plan line, and every SECTION_M between."""
+        out = []
+        for (f0, f1), (b0, b1) in zip(zip(front[:-1], front[1:]), zip(back[:-1], back[1:])):
+            L = 0.5 * (math.dist(f0, f1) + math.dist(b0, b1))
+            k = max(1, int(round(L / self.SECTION_M)))
+            for i in range(k):
+                t = i / k
+                out.append((tuple(a + (b - a) * t for a, b in zip(f0, f1)), tuple(a + (b - a) * t for a, b in zip(b0, b1))))
+        return out + [(tuple(front[-1]), tuple(back[-1]))]
+
+    @staticmethod
+    def _row(st, q, k):
+        """One row line of a deck: its point at every station after ``k`` rows."""
+        t = k / q["rows"]
+        c = q.get("curve", 0.0)
+        y = q["y0"] + (q["y1"] - q["y0"]) * (t * (1.0 - c) + c * t * t)
+        return [(x[0][0] + (x[1][0] - x[0][0]) * t, y, x[0][1] + (x[1][1] - x[0][1]) * t) for x in st]
+
+    def _deck(self, name, q, *, key=None, crowd=True, ceiling=None, skip=()):
+        """One stand: the seats (one texture repeat a section, so its steps lie on the section edges) and, on every second
+        row, one crowd billboard a section that stops short of the steps. ``key`` takes the measured stations; ``ceiling``
+        (row fraction, height) lowers the billboards under an overhang; ``skip`` are the sections left empty."""
+        if key is None:
+            st = [(f, b, 0.0) for f, b in self._stations(q["front"], q.get("back") or _mitred(q["front"], q["depth"]))]
+        else:
+            st = self.st[key]
+        m = self.meshes.setdefault(name, Mesh(name))
+        full = self.Q["reach"].get(key)
+        if full is None:
+            self._stand(m, q, st, crowd, ceiling, skip)
+            return st
+        # runs of sections with all their rows, or with the last ones left out
+        share = self.Q["reach"]["share"]
+        flag = [full[0] <= a < full[1] for a in range(len(st) - 1)]
+        i = 0
+        while i < len(flag):
+            j = i
+            while j < len(flag) and flag[j] == flag[i]:
+                j += 1
+            run = st[i:j + 1]
+            if flag[i]:
+                self._stand(m, q, run, crowd, ceiling, ())
+            else:
+                rows = int(round(q["rows"] * share))
+                g = rows / q["rows"]
+                part = dict(q, rows=rows, y1=q["y0"] + (q["y1"] - q["y0"]) * g)
+                cut = [(f, (f[0] + (b[0] - f[0]) * g, f[1] + (b[1] - f[1]) * g), w) for f, b, w in run]
+                self._stand(m, part, cut, crowd, ceiling, ())
+                # the grey wall behind the last row, and the walk on it
+                line, back = [x[1] for x in cut], [x[1] for x in run]
+                self._wall(m, "usb_panel_in", line, part["y1"], q["y1"] + 0.6, per_m=1 / 9.0, v=(1.0, 0.7))
+                self._ledge2(m, "usb_concrete", line, back, q["y1"] + 0.6, q["y1"], up)
+                for x, other in ((0, 1), (-1, -2)):
+                    f, b = cut[x][1], run[x][1]
+                    n = np.array([cut[x][0][0] - cut[other][0][0], 0.0, cut[x][0][1] - cut[other][0][1]])
+                    m.quad("usb_concrete", (f[0], part["y1"], f[1]), (b[0], q["y1"], b[1]), (b[0], q["y1"] + 0.6, b[1]),
+                           (f[0], q["y1"] + 0.6, f[1]), (0, 0.9), (0.4, 0.9), (0.4, 0.6), (0, 0.1), facing=lambda p_, n_=n: n_)
+            i = j
+        return st
+
+    def _stand(self, m, q, st, crowd, ceiling, skip):
+        R, per_v = q["rows"], self.p["seats"]["rows_per_v"]
+        a, b = max(1, int(round(0.35 * R))), max(2, int(round(0.68 * R)))
+        # the seat picture repeats once a section; the plan line's bends lie inside one
+        u, edges = [], [i for i, x in enumerate(st) if x[2] is not None]
+        for i in range(len(st)):
+            if i in edges:
+                u.append(float(edges.index(i)))
+                continue
+            lo, hi = max(e for e in edges if e < i), min(e for e in edges if e > i)
+            run = _run_lengths([x[0] for x in st[lo:hi + 1]])
+            u.append(edges.index(lo) + run[i - lo] / run[-1])
+        for mat, k0, k1 in (("usb_seat_front", 0, a), ("usb_seat_mid", a, b), ("usb_seat_back", b, R)):
+            # a warped or dished stand needs its row lines close together, or its flat pieces stand over the rows' feet
+            n = max(1, int(round((k1 - k0) / 4.0))) if q.get("curve") else 1
+            ks = [k0 + (k1 - k0) * i / n for i in range(n + 1)]
+            m.grid(mat, [self._row(st, q, k) for k in ks], [[(x, k / per_v) for x in u] for k in ks], facing=up_toward_field)
+        holes = {i: h for i, h in self._holes(q, st).items()}
+        for i, (t0, t1) in holes.items():
+            self._opening(m, q, st, i, t0, t1)
+        if not crowd:
+            return
+        c = self.p["crowd"]
+        phase = 0.37 * len(self.meshes)
+        for band, k in enumerate(range(0, R - 1, 2)):
+            lo, hi = np.array(self._row(st, q, k)), np.array(self._row(st, q, k + 2))
+            t = (k + 1.0) / R
+
+            def gap(i):
+                w = st[i][2]
+                if w is None or t < w:
+                    return 0.0
+                h = holes.get(i)
+                return 1.38 if h and h[0] - 0.04 <= t <= h[1] + 0.04 else c["aisle"] / 2.0
+
+            for i in range(len(st) - 1):
+                if i in skip:
+                    continue
+                L = math.dist(lo[i], lo[i + 1])
+                g0, g1 = gap(i), gap(i + 1)
+                if L - g0 - g1 < 1.2:
+                    continue
+                bot, top = [], []
+                for x in (g0 / L, 1.0 - g1 / L):
+                    p0, p1 = lo[i] + (lo[i + 1] - lo[i]) * x, hi[i] + (hi[i + 1] - hi[i]) * x
+                    d = p1 - p0
+                    run = math.hypot(d[0], d[2])
+                    h = min(d[1] + c["extra"], 2.8)
+                    foot = p0 + np.array([d[0] / run * 0.15, c["lift"], d[2] / run * 0.15])
+                    if ceiling is not None and t >= ceiling[0]:
+                        h = min(h, ceiling[1] - self.CEILING_GAP - foot[1])
+                    if h < self.CEILING_MIN_H:
+                        continue
+                    bot.append(tuple(foot))
+                    top.append(tuple(foot + np.array([d[0] * c["lean"], h, d[2] * c["lean"]])))
+                if len(bot) < 2:
+                    continue
+                quarter = (0.0, 0.5, 0.25, 0.75)[(band + i) % 4]
+                vs = mm.crowd_band_v(bot, top, phase + 1.7 * i + 0.61 * band)
+                us = [mm.crowd_u(quarter, b_, t_) for b_, t_ in zip(bot, top)]
+                m.grid("crowd", [bot, top], [[(u_[0], v) for u_, v in zip(us, vs)], [(u_[1], v) for u_, v in zip(us, vs)]],
+                       facing=toward_field)
+
+    def _holes(self, q, st):
+        """{station: (from, to)}: which of a deck's stairs open onto a vomitory, and over which share of the rows."""
+        O = self.Q["openings"]
+        key = next((k for k in ("mid_n", "mid_s", "low_s1", "low_s2") if self.st.get(k) is st), None)
+        if key is None:
+            return {}
+        if key == "low_s1":
+            return {i: O["low"] for i in range(1, len(st) - 1)}
+        w0, w1 = q.get("walls", (3, 8))
+        out = {}
+        for i in range(1, len(st) - 1):
+            if key == "mid_n" and i < 3:                                            # the table terraces
+                continue
+            out[i] = O["high"] if w0 <= i <= w1 else (O["mid"] if w0 - 3 <= i <= w1 + 3 else O["low"])
+        return out
+
+    def _opening(self, m, q, st, i, t0, t1):
+        """A stair opening in an aisle: the dark way down between two concrete side walls, its concrete head above it."""
+        R = q["rows"]
+        f, b, _w = st[i]
+        j = i + 1
+        al = np.array([st[j][0][0] - f[0], 0.0, st[j][0][1] - f[1]])
+        al /= math.np_norm(al)
+        P = lambda t, dx, dy: tuple(np.array(self._row([st[i]], q, t * R)[0]) + al * dx + np.array([0.0, dy, 0.0]))  # noqa: E731
+        w, tm = 1.25, t0 + (t1 - t0) * 0.62
+        m.quad("usb_portal", P(t0, -w, 0.12), P(t0, w, 0.12), P(tm, w, 0.12), P(tm, -w, 0.12), (0, 1), (1, 1), (1, 0), (0, 0),
+               facing=up_toward_field)
+        m.quad("usb_concrete", P(tm, -w, 0.12), P(tm, w, 0.12), P(t1, w, 0.95), P(t1, -w, 0.95), (0, 0.6), (0.3, 0.6), (0.3, 0.1), (0, 0.1),
+               facing=up_toward_field)
+        for sx in (-1.0, 1.0):
+            m.quad("usb_concrete", P(t0, sx * w, 0.05), P(t1, sx * w, 0.05), P(t1, sx * w, 0.95), P(t0, sx * w, 0.95),
+                   (0, 0.6), (0.5, 0.6), (0.5, 0.2), (0, 0.2), facing=lambda p_, v=al * sx: -v)
+
+    def _rail_wall(self, m, q, x, high=0.9):
+        """A low concrete wall up the rows at one station (the club level and the south stands have two each)."""
+        lo = [self._row([x], q, q["rows"] * t)[0] for t in (0.0, 1.0)]
+        nx = np.array([x[1][1] - x[0][1], 0.0, x[0][0] - x[1][0]])
+        m.quad("usb_concrete", lo[0], lo[1], (lo[1][0], lo[1][1] + high, lo[1][2]), (lo[0][0], lo[0][1] + high, lo[0][2]),
+               (0, 0.5), (1.2, 0.5), (1.2, 0.1), (0, 0.1), facing=lambda p_: nx)
+
+    # -- walls, ledges, tubes and trusses --------------------------------------------------------------------------------
+    @staticmethod
+    def _wall(m, mat, line, y0, y1, *, per_m=1 / 8.0, v=(1.0, 0.0), facing=toward_field, u0=0.0, top_line=None):
+        """An upright band along a plan line; the heights are numbers or one a point. u runs to the viewer's right."""
+        n = len(line)
+        lo = list(y0) if isinstance(y0, (list, tuple)) else [y0] * n
+        hi = list(y1) if isinstance(y1, (list, tuple)) else [y1] * n
+        s = _run_lengths(line)
+        up_ = top_line or line
+        # every line here runs counter-clockwise seen from above, so a viewer on the field has its end on the right
+        us = [u0 + x * per_m for x in s]
+        m.grid(mat, [[(p[0], y, p[1]) for p, y in zip(line, lo)], [(p[0], y, p[1]) for p, y in zip(up_, hi)]],
+               [[(u, v[0]) for u in us], [(u, v[1]) for u in us]], facing=facing)
+
+    #: the upper banners begin and end between two words: at the window the south one lost the S of VIKINGS (running game, 12/24)
+    BANNER_START = {"n": -0.046, "s": 0.032}
+
+    def _banner(self, m, line, y, lift, top, *, per_m, v, u0=0.0):
+        """A club banner behind a stand's last row: plain purple up to the standing crowd's heads, the lettering over them."""
+        self._wall(m, "usb_wall", line, y, y + lift, per_m=0.0, u0=self.WALL_PLAIN[0], v=self.WALL_PLAIN[1:])
+        self._wall(m, "LIGHT_usb_signs", line, y + lift, y + top, per_m=per_m, v=v, u0=u0)
+
+    @staticmethod
+    def _ledge2(m, mat, a, b, ya, yb, facing, per_m=1 / 8.0):
+        s = _run_lengths(a)
+        m.grid(mat, [[(p[0], ya, p[1]) for p in a], [(p[0], yb, p[1]) for p in b]],
+               [[(x * per_m, 0.05) for x in s], [(x * per_m, 0.45) for x in s]], facing=facing)
+
+    @staticmethod
+    def _tube(m, mat, pts, r, uv=(0.01, 0.01)):
+        """A square bar along points, four sides, no ends."""
+        P = [np.array(p, float) for p in pts]
+        rings = []
+        for i, p in enumerate(P):
+            d = P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]
+            d /= math.np_norm(d)
+            side = np.cross(d, (0.0, 1.0, 0.0))
+            ln = math.np_norm(side)
+            side = side / ln if ln > 1e-3 else np.array([1.0, 0.0, 0.0])
+            upv = np.cross(side, d)
+            rings.append([p + side * sx * r + upv * sy * r for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        ids = [[m.v(tuple(q_), uv) for q_ in ring] for ring in rings]
+        centre = P
+        for k in range(len(P) - 1):
+            strip = []
+            for c in (0, 1, 2, 3, 0):
+                strip += [ids[k][c], ids[k + 1][c]]
+            # the strip faces out of the bar
+            p0, p1, p2 = (np.array(m.P[j]) for j in strip[:3])
+            nrm = np.cross(p1 - p0, p2 - p0)
+            if float(math.np_dot(nrm, (p0 + p1 + p2) / 3 - (centre[k] + centre[k + 1]) / 2)) < 0:
+                strip = []
+                for c in (0, 3, 2, 1, 0):
+                    strip += [ids[k][c], ids[k + 1][c]]
+            m.strip(mat, strip)
+
+    @staticmethod
+    def _box_truss(m, line, w, depth, *, tile=None, side=None):
+        """A box truss hanging under a line of points: two latticed sides and a latticed bottom."""
+        P = [np.array(p, float) for p in line]
+        s = [0.0] + list(np.cumsum([math.np_norm(b - a) for a, b in zip(P[:-1], P[1:])]))
+        tile = tile or depth * 2.0
+        # whole lattice bays between the ends
+        bays = max(1, round(s[-1] / tile))
+        us = [x / s[-1] * bays for x in s]
+        d = P[-1] - P[0]
+        n = np.array([-d[2], 0.0, d[0]]) if side is None else np.array(side, float)
+        n /= math.np_norm(n)
+        dn = np.array([0.0, depth, 0.0])
+        for sgn in (-1, 1):
+            hi = [tuple(p + n * sgn * w / 2) for p in P]
+            lo = [tuple(p + n * sgn * w / 2 - dn) for p in P]
+            m.grid("usb_truss", [lo, hi], [[(u, 1.0) for u in us], [(u, 0.0) for u in us]],
+                   facing=lambda p_, n_=n * sgn: n_)
+        a = [tuple(p - n * w / 2 - dn) for p in P]
+        b = [tuple(p + n * w / 2 - dn) for p in P]
+        m.grid("usb_truss", [a, b], [[(u, 1.0) for u in us], [(u, 0.0) for u in us]], facing=down)
+
+    # -- the bowl ------------------------------------------------------------------------------------------------------
+    def _bowl_all(self):
+        Q = self.Q
+        base = self.meshes.setdefault("usb_bowl_base", Mesh("usb_bowl_base"))
+        h = 1.5
+        self._field_wall(base, h)
+        # behind the wall: the field suites' dark fronts under the south and east rows, a plain wall under the rest
+        for key, y, mat in (("low_e", 3.0, "LIGHT_usb_glass"), ("low_s1", 3.1, "LIGHT_usb_glass"), ("low_se", 3.1, "LIGHT_usb_glass"),
+                            ("low_sw", 3.1, "LIGHT_usb_glass"), ("low_w", 2.6, "usb_wall"),
+                            ("low_n", 2.6, "usb_wall")):
+            f = Q[key]["front"]
+            wall = _mitred(f, -1.2)
+            self._ledge2(base, "usb_concrete", wall, f, h, h, up)
+            if mat == "usb_wall":
+                self._wall(base, mat, f, h - 0.3, Q[key]["y0"], per_m=0.0, u0=self.WALL_PLAIN[0], v=self.WALL_PLAIN[1:])      # plain purple
+            else:
+                self._wall(base, mat, f, h, y, v=(0.85, 0.2))
+                self._wall(base, "usb_concrete", f, y, Q[key]["y0"])
+        self._deck("usb_low_e", Q["low_e"], key="low_e", ceiling=(0.78, 17.9))
+        self._deck("usb_low_w", Q["low_w"], key="low_w")
+        self._deck("usb_low_n", Q["low_n"], key="low_n", ceiling=(0.93, 17.9))
+        self._deck("usb_low_s1", Q["low_s1"], key="low_s1", ceiling=(0.86, 9.6))
+        for k in ("low_se", "low_sw"):
+            self._deck("usb_low_s1", Q[k], key=k, ceiling=(0.70, 9.6))
+            self._wall(base, "usb_black", Q[k]["back"], Q[k]["y1"], 9.9)
+        for x in (self.st["low_se"][-1], self.st["low_sw"][0]):
+            self._rail_wall(base, Q["low_se"], x)
+        self._deck("usb_low_s2", Q["low_s2"], key="low_s2", ceiling=(0.86, 17.9))
+        for i in (3, 8):
+            self._rail_wall(base, Q["low_s2"], self.st["low_s2"][i])
+        self._parapets(base)
+        # the south stands' purple back walls, the suites in the recess over them and the black fascia between the stands
+        s1, s2 = Q["low_s1"], Q["low_s2"]
+        self._banner(base, s1["back"], s1["y1"], 0.8, 2.2, per_m=1 / 22.4, v=(0.49, 0.01))
+        rec = _mitred(s1["back"], 2.6)
+        self._ledge2(base, "usb_concrete", s1["back"], rec, s1["y1"] + 2.2, s1["y1"] + 2.2, up)
+        self._wall(base, "LIGHT_usb_glass", rec, s1["y1"] + 2.2, 9.9, v=(0.6, 0.4))
+        fas = _mitred(s2["front"], -0.35)
+        self._ledge2(base, "usb_concrete", fas, _mitred(s2["front"], 5.0), 9.7, 9.7, down)
+        self._wall(base, "usb_concrete", fas, 9.7, s2["y0"] + 0.1, v=(0.5, 0.35))
+        for k, (za, zb) in enumerate(((-8.7, -15.7), (-21.2, -28.3), (-33.5, -40.5), (-45.4, -52.3))):
+            zs, xs = [p_[1] for p_ in fas][::-1], [p_[0] for p_ in fas][::-1]
+            A, B = ((float(np.interp(z_, zs, xs)) + 0.12, z_) for z_ in (zb, za))          # the viewer's left is west here
+            u0, v0 = 0.5 * (k % 2), 0.5 + 0.25 * (k // 2)
+            P = [(A[0], 9.15, A[1]), (B[0], 9.15, B[1]), (B[0], 10.5, B[1]), (A[0], 10.5, A[1])]
+            m_ = np.array([1.0, 0.0, 0.0])
+            base.quad("LIGHT_usb_tiles", *(P[1], P[0], P[3], P[2]), (u0 + 0.004, v0 + 0.245), (u0 + 0.496, v0 + 0.245), (u0 + 0.496, v0 + 0.005),
+                      (u0 + 0.004, v0 + 0.005), facing=lambda p_: m_)
+        self._ledge2(base, "usb_concrete", fas, s2["front"], s2["y0"] + 0.1, s2["y0"], up)
+        # the lower bowl's back: purple band, suites behind glass, under the 200 level
+        for key, purple in (("low_s2", 1.8), ("low_n", 0.0), ("low_e", 0.0)):
+            q = Q[key]
+            back = list(q["back"])
+            y = q["y1"]
+            if purple:
+                self._banner(base, back, y, 0.4, purple, per_m=1 / 22.4, v=(0.49, 0.01))
+            rec = _mitred(back, 4.0)
+            self._ledge2(base, "usb_concrete", back, rec, y + purple, y + purple, up)
+            self._wall(base, "LIGHT_usb_glass", rec, y + purple, 18.2, v=(0.95, 0.1))
+            if key == "low_n":
+                # the north suites' lit fascia over the concourse: the venue's wordmark and the partners (2026 broadcast)
+                fas = _mitred(back, 0.6)
+                self._wall(base, "LIGHT_usb_ads", fas, 14.2, 16.3, per_m=1 / 33.6, v=(0.49, 0.01), u0=0.74)      # both ends between two words
+                self._ledge2(base, "usb_concrete", fas, rec, 16.3, 16.3, up)
+                self._ledge2(base, "usb_concrete", fas, rec, 14.2, 14.2, down)
+
+    #: the field wall's signs in the ``usb_wall`` picture: (u from, u to, v bottom, v top), and the plain vinyl beside them
+    WALL_ART = {"skol": (0.004, 0.996, 0.245, 0.005), "horns": (0.004, 0.496, 0.495, 0.255), "clock": (0.506, 0.690, 0.495, 0.255),
+                "play": (0.700, 0.816, 0.495, 0.255)}
+    WALL_PLAIN = (0.92, 0.49, 0.26)
+    #: where the wall carries them (2026 broadcast, the camera solved on the goal posts and the yard numbers): kind, the
+    #: middle in plan, the length and the height. The west end is the east end turned round (2018 and 2024 frames); the
+    #: sidelines' lettering stands clear of the benches.
+    WALL_SIGNS = (("skol", (0.2, 60.8), 7.6, 1.5), ("horns", (14.5, 60.8), 7.0, 1.5), ("clock", (9.0, 60.8), 3.4, 2.0),
+                  ("play", (-10.45, 60.8), 2.1, 2.0), ("gap", (-14.75, 60.8), 6.1, 0.0), ("horns", (-21.5, 60.8), 3.6, 1.5),
+                  ("skol", (0.0, -60.2), 7.6, 1.5), ("horns", (-14.5, -60.2), 7.0, 1.5), ("clock", (-9.0, -60.2), 3.4, 2.0),
+                  ("play", (10.45, -60.2), 2.1, 2.0), ("horns", (18.6, -60.2), 7.0, 1.5),
+                  ("skol", (37.9, 27.0), 7.6, 1.5), ("skol", (37.9, -27.0), 7.6, 1.5), ("horns", (35.6, 41.7), 7.0, 1.5), ("horns", (35.6, -41.7), 7.0, 1.5),
+                  ("skol", (-37.7, 25.5), 7.6, 1.5), ("skol", (-37.7, -25.5), 7.6, 1.5), ("horns", (-35.6, 40.2), 7.0, 1.5), ("horns", (-35.6, -40.2), 7.0, 1.5))
+
+    def _field_wall(self, m, h):
+        """The padded purple wall round the field with its lettering, the clubs' white panels, the game clock and the play
+        clock at either end; a plain cap and back, so no lettering reads reversed from the front rows."""
+        W = [np.array(p, float) for p in self.Q["wall"]]
+        W.append(W[0])
+        signs = {}
+        for kind, at, length, high in self.WALL_SIGNS:
+            best = None
+            for i, (a, b) in enumerate(zip(W[:-1], W[1:])):
+                L = math.dist(a, b)
+                d = (b - a) / L
+                t = min(max(float(math.np_dot(np.array(at) - a, d)), length / 2), L - length / 2)
+                gap = math.dist(a + d * t, at)
+                if best is None or gap < best[0]:
+                    best = (gap, i, t)
+            signs.setdefault(best[1], []).append((best[2] - length / 2, best[2] + length / 2, kind, high))
+        pu, pb, pt = self.WALL_PLAIN
+        inner = _mitred(W, 0.3)
+        inner[-1] = inner[0] = tuple((a_ + b_) / 2.0 for a_, b_ in zip(inner[0], inner[-1]))
+        self.wall_clocks = {}
+        for i, (a, b) in enumerate(zip(W[:-1], W[1:])):
+            L = math.dist(a, b)
+            d = (b - a) / L
+            ia, ib = np.array(inner[i]), np.array(inner[i + 1])
+            cuts, at = [], 0.0
+            for t0, t1, kind, high in sorted(signs.get(i, ())):
+                if t0 - at > 0.05:
+                    cuts.append((at, t0, None, h))
+                cuts.append((t0, t1, kind, high))
+                at = t1
+            if L - at > 0.05:
+                cuts.append((at, L, None, h))
+            for t0, t1, kind, high in cuts:
+                if kind == "gap":
+                    continue
+                p, q = a + d * t0, a + d * t1
+                ip, iq = ia + (ib - ia) * (t0 / L), ia + (ib - ia) * (t1 / L)
+                u0, u1, vb, vt = self.WALL_ART[kind] if kind else (pu, pu, pb, pt)
+                m.quad("usb_wall", (p[0], 0.0, p[1]), (q[0], 0.0, q[1]), (q[0], high, q[1]), (p[0], high, p[1]),
+                       (u0, vb), (u1, vb), (u1, vt), (u0, vt), facing=toward_field)
+                m.grid("usb_wall", [[(p[0], high, p[1]), (q[0], high, q[1])], [(ip[0], high, ip[1]), (iq[0], high, iq[1])],
+                                    [(ip[0], 0.0, ip[1]), (iq[0], 0.0, iq[1])]], [[(pu, pb)] * 2, [(pu, pt)] * 2, [(pu, pb)] * 2],
+                       facing=lambda p_: np.array([p_[0] * 0.01, 1.0, p_[2] * 0.01]))
+                if high > h:                                                      # the clock boxes' cheeks over the wall
+                    for e, g, sg in ((p, ip, -1.0), (q, iq, 1.0)):
+                        m.quad("usb_wall", (e[0], h, e[1]), (g[0], h, g[1]), (g[0], high, g[1]), (e[0], high, e[1]),
+                               (pu, pb), (pu, pb), (pu, pt), (pu, pt), facing=lambda p_, v=np.array([d[0] * sg, 0.0, d[1] * sg]): v)
+                if kind in ("clock", "play"):
+                    out = np.array([d[1], 0.0, -d[0]])
+                    c = (p + q) / 2
+                    out = out if out[0] * c[0] + out[2] * c[1] < 0 else -out
+                    self.wall_clocks[(kind, 1 if c[1] > 0 else -1)] = dict(
+                        centre=np.array([c[0], high / 2, c[1]]) + out * 0.06, right=np.array([d[0], 0.0, d[1]]))
+
+    def _parapets(self, m):
+        """The four sloping side walls where an end's deep stand rises past a sideline's lower rows."""
+        Q = self.Q
+        for key, end in (("low_e", 0), ("low_e", -1), ("low_w", 0), ("low_w", -1)):
+            q = Q[key]
+            f, b = np.array(q["front"][end]), np.array(q["back"][end])
+            rows = [0.0, 0.5, 1.0]
+            line, lo, hi = [], [], []
+            c = q["curve"]
+            for t in rows:
+                p = f + (b - f) * t
+                y = q["y0"] + (q["y1"] - q["y0"]) * (t * (1 - c) + c * t * t)
+                line.append(tuple(p)); hi.append(y + 1.6); lo.append(max(0.0, y - 5.2))
+            s = _run_lengths(line)
+            us = [x / s[-1] for x in s]
+            zdir = -1.0 if q["front"][end][1] > 0 else 1.0           # toward midfield
+            left_is_front = (f[0] > 0) == (zdir > 0)
+            uf = us if left_is_front else [1.0 - u for u in us]
+            for sgn, mat in ((1.0, "LIGHT_usb_mural"), (-1.0, "usb_concrete")):
+                off = sgn * zdir * 0.12
+                pts = [[(x, y, z + off) for (x, z), y in zip(line, ys)] for ys in (lo, [y - 2.8 for y in hi], hi)]
+                if sgn > 0:
+                    m.grid("usb_concrete", pts[:2], [[(u, 0.9) for u in us], [(u, 0.5) for u in us]],
+                           facing=lambda p_, d=zdir: np.array([0.0, 0.0, d]))
+                    v1, v0 = (0.49, 0.01) if f[0] > 0 else (0.99, 0.51)
+                    m.grid(mat, pts[1:], [[(u, v1) for u in uf], [(u, v0) for u in uf]],
+                           facing=lambda p_, d=zdir: np.array([0.0, 0.0, d]))
+                else:
+                    m.grid(mat, [pts[0], pts[2]], [[(u, 0.9) for u in us], [(u, 0.1) for u in us]],
+                           facing=lambda p_, d=zdir: np.array([0.0, 0.0, -d]))
+
+    def _upper_levels(self):
+        """The 200 level, the suites over it, the loft rows, the lit concourse and the 300 level, north and south."""
+        Q = self.Q
+        for side in ("n", "s"):
+            m = self.meshes.setdefault(f"usb_tiers_{side}", Mesh(f"usb_tiers_{side}"))
+            mid, upq, loft = Q[f"mid_{side}"], Q[f"up_{side}"], Q["loft"]
+            f2 = list(mid["front"])
+            b2 = _mitred(f2, mid["depth"])
+            edge2 = _mitred(f2, -0.4)
+            skip = (0, 1, 2) if side == "n" else ()                                  # the table terraces
+            st = self._deck(f"usb_mid_{side}", mid, key=f"mid_{side}", ceiling=(0.80, 30.5), skip=skip)
+            for i in mid["walls"]:
+                self._rail_wall(m, mid, st[i])
+            self._wall(m, "LIGHT_usb_ads", edge2, 18.0, 19.6, per_m=1 / 25.6, v=(0.99, 0.51))
+            self._ledge2(m, "usb_concrete", edge2, f2, 19.6, mid["y0"], up)
+            self._ledge2(m, "usb_concrete", edge2, _mitred(f2, 9.0), 18.0, 18.0, down)
+            if side == "n":
+                self._terraces(m, st[:len(skip) + 1], mid)
+            y = mid["y1"]
+            self._banner(m, b2, y, 1.1, 2.9, per_m=1 / 27.0, v=(0.49, 0.01), u0=self.BANNER_START[side])
+            rec = _mitred(f2, mid["depth"] + 2.6)
+            self._ledge2(m, "usb_concrete", b2, rec, y + 2.9, y + 2.9, up)
+            self._wall(m, "LIGHT_usb_glass", rec, y + 2.9, 31.0, v=(0.70, 0.12))
+            # the loft: ribbon, four rows, the concourse behind them
+            f3 = list(upq["front"])
+            lf = _mitred(f3, loft["inset"])
+            q = dict(front=lf, depth=loft["depth"], y0=loft["y0"], y1=loft["y1"], rows=loft["rows"])
+            le = _mitred(f3, loft["inset"] - 0.4)
+            self._wall(m, "LIGHT_usb_ads", le, 30.7, 32.3, per_m=1 / 25.6, v=(0.99, 0.51), u0=0.4)
+            self._ledge2(m, "usb_concrete", le, lf, 32.3, loft["y0"], up)
+            self._ledge2(m, "usb_concrete", le, _mitred(f3, loft["recess"] + 2.0), 30.7, 30.7, down)
+            self._deck(f"usb_loft_{side}", q, ceiling=(0.0, 35.0))
+            lb = _mitred(f3, loft["inset"] + loft["depth"])
+            rc = _mitred(f3, loft["recess"])
+            self._ledge2(m, "usb_concrete", lb, rc, loft["y1"], loft["y1"], up)
+            self._wall(m, "LIGHT_usb_concourse", rc, loft["y1"], 35.3, v=(0.95, 0.35))
+            # the 300 level: the white edge, its underside, the seats
+            e3 = _mitred(f3, -0.4)
+            self._wall(m, "usb_concrete", e3, 35.2, 36.5, v=(0.4, 0.1))
+            self._ledge2(m, "usb_concrete", e3, f3, 36.5, upq["y0"], up)
+            self._honor_plates(m, side, self.st[f"up_{side}"])
+            self._ledge2(m, "usb_concrete", e3, rc, 35.2, 35.2, down)
+            self._deck(f"usb_up_{side}", upq, key=f"up_{side}")
+            self._deck_ends(m, mid, 18.0)
+            self._deck_ends(m, upq, 35.2, rail=1.0)
+            self._deck_ends(m, dict(q, y1=loft["y1"]), 30.7)
+            self._top_wall(m, upq)
+            self._light_truss(side)
+
+    def _deck_ends(self, m, q, floor, rail=0.6):
+        """The side wall that closes a stand at each of its ends, down to ``floor`` or to its underside's slope."""
+        front, back = q["front"], q.get("back") or _mitred(q["front"], q["depth"])
+        for i, j in ((0, 1), (-1, -2)):
+            f, b = front[i], back[i]
+            inside = np.array([front[j][0] - f[0], 0.0, front[j][1] - f[1]])
+            y0, y1 = q["y0"], q["y1"]
+            lo = [(f[0], floor, f[1]), (b[0], max(floor, y1 - 3.2), b[1])]
+            hi = [(f[0], y0 + rail, f[1]), (b[0], y1 + rail, b[1])]
+            uv = [[(0.0, 0.9), (1.4, 0.9)], [(0.0, 0.1), (1.4, 0.1)]]
+            m.grid("usb_concrete", [lo, hi], uv, facing=lambda p_, v=inside: v)
+
+    def _terraces(self, m, st, q):
+        """The white table terraces at the club level's north-west corner: six steps in place of the seats."""
+        n = 6
+        for k in range(n):
+            t0, t1 = k / n, (k + 1) / n
+            row = lambda t, dy: [(f[0] + (b[0] - f[0]) * t, q["y0"] + (q["y1"] - q["y0"]) * t + dy, f[1] + (b[1] - f[1]) * t)  # noqa: E731
+                                 for f, b in (x[:2] for x in st)]
+            lo, hi, bk = row(t0, 0.55), row(t0, 1.05), row(t1, 0.40)
+            u = [i * 1.0 for i in range(len(st))]
+            m.grid("usb_white", [lo, hi], [[(x, 0.9) for x in u], [(x, 0.1) for x in u]], facing=toward_field)
+            m.grid("usb_dark", [[(x, y - 0.35, z) for x, y, z in hi], bk], [[(x, 0.9) for x in u], [(x, 0.1) for x in u]],
+                   facing=up_toward_field)
+
+    def _top_wall(self, m, q):
+        """Behind the 300 level: the walk, the back wall, and the windows between concrete columns up to the ceiling."""
+        Q = self.Q
+        b = _mitred(q["front"], q["depth"])
+        w = _mitred(q["front"], q["depth"] + Q["walk"])
+        y = q["y1"]
+        self._ledge2(m, "usb_concrete", b, w, y, y, up)
+        # more points along the line, so its top follows the ceiling
+        line = []
+        for p0, p1 in zip(w[:-1], w[1:]):
+            k = max(1, int(round(math.dist(p0, p1) / 14.0)))
+            line += [tuple(a + (c - a) * i / k for a, c in zip(p0, p1)) for i in range(k)]
+        line.append(w[-1])
+        tops = [self.roof_under(*p) + 0.3 for p in line]
+        sill = [min(y + 2.0, t) for t in tops]
+        self._wall(m, "usb_panel_in", line, y, sill)
+        s = _run_lengths(line)
+        lo = [(p[0], a, p[1]) for p, a in zip(line, sill)]
+        hi = [(p[0], a, p[1]) for p, a in zip(line, tops)]
+        m.grid("LIGHT_usb_clerestory", [lo, hi], [[(x / 9.0, (t - a) / 9.0) for x, t, a in zip(s, tops, sill)],
+                                                 [(x / 9.0, 0.0) for x in s]], facing=toward_field)
+        c = Q["column"]
+        n = max(2, int(round(s[-1] / c["every"])))
+        for k in range(n + 1):
+            x = s[-1] * k / n
+            px, pz = np.interp(x, s, [p[0] for p in line]), np.interp(x, s, [p[1] for p in line])
+            x1 = min(x + 0.5, s[-1])
+            x0 = x1 - 0.5
+            tx = np.array([np.interp(x1, s, [p[0] for p in line]) - np.interp(x0, s, [p[0] for p in line]),
+                           np.interp(x1, s, [p[1] for p in line]) - np.interp(x0, s, [p[1] for p in line])])
+            tx /= math.np_norm(tx)
+            nin = np.array([-tx[1], tx[0]])
+            if float(nin[0] * px + nin[1] * pz) > 0:
+                nin = -nin
+            o = np.array([px, pz])
+            ring = [o - tx * c["w"] / 2, o - tx * c["w"] / 2 + nin * c["d"], o + tx * c["w"] / 2 + nin * c["d"], o + tx * c["w"] / 2]
+            top = self.roof_under(float(px), float(pz))
+            m.grid("usb_concrete", [[(p[0], y, p[1]) for p in ring], [(p[0], top, p[1]) for p in ring]],
+                   [[(0.05 + 0.1 * i, 0.9) for i in range(4)], [(0.05 + 0.1 * i, 0.1) for i in range(4)]],
+                   facing=lambda p_, n_=nin: np.array([n_[0], 0.0, n_[1]]))
+
+    def _light_truss(self, side):
+        """The catwalk truss over the front of the top deck with its unbroken row of floodlights: from past the deck's west end
+        round to the east signs, rising to the west with the roof (2016, 2018 and 2024 camera solves)."""
+        q = self.Q["lights"]
+        path = q["path"] if side == "s" else q["north"]
+        line, ys = [(p[0], p[2]) for p in path], [p[1] for p in path]
+        m = self.meshes.setdefault("usb_lights", Mesh("usb_lights"))
+        P = [(x, y + q["h"], z) for x, y, z in path]
+        for a, b in zip(P[:-1], P[1:]):
+            self._box_truss(m, [a, b], q["w"], q["h"], tile=3.4)
+        inner, up_ = _mitred(line, -q["w"] / 2 - 0.15), _mitred(line, -q["w"] / 2 - 0.75)
+        s = _run_lengths(inner)
+        lo = [(p[0], y - 0.25, p[1]) for p, y in zip(inner, ys)]
+        hi = [(p[0], y + 0.75, p[1]) for p, y in zip(up_, ys)]
+        m.grid("LIGHT_usb_lights", [lo, hi], [[(x / 6.0, 1.0) for x in s], [(x / 6.0, 0.0) for x in s]], facing=toward_field)
+        n = max(2, int(round(s[-1] / q["every"])))
+        for k in range(n):
+            x = s[-1] * (k + 0.5) / n
+            self.light_points.append((float(np.interp(x, s, [p[0] for p in inner])), float(np.interp(x, s, ys)),
+                                      float(np.interp(x, s, [p[1] for p in inner]))))
+
+    # -- the two ends ----------------------------------------------------------------------------------------------------
+    #: the Ring of Honor's plates under the 300 level's stair feet, east to west (2026 and 2024 frames for the south side):
+    #: the stations that carry one, and the first row of the ``usb_honor`` picture for the side
+    HONOR = dict(s=tuple(range(10, 21)), n=tuple(range(18, 7, -1)))
+
+    def _honor_plates(self, m, side, st):
+        for k, i in enumerate(self.HONOR[side]):
+            (fx, fz), (bx, bz) = st[i][0], st[i][1]
+            o = np.array([fx - bx, fz - bz])
+            o /= math.np_norm(o)
+            r_ = np.array([-o[1], o[0]])
+            c = np.array([fx, fz]) + o * 0.62
+            centre = np.array([c[0], 0.0, c[1]])
+            if float(math.np_dot(np.cross(-np.array([o[0], 0.0, o[1]]), (0.0, 1.0, 0.0)), np.array([r_[0], 0.0, r_[1]]))) < 0:
+                r_ = -r_
+            e = np.array([r_[0], 0.0, r_[1]]) * 1.75
+            k += 0 if side == "s" else 11
+            u0, v0 = k % 6 / 6.0, k // 6 / 4.0
+            lo, hi = centre + [0.0, 35.75, 0.0], centre + [0.0, 36.75, 0.0]
+            m.quad("usb_honor", lo - e, lo + e, hi + e, hi - e, (u0 + 0.002, v0 + 0.24), (u0 + 0.164, v0 + 0.24), (u0 + 0.164, v0 + 0.01),
+                   (u0 + 0.002, v0 + 0.01), facing=lambda p_, f=np.array([o[0], 0.0, o[1]]): f)
+        # the wide title plate, "Minnesota Vikings Ring of Honor", between two of them
+        (ax, az), (bx, bz) = st[13][0], st[14][0]
+        if side == "s":
+            a, b = np.array([ax + 0.62, 0.0, az]), np.array([bx + 0.62, 0.0, bz])
+            a, b = a + (b - a) * 0.20, a + (b - a) * 0.76
+            m.quad("usb_wall", b + [0, 35.4, 0], a + [0, 35.4, 0], a + [0, 36.3, 0], b + [0, 36.3, 0], (0.996, 0.62), (0.504, 0.62), (0.504, 0.505),
+                   (0.996, 0.505), facing=lambda p_: np.array([1.0, 0.0, 0.0]))
+
+    def _east_slot(self):
+        """The east end's middle: the tall window between the two halves of the upper decks, the concourses behind the
+        video board, and the tunnel."""
+        Q = self.Q
+        m = self.meshes.setdefault("usb_east", Mesh("usb_east"))
+        un, us = Q["up_n"], Q["up_s"]
+        xn, xs = un["front"][-1][0], us["front"][0][0]
+        z = 126.0
+        cols = [xn + 6.0, 0.5 * (xn + xs), xs - 6.0]
+        m.grid("LIGHT_usb_clerestory", [[(x, 16.0, z) for x in cols], [(x, self.roof_under(x, z), z) for x in cols]],
+               [[(k * 1.4, 4.0) for k in range(3)], [(k * 1.4, 0.0) for k in range(3)]], facing=toward_field)
+        for x, d in ((xn + 0.05, -1.0), (xs - 0.05, 1.0)):
+            za, zb = 100.0 + un["depth"], z
+            m.grid("usb_panel_in", [[(x, 18.0, za), (x, 18.0, zb)], [(x, self.roof_under(x, za), za), (x, self.roof_under(x, zb), zb)]],
+                   [[(0.0, 4.0), (1.0, 4.0)], [(0.0, 0.0), (1.0, 0.0)]], facing=lambda p_, d_=d: np.array([d_, 0.0, 0.0]))
+        # behind the board: two dark floors of concourse from the lower stand's back to the top deck's underside
+        x0, x1 = Q["mid_n"]["front"][-1][0], Q["mid_s"]["front"][0][0]
+        for ya, yb in ((16.0, 25.5), (25.5, 35.2)):
+            m.grid("LIGHT_usb_concourse", [[(x0, ya, 107.0), (x1, ya, 107.0)], [(x0, yb, 107.0), (x1, yb, 107.0)]],
+                   [[(0.0, 1.0), (4.0, 1.0)], [(0.0, 0.0), (4.0, 0.0)]], facing=toward_field)
+        m.grid("usb_concrete", [[(x0, 25.5, 99.5), (x1, 25.5, 99.5)], [(x0, 25.5, 107.0), (x1, 25.5, 107.0)]],
+               [[(0, 0), (4, 0)], [(0, 0.5), (4, 0.5)]], facing=down)
+        m.grid("usb_concrete", [[(x0, 24.6, 99.5), (x1, 24.6, 99.5)], [(x0, 25.6, 99.5), (x1, 25.6, 99.5)]],
+               [[(0, 0.4), (4, 0.4)], [(0, 0.1), (4, 0.1)]], facing=toward_field)
+        # the tunnel under its purple canopy, right of the uprights as seen from the west
+        # its place and the low corner tunnel's from the solved 2026 broadcast frame
+        for a, b, zt, y0, y1, zb in ((-11.9, -17.6, 61.0, 3.05, 5.4, 63.0), (31.6, 26.0, 60.4, 2.6, 3.7, 62.0)):
+            m.quad("usb_portal", (a, 0.0, zt + 0.6), (b, 0.0, zt + 0.6), (b, y0, zt + 0.6), (a, y0, zt + 0.6), (0, 1), (1, 1), (1, 0), (0, 0),
+                   facing=toward_field)
+            m.quad("usb_wall", (a, y0, zt), (b, y0, zt), (b, y1, zb), (a, y1, zb), (0.004, 0.995), (0.496, 0.995), (0.496, 0.505), (0.004, 0.505),
+                   facing=toward_field)
+            m.quad("usb_dark", (a, y0 - 0.05, zt), (b, y0 - 0.05, zt), (b, y1 - 0.05, zb + 0.1), (a, y1 - 0.05, zb + 0.1), (0, 1), (1, 1), (1, 0), (0, 0),
+                   facing=down)
+            for x, d in ((a, 1.0), (b, -1.0)):
+                m.grid("usb_concrete", [[(x, 0.0, zt), (x, 0.0, zt + 4.0)], [(x, y0, zt), (x, y1, zt + 4.0)]],
+                       [[(0, 1), (0.6, 1)], [(0, 0), (0.6, 0)]], facing=lambda p_, d_=d: np.array([d_, 0.0, 0.0]))
+
+    def _west_end(self):
+        """The main concourse from the west stand's back to the glass, its rail, and the frame that carries the Polaris
+        sign and a ribbon board beside the video board."""
+        Q = self.Q
+        m = self.meshes.setdefault("usb_west", Mesh("usb_west"))
+        back = list(Q["low_w"]["back"])
+        y = Q["low_w"]["y1"]
+        far = [(-112.0, -49.5), (-91.0, -109.4), (-37.6, -120.4), (-16.0, -124.8), (4.7, -129.0), (36.0, -174.8), (104.6, -96.0), (115.5, -86.0)]
+        # one point of the glass side for every point of the stand's back
+        g, h = _run_lengths(far), _run_lengths(back)
+        far = [(float(np.interp(v / h[-1] * g[-1], g, [p[0] for p in far])), float(np.interp(v / h[-1] * g[-1], g, [p[1] for p in far])))
+               for v in h]
+        m.grid("usb_concrete", [[(p[0], y, p[1]) for p in back], [(p[0], y + 0.4, p[1]) for p in far]],
+               [[(p[0] / 8, p[1] / 8) for p in back], [(p[0] / 8, p[1] / 8) for p in far]], facing=up)
+        self._wall(m, "usb_black", back, y, y + 1.0)
+        S = {"usb_truss": (0.01, 0.01)}
+        a, b = np.array([-48.0, -84.0]), np.array([-25.5, -101.0])
+        d = (b - a) / math.np_norm(b - a)
+        n = np.array([-d[1], d[0]])
+        n = n if float(math.np_dot(n, a)) < 0 else -n
+        for t in (0.02, 0.36, 0.70, 1.0):
+            p = a + (b - a) * t
+            self._tube(m, "usb_truss", [(p[0], y, p[1]), (p[0], 41.0, p[1])], 0.28, S["usb_truss"])
+        for h in (24.0, 34.0, 41.0):
+            self._tube(m, "usb_truss", [(a[0], h, a[1]), (b[0], h, b[1])], 0.25, S["usb_truss"])
+        line = [tuple(a + n * 0.5), tuple(b + n * 0.5)]
+        self._wall(m, "LIGHT_usb_ads", line, 29.6, 32.2, per_m=1 / 41.6, v=(0.99, 0.51), u0=0.06)
+        s0, s1 = b + (a - b) * 0.36, b + (a - b) * 0.70
+        self._wall(m, "LIGHT_usb_polaris", [tuple(s1 + n * 0.45), tuple(s0 + n * 0.45)], 36.0, 38.4, per_m=1 / math.dist(s0, s1), v=(0.49, 0.01))
+        # north of the board: two walkways from the ridge mast to the table terraces, a dark wall between them, HYUNDAI on it (2026)
+        A, B = np.array([22.9, -101.0]), np.array([31.8, -95.2])
+        for y0 in (20.6, 26.0):
+            self._wall(m, "usb_concrete", [tuple(A), tuple(B)], y0, y0 + 0.9)
+            m.quad("usb_concrete", (A[0], y0 + 0.9, A[1]), (B[0], y0 + 0.9, B[1]), (B[0] + 1.2, y0 + 0.9, B[1] - 1.8), (A[0] + 1.2, y0 + 0.9, A[1] - 1.8),
+                   (0, 0), (1.3, 0), (1.3, 0.25), (0, 0.25), facing=up)
+        side = np.array([0.55, -0.84]) * 0.3
+        self._wall(m, "usb_black", [tuple(A + (B - A) * 0.33 + side), tuple(B + side)], 21.5, 26.0)
+        S0, S1 = A + (B - A) * 0.40 + side * 0.4, A + (B - A) * 0.97 + side * 0.4
+        self._wall(m, "LIGHT_usb_polaris", [tuple(S0), tuple(S1)], 21.8, 23.3, per_m=1 / math.dist(S0, S1), v=(0.99, 0.51))
+        self._wall(m, "usb_black", [tuple(a - n * 0.2), tuple(b - n * 0.2)], 29.6, 32.2, facing=lambda p_: np.array([-n[0], 0.0, -n[1]]))
+        self._wall(m, "usb_black", [tuple(s1 - n * 0.2), tuple(s0 - n * 0.2)], 36.0, 38.4, facing=lambda p_: np.array([-n[0], 0.0, -n[1]]))
+
+    # -- the roof's inside ------------------------------------------------------------------------------------------------
+    def _roof(self):
+        """The outside as before; the inside is its own ceiling (see ``roof_under``) on the ridge's measured line."""
+        super()._roof()
+        # the top as the 2018 aerials show it: the clear ETFE from a slim gutter at the south and west edges to the ridge, and
+        # the metal deck from the ridge north and out over the prow
+        top_s = self.meshes["usb_roof_top"] = Mesh("usb_roof_top")
+        uv = lambda row: [(x / 12.0, z / 12.0) for x, _y, z in row]  # noqa: E731
+        clear, metal, gutter = [], [], []
+        for z, xa, xb in self._roof_stations():
+            xr = 8.0 - 3.3 * min(max((130.0 - z) / 259.5, 0.0), 1.0)                          # the ETFE's upper edge: the gable's peak to A
+            xt = self._ridge_at(z)[0]
+            at = lambda x, z=z: (x, self.roof_top(x, z), z)  # noqa: E731
+            if z > 128.0:                                                                     # the east edge itself, point for point
+                east = sorted((float(p_[0]), float(p_[1])) for p_ in self.outline() if p_[1] > 126.0)
+                edge = lambda q_: (q_[0], self.roof_top(q_[0], q_[2]), max(q_[2], float(np.interp(q_[0], [e[0] for e in east], [e[1] for e in east]))))  # noqa: E731
+                for rows in (gutter, clear, metal):
+                    rows.append([edge(q_) for q_ in rows[-1]])
+                continue
+            if abs(z + 129.5) < 0.2:                                                          # the glass's top corner A, where both begin
+                gutter.append([at(xr - 0.30), at(xr - 0.28)])
+                clear.append([at(xr - 0.28 + 0.14 * t) for t in (0.0, 1.0, 2.0)])
+            elif z >= -129.6 and xa < xr - 0.3:
+                g_ = min(1.8, 0.5 * (xr - xa))
+                gutter.append([at(xa), at(xa + g_)])
+                clear.append([at(xa + g_ + (xr - xa - g_) * t) for t in (0.0, 0.5, 1.0)])
+            x0 = max(xa, xr) if z >= -129.6 else xa
+            xt = min(max(xt, x0), xb)
+            metal.append([at(x0), at(xt), at((xt + xb) / 2), at(xb)])
+        for mat, rows in (("usb_zinc_top", gutter), ("usb_etfe_top", clear), ("usb_zinc_top", metal)):
+            top_s.grid(mat, rows, [uv(r) for r in rows], facing=up)
+        und = self.meshes["usb_roof_under"] = Mesh("usb_roof_under")
+        for south in (True, False):
+            rows, uvs = [], []
+            for z, xa, xb in self._roof_stations():
+                xr = self.ridge_x(z)
+                # the ceiling ends at the walls' tops; past them the roof overhangs outside
+                xa = max(xa, float(np.interp(z, (-110.0, -23.0, 107.0, 128.5), (-91.5, -111.0, -97.5, 1.5))) + 1.4)
+                xb = min(xb, float(np.interp(z, (-93.0, -88.0, 61.0, 128.0, 128.6), (112.0, 112.5, 104.2, 60.0, 9.0))) - 1.4) if z > -93.0 else xb
+                x0, x1 = (xa, min(xr, xb)) if south else (max(xr, xa), xb)
+                if x1 - x0 < 0.5:
+                    if len(rows) >= 2:
+                        und.grid("usb_etfe_under" if south else "usb_roof_under", rows, uvs, facing=down)
+                    rows, uvs = [], []
+                    continue
+                xs = [x0, x0 + 0.5 * (x1 - x0), x1]
+                rows.append([(x, self.roof_under(x, z), z) for x in xs])
+                uvs.append([(x / 12.0, z / 12.0) for x in xs])
+            if len(rows) >= 2:
+                und.grid("usb_etfe_under" if south else "usb_roof_under", rows, uvs, facing=down)
+
+    def _truss(self):
+        """The ridge truss, open and deep, and the leaning mast that carries each of its ends."""
+        q = self.Q["ridge_truss"]
+        m = self.meshes.setdefault("usb_truss", Mesh("usb_truss"))
+        zs = np.linspace(q["z"][0], q["z"][1], 9)
+        top = [(self.ridge_x(z), self.roof_under(self.ridge_x(z), z) - 0.2, float(z)) for z in zs]
+        self._box_truss(m, top, q["w"], q["depth"], tile=14.0)
+        for sx in (-1, 1):
+            self._tube(m, "usb_truss", [(x + sx * q["w"] / 2, y - q["depth"], z) for x, y, z in top[::2]], 0.55)
+        for foot, head in self.Q["masts"]:
+            F, H = np.array(foot), np.array(head)
+            hf, hh = 1.0, q["w"] / 2                        # narrow at the foot, the truss's own width at the head
+            d = (H - F) / math.np_norm(H - F)
+            w_ = np.array([1.0, 0.0, 0.0])
+            v_ = np.cross(w_, d)
+            ring = lambda c, h: [c + w_ * sx * h + v_ * sy * h for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]  # noqa: E731
+            A, B = ring(F, hf), ring(H, hh)
+            bays = max(2, round(math.dist(foot, head) / 6.0))
+            for i in range(4):
+                j = (i + 1) % 4
+                out = (A[i] + A[j]) / 2 - F
+                m.quad("usb_truss", A[i], A[j], B[j], B[i], (0, 0), (0, 1), (bays, 1), (bays, 0), facing=lambda p_, o=out: o)
+                self._tube(m, "usb_truss", [A[i], B[i]], 0.22)
+
+    def _queen_trusses(self):
+        """The transverse trusses either side of the ridge: a box truss close under the roof and, hung under it, the slim
+        lower chord of the queen's post in a shallow V on raking posts; and the lighter trusses along the building."""
+        q = self.Q["truss"]
+        m = self.meshes.setdefault("usb_trusses", Mesh("usb_trusses"))
+        d = np.array(self.p["trusses"]["dir"], float)
+        d /= math.np_norm(d)
+        P = self.outline()
+        depth_r = self.Q["ridge_truss"]["depth"]
+        for zc in np.linspace(q["z"][0], q["z"][1], q["count"]):
+            o = np.array([self.ridge_x(zc), zc])
+            hits = []
+            for i in range(len(P)):
+                a, b = P[i], P[(i + 1) % len(P)]
+                e = b - a
+                den = d[0] * (-e[1]) - d[1] * (-e[0])
+                if abs(den) < 1e-12:
+                    continue
+                w = a - o
+                t = (w[0] * (-e[1]) - w[1] * (-e[0])) / den
+                u = (d[0] * w[1] - d[1] * w[0]) / den
+                if 0 <= u <= 1:
+                    hits.append(t)
+            for far in (min(hits) + q["inset"], max(hits) - q["inset"]):
+                if abs(far) < 25.0:
+                    continue
+                at = lambda t, dy=0.0: (float(o[0] + d[0] * far * t), self.roof_under(float(o[0] + d[0] * far * t), float(o[1] + d[1] * far * t)) - 0.25 - dy,  # noqa: E731,B023
+                                        float(o[1] + d[1] * far * t))
+                self._box_truss(m, [at(0.0), at(0.5), at(1.0)], q["w"], q["depth"], tile=5.6)
+                low = q["depth"] + q["drop"]
+                chord = [at(0.03, depth_r - 1.0), at(0.34, low), at(0.66, low), at(0.97, q["depth"] - 0.2)]
+                self._tube(m, "usb_truss", chord, q["chord"] / 2)
+                for t, lean in ((0.34, (-0.05, 0.05)), (0.66, (-0.05, 0.05))):
+                    for k in lean:
+                        self._tube(m, "usb_truss", [at(t, low), at(t + k, q["depth"] - 0.2)], 0.17)
+        pq = self.Q["purlin"]
+        zs = [-108.0, -40.0, 34.0, 106.0]
+        for south in (True, False):
+            for f in pq["at"]:
+                line = []
+                for z in zs:
+                    xr = self.ridge_x(z)
+                    x = xr + (-92.0 - xr) * f if south else xr + (92.0 - xr) * f
+                    line.append((x, self.roof_under(x, z) - 0.25, z))
+                self._box_truss(m, line, pq["w"], pq["depth"], tile=7.0, side=(1.0, 0.0, 0.0))
+
+    # -- signs ------------------------------------------------------------------------------------------------------------
+    def _board_sign(self, m, mat, q, box=None, v=(0.0, 1.0), back=True):
+        """A flat sign of any four corners in an upright plane z = const, seen from the field (west): the texture covers the
+        corners' bounding box (or ``box``: left x, right x, bottom, top), so its lettering keeps its shape."""
+        c = [q[k] for k in ("tl", "tr", "br", "bl")]
+        xs, ys = [p[0] for p in c], [p[1] for p in c]
+        xl, xr, yb, yt = box or (max(xs), min(xs), min(ys), max(ys))
+        uv = [((x - xl) / (xr - xl), v[0] + (v[1] - v[0]) * (yt - y) / (yt - yb)) for x, y in c]
+        P = [(x, y, q["z"]) for x, y in c]
+        m.quad(mat, P[3], P[2], P[1], P[0], uv[3], uv[2], uv[1], uv[0], facing=lambda p_: np.array([0.0, 0.0, -1.0]))
+        if back:
+            B = [(x, y, q["z"] + 0.35) for x, y in c]
+            m.quad("usb_black", B[3], B[2], B[1], B[0], (0, 1), (1, 1), (1, 0), (0, 0), facing=lambda p_: np.array([0.0, 0.0, 1.0]))
+
+    def _east_signs(self):
+        Q = self.Q
+        m = self.meshes.setdefault("usb_east", Mesh("usb_east"))
+        self._board_sign(m, "LIGHT_usb_panels", Q["sign_3m"], v=(0.004, 0.652), box=(50.6, 14.3, 49.8, 65.2))
+        self._board_sign(m, "LIGHT_usb_blue_sign", Q["sign_usb"], box=(-0.2, -41.3, 47.0, 63.6))
+        self._board_sign(m, "usb_navy", Q["strip_usb"])
+        # the south club level's wordmark box on the ribbon's line (triangulated 2024, still there in 2026)
+        for x0_, z0_, x1_, z1_ in ((-69.35, -5.5, -69.35, 4.6),):
+            y0_, y1_ = 17.8, 20.0
+            m.quad("LIGHT_usb_ads", (x0_, y0_, z1_), (x1_, y0_, z0_), (x1_, y1_, z0_), (x0_, y1_, z1_), (0.184, 0.49), (0.508, 0.49), (0.508, 0.01),
+                   (0.184, 0.01), facing=lambda p_: np.array([1.0, 0.0, 0.0]))
+            for z_, d_ in ((z0_, -1.0), (z1_, 1.0)):
+                m.quad("usb_concrete", (x0_, y0_, z_), (x0_ - 1.2, y0_, z_), (x0_ - 1.2, y1_, z_), (x0_, y1_, z_), (0, 1), (1, 1), (1, 0), (0, 0),
+                       facing=lambda p_, v=np.array([0.0, 0.0, d_]): v)
+            m.quad("usb_concrete", (x0_, y1_, z0_), (x0_, y1_, z1_), (x0_ - 1.2, y1_, z1_), (x0_ - 1.2, y1_, z0_), (0, 1), (1, 1), (1, 0), (0, 0), facing=up)
+        # the wordmark on the club ribbon left of the board
+        z, y = Q["mid_n"]["front"][-1][1] - 0.55, 17.9
+        m.quad("LIGHT_usb_ads", (12.9, y, z), (2.7, y, z), (2.7, y + 2.0, z), (12.9, y + 2.0, z), (0.184, 0.49), (0.508, 0.49), (0.508, 0.01),
+               (0.184, 0.01), facing=toward_field)
+        x0, z0, x1, z1, h, yl = self.p["east"]["panel_lol"]
+        a, b = np.array([x0, z0]), np.array([x1, z1])
+        d = (b - a) / math.np_norm(b - a)
+        n = np.array([-d[1], d[0]])
+        c = (a + b) / 2
+        n = n if float(math.np_matmul(n, -c)) > 0 else -n
+        self._panel(m, "LIGHT_usb_panels", (c[0], yl, c[1]), (n[0], 0.0, n[1]), math.dist(a, b), h, (0.665, 0.995))
+
+    def flag_top(self, x, z):
+        return self.Q["flag"]["top"]
+
+    # -- the outside, measured ----------------------------------------------------------------------------------------------
+    #: The shell's folds (metres; stadiums/STATUS_domes.md): seven outside photographs, 2017 to 2025, solved together with the
+    #: outline's corners and the published heights (rms 0.3 to 6 px). A, C, T: the great glass's top corners and the prow's tip;
+    #: Cb, F: the glass's feet; M, R, Q: the grey facet of the north-west front; KT, KB, Z: the south front's first fold;
+    #: W1, F2, F3: the south-east fold; OT, OB, OL: the glazed opening under the south front; EL, ER, GL, GR: the east gable's
+    #: glass. E2, N1, F4, F5, NT, NB: the
+    #: north-east corner's two folds and the opening under the north front.
+    SHELL = dict(T=(36.0, 99.5, -175.8), A=(4.7, 88.5, -129.5), C=(-91.5, 65.8, -109.9), Cb=(-90.0, 16.5, -110.2), F=(20.0, 16.5, -134.0),
+                 P1=(34.0, 90.0, -171.4), M=(31.3, 77.8, -166.0), L=(107.6, 65.0, -93.0), R=(112.5, 61.5, -88.0), Q=(108.0, 16.5, -113.0),
+                 Qi=(98.0, 16.5, -105.0), KT=(-111.0, 50.1, -23.0), KB=(-118.0, 16.5, -41.5), Z=(-112.6, 16.5, -48.0),
+                 W1=(-97.5, 49.7, 107.0), F2=(-102.3, 16.5, 92.2), F3=(-61.4, 16.5, 123.8), OT=(-98.3, 43.0, 99.0), OB=(-105.0, 16.5, 64.5),
+                 OL=(-111.6, 18.6, -8.0), EL=(1.5, 70.9, 128.5), ER=(9.2, 71.0, 128.5), GL=(-18.8, 16.5, 135.0), GR=(21.2, 16.5, 129.6),
+                 N1=(104.2, 52.4, 61.0), E2=(60.0, 57.5, 128.0), F4=(63.0, 16.5, 129.6), F5=(105.5, 16.5, 85.0), NT=(104.8, 44.0, 54.0), NB=(108.6, 16.5, 16.0),
+                 NL=(109.5, 18.6, -84.0), NQ=(112.0, 16.5, -96.0))
+    #: how far the roof's edge beam hangs below the roof at the outline's points nearest these corners
+    BEAM = ((-91.5, -109.9, 0.0), (-115.2, -42.3, 4.8), (-97.5, 105.7, 4.8), (-52.5, 124.5, 5.6), (-7.8, 129.3, 3.8), (57.1, 126.5, 4.6),
+            (103.0, 65.8, 4.6), (108.4, -93.5, 5.5))
+
+    def _pane(self, m, mat, pts, out, su=1 / 18.0, v=(0.04, 0.34), y=None, push=0.0):
+        """A flat facet of three or four corners in order round its edge, facing ``out``; the picture runs level along it, ``v``
+        from ``y``'s top to its bottom."""
+        P = np.array(pts, float)
+        n = np.cross(P[1] - P[0], P[2] - P[0])
+        n = n / math.np_norm(n)
+        turn = float(math.np_dot(n, np.array(out, float))) < 0
+        if turn:
+            P, n = P[::-1], -n
+        P = P + n * push
+        h = np.array([-n[2], 0.0, n[0]])
+        h = h / max(float(math.np_norm(h)), 1e-6)
+        if mat in ("usb_zinc", "LIGHT_usb_facade_glass") and abs(float(n[1])) < 0.6:
+            self.__dict__.setdefault("shell_panes", []).append((P, n))
+        y1, y0 = y or (float(P[:, 1].max()), float(P[:, 1].min()))
+        ids = [m.v(q, (float(math.np_dot(q, h)) * su, v[0] + (v[1] - v[0]) * (y1 - q[1]) / max(y1 - y0, 0.01)), n) for q in P]
+        # a twisted facet splits along the same diagonal from both sides, or its back shows through its front
+        m.strip(mat, ids if len(ids) == 3 else [ids[k] for k in ((1, 2, 0, 3) if turn else (0, 1, 3, 2))])
+        return n
+
+    def _inner_pane(self, mat, pts, out):
+        """The same facet from the seats: charcoal panels, or the glass with downtown behind it."""
+        g = self.meshes.setdefault("usb_glass", Mesh("usb_glass"))
+        inw = -np.array(out, float)
+        c = np.mean([np.array(q, float) for q in pts], axis=0)
+        pts = [c + (np.array(q, float) - c) * 0.965 for q in pts]                    # clear of the neighbouring facets' edges
+        if mat == "glass":
+            self._pane(g, "LIGHT_usb_glasswall", pts, inw, 1 / 9.0, (0.0, 4.0), (89.0, 17.0), 0.9)
+            sky = self.meshes.setdefault("usb_skyline", Mesh("usb_skyline"))
+            at = len(sky.P)
+            self._pane(sky, "LIGHT_usb_skyline", pts, inw, push=0.7)
+            a0, _s, a1 = SKYLINE_AZ
+            for i in range(at, len(sky.P)):
+                az, tan = skyline_angles(*sky.P[i])
+                sky.UV[i] = skyline_uv(min(max(az, SKYLINE_AZ[1]), a1), tan, 1)
+        else:
+            self._pane(self.meshes["usb_facade"], "usb_panel_in", pts, inw, 1 / 9.0, (0.0, 6.0), (100.0, 17.0), 0.35)
+
+    def _facade(self):
+        S = {k: np.array(v, float) for k, v in self.SHELL.items()}
+        m = self.meshes.setdefault("usb_facade", Mesh("usb_facade"))
+        g = self.meshes.setdefault("usb_glass", Mesh("usb_glass"))
+        self.glass_faces = []
+        glass = dict(su=1 / 20.0, v=(0.02, 0.80), y=(76.0, 16.5))
+        west, nw, south, east, north = (0, 0, -1), (0.6, 0, -0.8), (-1, 0, 0), (0, 0, 1), (1, 0, 0)
+        # the great glass wall: its flat faces as before (downtown inside and mirrored outside), and the sliver under the prow
+        s = 0.0
+        for a, b, n, w in self._edges():
+            if not w:
+                continue
+            L = math.dist(a, b)
+            k = int(math.ceil(L / 16.0))
+            ts = [i / k for i in range(k + 1)]
+            pts = [a + (b - a) * t for t in ts]
+            tops = [self.roof_top(float(q[0]), float(q[1])) for q in pts]
+            self.glass_faces.append((a, b, n, True, ts, tops))
+            us = [(s + L * t) / 8.0 for t in ts]
+            for off, face, mat in ((-0.3, -n, "LIGHT_usb_glasswall"), (0.3, n, "LIGHT_usb_mullions")):
+                g.grid(mat, [[(q[0] + n[0] * off, self.GRADE - 0.5, q[1] + n[1] * off) for q in pts],
+                                               [(q[0] + n[0] * off, y, q[1] + n[1] * off) for q, y in zip(pts, tops)]],
+                       [[(u, 0.0) for u in us], [(u, (y - self.GRADE) / 18.0) for u, y in zip(us, tops)]],
+                       facing=lambda p_, f=face: np.array([f[0], 0.0, f[1]]))
+            for y0, y1, v0, v1 in ((-1.6, 0.1, 0.98, 0.91), (-2.0, -1.6, 0.30, 0.26)):       # the pale gutter over the glass
+                m.grid("usb_zinc", [[(q[0] + n[0] * 0.7, y + y0, q[1] + n[1] * 0.7) for q, y in zip(pts, tops)],
+                                    [(q[0] + n[0] * 0.7, y + y1, q[1] + n[1] * 0.7) for q, y in zip(pts, tops)]],
+                       [[(u, v0) for u in us], [(u, v1) for u in us]], facing=lambda p_, f=n: np.array([f[0], 0.0, f[1]]))
+            s += L
+        foot = (S["A"][0], 16.5, S["A"][2])
+        self._pane(g, "LIGHT_usb_facade_glass", [S["A"], foot, S["F"]], west, **glass)
+        self._inner_pane("glass", [S["A"], foot, S["F"]], west)
+        # the five pivoting doors' frames, read off the 2019 plaza photograph on the glass's plane
+        d = (S["C"] - S["A"]) * [1, 0, 1]
+        d = d / math.np_norm(d)
+        n = np.array([d[2], 0.0, -d[0]])
+        n = n if n[2] < 0 else -n
+        P0 = S["A"] * [1, 0, 1] + d * -1.5 + n * 0.75
+        top = lambda t: 45.1 - 6.6 * t / 83.7  # noqa: E731
+        for k in range(6):
+            q = P0 + d * (83.7 * k / 5)
+            m.quad("usb_white", q - d * 0.22 + [0, 17, 0], q + d * 0.22 + [0, 17, 0], q + d * 0.22 + [0, top(83.7 * k / 5), 0], q - d * 0.22 + [0, top(83.7 * k / 5), 0],
+                   (0, 1), (1, 1), (1, 0), (0, 0), facing=lambda p_: n)
+        a, b = P0, P0 + d * 83.7
+        m.quad("usb_white", a + [0, top(0) - 0.45, 0], b + [0, top(83.7) - 0.45, 0], b + [0, top(83.7), 0], a + [0, top(0), 0], (0, 1), (1, 1), (1, 0), (0, 0),
+               facing=lambda p_: n)
+        for k in range(5):                                                                   # the white gate signs over the entrances
+            q = P0 + d * (83.7 * (k + 0.5) / 5)
+            m.quad("usb_white", q - d * 5.4 + [0, 20.2, 0], q + d * 5.4 + [0, 20.2, 0], q + d * 5.4 + [0, 21.4, 0], q - d * 5.4 + [0, 21.4, 0],
+                   (0, 1), (1, 1), (1, 0), (0, 0), facing=lambda p_: n)
+        # the gutter along the blade's top, which also covers the ceiling's edge over the leaning wall
+        q = np.array([-0.83, 0.0, -0.56]) * 0.9
+        self._pane(m, "usb_zinc", [S["T"] + q + [0, 0.5, 0], S["A"] + q + [0, 0.5, 0], S["A"] + q - [0, 1.7, 0], S["T"] + q - [0, 1.7, 0]], q, v=(0.93, 0.98))
+        self._pane(m, "usb_zinc", [S["T"] + q - [0, 1.7, 0], S["A"] + q - [0, 1.7, 0], S["A"] - [0, 1.7, 0], S["T"] - [0, 1.7, 0]], (0, -1, 0), v=(0.3, 0.34))
+        # the prow: the blade leaning out over the plaza, and the folded north-west front
+        blade = (-0.83, 0, -0.56)
+        self._pane(m, "usb_zinc", [S["T"], S["A"], S["F"]], blade)
+        self._inner_pane("panel", [S["T"], S["A"], S["F"]], blade)
+        K = np.array([108.4, self.roof_top(108.4, -93.5), -93.5])
+        self._pane(m, "usb_zinc", [S["T"], K, S["L"], S["P1"]], nw)
+        self._inner_pane("panel", [S["T"], K, S["L"], S["P1"]], nw)
+        self._pane(g, "LIGHT_usb_facade_glass", [S["P1"], S["L"], S["M"]], nw, **glass)
+        self._inner_pane("glass", [S["P1"], S["L"], S["M"]], nw)
+        self._pane(m, "usb_zinc", [S["L"], S["R"], S["M"]], (0.4, 0.8, -0.4))
+        self._pane(m, "usb_zinc", [S["M"], S["R"], S["Q"]], nw)
+        self._pane(m, "usb_zinc", [S["M"], S["Q"], S["Qi"]], (-0.4, -0.8, -0.3), v=(0.3, 0.34))
+        self._pane(g, "LIGHT_usb_facade_glass", [S["M"], S["Qi"], S["F"]], nw, **glass)
+        self._inner_pane("glass", [S["M"], S["Qi"], S["F"]], nw)
+        # the low glazed lobby under it, its terrace on top
+        lob = [np.array(q, float) for q in ((27.0, 25.0, -133.0), (62.0, 25.0, -133.5), (96.0, 25.0, -106.5))]
+        low = [np.array(q, float) for q in ((23.0, 16.5, -138.5), (57.0, 16.5, -142.5), (98.0, 16.5, -110.0))]
+        for i in (0, 1):
+            self._pane(g, "LIGHT_usb_facade_glass", [low[i], low[i + 1], lob[i + 1], lob[i]], nw if i else (0, 0, -1), su=1 / 20.0, v=(0.5, 0.82), y=(25.0, 16.5))
+        self._pane(m, "usb_concrete", [lob[0], lob[1], lob[2], np.array([60.0, 25.0, -112.0])], (0, 1, 0), su=0.1, v=(0, 1))
+        # the south front: the first fold with the glass triangle at the corner, the long wall over its glazed opening, the fold
+        # at the south-east corner; the same again on the north side
+        edge = 0.9
+        c = S["Cb"] - S["C"]
+        self._pane(g, "LIGHT_usb_facade_glass", [S["C"], S["Cb"], S["Z"]], (-0.94, 0, -0.33), **glass)
+        self._pane(m, "usb_zinc", [S["C"], S["Z"], S["KB"], S["KT"]], (-0.94, 0, -0.33))
+        self._inner_pane("panel", [S["C"], S["Cb"], S["Z"]], (-0.94, 0, -0.33))
+        self._inner_pane("panel", [S["C"], S["Z"], S["KB"], S["KT"]], (-0.94, 0, -0.33))
+        m.quad("usb_white", S["C"] + [-edge, 0, -0.9], S["Cb"] + [-edge, 0, -0.9], S["Cb"] + [edge, 0, -1.1], S["C"] + [edge, 0, -1.1], (0, 0), (0, 1), (1, 1), (1, 0),
+               facing=lambda p_: np.array([0.0, 0.0, -1.0]))
+        m.quad("usb_white", S["C"] + [-edge, 0, -0.9], S["Cb"] + [-edge, 0, -0.9], S["Cb"] + [-edge - 0.4, 0, 1.0], S["C"] + [-edge - 0.4, 0, 1.0], (0, 0), (0, 1), (1, 1), (1, 0),
+               facing=lambda p_: np.array([-1.0, 0.0, 0.0]))
+        trim = []
+        for out, KT, KB, W1, OT, OB, OL, F2, x in ((south, "KT", "KB", "W1", "OT", "OB", "OL", "F2", 1.0), (north, "R", "NQ", "N1", "NT", "NB", "NL", "F5", -1.0)):
+            kt, kb, w1, ot, ob, ol, f2 = (S[k] for k in (KT, KB, W1, OT, OB, OL, F2))
+            self._pane(m, "usb_zinc", [kt, kb, ol, ot], out)
+            self._pane(m, "usb_zinc", [kt, ot, w1], out)
+            self._pane(m, "usb_zinc", [w1, ot, ob, f2], out)
+            r = np.array([2.2 * x, 0.0, 0.0])                                                 # the opening's reveal and its glass
+            self._pane(m, "usb_zinc", [ot, ol, ol + r, ot + r], (0, -1, 0), v=(0.3, 0.34))
+            self._pane(m, "usb_zinc", [ot, ob, ob + r, ot + r], (0, 0.3, -1), v=(0.3, 0.34))
+            ob2, ol2 = ob + r, np.array([ol[0], 16.5, ol[2]]) + r
+            self._pane(g, "LIGHT_usb_facade_glass", [ot + r, ol + r, ol2, ob2], out, **glass)
+            ow = ot + (ob - ot) * 0.555
+            trim.append([ol + [-0.3 * x, 0.0, 0.0], ow + [-0.35 * x, 0.0, 0.0], f2 + (w1 - f2) * 0.41 + [-0.35 * x, 0.0, 0.0]])
+        # the south-east and north-east folds and the east gable with its glass
+        self._pane(m, "usb_zinc", [S["W1"], S["F2"], S["F3"]], (-0.6, 0, 0.8))
+        self._pane(m, "usb_zinc", [S["E2"], S["F4"], S["F5"], S["N1"]], (0.7, 0, 0.7))
+        self._pane(m, "usb_zinc", [S["W1"], S["F3"], S["GL"], S["EL"]], east)
+        self._pane(m, "usb_zinc", [S["ER"], S["GR"], S["F4"], S["E2"]], east)
+        self._pane(g, "LIGHT_usb_facade_glass", [S["EL"], S["GL"], S["GR"], S["ER"]], east, **glass)
+        on = lambda a, b, y: S[a] + (S[b] - S[a]) * ((y - S[a][1]) / (S[b][1] - S[a][1]))  # noqa: E731
+        trim[0] += [on("W1", "F3", 32.0) + [-0.3, 0, 0.35], on("EL", "GL", 33.4) + [0, 0, 0.35]]
+        trim[1] += [on("E2", "F4", 40.0) + [0.3, 0, 0.35], on("ER", "GR", 29.0) + [0, 0, 0.35]]
+        for line in trim:
+            for a, b in zip(line[:-1], line[1:]):
+                f = np.array([(b - a)[2], 0.0, -(b - a)[0]])
+                f = f if float(math.np_dot(f, a * [1, 0, 1])) > 0 else -f
+                m.quad("usb_white", a - [0, 0.65, 0], b - [0, 0.65, 0], b + [0, 0.65, 0], a + [0, 0.65, 0], (0, 1), (1, 1), (1, 0), (0, 0), facing=lambda p_, f=f: f)
+        self._eaves(m, g, S)
+        self._outer_signs(S)
+
+    def _eaves(self, m, g, S):
+        """Between the walls and the roof: the roof's edge beam, its soffit, the band of clerestory glass set back under it and the
+        dark ledge on the walls' tops (2017 aerials)."""
+        P = self.outline()
+        near = lambda x, z: int(np.argmin([math.hypot(a - x, b - z) for a, b in P]))  # noqa: E731
+        i0, i1 = near(-91.5, -109.9), near(108.4, -93.5)
+        ring = [P[(i0 - k) % len(P)] for k in range((i0 - i1) % len(P) + 1)]                 # from the south-west corner round by the east
+        # a point of the eave over every fold of the walls, so the ledge follows their corners
+        for x, z in ((-111.0, -23.0), (1.5, 129.0), (9.2, 128.9), (104.0, 61.0)):
+            hits = []
+            for i, (a, b) in enumerate(zip(ring[:-1], ring[1:])):
+                e = b - a
+                t = float(math.np_dot(np.array([x, z]) - a, e)) / float(math.np_dot(e, e))
+                if 0.02 < t < 0.98:
+                    hits.append((math.dist(a + e * t, (x, z)), i, a + e * t))
+            _d, i, q = min(hits, key=lambda h_: h_[0])
+            ring.insert(i + 1, q)
+        run = np.concatenate([[0.0], np.cumsum([math.dist(a, b) for a, b in zip(ring[:-1], ring[1:])])])
+        at = [run[int(np.argmin([math.hypot(a - x, b - z) for a, b in ring]))] for x, z, _d in self.BEAM]
+        beam = np.interp(run, at, [q[2] for q in self.BEAM])
+        wall = [S[k] for k in ("C", "KT", "W1", "EL", "ER", "E2", "N1", "R", "L")]
+        rows = [[], [], [], [], []]
+        mid = np.mean(P, axis=0)
+        for q, d_ in zip(ring, beam):
+            best = None
+            for a, b in zip(wall[:-1], wall[1:]):
+                e = (b - a)[[0, 2]]
+                t = min(max(float(math.np_dot(q - a[[0, 2]], e)) / max(float(math.np_dot(e, e)), 1e-9), 0.0), 1.0)
+                w_ = a + (b - a) * t
+                k_ = math.hypot(q[0] - w_[0], q[1] - w_[2])
+                if best is None or k_ < best[0]:
+                    best = (k_, w_)
+            w_ = best[1]
+            y = self.roof_top(float(q[0]), float(q[1]))
+            c = np.array([mid[0] - w_[0], 0.0, mid[1] - w_[2]])
+            c = c / math.np_norm(c) * min(0.7, d_ * 0.5)
+            yb = max(y - d_, w_[1])
+            rows[0].append((q[0], y, q[1]))
+            rows[1].append((q[0], yb, q[1]))
+            rows[2].append((w_[0] + c[0], yb, w_[2] + c[2]))
+            rows[3].append((w_[0] + c[0], w_[1], w_[2] + c[2]))
+            rows[4].append((w_[0], w_[1], w_[2]))
+        out = lambda p_: np.array([p_[0], 0.0, p_[2]])  # noqa: E731
+        us = [r / 16.0 for r in run]
+        band = lambda v: [(u, v) for u in us]  # noqa: E731
+        m.grid("usb_zinc", [rows[1], rows[0]], [band(0.2), band(0.04)], facing=out)
+        m.grid("usb_zinc", [rows[2], rows[1]], [band(0.34), band(0.3)], facing=down)
+        g.grid("LIGHT_usb_facade_glass", [rows[3], rows[2]], [[(u * 1.6, 0.30) for u in us], [(u * 1.6, 0.02) for u in us]], facing=out)
+        m.grid("usb_zinc", [rows[4], rows[3]], [band(0.34), band(0.3)], facing=up)
+        for i in range(len(ring) - 1):
+            q = np.array([rows[4][i], rows[4][i + 1], np.array(rows[2][i + 1]) + [0, 12, 0], np.array(rows[2][i]) + [0, 12, 0]], float)
+            f = np.array([-(q[1] - q[0])[2], 0.0, (q[1] - q[0])[0]])
+            if float(math.np_norm(f)) > 0.05:
+                f = f / math.np_norm(f)
+                self.shell_panes.append((q, f if float(math.np_dot(f, q[0] * [1, 0, 1])) > 0 else -f))
+        # from the seats the band shows only at the open west corners
+        for ids in ([i for i, r in enumerate(ring) if r[1] < -20.0 and r[0] < 0], [i for i, r in enumerate(ring) if r[1] < -20.0 and r[0] > 0]):
+            if len(ids) > 1:
+                k = lambda r: [(p_[0] * 0.995, p_[1], p_[2] * 0.995) for p_ in (rows[r][i] for i in ids)]  # noqa: E731
+                g.grid("LIGHT_usb_clerestory", [k(3), k(2)], [[(us[i] * 1.5, 1.0) for i in ids], [(us[i] * 1.5, 0.0) for i in ids]],
+                       facing=lambda p_: -np.array([p_[0], 0.0, p_[2]]))
+
+    def _tuck_in(self):
+        """The bowl's rim behind the measured walls: any point of the decks, their rims and the roof's steel that lies past a
+        wall's plane moves in to 0.5 m behind it."""
+        self.tucked = 0
+        for name, m in self.meshes.items():
+            if not name.startswith(("usb_tiers", "usb_up", "usb_low", "usb_mid", "usb_truss", "usb_west", "usb_bowl")) or not len(m.P):
+                continue
+            P = np.array(m.P, float)
+            for _again in (0, 1):
+                for q, n in self.shell_panes:
+                    h = np.array([-n[2], 0.0, n[0]])
+                    h = h / math.np_norm(h)
+                    near = (P[:, 1] > q[:, 1].min()) & (P[:, 1] < q[:, 1].max() + 0.3)
+                    if not near.any():
+                        continue
+                    c = np.stack([math.np_matmul(q, h), q[:, 1]], 1)
+                    o = np.stack([math.np_matmul(P, h), P[:, 1]], 1)
+                    d = math.np_matmul(P - q[0], n)
+                    pos, neg = np.ones(len(P), bool), np.ones(len(P), bool)
+                    for a, b in zip(c, np.roll(c, -1, 0)):
+                        e = b - a
+                        k = e[0] * (o[:, 1] - a[1]) - e[1] * (o[:, 0] - a[0])
+                        L = max(math.hypot(float(e[0]), float(e[1])), 1e-6) * 0.4
+                        pos &= k > -L
+                        neg &= k < L
+                    hit = near & (pos | neg) & (d > -0.5) & (d < 20.0)
+                    if hit.any():
+                        w = np.array([n[0], 0.0, n[2]]) / (n[0] * n[0] + n[2] * n[2])
+                        P[hit] -= np.outer(d[hit] + 0.5, w)
+                        self.tucked += int(hit.sum())
+            m.P = [tuple(float(v) for v in q) for q in P]
+
+    def _outer_signs(self, S):
+        """The wordmarks and the prow's display on the facets that carry them, at the corners read from two photographs each."""
+        m = self.meshes.setdefault("usb_prow", Mesh("usb_prow"))
+        self.prow_boxes = []
+
+        def sign(mat, fold, left, right, y0, y1, out, box=(0.0, 1.0, 0.0, 1.0), slant=None):
+            """``left``/``right``: plan points (x, z) of the lettering's ends as read by a viewer; set 0.5 m off the facet."""
+            A_, B_, C_ = (S[k] for k in fold)
+            n = np.cross(B_ - A_, C_ - A_)
+            n = n / math.np_norm(n)
+            n = n if float(math.np_dot(n, np.array(out, float))) > 0 else -n
+            up_ = np.array([0.0, 1.0, 0.0]) - n * n[1]
+            up_ = up_ / up_[1]
+            r_ = np.array([right[0] - left[0], 0.0, right[1] - left[1]])
+            w_ = float(math.np_norm(r_))
+            r_ = np.array([n[2], 0.0, -n[0]]) / math.hypot(n[0], n[2])
+            r_ = r_ if r_[0] * (right[0] - left[0]) + r_[2] * (right[1] - left[1]) > 0 else -r_
+            c = np.array([(left[0] + right[0]) / 2, 0.0, (left[1] + right[1]) / 2])
+            c = c + n * (float(math.np_dot(A_ - c, n)))                                      # onto the facet at height 0, then along it
+            c = c - up_ * c[1] + n * 0.5
+            corners = [(-w_ / 2, y0), (w_ / 2, y0), (w_ / 2, y1), (-w_ / 2, y1)] if slant is None else [(w_ * a, b) for a, b in slant]
+            u0, u1, v0, v1 = box
+            P = [c + r_ * a + up_ * y for a, y in corners]
+            uv = [(u0 + (u1 - u0) * (a / w_ + 0.5), v1 - (v1 - v0) * (y - y0) / (y1 - y0)) for a, y in corners]
+            m.quad(mat, *P, *uv, facing=lambda p_: n)
+            self.prow_boxes.append((mat, P))
+        two = (4 / 128, 124 / 128, 3 / 64, 42 / 64)
+        one = (2 / 256, 254 / 256, 13 / 64, 49 / 64)
+        blade = (-0.83, 0, -0.56)
+        sign("usb_prow_letters", "TAF", (26.4, -164.7), (9.4, -137.4), 78.6, 89.0, blade, two)
+        sign("LIGHT_usb_prow_display", "TAF", (23.4, -153.6), (11.3, -135.4), 48.4, 62.6, blade,
+             slant=((-0.40, 49.4), (0.35, 48.0), (0.5, 62.8), (-0.5, 61.8)))
+        sign("usb_letters", ("KT", "KB", "W1"), (-109.9, -22.7), (-105.8, 13.8), 42.3, 47.3, (-1, 0, 0), one)
+        sign("usb_prow_letters", ("W1", "F3", "EL"), (-40.1, 119.0), (-15.4, 127.9), 53.4, 62.0, (0, 0, 1), two)
+
+    def _prow(self):
+        """Drawn with the outside (``_outer_signs``)."""
+
+    def _prow_inside(self):
+        """The prow's inside faces are the backs of its measured facets (``_inner_pane``)."""
+
+    #: the roof's lines off the solved photographs: the ridge from the east gable's peak straight to the prow's tip; the south
+    #: slope's edge (z, x, height); the north slope's even pitch (all three solved north corners lie on it within 1 m)
+    RIDGE = ((8.0, 79.5, 130.0), (36.0, 99.9, -175.8))
+    SOUTH_EDGE = ((-175.8, 36.0, 99.9), (-129.5, 4.7, 88.5), (-109.9, -91.5, 65.8), (-42.3, -115.2, 59.2), (105.7, -97.5, 58.3), (114.2, -70.7, 63.9),
+                  (124.5, -52.5, 67.4), (129.9, -27.4, 72.6), (130.0, -23.0, 73.5))
+    NORTH_PITCH = 0.286
+
+    def _ridge_at(self, z):
+        (x0, y0, z0), (x1, y1, z1) = self.RIDGE
+        t = min(max((z0 - z) / (z0 - z1), 0.0), 1.0)
+        return x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+
+    def roof_top(self, x, z):
+        xr, yr = self._ridge_at(z)
+        if x >= xr:
+            return yr - self.NORTH_PITCH * (x - xr)
+        zs = [q[0] for q in self.SOUTH_EDGE]
+        xe, ye = (float(np.interp(z, zs, [q[k] for q in self.SOUTH_EDGE])) for k in (1, 2))
+        return yr - (yr - ye) * (xr - x) / max(xr - xe, 0.5) if xr - xe > 0.5 else yr
+
+    def _exterior(self):
+        """As the parent's, on a plaza whose edge runs smoothly round the building and whose floor reaches the walls' feet under
+        the leaning prow."""
+        S = self.SHELL
+        foot = [S[k][::2] for k in ("Cb", "F", "Q", "NQ", "F5", "F4", "GR", "GL", "F3", "F2", "KB", "Z")]
+        hull = [tuple(q) for q in self.outline()] + [tuple(q) for q in foot]
+
+        def reach(poly, d_):
+            best = 0.0
+            for (ax, az), (bx, bz) in zip(poly, poly[1:] + poly[:1]):
+                ex, ez = bx - ax, bz - az
+                den = d_[0] * ez - d_[1] * ex
+                if abs(den) < 1e-9:
+                    continue
+                t, u = (ax * ez - az * ex) / den, (ax * d_[1] - az * d_[0]) / den
+                if t > 0 and -1e-9 <= u <= 1 + 1e-9:
+                    best = max(best, t)
+            return best
+        rings = [[], [], []]
+        n = 48
+        for i in range(n + 1):
+            a = 2 * math.pi * (i % n) / n
+            d_ = (math.cos(a), math.sin(a))
+            r0 = reach([tuple(q) for q in foot], d_)
+            far = max((q[0] * d_[0] + q[1] * d_[1]) for q in hull)                           # the support line: a smooth, convex edge
+            r2 = max(far * 0.97, reach([tuple(q) for q in self.outline()], d_)) + (44.0 if d_[1] < -0.5 else 20.0)
+            for ring, r_ in zip(rings, (r0 - 1.2, r0 + 0.45 * (r2 - r0), r2)):
+                ring.append((d_[0] * r_, self.GRADE, d_[1] * r_))
+        m = self.meshes.setdefault("usb_plaza", Mesh("usb_plaza"))
+        m.grid("usb_plaza", rings, [[(x / 20.0, z / 20.0) for x, _y, z in q] for q in rings], facing=up)
+        plaza = [(x, z) for x, _y, z in rings[-1][:-1]]
+        square = self._station_square(m)
+        self._plaza_pieces(m)
+        towers = {t.get("way") for t in self.footprint().get("towers", []) if float(t["height"]) >= self.TOWER_MIN_H}
+        self.env_counts = env.dress(self, self.venue, grade=self.GRADE, keep_out=[plaza, square], inner=plaza, exclude_ways=towers,
+                                    block_max_height=self.TOWER_MIN_H, eyes=self.camera_eyes())
+        tw = self.meshes.setdefault("usb_towers", Mesh("usb_towers"))
+        for t in self.tower_boxes():
+            self._extrude(tw, t["rect"], self.GRADE + t["h0"], self.GRADE + t["h1"], "LIGHT_usb_towers", "usb_concrete", uscale=1 / 30.0)
+
+    def _station_square(self, m):
+        """West of the plaza (the 2024 drone photograph, solved): the paved square with the tan arcade beside the light rail stop,
+        the stop's low building and the footbridge from the plaza."""
+        g = self.GRADE
+        sq = [(-78.0, -214.0), (34.0, -214.0), (34.0, -292.0), (-78.0, -292.0)]
+        pave = [(-84.0, -158.0), (40.0, -158.0), (34.0, -292.0), (-78.0, -292.0)]             # on under the street to the plaza's own edge
+        m.quad("usb_plaza", *[(x, g - 0.04, z) for x, z in pave], *[(x / 20.0, z / 20.0) for x, z in pave], facing=up)
+        # the arcade: seven arches on a slow curve, its top 9 m over the square
+        line = [(21.6, -240.0), (10.4, -250.5), (0.0, -258.2), (-9.5, -264.0), (-19.0, -268.6), (-28.5, -272.2), (-38.5, -274.6), (-46.5, -275.6)]
+        for off, face in ((0.0, -1.0), (2.6, 1.0)):
+            pts = [(x + 0.35 * off, z + 0.94 * off) for x, z in line]
+            m.grid("usb_arcade", [[(x, g, z) for x, z in pts], [(x, g + 9.0, z) for x, z in pts]],
+                   [[(i, 1.0) for i in range(8)], [(i, 0.0) for i in range(8)]], facing=lambda p_, f=face: np.array([0.35 * f, 0.0, 0.94 * f]))
+        m.grid("usb_concrete", [[(x, g + 9.0, z) for x, z in line], [(x + 0.9, g + 9.0, z + 2.45) for x, z in line]],
+               [[(i, 0.0) for i in range(8)], [(i, 0.3) for i in range(8)]], facing=up)
+        m.box("usb_zinc", (-25.0, g + 2.1, -231.0), ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)), (18.0, 2.1, 6.0), uvscale=0.05)
+        # the footbridge
+        path = [(18.0, -188.0, 17.2), (41.0, -203.0, 23.0), (48.0, -232.0, 23.0), (52.0, -256.0, 21.5), (54.5, -272.0, 17.0)]
+        left, right = [], []
+        for i, (x, z, y) in enumerate(path):
+            a, b = path[max(i - 1, 0)], path[min(i + 1, len(path) - 1)]
+            d = np.array([b[0] - a[0], b[1] - a[1]])
+            d = d / math.np_norm(d) * 2.6
+            left.append((x - d[1], y, z + d[0]))
+            right.append((x + d[1], y, z - d[0]))
+        us = [0.0, 1.4, 3.2, 4.8, 5.8]
+        m.grid("usb_plaza", [left, right], [[(u, 0.0) for u in us], [(u, 0.3) for u in us]], facing=up)
+        for row in (left, right):
+            for y0, y1, mat in ((-0.9, 0.0, "usb_concrete"), (0.0, 1.3, "usb_truss")):
+                m.grid(mat, [[(x, y + y0, z) for x, y, z in row], [(x, y + y1, z) for x, y, z in row]], [[(u, 1.0) for u in us], [(u, 0.0) for u in us]],
+                       facing=lambda p_, s_=1.0 if row is left else -1.0: np.array([-s_, 0.0, 0.0]))
+        return sq
+
+    #: the plaza's lamp posts, the cedar row and the trees by the lots: their feet in the 2024 drone photograph, solved
+    LAMPS = ((-35.5, -212.1), (-42.9, -187.2), (-59.3, -185.2), (-70.5, -152.5), (-82.0, -136.8), (-85.7, -156.9), (-98.2, -133.7),
+             (-91.4, -183.6), (-74.5, -197.7), (-66.8, -218.8), (-51.1, -222.3), (-55.3, -239.0), (-70.8, -235.7), (-59.2, -255.7),
+             (-47.0, -256.3), (-75.7, -253.2), (-88.7, -210.3), (-105.4, -146.0), (-86.7, -230.4), (-90.4, -248.1), (36.6, -154.6),
+             (16.1, -154.9), (-7.6, -181.3), (-23.7, -175.8))
+    CEDARS = tuple((-91.7 - 0.19 * k * 3.2, -216.3 - k * 3.2) for k in range(11))
+    TREES = ((-101.2, -170.2), (-103.4, -176.3), (-108.4, -170.8), (-112.0, -175.1), (-119.7, -175.5), (-118.7, -164.3), (-128.6, -169.5),
+             (-111.7, -213.3), (-117.6, -214.1), (-110.7, -206.6), (-121.2, -209.6))
+    #: the ship sculpture's white deck on the plaza (its corners agree in two photographs taken from different sides)
+    SHIP = ((-25.7, -151.5), (-50.3, -140.9), (-54.3, -155.3), (-32.2, -166.2))
+
+    def _plaza_pieces(self, m):
+        """On the plaza: the ship sculpture (gold and black ribs that shrink toward its tail, on a low white deck), the lamp posts, the
+        cedar row beside the drive and the trees."""
+        g = self.GRADE
+        q = self.SHIP
+        m.quad("usb_white", *[(x, g + 0.9, z) for x, z in q], (0, 0), (1, 0), (1, 1), (0, 1), facing=up)
+        for i in range(4):
+            a, b = q[i], q[(i + 1) % 4]
+            mid = ((a[0] + b[0]) / 2 + 40.6, (a[1] + b[1]) / 2 + 153.5)
+            m.quad("usb_white", (a[0], g, a[1]), (b[0], g, b[1]), (b[0], g + 0.9, b[1]), (a[0], g + 0.9, a[1]), (0, 1), (1, 1), (1, 0), (0, 0),
+                   facing=lambda p_, d=mid: np.array([d[0], 0.0, d[1]]))
+        bow, tail = np.array([-29.5, -158.6]), np.array([-52.0, -148.6])
+        along = (tail - bow) / math.np_norm(tail - bow)
+        across = np.array([-along[1], along[0]])
+        for k, (at, high, gold) in enumerate(((0.02, 8.6, 1), (0.16, 8.2, 0), (0.30, 9.0, 1), (0.43, 7.6, 1), (0.55, 7.8, 0), (0.67, 6.4, 0),
+                                              (0.79, 4.8, 0), (0.91, 3.0, 0))):
+            c = bow + along * at * 24.6
+            rows, uvs = [[], []], [[], []]
+            for j in range(9):
+                t = math.radians(-62.0 + 35.5 * j)                  # an open hoop, leaning back toward the tail
+                r_ = high / 2
+                y = g + 0.9 + r_ + r_ * math.sin(t)
+                off = r_ * 0.86 * math.cos(t) * (1 if k % 2 else -1)
+                lean = (y - g) * 0.22
+                for i, w in enumerate((-0.55, 0.55)):
+                    x, z = c + across * off + along * (lean + w * (1.0 - 0.06 * j))
+                    rows[i].append((float(x), y, float(z)))
+                    uvs[i].append(((0.25 if gold else 0.75) + 0.2 * w, j / 8.0))
+            m.grid("usb_ship", rows, uvs, facing=up)
+        for x, z in self.LAMPS:
+            tri = [(x + 0.17 * math.cos(a), z + 0.17 * math.sin(a)) for a in (0.5, 2.6, 4.7, 0.5)]
+            m.grid("usb_black", [[(a, g, b) for a, b in tri], [(a, g + 10.0, b) for a, b in tri]], [[(i / 3.0, 1.0) for i in range(4)], [(i / 3.0, 0.0) for i in range(4)]],
+                   facing=lambda p_, x0=x, z0=z: np.array([p_[0] - x0, 0.0, p_[2] - z0]))
+        for x, z in self.CEDARS:
+            tip = m.v((x, g + 4.6, z), (0.5, 0.0), (0.0, 1.0, 0.0))
+            ring = [m.v((x + 0.95 * math.cos(a), g + 0.2, z + 0.95 * math.sin(a)), (a / 3.2, 0.9), (math.cos(a), 0.3, math.sin(a)))
+                    for a in (0.4, 1.66, 2.92, 4.17, 5.43)]
+            for i in range(5):
+                m.strip("env_tree", [tip, ring[(i + 1) % 5], ring[i]])
+        for x, z in self.TREES:
+            env._round_tree(m, x, g, z)
+
+    #: how far the sideline's objects keep from the field wall's face, and from each other
+    SIDELINE_CLEAR, SIDELINE_GAP = 0.25, 0.10
+
+    def settle_sideline(self, sc):
+        """The retail sideline's coolers, carts, bins, nets and cameras stand up to 41.5 m from the field's axis, but this building's
+        wall is at 36.6 m: every object that reaches the wall moves straight in to stand before it, and along it to the first free
+        place where another object already stands. Objects are the triangle-connected pieces; the pieces keep their shape."""
+        shapes = [s for s in sc.shapes if s.name.startswith("sideline_")]
+        if not shapes:
+            return 0
+        P = [np.array(sb.shape_positions(s), float) / 100.0 for s in shapes]
+        first = np.cumsum([0] + [len(p) for p in P])
+        A = np.concatenate(P)
+        up = list(range(len(A)))
+
+        def root(i):
+            while up[i] != i:
+                up[i] = up[up[i]]
+                i = up[i]
+            return i
+
+        for k, s in enumerate(shapes):
+            for sub in s.submeshes:
+                for _op, ix in sb.decode_words(sub.words):
+                    ix = [int(first[k]) + i for i in ix]
+                    # a run of strips or a list: vertices that share a triangle belong together
+                    for t in zip(ix[:-2], ix[1:-1], ix[2:]):
+                        if len({tuple(np.round(A[i], 3)) for i in t}) == 3 and max(math.dist(A[t[0]], A[t[1]]), math.dist(A[t[1]], A[t[2]])) < 4.5:
+                            for j in t[1:]:
+                                up[root(j)] = root(t[0])
+        near = {}
+        for i, p in enumerate(A):                                   # touching pieces are one object
+            near.setdefault(tuple(np.floor(p[[0, 2]] / 0.3).astype(int)), []).append(i)
+        for (a, b), ids in near.items():
+            for da in (0, 1):
+                for db in (-1, 0, 1):
+                    for j in near.get((a + da, b + db), ())[:1]:
+                        up[root(j)] = root(ids[0])
+            for j in ids[1:]:
+                up[root(j)] = root(ids[0])
+        parts = {}
+        for i in range(len(A)):
+            parts.setdefault(root(i), []).append(i)
+        W = [np.array(p, float) for p in self.Q["wall"]]
+        if math.dist(W[0], W[-1]) > 0.01:
+            W.append(W[0])
+        segs = []
+        for a, b in zip(W[:-1], W[1:]):
+            d = b - a
+            if math.np_norm(d) < 0.05:
+                continue
+            d = d / math.np_norm(d)
+            n = np.array([-d[1], d[0]])
+            segs.append((a, d, n if float(math.np_dot(n, a)) < 0 else -n))
+
+        def inside(xz):
+            """(least distance the points keep inside the wall, that wall's inward normal, its direction)."""
+            best = None
+            for a, d, n in segs:                                    # the wall ring is convex
+                k = float(math.np_matmul(xz - a, n).min())
+                if best is None or k < best[0]:
+                    best = (k, n, d)
+            return best
+
+        box = lambda xz: (xz[:, 0].min(), xz[:, 0].max(), xz[:, 1].min(), xz[:, 1].max())  # noqa: E731
+        g = self.SIDELINE_GAP
+        hits = lambda a, b: a[0] < b[1] + g and b[0] < a[1] + g and a[2] < b[3] + g and b[2] < a[3] + g  # noqa: E731
+        todo, placed = [], []
+        for ids in parts.values():
+            xz = A[ids][:, [0, 2]]
+            (todo if inside(xz)[0] < self.SIDELINE_CLEAR else placed).append(ids)
+        placed = [box(A[ids][:, [0, 2]]) for ids in placed]
+        moved = 0
+        for ids in sorted(todo, key=lambda i_: -len(i_)):
+            xz = A[ids][:, [0, 2]]
+            for _again in range(4):
+                k, n, d = inside(xz)
+                if k >= self.SIDELINE_CLEAR - 1e-6:
+                    break
+                xz = xz + n * (self.SIDELINE_CLEAR - k)
+            for t in sorted((0.25 * i for i in range(-48, 49)), key=abs):
+                q = xz + d * t
+                if inside(q)[0] >= self.SIDELINE_CLEAR - 1e-3 and not any(hits(box(q), b) for b in placed):
+                    xz = q
+                    break
+            placed.append(box(xz))
+            A[ids, 0], A[ids, 2] = xz[:, 0], xz[:, 1]
+            moved += 1
+        for k, s in enumerate(shapes):
+            sb.set_positions(s, [tuple(v * 100.0) for v in A[first[k]:first[k + 1]]])
+        return moved
+
+    def _wing_uv(self, m, start):
+        """The wings' picture holds the visitors' panel (left half) and the Vikings' (right half)."""
+        for ids in m.groups["LIGHT_usb_board_wing"][start:]:
+            pts = sorted(set(ids))
+            half = getattr(self, "_wing_n", 0) % 2
+            self._wing_n = getattr(self, "_wing_n", 0) + 1
+            for i in pts:
+                u, v = m.UV[i]
+                m.UV[i] = (0.5 * half + 0.01 + 0.48 * u, v)
+
+    def _boards(self):
+        q = self.p["boards"]
+        m = self.meshes.setdefault("usb_boards", Mesh("usb_boards"))
+        self.markers["jumbo"] = []
+        self.board_frames = []
+        self._board(m, np.array([q["w_x"], q["w_y"], q["w_z"]]), np.array([0.0, 0.0, 1.0]), q["w_w"], q["w_h"], q["w_wing"],
+                    self.board_frames, header=False)
+        self._board(m, np.array([q["e_x"], q["e_y"], q["e_z"]]), np.array([0.0, 0.0, -1.0]), q["e_w"], q["e_h"], q["e_wing"],
+                    self.board_frames, header=False)
+        self._wing_uv(m, 0)
+        # the wordmark over the west board, open letters on a light frame; the partners' tiles at the boards' corners
+        w, h = 28.8, 7.2
+        c = np.array([q["w_x"], q["w_y"] + q["w_h"] - 0.2, q["w_z"] + 0.6])
+        r_ = np.array([w / 2, 0.0, 0.0])
+        m.quad("usb_header", c - r_, c + r_, c + r_ + [0, h, 0], c - r_ + [0, h, 0], (0, 1), (1, 1), (1, 0), (0, 0),
+               facing=lambda p_: np.array([0.0, 0.0, 1.0]))
+        for x in (-15.6, -5.2, 5.2, 15.6):
+            self._tube(m, "usb_black", [c + [x, 0.4, -0.5], c + [x, 6.2, -0.5]], 0.14)
+        self._tube(m, "usb_black", [c + [-15.6, 6.2, -0.5], c + [15.6, 6.2, -0.5]], 0.14)
+        for b, row in zip(self.board_frames, (0.0, 0.25)):
+            fc = b["centre"] + b["face"] * (q["depth"] / 2 + 0.09)
+            ww, th = b["wing"][0], 0.5 * b["wing"][0] * 1.24
+            for k, (sx, top) in enumerate(((-1, True), (1, True), (-1, False), (1, False))):
+                o = fc + b["right"] * sx * (b["width"] / 2 + 0.5 + ww / 2) + np.array([0.0, b["height"] - th if top else 0.0, 0.0])
+                e = b["right"] * (ww / 2)
+                u0, u1 = k / 4.0 + 0.008, (k + 1) / 4.0 - 0.008
+                m.quad("LIGHT_usb_tiles", o - e, o + e, o + e + [0, th, 0], o - e + [0, th, 0], (u0, row + 0.24), (u1, row + 0.24),
+                       (u1, row + 0.01), (u0, row + 0.01), facing=lambda p_, f=b["face"]: f)
+        # either side of a board, a quarter of the way up: the game clock's box on the viewer's left, the play clock's on the right
+        self.board_clocks = {}
+        for b, end in zip(self.board_frames, (-1, 1)):
+            for kind, sx, half in (("clock", -1, 1.95), ("play", 1, 1.10)):
+                c = (b["centre"] + b["right"] * sx * (b["width"] / 2 + 0.5 + b["wing"][0] + 0.15 + half)
+                     + np.array([0.0, 0.24 * b["height"], 0.0]) + b["face"] * 0.25)
+                m.box("usb_black", tuple(c), (tuple(b["right"]), (0.0, 1.0, 0.0), tuple(b["face"])), (half, 0.85, 0.25))
+                self.board_clocks[(kind, end)] = dict(centre=c + b["face"] * 0.33, right=b["right"])
+
+    def build(self):
+        self.light_points = []
+        self.secs = []
+        self._bowl_all()
+        self._upper_levels()
+        self._east_slot()
+        self._west_end()
+        self._roof()
+        self._truss()
+        self._boards()
+        self._east_signs()
+        self.nosebleed = self.CUTAWAY
+        self._facade()
+        self._prow_inside()
+        self._skyline()
+        self._prow()
+        self._roof_letters()
+        self._queen_trusses()
+        self._tuck_in()
+        self._flag()
+        self._exterior()
+        self._sky()
+        self._clear_crowd()
+        self._late_cover()
+        self._late_terrace()              # last, so that every earlier shape and the light baked for it stay as they are
+        return self
+
+    #: the plaza's edge along the slanted west wall and that wall's foot (x, z), from south to north; the wall's first part
+    #: stands up to 2 m over the ground, so the floor goes on under it
+    WALL_FOOT = (((-115.1, -35.5), (-110.0, -35.5)), ((-115.8, -30.0), (-108.0, -30.0)), ((-115.2, -25.0), (-106.5, -25.0)),
+                 ((-114.0, -14.97), (-105.5, -14.97)), ((-112.23, 0.0), (-107.0, 0.0)), ((-110.51, 14.51), (-106.9, 14.51)),
+                 ((-108.82, 29.08), (-105.5, 29.08)), ((-107.07, 44.23), (-104.2, 44.23)), ((-105.2, 60.57), (-102.7, 60.57)),
+                 ((-103.12, 78.9), (-101.4, 78.9)))
+
+    def _late_cover(self):
+        """The strip of plaza at the foot of the west wall: the last opening shot looked through it to the sky."""
+        m = Mesh("late_sign_cover")
+        self.meshes[m.name] = m
+        rows = [[(x, self.GRADE - 0.03, z) for x, z in edge] for edge in zip(*self.WALL_FOOT)]
+        m.grid("usb_plaza", rows, [[(x / 20.0, z / 20.0) for x, _y, z in row] for row in rows], facing=up)
+
+    def _late_terrace(self):
+        """The fans at the club level's table terraces (us047, us048, us054: every row full on game day): three blocks
+        behind six white counters, two stairs between them. The heads stay low enough that the counters show."""
+        m = Mesh("late_sign_terrace")
+        self.meshes[m.name] = m
+        q, st = self.Q["mid_n"], self.st["mid_n"][:4]
+        n, aisle = 6, self.p["crowd"]["aisle"] / 2.0
+
+        def at(i, x, t, dy):
+            (f0, b0), (f1, b1) = st[i][:2], st[i + 1][:2]
+            a, b = np.array(f0) + (np.array(b0) - f0) * t, np.array(f1) + (np.array(b1) - f1) * t
+            p = a + (b - a) * x
+            return (float(p[0]), q["y0"] + (q["y1"] - q["y0"]) * t + dy, float(p[1]))
+
+        for i in range(3):
+            length = math.dist(st[i][0], st[i + 1][0])
+            for k in range(n):
+                ends = (0.4 if i == 0 else aisle) / length, 1.0 - (1.38 if i == 2 else aisle) / length    # beside the next opening
+                bot = [at(i, x, (k + 0.20) / n, 0.72) for x in ends]
+                top = [at(i, x, (k + 0.38) / n, 1.98) for x in ends]
+                quarter = (0.0, 0.5, 0.25, 0.75)[(k + i) % 4]
+                vs = mm.crowd_band_v(bot, top, 0.23 + 1.7 * i + 0.61 * k)
+                us = [mm.crowd_u(quarter, b_, t_) for b_, t_ in zip(bot, top)]
+                m.grid("crowd", [bot, top], [[(u_[0], v) for u_, v in zip(us, vs)], [(u_[1], v) for u_, v in zip(us, vs)]],
+                       facing=toward_field)
+        for i in (0, 1):                                  # the stairs, as wide as every other aisle, level with the counters
+            length, wide = math.dist(st[i][0], st[i + 1][0]), math.dist(st[i + 1][0], st[i + 2][0])
+            rows = [[at(i, 1.0 - aisle / length, t, dy), at(i + 1, aisle / wide, t, dy)] for t, dy in ((0.0, 0.0), (0.0, 1.08), (1.0, 1.08))]
+            m.grid("usb_concrete", rows[:2], [[(0, 0.9), (0.2, 0.9)], [(0, 0.7), (0.2, 0.7)]], facing=toward_field)
+            m.grid("usb_concrete", rows[1:], [[(0, 0.9), (0.2, 0.9)], [(0, 0.1), (0.2, 0.1)]], facing=up_toward_field)
+
+
 def build(venue=VENUE, params=None):
-    return USBank(params, venue).build()
+    return USBankStadium(params, venue).build()
 
 
 # ------------------------------------------------------------------------------------------------ assembly
@@ -1454,16 +3129,19 @@ CLASS_OPAQUE, CLASS_ALPHA = sm.CLASS_OPAQUE, sm.CLASS_ALPHA
 MATERIALS = {
     "usb_seat_front": ("usb_seat_front", CLASS_OPAQUE), "usb_seat_mid": ("usb_seat_mid", CLASS_OPAQUE),
     "usb_seat_back": ("usb_seat_back", CLASS_OPAQUE), "usb_concrete": ("usb_concrete", CLASS_OPAQUE),
-    "usb_wall": ("usb_wall", CLASS_OPAQUE), "LIGHT_usb_ribbon": ("LIGHT_usb_ribbon", CLASS_OPAQUE),
+    "usb_wall": ("usb_wall", CLASS_OPAQUE), "usb_honor": ("usb_honor", CLASS_OPAQUE), "LIGHT_usb_ribbon": ("LIGHT_usb_ribbon", CLASS_OPAQUE),
     "LIGHT_usb_glass": ("LIGHT_usb_glass", CLASS_OPAQUE), "LIGHT_usb_concourse": ("LIGHT_usb_concourse", CLASS_OPAQUE),
     "usb_portal": ("usb_portal", CLASS_OPAQUE), "usb_dark": ("usb_dark", CLASS_OPAQUE), "usb_black": ("usb_black", CLASS_OPAQUE),
     "usb_etfe_under": ("usb_etfe_under", CLASS_OPAQUE), "usb_roof_under": ("usb_roof_under", CLASS_OPAQUE),
     "usb_truss": ("usb_truss", CLASS_ALPHA), "usb_etfe_top": ("usb_etfe_top", CLASS_OPAQUE),
+    "usb_panel_in": ("usb_panel_in", CLASS_OPAQUE), "usb_white": ("usb_white", CLASS_OPAQUE), "usb_navy": ("usb_navy", CLASS_OPAQUE),
     "usb_zinc_top": ("usb_zinc_top", CLASS_OPAQUE), "LIGHT_usb_lights": ("LIGHT_usb_lights", CLASS_OPAQUE),
-    "LIGHT_usb_glasswall": ("LIGHT_usb_glasswall", CLASS_ALPHA), "usb_zinc": ("usb_zinc", CLASS_OPAQUE),
+    "LIGHT_usb_glasswall": ("LIGHT_usb_glasswall", CLASS_ALPHA), "LIGHT_usb_mullions": ("LIGHT_usb_mullions", CLASS_ALPHA), "usb_arcade": ("usb_arcade", CLASS_ALPHA), "usb_ship": ("usb_ship", CLASS_ALPHA), "usb_zinc": ("usb_zinc", CLASS_OPAQUE),
     "LIGHT_usb_facade_glass": ("LIGHT_usb_facade_glass", CLASS_OPAQUE),
     "LIGHT_usb_prow_display": ("LIGHT_usb_prow_display", CLASS_OPAQUE),
-    "LIGHT_usb_board_wing": ("LIGHT_usb_board_wing", CLASS_OPAQUE), "usb_header": ("usb_header", CLASS_OPAQUE),
+    "LIGHT_usb_board_wing": ("LIGHT_usb_board_wing", CLASS_OPAQUE), "usb_header": ("usb_header", CLASS_ALPHA),
+    "LIGHT_usb_ads": ("LIGHT_usb_ads", CLASS_OPAQUE), "LIGHT_usb_mural": ("LIGHT_usb_mural", CLASS_OPAQUE),
+    "LIGHT_usb_tiles": ("LIGHT_usb_tiles", CLASS_OPAQUE), "LIGHT_usb_polaris": ("LIGHT_usb_polaris", CLASS_OPAQUE),
     "usb_letters": ("usb_letters", CLASS_ALPHA), "usb_prow_letters": ("usb_prow_letters", CLASS_ALPHA),
     "LIGHT_usb_signs": ("LIGHT_usb_signs", CLASS_OPAQUE), "usb_roof_letters": ("usb_letters", CLASS_ALPHA),
     "usb_flag": ("usb_flag", CLASS_OPAQUE), "LIGHT_usb_blue_sign": ("LIGHT_usb_blue_sign", CLASS_OPAQUE),
@@ -1478,33 +3156,41 @@ MATERIALS = {
 #: baked vertex light (grey level) per material: day, afternoon, night
 BASE = {
     "usb_seat_front": (214, 208, 200), "usb_seat_mid": (214, 208, 200), "usb_seat_back": (214, 208, 200),
-    "crowd": (222, 216, 210), "usb_concrete": (206, 200, 192), "usb_wall": (232, 226, 222),
+    "crowd": (222, 216, 210), "usb_concrete": (206, 200, 192), "usb_wall": (232, 226, 222), "usb_honor": (232, 226, 222),
     "LIGHT_usb_ribbon": (255, 255, 255), "LIGHT_usb_glass": (190, 186, 255), "LIGHT_usb_concourse": (214, 208, 255),
     "usb_portal": (160, 156, 150), "usb_dark": (190, 186, 180), "usb_black": (200, 196, 190),
     "usb_etfe_under": (244, 236, 160), "usb_roof_under": (210, 204, 170), "usb_truss": (210, 204, 180),
-    "usb_etfe_top": (240, 224, 128), "usb_zinc_top": (154, 142, 82), "LIGHT_usb_lights": (255, 255, 255),
+    "usb_etfe_top": (240, 224, 128), "usb_zinc_top": (250, 226, 110), "LIGHT_usb_lights": (255, 255, 255),
     "usb_roof_letters": (236, 220, 120), "usb_flag": (220, 214, 200), "LIGHT_usb_blue_sign": (255, 255, 255),
     "LIGHT_usb_panels": (240, 236, 255), "LIGHT_usb_clerestory": (236, 230, 255),
-    "LIGHT_usb_glasswall": (244, 234, 255), "usb_zinc": (234, 218, 162), "LIGHT_usb_facade_glass": (236, 220, 255),
+    "LIGHT_usb_glasswall": (244, 234, 255), "LIGHT_usb_mullions": (244, 234, 150), "usb_arcade": (236, 226, 120), "usb_ship": (240, 226, 150), "usb_zinc": (234, 218, 162), "LIGHT_usb_facade_glass": (236, 220, 255),
     "LIGHT_usb_prow_display": (255, 255, 255), "LIGHT_usb_board_wing": (255, 255, 255), "jumbo_tron": (255, 255, 255),
-    "usb_header": (255, 255, 255), "usb_letters": (255, 255, 255), "usb_prow_letters": (255, 255, 255),
+    "usb_panel_in": (214, 206, 176), "usb_white": (238, 232, 224), "usb_navy": (236, 230, 226),
+    "LIGHT_usb_ads": (255, 255, 255), "LIGHT_usb_mural": (236, 232, 240), "LIGHT_usb_tiles": (255, 255, 255),
+    "LIGHT_usb_polaris": (255, 255, 255), "usb_header": (255, 255, 255), "usb_letters": (255, 255, 255), "usb_prow_letters": (255, 255, 255),
     "LIGHT_usb_signs": (255, 255, 255),
     "usb_plaza": (226, 206, 120), "usb_lawn": (224, 204, 80), "usb_asphalt": (220, 200, 90), "usb_road": (220, 200, 90),
     "usb_building": (220, 200, 110), "LIGHT_usb_towers": (214, 200, 255), "usb_sky": (255, 255, 255),
     "LIGHT_usb_skyline": (255, 255, 255),
 }
 #: the Legacy Gate's glass reflecting downtown (u036, u047): the panorama dimmed and blued by the glass (DESIGN)
-REFLECT = {"d": (112, 128, 150), "a": (138, 126, 124), "n": (132, 138, 166)}
+REFLECT = {"d": (232, 206, 180), "a": (138, 126, 124), "n": (132, 138, 166)}
 #: the sun over Minneapolis (DESIGN): by day high in the south (bearing 180: game angle -36 degrees from +x toward -z... the
 #: plan vector (sin 180, cos 180) = (0, -1) in east/north is x = -0.81, z = +0.59 in this frame), in the afternoon low in
 #: the south-west (bearing 240: x = -0.99, z = -0.14)
 SUN = {"d": (-0.46, 0.80, 0.34), "a": (-0.84, 0.52, -0.12), "n": None}
 TINT = {"d": (1.0, 1.0, 1.0), "a": (1.0, 0.95, 0.88), "n": (0.97, 0.99, 1.03)}
-OUTSIDE = {"usb_etfe_top", "usb_zinc_top", "usb_roof_letters", "usb_zinc", "LIGHT_usb_facade_glass", "usb_plaza", "usb_lawn", "usb_asphalt",
+OUTSIDE = {"usb_arcade", "usb_ship", "usb_etfe_top", "usb_zinc_top", "usb_roof_letters", "usb_zinc", "LIGHT_usb_facade_glass", "usb_plaza", "usb_lawn", "usb_asphalt",
            "usb_road", "usb_building", "LIGHT_usb_towers", "usb_prow_letters", "LIGHT_usb_prow_display", "usb_sky"}
 #: inside, the light is the stadium's own by day through the ETFE and the glass, one level for every surface (the rain
 #: and snow bundles look the same: main, 2026-09-27, no weather shown through the roof)
 INSIDE_LIGHT = 0.96
+
+
+#: the table terraces' fans and stairs come after the baked light (nfl2k5_stadium_light's late shapes keep their own colours):
+#: the mean baked light of the crowd and the stairs of the sections beside them, day, afternoon, night
+TERRACE_LIGHT = {"crowd": ((220, 219, 218), (235, 229, 217), (153, 155, 157)),
+                 "usb_concrete": ((148, 148, 147), (172, 165, 155), (110, 111, 113))}
 
 
 def light(mat, P, N, tod, weather, outside=False):
@@ -1527,21 +3213,26 @@ def light(mat, P, N, tod, weather, outside=False):
     elif tod == "n":
         f = np.full(n, 1.0)
         if mat == "usb_zinc":
-            f = np.clip(0.75 + 0.25 * N[:, 1] + 0.12 * N[:, 2], 0.48, 1.08)
+            f = np.clip(0.75 + 0.9 * N[:, 1], 0.45, 1.15)
     else:
         sun = np.array(SUN[tod])
         s = sun / math.np_norm(sun)
         if mat == "usb_zinc":
-            raw_nd = math.np_matmul(N, s)
-            sky_f = 0.56 + 0.28 * np.clip(N[:, 1], -0.7, 0.8)
-            sun_f = 0.36 * np.clip((raw_nd + 0.35) / 1.35, 0.0, 1.0)
-            az_f = 0.12 * N[:, 2] - 0.06 * N[:, 0]
-            f = np.clip(sky_f + sun_f + az_f, 0.44, 1.12)
+            # the metal facets by the photographs' own tones: a facet leaning up takes the sky, one leaning out goes dark
+            nd = np.clip(math.np_matmul(N, s), 0, 1)
+            f = np.clip((0.56 if tod == "d" else 0.50) + 1.3 * N[:, 1] + (0.12 if tod == "d" else 0.45) * nd, 0.40, 1.20)
+        elif mat == "LIGHT_usb_facade_glass":
+            f = np.clip(0.84 + 0.7 * N[:, 1], 0.45, 1.0) + np.where(N[:, 2] > 0.9, 0.35, 0.0)
         else:
             nd = np.clip(math.np_matmul(N, s), 0, 1)
             f = (0.76 + 0.26 * nd) if tod == "d" else (0.64 + 0.45 * nd)
     if mat == "usb_concrete":
         f = np.where(N[:, 1] < -0.5, f * 0.6, f)
+    if mat == "usb_panel_in":
+        # the prow's charcoal panels: the faces turned to the great glass wall catch its light, the others stay dark
+        f = f * np.clip(0.80 - 0.55 * N[:, 0], 0.45, 1.25)
+    if mat == "usb_truss" and tod != "n":
+        f = f * 0.78
     tint = TINT[tod] if outside else (1.0, 1.0, 1.0)
     out = np.zeros((n, 4), np.uint8)
     for k in range(3):
@@ -1551,7 +3242,8 @@ def light(mat, P, N, tod, weather, outside=False):
         # the ETFE at night: the dark sky through it, the white steel grid lit from below (DESIGN)
         out[:, 0] = 96; out[:, 1] = 98; out[:, 2] = 108
     if mat in ("usb_zinc", "usb_etfe_top", "usb_zinc_top") and tod == "n":
-        out[:, 0] = 58; out[:, 1] = 60; out[:, 2] = 68
+        for k, c in enumerate((62, 65, 76)):
+            out[:, k] = np.clip(c * (f if mat == "usb_zinc" else 0.8), 0, 255)
     return out
 
 
@@ -1592,7 +3284,34 @@ def _textures(venue, tod, weather):
 DIGIT_SLOT, DIGIT_HW, DIGIT_HH, DIGIT_Y = 0.78, 0.34, 0.62, 0.72
 
 
-def adjust_digits(shape, sc, model):
+def _place_wall_digit(P, UV, quad, mname, n, model, boards=False):
+    """U.S. Bank's clocks: the play clock and the game clock in their boxes on either end wall (2026 broadcast), the
+    visitors' score on each board's left wing and the Vikings' on its right."""
+    end = 1 if n % 2 == 0 else -1
+    upv = np.array([0.0, 1.0, 0.0])
+    if n >= 2 and mname.startswith("digit_clock") or n >= 2 and mname == "digit_colen":   # the retail scene's second copies
+        b = model.board_clocks[("clock", end)]
+        at = {6: -1.36, 7: -0.56, 8: 0.0, 9: 0.56, 10: 1.36}.get(sm.DIGIT_SLOTS.get(mname, 5), 0.0)
+        sm._place_quad(P, UV, quad, b["centre"] + b["right"] * at, b["right"], upv, 0.17 if mname == "digit_colen" else 0.39, 0.62)
+        return
+    if mname.startswith("digit_playclock"):
+        b = model.wall_clocks[("play", end)] if not boards else model.board_clocks[("play", end)]
+        sm._place_quad(P, UV, quad, b["centre"] + b["right"] * (-0.44 if mname.endswith("_L") else 0.44), b["right"], upv, 0.42, 0.66)
+        return
+    slot = sm.DIGIT_SLOTS.get(mname, 5)
+    if slot >= 5:
+        b = model.wall_clocks[("clock", end)]
+        at = {6: -1.23, 7: -0.51, 8: 0.0, 9: 0.51, 10: 1.23}.get(slot, 0.0)
+        sm._place_quad(P, UV, quad, b["centre"] + b["right"] * at, b["right"], upv, 0.15 if slot == 8 else 0.35, 0.56)
+        return
+    b = model.board_frames[0 if end < 0 else 1]
+    wing = 0 if slot < 2 else 1
+    ww, wh = b["wing"]
+    centre = b["panels"][wing] + b["face"] * 0.12 + upv * wh * 0.42 + b["right"] * (-0.72 if slot in (0, 3) else 0.72)
+    sm._place_quad(P, UV, quad, centre, b["right"], upv, 0.68, 1.1)
+
+
+def adjust_digits(shape, sc, model, boards=False):
     """The score and clock digits onto the west board's two wings (the game's own digits: one strip per wing, in the
     wing's dark window); the play clocks onto the end walls."""
     P, _C, UV = sm._vertices(shape)
@@ -1609,6 +3328,9 @@ def adjust_digits(shape, sc, model):
         for quad in quads:
             n = counters.get(mname, 0)
             counters[mname] = n + 1
+            if getattr(model, "wall_clocks", None):
+                _place_wall_digit(P, UV, quad, mname, n, model, boards)
+                continue
             if mname.startswith("digit_playclock"):
                 zs = 1 if n % 2 == 0 else -1
                 side = -1 if mname.endswith("_L") else 1
@@ -1641,6 +3363,9 @@ dry_of = ag.dry_of
 league_banner = ag.league_banner
 
 
+TWO_SIDED = ("usb_concrete",)
+
+
 def build_scene(retail_bundle, filename, model, dry_bundle=None):
     """The U.S. Bank stadium scene for one bundle, built on the retail scene's records the engine reads."""
     ml = sm._ml()
@@ -1652,10 +3377,14 @@ def build_scene(retail_bundle, filename, model, dry_bundle=None):
     tex_tmpl = next(t for t in sc.textures)
     yard = sm.extract(sc, sc.shapes, lambda n: n in KEEP_YARD, "usb_yard", tmpl_shape)
     digits = sm.extract(sc, sc.shapes, lambda n: n.startswith("digit_"), "usb_digits", tmpl_shape)
-    sc.shapes = [s for s in sc.shapes if s.name.startswith(KEEP_PREFIXES)]
+    digits2 = None                                              # a second pair of play clocks for the boxes beside the boards
+    if getattr(model, "board_clocks", None):
+        digits2 = sm.extract(sc, sc.shapes, lambda n: n.startswith("digit_playclock"), "usb_digits2", tmpl_shape)
+    sc.shapes = [s for s in sc.shapes if s.name.startswith(KEEP_PREFIXES) and not s.name.startswith("banners_")]
+    # (no field-level ad cloths or fan cloths: the real wall has none, 2026 broadcast)
     names = {s.name for s in sc.shapes}
     sc.nodes = [n for n in sc.nodes if n.shape_name in names]
-    for shp in (yard, digits):
+    for shp in (yard, digits, digits2):
         if shp is not None:
             sc.shapes.append(shp)
             sc.nodes.append(sb.node_for(tmpl_node, shp.name, shp.name))
@@ -1666,7 +3395,10 @@ def build_scene(retail_bundle, filename, model, dry_bundle=None):
         tex_index[key] = len(sc.textures) - 1
     for name, (key, cls) in MATERIALS.items():
         tmpl = sm._template_material(sc, cls)
-        sc.materials.append(sb.Material(bytearray(tmpl.record), name, tex_index[key], None))
+        rec = bytearray(tmpl.record)
+        if name in TWO_SIDED:
+            rec[0x63] &= 0xF0                                   # thin side walls and stair boxes: one face, drawn from both sides
+        sc.materials.append(sb.Material(rec, name, tex_index[key], None))
     mat_ix = {m.name: i for i, m in enumerate(sc.materials)}
     for mesh in model.meshes.values():
         if not mesh.P:
@@ -1681,6 +3413,8 @@ def build_scene(retail_bundle, filename, model, dry_bundle=None):
                 raise KeyError(f"{filename}: material {mat} missing")
             idxs = sorted({i for st in strips for i in st})
             C[idxs] = light(mat, P[idxs] / 100.0, N[idxs], tod, weather, outside=mat in OUTSIDE)
+            if mesh.name == "late_sign_terrace":
+                C[idxs, :3] = TERRACE_LIGHT[mat][{"d": 0, "a": 1, "n": 2}[tod]]
             subs.append((mat_ix[mat], sb.encode_words(sb.TRIANGLE_STRIP, sb.strips_to_indices(strips))))
         shape = sb.static_shape(tmpl_shape, mesh.name, [tuple(p) for p in P], [tuple(x) for x in C],
                                 [tuple(u) for u in UV], subs)
@@ -1691,6 +3425,10 @@ def build_scene(retail_bundle, filename, model, dry_bundle=None):
             sm.adjust_banners(s, model)
     if digits is not None:
         adjust_digits(digits, sc, model)
+    if digits2 is not None:
+        adjust_digits(digits2, sc, model, boards=True)
+    if hasattr(model, "settle_sideline"):
+        model.settle_sideline(sc)
     lights = model.light_points
     glows = [m for m in sc.markers if m.name.startswith("marker_light")]
     for i, m in enumerate(glows):
@@ -1725,10 +3463,11 @@ def build_scene(retail_bundle, filename, model, dry_bundle=None):
     if banner is not None and banner[0] in remap_t:
         sc.textures[remap_t[banner[0]]] = sb.p8_texture(sc.textures[remap_t[banner[0]]], banner[1])
     for i in sorted({m.texture for m in sc.materials if m.name.startswith("digit_") and m.texture is not None}):
-        sc.textures[i] = sb.p8_texture(sc.textures[i], sm.led_segment())
+        sc.textures[i] = sb.p8_texture(sc.textures[i], sm.colon_cell(sm.colon_part(retail_bundle)))      # only the clock's colon shows it
     for s in sc.shapes:
         for sm_ in s.submeshes:
             struct.pack_into("<H", sm_.record, 0, remap_m[sm_.material])
+    stadium_places.place(sc, filename)                          # people and cloths clear of these walls
     return sc
 
 
@@ -1802,13 +3541,21 @@ _CRANE = dict(eye=(0.0, 6.0, 0.0), target=(0.0, 34.0, -118.0), fov=46.0, rates=d
 _PAN = dict(eye=(78.0, 50.0, 30.0), target=(-20.0, 40.0, -110.0), fov=44.0, rates=dict(yaw=2.0))
 _DOLLY = dict(eye=(-66.0, 28.0, 45.0), target=(40.0, 34.0, 0.0), fov=44.0, rates=dict(z=-4.0, yaw=-0.8))
 _SOUTHEAST = dict(eye=(-160.0, 75.0, 277.0), target=(0.0, 75.0, 0.0), fov=40.0, rates=dict(x=3.0, z=-4.0))
-USB_SHOTS = [_PLAZA, _CRANE, _PAN, _DOLLY, _SOUTHEAST]
+#: what the game plays over each shot's 8 s (``mm.write_curve``): the 2004 cameras' kind of speed; None keeps ``rates``
+USB_MOVES = [
+    dict(at=4, yaw=2.8),
+    dict(at=4, pitch=2.8),
+    dict(at=4, yaw=4),
+    dict(at=4, yaw=4.17),
+    dict(at=4, x=-2.5, y=-2.5, z=-5, yaw=2),
+]
+USB_SHOTS = mm.with_moves([_PLAZA, _CRANE, _PAN, _DOLLY, _SOUTHEAST], USB_MOVES)
 
 
 def write_cameras(decoded, shots):
     """u6's same-layout camera writer (``sm.write_cameras``) for s15, whose camera 1 animates its field of view (PROVED
     OFFLINE: a multi-segment channel on +0x50 in all nine retail scenes): every field-of-view segment holds the shot's
-    field of view (rate 0), as the other multi-segment components hold their start value."""
+    field of view (rate 0); the other curves are ``mm.write_curve``'s."""
     info = mm.parse_cameras(decoded)
     out = bytearray(decoded)
     for k, ((co, name), shot) in enumerate(zip(info["cameras"], shots)):
@@ -1818,7 +3565,6 @@ def write_cameras(decoded, shots):
             struct.pack_into("<4f", out, co + 0x10 + 16 * r, *row)
         struct.pack_into("<f", out, co + 0x50, float(shot["fov"]))
         start = dict(x=ex, y=ey, z=ez, pitch=shot["pitch"] * mm.BAM, yaw=shot["yaw"] * mm.BAM, roll=0.0)
-        rate = dict(shot.get("rates", {}))
         for ch in (c for c in info["channels"] if c["camera"] == k):
             if ch["field"] == 0x50:
                 for comp in ch["comps"]:
@@ -1834,10 +3580,7 @@ def write_cameras(decoded, shots):
                 if "const" in comp:
                     struct.pack_into("<f", out, comp["const"], float(start[label]))
                     continue
-                per_tick = rate.get(label, 0.0) / 300.0 if comp["count"] == 1 else 0.0
-                per_tick *= 100.0 if label in ("x", "y", "z") else mm.BAM
-                for seg in range(comp["count"]):
-                    struct.pack_into("<4f", out, comp["segs"] + 16 * seg, 0.0, 0.0, float(per_tick), float(start[label]))
+                mm.write_curve(out, comp, shot, label, start[label])
     return bytes(out)
 
 
@@ -2036,9 +3779,10 @@ MIDFIELD_MATERIAL = "center_logo"
 MIDFIELD_WORD_40 = 0x02042000
 
 
-def add_midfield(decoded, system_bytes, logo, *, cap=256, half=False):
+def add_midfield(decoded, system_bytes, logo, *, cap=256, half=False, half_extents=None):
     """(decoded, system, video): the field scene with the midfield quad, its material and its texture added (the scene is
-    laid out anew; the other records keep their bytes). ``logo`` is the mark's RGBA (256 x 256, alpha kept)."""
+    laid out anew; the other records keep their bytes). ``logo`` is the mark's RGBA (256 x 256, alpha kept);
+    ``half_extents`` the quad's half size in metres across (x) and along (z) the field, MIDFIELD_HALF square by default."""
     sc = sb.parse(decoded, system_bytes, secondary=True)
     sb.require(all(m.name != MIDFIELD_MATERIAL for m in sc.materials), "the field already has a midfield mark")
     ov = sc.shape("D_graphic_overlays")
@@ -2054,9 +3798,11 @@ def add_midfield(decoded, system_bytes, logo, *, cap=256, half=False):
     struct.pack_into("<I", rec, 0x40, MIDFIELD_WORD_40)
     sc.materials.append(sb.Material(rec, MIDFIELD_MATERIAL, len(sc.textures) - 1, None))
     mat = len(sc.materials) - 1
-    # four vertices: u runs toward +z (the mark's right), v toward -x (the mark's top is at +x)
-    h = MIDFIELD_HALF
-    corners = [((+h, -h), (0.0, 0.0)), ((+h, +h), (1.0, 0.0)), ((-h, -h), (0.0, 1.0)), ((-h, +h), (1.0, 1.0))]
+    # four vertices: the mark's top lies on the midfield centre module's side (-x: upright from the game camera at +x),
+    # like every other home's logo; u runs to the mark's right, v down the mark
+    from .nfl2k5_midfield_centre import MIDFIELD_TOP
+    hx, hz = (MIDFIELD_TOP * half for half in (half_extents or (MIDFIELD_HALF, MIDFIELD_HALF)))
+    corners = [((+hx, -hz), (0.0, 0.0)), ((+hx, +hz), (1.0, 0.0)), ((-hx, -hz), (0.0, 1.0)), ((-hx, +hz), (1.0, 1.0))]
     su, sv, ou, ov_ = struct.unpack_from("<4f", ov.record, 0x30)
     n0 = ov.vertex_count
     s0, s1 = bytearray(ov.streams[0]), bytearray(ov.streams[1])
@@ -2141,11 +3887,14 @@ def midfield_span(span, name, logo, *, caps=(256, 128, 64)):
     chunks = tx.parse_chunks(span, allow_trailing=True)
     sb.require(len(chunks) == 1 and chunks[0].kind == "SCNE", f"{name}: not a single field span")
     decoded, _ = tx.decode_chunk(span, chunks[0])
+    from . import nfl2k5_midfield_centre as midfield_centre
+    extents = midfield_centre.half_extents_m(name[:3], (MIDFIELD_HALF, MIDFIELD_HALF))
     attempts = []
     for half in (False, True):
         for cap in caps:
             try:
-                dec, system, video = add_midfield(decoded, chunks[0].system_bytes, logo, cap=cap, half=half)
+                dec, system, video = add_midfield(decoded, chunks[0].system_bytes, logo, cap=cap, half=half,
+                                                  half_extents=extents)
                 out, info = fit_keep_scratch(dec, system, video, span)
                 return out, dict(midfield_cap=cap, midfield_half=half, system=system, video=video, **info)
             except sb.ScneBuildError as exc:

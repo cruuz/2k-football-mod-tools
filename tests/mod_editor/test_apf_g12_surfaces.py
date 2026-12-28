@@ -56,8 +56,6 @@ class CopiedZeroARefusalTests(unittest.TestCase):
             error = classify_non_retail_0a(Path(directory), digest)
         self.assertIsInstance(error, SourceError)
         self.assertEqual(str(error), COPIED_0A_REFUSAL)
-        self.assertIn("Beta 44", str(error))
-        self.assertIn("retail entry hashes", str(error))
         self.assertIn("last folder", str(error))
 
     def test_studio_built_sidecar_from_retail_is_still_refused(self) -> None:
@@ -70,9 +68,8 @@ class CopiedZeroARefusalTests(unittest.TestCase):
             self.assertIsNotNone(inspect_studio_build_sidecar(root, digest))
             error = classify_non_retail_0a(root, digest)
         self.assertEqual(str(error), STUDIO_BUILT_0A_REFUSAL)
-        self.assertIn("Beta 44", str(error))
         self.assertIn("Rebuild into the last folder", str(error))
-        self.assertIn("retail entry hashes", str(error))
+        self.assertNotIn("hash", str(error))
 
     def test_a_sidecar_for_a_different_hash_is_not_trusted(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

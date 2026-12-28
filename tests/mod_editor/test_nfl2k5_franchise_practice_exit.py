@@ -52,8 +52,11 @@ class PatchTests(unittest.TestCase):
         self.assertEqual(image.read(0x4E9010 + 8, 4), struct.pack('<I', 0x4E8D70))
         # Full declared owner capacity already covers every changed cave byte.
         manifest = ReservationManifest.load(Path(os.environ.get('NFL2K5_CAVE_MANIFEST', DEFAULT_MANIFEST)), image)
-        self.assertEqual(manifest.overlaps(fp.CAVE_VA, fp.CAVE_END_VA,
-                                          exclude_owner='nfl2k5_franchise_practice'), [])
+        # The MyNFL pages lie over one word of it (the number of one hook) and this owner reads beneath them; nothing else may.
+        others = [(r.start, r.end) for r in manifest.overlaps(fp.CAVE_VA, fp.CAVE_END_VA,
+                                                              exclude_owner='nfl2k5_franchise_practice')
+                  if not (r.detail.startswith('nfl2k5_mynfl_pages:') and 0x1D82E0 <= r.start and r.end <= 0x1D82E4)]
+        self.assertEqual(others, [])
         self.assertTrue(any(r.start <= fp.CAVE_VA and r.end >= fp.CAVE_END_VA
                             for r in manifest.overlaps(fp.CAVE_VA, fp.CAVE_END_VA)))
         for s in _sections(self.patched):

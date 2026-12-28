@@ -341,7 +341,7 @@ def assign_fronts(slots: dict[int, Slot], roles: dict[str, Role], scheme: D.Sche
     # Dedicated fronts: Bear (when it shares the four-down group), Dime and Mug.
     four_group = next((g for g in groups if 'bear' in g and len(g) > 1), None)
     if four_group is not None:
-        for call in D.bear_fronts():
+        for call in D.shared_bear_fronts():
             i = pool.take('bear', 'front')
             if i is None:
                 break

@@ -48,6 +48,35 @@ class ArchiveTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'SITU changed'):
                 pack.verify_fields_on_image('finished.iso', receipt)
 
+    def test_the_modes_new_name_in_the_moments_file_is_no_foreign_change_and_nothing_else_passes_with_it(self):
+        """b81: the name step writes the page title after the fields (the first full disc with both stopped here)."""
+        from mod_editor.core import nfl2k5_historic_styles as styles
+        from mod_editor.core import nfl2k5_moments_name as name
+        retail, ours = (name._fixed(title, 2 * len(name.TITLE[0]) + 2) for title in name.TITLE)
+        head = b'SITU' + struct.pack('<I', 64) + bytes(24) + b'moments list'.ljust(64, b'\1')
+        before, after = head + retail + b'markers', head + ours + b'markers'
+        self.assertEqual(name.retail_title(after), before)
+        raw = b'period field scene'
+        assets = [dict(alias=f'a{i:02}dd.iff', size=len(raw), after=pack.sha(raw)) for i in range(51)]
+        receipt = dict(fields=dict(assets=assets), situation_after_sha256=pack.sha(before))
+        at = len(head)
+        cases = {'before the name step': (before, True), 'named': (after, True),
+                 'named, a moment changed': (after.replace(b'moments list', b'moments LIST'), False),
+                 'named, a byte behind the title changed': (after[:-1] + b'S', False),
+                 'another title': (head + name._fixed('NFL MOMENTZ', len(ours)) + b'markers', False),
+                 'the title at another place': (head + b'\2\2' + ours + b'markers', False),
+                 'rest of the old title behind the name': (after[:at + 24] + b'X' + after[at + 25:], False)}
+        for label, (situ, good) in cases.items():
+            source = mock.MagicMock()
+            source.__enter__.return_value = source
+            source.get.side_effect = lambda name=None, identity=None: situ if identity else raw
+            with self.subTest(label), mock.patch.object(styles, 'Source', return_value=source):
+                if good:
+                    self.assertEqual(pack.verify_fields_on_image('finished.iso', receipt)['status'], 'applied')
+                else:
+                    with self.assertRaisesRegex(ValueError, 'SITU changed'):
+                        pack.verify_fields_on_image('finished.iso', receipt)
+
     def test_append_is_deterministic_idempotent_and_preserves_every_old_byte_span(self):
         p0, pf = fixture()
         additions = {'a00dd.iff': b'A'*2048, 'a50nd.iff': b'B'*2048}

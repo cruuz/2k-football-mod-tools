@@ -12,7 +12,7 @@ different situations ... And some more plays with quicker passes, you know, for 
                   TEN had Tush Push (Goal Line Sneak), X Slant Flat, RB Slants Out, Bubble Screen (Gun Wildcat) and
                   Z Hitch Seam. The pack now names its five plays (``no_huddle``) and the compiler writes them. The
                   five roles, in table order: an inside run (a draw first), a quick-game pass, a sideline (clock
-                  stopping) pass, a screen and one shot down the field, each from the book's own shotgun 11 /
+                  stopping) pass, an outside run (a screen until b81) and one shot down the field, each from the book's own shotgun 11 /
                   10 personnel sets where it has one (no substitution in a hurry-up), never from a goal line, short
                   yardage or wildcat set. Spike, fake spike and kneel are native buttons and are not in the table.
 2. ``quick``      Quick game (a quick drop, the primary and at least three routes finish within 7.5 yd, at most one
@@ -67,7 +67,9 @@ OUTSIDE_KINDS = (5, 6, 7)      # route kinds that break toward the sideline (cod
 TEAM_ALIAS = {"ARZ": "ARI", "STL": "LAR", "SD": "LAC", "OAK": "LV"}
 
 # No Huddle roles in table order = buttons X, A, B, L, R (stream stills and the pb7 emulator run; the panel opens on A).
-NH_ROLES = ("inside_run", "quick", "sideline", "screen", "shot")
+# b81: the fourth was a screen, a bubble screen in 31 of 32 books. Since 12/28 no
+# screen is an audible choice, only normal runs and normal passes.
+NH_ROLES = ("inside_run", "quick", "sideline", "outside_run", "shot")
 NH_FORM_TAGS = ("pass", "spread", "empty", "base")       # never goal / short (or the wildcat set)
 
 
@@ -155,12 +157,16 @@ def role_score(role: str, play: dict, row: dict, form: dict) -> float:
             if word in name:
                 return score - (0.5 if name.endswith("Wk") else 0.0)
         return 0.0
-    if ptype != "pass" or family == "trick":
-        return 0.0
-    if role == "screen":
-        if family != "screen":
+    if role == "outside_run":
+        if ptype != "run" or family != "run":
             return 0.0
-        return 4.0 if "Bubble" in name else 3.0 if row.get("header") == "quick_screen" else 2.0
+        for word, score in (("Outside Zone", 5), ("Wide Zone", 5), ("Sweep", 4.5), ("Off Tackle", 4), ("Stretch", 2.5), ("Toss", 1),
+                            ("Counter", 1.2), ("Power", 1.2)):       # the last two: books without an outside run from the shotgun
+            if word in name:
+                return score - (0.5 if name.endswith("Wk") else 0.0)
+        return 0.0
+    if ptype != "pass" or family in ("trick", "screen"):
+        return 0.0
     prim = primary_slot(play)
     ends = route_ends(play, form)
     if prim not in ends:
@@ -244,6 +250,8 @@ def pick_no_huddle(doc: dict, catalog: dict) -> list:
                 s = role_score(role, plays[pid], rows.get(pid, {}), f)
                 if s <= 0:
                     continue
+                if role == "outside_run" and frows.get(f["custom_name"], {}).get("personnel") not in ("11", "10"):
+                    s -= 2                          # other men for one run is no hurry
                 key = (-(s + bonus), rank, pos)
                 if best is None or key < best[0]:
                     best = (key, f["id"], pid)

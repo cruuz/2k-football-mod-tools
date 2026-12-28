@@ -27,7 +27,7 @@
       "Extracted executable only, at most 12,300,288 bytes; output must be a new file. Full owner union must be reserved before any allocator owner is installed."
     ],
     "portme": [
-      "EXPERIMENTAL / UNWITNESSED: Noah must witness natural rollovers, boot and save/reload at 2053, 2098..2101, 2104 and indices 127/128; see ASTRA_CALENDAR_ENGINE_REPORT.md.",
+      "EXPERIMENTAL / UNWITNESSED: the owner must witness natural rollovers, boot and save/reload at 2053, 2098..2101, 2104 and indices 127/128; see ASTRA_CALENDAR_ENGINE_REPORT.md.",
       "Current schedules encode year minus 2000. Historical/template paths keep their source context; ambiguous wrapped old saves and permanent century archives are not migrated.",
       "Schedule rule follows the shipped template: opening Thursday is 77 days before the fourth Thursday in November; preseason begins 35 days earlier; postseason uses fixed day offsets from that opening. This is not a future real-world NFL schedule prediction."
     ],

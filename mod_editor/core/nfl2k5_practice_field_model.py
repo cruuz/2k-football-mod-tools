@@ -94,7 +94,9 @@ PARAMS = dict(
     hq=dict(x0=-78.0, x1=78.0, z_front=-106.0, z_back=-142.0, storey=5.0, storeys=3, base=0.9, slab=0.8, overhang=1.4,
             bay=dict(x0=-22.0, x1=22.0, z_front=-103.0, top=21.0), canopy=dict(x0=-11.0, x1=11.0, depth=6.0, h=4.4),
             patio=dict(x0=-40.0, x1=40.0, z0=-106.0, z1=-96.0)),
-    fence=dict(x=122.0, z_south=-106.0, z_north=110.0, h=2.4, u=12.0),
+    fence=dict(x=122.0, z_south=-106.0, z_north=110.0, h=2.4, u=24.0),
+    #: a row of spruces just outside the side fences (the Vikings' practice fields, 2026)
+    spruces=dict(x=127.0, z0=-98.0, z1=102.0, step=9.0, h=(8.0, 12.5)),
     #: six light poles on the walkways' outer edge (the Rooney fields' lighting for evening sessions), LED heads aimed
     #: at the main field
     poles=dict(x=62.5, z=(-48.0, 0.0, 48.0), h=24.0, width=0.55, head_w=3.4, head_h=2.0, tilt=18.0),
@@ -103,16 +105,22 @@ PARAMS = dict(
            dict(x=-14.0, z=74.0, h=10.0, face=(0.0, -1.0))),
     #: training-camp bleachers on the away side facing the main field (the Eagles' and Giants' camps; VMAC's fan berm)
     bleachers=dict(x0=46.6, z0=-36.0, z1=36.0, rows=10, tread=0.80, rise=0.42, y0=0.45, aisle_every=12.0, aisle=1.2),
+    #: the low padded wall in front of the bleachers with its signs (the Packers' practice field, 2026)
+    pad_wall=dict(x=46.2, z0=-37.0, z1=37.0, h=1.05, depth=0.14, signs=(-24.0, 0.0, 24.0), sign_w=9.6),
     crowd=dict(rows_per_band=2, lift=0.20, extra=1.0, v_per_m=1 / 9.14, lean=0.35),
     #: a practice video board in front of the field house, facing the field (the Eagles' 2019 camp at the NovaCare
     #: Complex, R07, and the Chargers' 2026 camp, R25, practise beside one): the game's live feed on ``jumbo_tron``
     video_board=dict(x=0.0, z=96.0, w=16.0, h=9.0, bottom=4.2, depth=0.8, face=(0.0, -1.0)),
     #: two portable practice clocks carrying the game's digits, facing the field from behind each end zone
     clocks=(dict(x=-24.0, z=72.0, face=(0.0, -1.0)), dict(x=24.0, z=-72.0, face=(0.0, 1.0))),
-    clock=dict(w=4.4, h=2.4, depth=0.40, bottom=2.3),
+    clock=dict(w=6.4, h=3.4, depth=0.45, bottom=2.4),
     #: the sideline gear between the benches and the walkway on the home side, and by the away side's bleachers
     sleds=(dict(x=-51.0, z=12.0, pads=7), dict(x=-51.0, z=-36.0, pads=2), dict(x=-46.5, z=-45.0, pads=2)),
     dummies=dict(x=-55.5, z0=-26.0, z1=-8.0, n=7),
+    #: agility bags, stacked tackling rings, crash mats, cones and bins (the Vikings' and Packers' camps, 2026)
+    bags=dict(x=-47.6, z0=30.0, n=7, step=1.1), rings=((-49.5, 41.0, 4), (-49.5, 43.2, 3), (50.0, 41.0, 3)),
+    mats=((-48.6, 47.0), (-48.6, 50.6)), cones=dict(x=-44.5, z0=-30.0, n=7, step=3.0),
+    bins=((-50.0, 53.6), (-50.0, 54.5), (50.6, 43.0)),
     jugs=((-46.0, 24.0), (-46.0, -54.0)),
     tents=((-51.5, -55.0), (51.0, 46.0)),
     #: a white frame pavilion along the home side (the Eagles' camp, R07: a long white tent beside the practice field)
@@ -123,8 +131,8 @@ PARAMS = dict(
     parking=((-78.0, 78.0, -198.0, -150.0), (80.0, 170.0, 122.0, 186.0)),
     road=dict(z=-208.0, w=9.0, x=320.0),
     #: tree lines outside the fence: rows of the retail tree-row billboards (trees_01, trees_02), single trees in front
-    trees=dict(west=(-205.0, -132.0), east=(132.0, 205.0), north=(198.0, 250.0), south=(-262.0, -214.0), row_w=28.0,
-               row_h=(13.0, 17.0), rows=3, singles=90, h=(11.0, 18.0)),
+    trees=dict(west=(-205.0, -132.0), east=(132.0, 205.0), north=(198.0, 250.0), south=(-262.0, -214.0), row_w=14.0,
+               row_h=(13.0, 17.0), rows=2, singles=36, h=(11.0, 18.0)),
     #: the neighbourhood beyond the trees: low office blocks and the retail cityscape's aerial ground
     far=dict(r0=340.0, blocks=14, seed=4101),
     horizon=dict(r=650.0, top=56.0, bottom=-2.0, points=48),
@@ -147,11 +155,25 @@ def _rng(seed):
 
 # ------------------------------------------------------------------------------------------------ the model
 
+#: the trees share one picture (256 x 128): name -> (left, right, width over height). One material is one run in the order
+#: it is built, so every tree can be drawn after the ones behind it; with a material per kind the soft edge of a near tree
+#: kept the sky's colour where a farther tree of another kind should show.
+TREES = {"oak": (0.0, 0.5, 1.1), "spruce": (0.5, 0.75, 0.68), "spruce2": (0.75, 1.0, 0.68)}
+
+
+def tree_uv(kind):
+    """The picture's part for one tree, two texels inside its edges (no bleeding from the neighbour or the ground row)."""
+    a, b, _aspect = TREES[kind]
+    a, b = a + 2 / 256, b - 2 / 256
+    return (a, 0.985), (b, 0.985), (b, 0.015), (a, 0.015)
+
+
 class PracticeFacility:
     def __init__(self, params=None, venue=VENUE):
         self.p = _merge(PARAMS, params)
         self.venue = venue
         self.meshes = {}
+        self.woods = []
         self.markers = {}
         self.light_points = []
         self.clock_frames = []
@@ -230,14 +252,18 @@ class PracticeFacility:
         self._poles()
         self._lifts()
         self._bleachers()
+        self._pad_wall()
+        self._signs()
         self._clocks()
         self._video_board()
         self._gear()
         self._pavilion()
         self._parking()
-        self._trees()
         self._neighbourhood()
-        self._horizon()
+        self._horizon()                                          # before the trees: their edges blend with it
+        self._trees()
+        self._spruces()
+        self._plant()
         self.markers["jumbo"] = [self.board_centre, self.clock_frames[1]["centre"]]
         return self
 
@@ -394,7 +420,7 @@ class PracticeFacility:
 
     # -- the headquarters -----------------------------------------------------------------------------------------
     def _headquarters(self):
-        """The team building: a three-storey glass front facing the fields over a stone base, a taller glass entrance
+        """The team building: a three-storey front of light metal with bands of glass facing the fields over a stone base, a taller glass entrance
         bay in the middle, stone side and back walls, a white roof slab with an overhang, a canopy over the players'
         door."""
         m = self.mesh("pf_headquarters")
@@ -446,7 +472,7 @@ class PracticeFacility:
 
     # -- fences, poles, lifts ----------------------------------------------------------------------------------
     def _fences(self):
-        """Windscreened fences round the fields (plain dark mesh on posts, both faces)."""
+        """Windscreened fences round the fields (dark lettered mesh on posts, both faces)."""
         m = self.mesh("pf_fences")
         f = self.p["fence"]
         X, zs, zn, h, u = f["x"], f["z_south"], f["z_north"], f["h"], f["u"]
@@ -455,6 +481,9 @@ class PracticeFacility:
                 ((-X, zs), (hq["x0"], zs), (0.0, 1.0)), ((hq["x1"], zs), (X, zs), (0.0, 1.0)),
                 ((fh["x0"], zn), (-X, zn), (0.0, -1.0)), ((X, zn), (fh["x1"], zn), (0.0, -1.0))]
         for a, b, face in runs:
+            # u starts at the reader's left on both faces: his right hand, looking against ``face``, is (face z, -face x)
+            if (b[0] - a[0]) * face[1] - (b[1] - a[1]) * face[0] < 0:
+                a, b = b, a
             self.wall(m, "pf_windscreen", a, b, 0.0, h, face, u_len=u, v_rng=(1.0, 0.0), double=True)
 
     def _poles(self):
@@ -464,7 +493,7 @@ class PracticeFacility:
         for sx in (-1, 1):
             for z in q["z"]:
                 x = sx * q["x"]
-                self.prism(m, "pf_steel", (x, 0.0, z), (x, q["h"] - 1.0, z), q["width"] * 0.62, q["width"] * 0.40,
+                self.prism(m, "pf_dark", (x, 0.0, z), (x, q["h"] - 1.0, z), q["width"] * 0.62, q["width"] * 0.40,
                            sides=6, uv_h=4.0)
                 # the head: a frame across the pole, tilted toward the field; the LEDs on its field side
                 tilt = math.radians(q["tilt"])
@@ -579,6 +608,36 @@ class PracticeFacility:
                        facing=lambda _p: _v(-1.0, 0.0, 0.0))
         self.nosebleed = (xb - 0.6, ytop + 1.6, -20.0)
 
+    # -- lettering ----------------------------------------------------------------------------------------------------
+    def letters(self, m, cell, centre, right, face, w):
+        """One cell of the lettering texture ``w`` metres wide at its own proportions, reading left to right for a viewer
+        whose right hand is ``right``."""
+        u0, u1, row = LETTERING[cell]
+        h = w * 16.0 / (256.0 * (u1 - u0))
+        up = _v(0.0, 1.0, 0.0)
+        c = np.asarray(centre, float)
+        self.quad(m, "pf_clock", c - right * w / 2 - up * h / 2, c + right * w / 2 - up * h / 2,
+                  c + right * w / 2 + up * h / 2, c - right * w / 2 + up * h / 2, (u0, (row + 1) / 4.0),
+                  (u1, (row + 1) / 4.0), (u1, row / 4.0), (u0, row / 4.0), face)
+
+    def _signs(self):
+        """The headquarters' sign over the entrance glass, facing the field."""
+        m = self.mesh("pf_signs")
+        b = self.p["hq"]["bay"]
+        self.letters(m, "center", (0.0, b["top"] - 1.75, b["z_front"] + 0.06), _v(1.0, 0.0, 0.0), _v(0.0, 0.0, 1.0), 40.0)
+
+    def _pad_wall(self):
+        """The low padded wall between the field and the bleachers, with its signs."""
+        m = self.mesh("pf_signs")
+        q = self.p["pad_wall"]
+        x, h, t = q["x"], q["h"], q["depth"] / 2
+        self.wall(m, "pf_pad", (x - t, q["z0"]), (x - t, q["z1"]), 0.0, h, (-1.0, 0.0), u_len=1.6)
+        self.wall(m, "pf_pad", (x + t, q["z1"]), (x + t, q["z0"]), 0.0, h, (1.0, 0.0), u_len=1.6)
+        self.box(m, "pf_dark", (x, h, (q["z0"] + q["z1"]) / 2), (t + 0.03, 0.04, (q["z1"] - q["z0"]) / 2))
+        for z in q["signs"]:
+            # the reader stands on the field, looking at +x: his right hand is +z
+            self.letters(m, "camp", (x - t - 0.02, h / 2, z), _v(0.0, 0.0, 1.0), _v(-1.0, 0.0, 0.0), q["sign_w"])
+
     # -- the practice clocks ----------------------------------------------------------------------------------
     def _clocks(self):
         """Two portable practice scoreboards on posts behind the end zones, facing the field; the game's digits go onto
@@ -589,16 +648,15 @@ class PracticeFacility:
             x, z = q["x"], q["z"]
             fx, fz = q["face"]
             face = _v(fx, 0.0, fz)
-            right = _v(-fz, 0.0, fx)                 # the viewer's right, facing the clock
+            right = _v(fz, 0.0, -fx)                 # the viewer's right, facing the clock (looking at +z, right is -x)
             cy = c["bottom"] + c["h"] / 2
             centre = _v(x, cy, z)
             self.box(m, "pf_dark", (x, cy, z), (c["w"] / 2, c["h"] / 2, c["depth"] / 2),
                      axes=(tuple(right), (0.0, 1.0, 0.0), tuple(face)), uvscale=0.5)
             fc = centre + face * (c["depth"] / 2 + 0.02)
-            hw, hh = c["w"] / 2 - 0.05, c["h"] / 2 - 0.05
             up = _v(0.0, 1.0, 0.0)
-            self.quad(m, "pf_clock", fc - right * hw - up * hh, fc + right * hw - up * hh, fc + right * hw + up * hh,
-                      fc - right * hw + up * hh, (0, 1), (1, 1), (1, 0), (0, 0), face)
+            for cell, du, dv, w in CLOCK_LABELS:
+                self.letters(m, cell, fc + right * du + up * dv, right, face, w)
             for s in (-1, 1):
                 px = centre + right * s * (c["w"] / 2 - 0.5)
                 self.box(m, "pf_steel", (px[0], c["bottom"] / 2, px[2]), (0.09, c["bottom"] / 2, 0.09))
@@ -615,7 +673,7 @@ class PracticeFacility:
         x, z, w, h, b, dp = q["x"], q["z"], q["w"], q["h"], q["bottom"], q["depth"]
         fx, fz = q["face"]
         face = _v(fx, 0.0, fz)
-        right = _v(-fz, 0.0, fx)
+        right = _v(fz, 0.0, -fx)                     # the viewer's right, as on the clocks
         cy = b + h / 2
         self.box(m, "pf_dark", (x, cy, z), (w / 2 + 0.3, h / 2 + 0.3, dp / 2), axes=(tuple(right), (0.0, 1.0, 0.0),
                                                                                        tuple(face)), uvscale=0.5)
@@ -649,7 +707,22 @@ class PracticeFacility:
                 self.box(m, "pf_pad", (x + 0.42, 0.98, pz), (0.2, 0.40, 0.30), uvscale=0.9)
         d = self.p["dummies"]
         for z in np.linspace(d["z0"], d["z1"], d["n"]):
-            self.prism(m, "pf_pad", (d["x"], 0.0, float(z)), (d["x"], 1.65, float(z)), 0.30, 0.27, sides=8, uv_h=1.0)
+            mat = ("pf_red", "pf_blue", "pf_pad")[int(round((float(z) - d["z0"]) / (d["z1"] - d["z0"]) * (d["n"] - 1))) % 3]
+            self.prism(m, mat, (d["x"], 0.0, float(z)), (d["x"], 1.65, float(z)), 0.30, 0.27, sides=8, uv_h=1.0)
+        b = self.p["bags"]
+        for k in range(b["n"]):
+            self.box(m, ("pf_red", "pf_blue")[k % 2], (b["x"], 0.14, b["z0"] + k * b["step"]), (0.65, 0.14, 0.17))
+        for x, z, n in self.p["rings"]:
+            for k in range(n):
+                self.prism(m, "pf_red", (x, 0.02 + 0.32 * k, z), (x, 0.32 + 0.32 * k, z), 0.74, 0.74, sides=10, cap=k == n - 1)
+        for x, z in self.p["mats"]:
+            self.box(m, "pf_blue", (x, 0.18, z), (1.0, 0.18, 1.5))
+        c = self.p["cones"]
+        for k in range(c["n"]):
+            z = c["z0"] + k * c["step"]
+            self.prism(m, "pf_orange", (c["x"], 0.0, z), (c["x"], 0.46, z), 0.15, 0.02, sides=6, cap=False)
+        for x, z in self.p["bins"]:
+            self.prism(m, "pf_dark", (x, 0.0, z), (x, 1.05, z), 0.27, 0.32, sides=8)
         for (x, z) in self.p["jugs"]:
             self.box(m, "pf_steel", (x, 0.5, z), (0.04, 0.5, 0.04))
             for a in (0.0, 2.1, 4.2):
@@ -719,11 +792,34 @@ class PracticeFacility:
         self.rect_xz(m, "pf_road", -r["x"], r["x"], r["z"] - r["w"] / 2, r["z"] + r["w"] / 2, 0.02,
                      uv=(-r["x"] / 16.0, r["x"] / 16.0, 0.0, 1.0))
 
-    def _trees(self):
-        """Tree lines outside the fence: rows of the retail cityscape's tree-row billboards (trees_01, trees_02, a stand of
-        trees per quad) in staggered rows, and single crossed trees (trees_03, trees_04) in front of them and round the
-        buildings; alpha-tested, drawn from both sides; deterministic."""
+    def _spruces(self):
+        """Spruces outside the side fences: single alpha-tested billboards facing the fields, sizes varied."""
+        q = self.p["spruces"]
+        r = _rng(3208)
+        for side in (-1, 1):
+            for z in np.arange(q["z0"], q["z1"], q["step"]):
+                h = float(r.uniform(*q["h"]))
+                x, z = side * (q["x"] + float(r.uniform(0.0, 3.0))), float(z) + float(r.uniform(-2.0, 2.0))
+                w = h * 0.68
+                kind = ("spruce", "spruce2")[int(r.integers(0, 2))]
+                self.woods.append((kind, (x, 0.0, z - w / 2), (x, 0.0, z + w / 2), (x, h, z + w / 2), (x, h, z - w / 2),
+                                   (-side, 0.0, 0.0)))
+
+    def _plant(self):
+        """All trees in one run, the farthest from midfield first."""
         m = self.mesh("pf_trees")
+
+        def far(tree):
+            (x0, _y, z0), (x1, _y1, z1) = tree[1], tree[2]
+            return -math.hypot((x0 + x1) / 2, (z0 + z1) / 2)
+
+        for kind, p0, p1, p2, p3, face in sorted(self.woods, key=far):
+            self.quad(m, "pf_trees", p0, p1, p2, p3, *tree_uv(kind), face)
+
+    def _trees(self):
+        """Tree lines outside the fence: broadleaf trees and spruces in staggered rows, and single crossed trees in front of
+        them and round the buildings; alpha-tested, drawn from both sides; deterministic."""
+        kinds = ("oak", "spruce")
         t = self.p["trees"]
         r = _rng(3207)
         keep_out = [(x0 - 6, x1 + 6, z0 - 6, z1 + 6) for x0, x1, z0, z1 in self.p["parking"]]
@@ -736,42 +832,40 @@ class PracticeFacility:
         def clear(x, z):
             return not any(a <= x <= b and c <= z <= d for a, b, c, d in keep_out)
 
-        def row(x0, z0, x1, z1, mats, depth):
+        def row(x0, z0, x1, z1, depth):
             """Billboards of about ``row_w`` along the line from (x0, z0) to (x1, z1), ``depth`` rows deep."""
             L = math.hypot(x1 - x0, z1 - z0)
             dx, dz = (x1 - x0) / L, (z1 - z0) / L
             nx, nz = -dz, dx
-            for k in range(depth):
+            for k in reversed(range(depth)):
                 off = k * 9.0
                 s_ = r.uniform(0, t["row_w"] * 0.5)
                 while s_ < L:
-                    w = t["row_w"] * r.uniform(0.8, 1.1)
+                    kind = kinds[int(r.integers(0, 2))]
                     h = r.uniform(*t["row_h"]) * (1.0 + 0.08 * k)
+                    w = h * TREES[kind][2] * r.uniform(0.9, 1.1)
                     cx = x0 + dx * (s_ + w / 2) + nx * off + r.uniform(-2, 2)
                     cz = z0 + dz * (s_ + w / 2) + nz * off + r.uniform(-2, 2)
                     if clear(cx, cz):
-                        mat = mats[int(r.integers(0, len(mats)))]
                         p0 = (cx - dx * w / 2, 0.0, cz - dz * w / 2)
                         p1 = (cx + dx * w / 2, 0.0, cz + dz * w / 2)
-                        self.quad(m, mat, p0, p1, (p1[0], h, p1[2]), (p0[0], h, p0[2]), (0.0, 1.0), (1.0, 1.0),
-                                  (1.0, 0.0), (0.0, 0.0), (-nx, 0.0, -nz))
+                        self.woods.append((kind, p0, p1, (p1[0], h, p1[2]), (p0[0], h, p0[2]), (-nx, 0.0, -nz)))
                     s_ += w * r.uniform(0.62, 0.8)
 
-        rows = ("pf_tree1", "pf_tree2")
         (wx0, wx1), (ex0, ex1) = t["west"], t["east"]
         (nz0, nz1), (sz0, sz1) = t["north"], t["south"]
-        row(wx1, -300.0, wx1, 300.0, rows, t["rows"])          # the west band's face toward the fields, rows behind it
-        row(ex0, 300.0, ex0, -300.0, rows, t["rows"])
-        row(-140.0, nz0, 140.0, nz0, rows, t["rows"])
-        row(140.0, sz1, -140.0, sz1, rows, t["rows"])
+        row(wx1, -300.0, wx1, 300.0, t["rows"])          # the west band's face toward the fields, rows behind it
+        row(ex0, 300.0, ex0, -300.0, t["rows"])
+        row(-140.0, nz0, 140.0, nz0, t["rows"])
+        row(140.0, sz1, -140.0, sz1, t["rows"])
         # single trees in front of the rows and round the buildings
         singles = []
         while len(singles) < t["singles"]:
             side = int(r.integers(0, 4))
             if side == 0:
-                x, z = r.uniform(wx1 - 2, wx1 + 10), r.uniform(-260, 260)
+                x, z = r.uniform(wx1 - 8, wx1 - 3), r.uniform(-260, 260)     # clear of the fence, boughs too
             elif side == 1:
-                x, z = r.uniform(ex0 - 10, ex0 + 2), r.uniform(-260, 260)
+                x, z = r.uniform(ex0 + 3, ex0 + 8), r.uniform(-260, 260)
             elif side == 2:
                 x, z = r.uniform(-140, 140), r.uniform(nz0 - 8, nz0 + 2)
             else:
@@ -780,14 +874,14 @@ class PracticeFacility:
                 singles.append((x, z))
         for (x, z) in singles:
             h = r.uniform(*t["h"])
-            w = h * r.uniform(0.75, 0.95)
-            mat = ("pf_tree3", "pf_tree4")[int(r.integers(0, 2))]
+            kind = kinds[int(r.integers(0, 2))]
+            w = h * TREES[kind][2] * r.uniform(0.9, 1.1)
             a = r.uniform(0, math.pi)
             for da in (0.0, math.pi / 2):
                 c, s_ = math.cos(a + da), math.sin(a + da)
                 p0, p1 = (x - c * w / 2, 0.0, z - s_ * w / 2), (x + c * w / 2, 0.0, z + s_ * w / 2)
                 p2, p3 = (x + c * w / 2, h, z + s_ * w / 2), (x - c * w / 2, h, z - s_ * w / 2)
-                self.quad(m, mat, p0, p1, p2, p3, (0.0, 1.0), (1.0, 1.0), (1.0, 0.0), (0.0, 0.0), (-s_, 0.0, c))
+                self.woods.append((kind, p0, p1, p2, p3, (-s_, 0.0, c)))
 
     def _neighbourhood(self):
         """Beyond the trees: the retail cityscape's aerial ground (city blocks) on a ring past the tree lines, and a few low
@@ -851,11 +945,11 @@ MATERIALS = {
     "LIGHT_pf_glass": ("LIGHT_pf_glass", CLASS_OPAQUE), "pf_roof": ("pf_roof", CLASS_OPAQUE),
     "pf_steel": ("pf_steel", CLASS_OPAQUE), "pf_windscreen": ("pf_windscreen", CLASS_OPAQUE),
     "pf_scissor": ("pf_scissor", CLASS_ALPHA), "pf_canvas": ("pf_canvas", CLASS_OPAQUE),
-    "pf_bleacher": ("pf_bleacher", CLASS_OPAQUE), "pf_clock": ("pf_clock", CLASS_OPAQUE), "pf_pad": ("pf_pad", CLASS_OPAQUE),
+    "pf_bleacher": ("pf_bleacher", CLASS_OPAQUE), "pf_clock": ("pf_clock", CLASS_OPAQUE),
+    "pf_red": ("pf_red", CLASS_OPAQUE), "pf_blue": ("pf_blue", CLASS_OPAQUE), "pf_orange": ("pf_orange", CLASS_OPAQUE),
+    "pf_trees": ("pf_woods", CLASS_ALPHA), "pf_pad": ("pf_pad", CLASS_OPAQUE),
     "pf_numbers": ("pf_numbers", CLASS_ALPHA), "pf_city": ("city:city_premipped", CLASS_OPAQUE),
     "pf_parking": ("city:parking_premipped", CLASS_OPAQUE), "pf_road": ("city:road_01", CLASS_OPAQUE),
-    "pf_tree1": ("city:trees_01", CLASS_ALPHA), "pf_tree2": ("city:trees_02", CLASS_ALPHA),
-    "pf_tree3": ("city:trees_03", CLASS_ALPHA), "pf_tree4": ("city:trees_04", CLASS_ALPHA),
     "pf_horizon": ("city:skyline_01", CLASS_ALPHA),
 }
 #: materials drawn with their night variant in the night bundles (the art's ``_night`` drawings)
@@ -867,11 +961,13 @@ BASE = {
     "pf_turf_strip": (214, 218, 104), "pf_endzone_grass": (214, 218, 104), "pf_endzone_turf": (214, 218, 104),
     "pf_paint": (228, 230, 120), "pf_yellow": (226, 228, 118), "pf_dark": (214, 216, 110), "pf_fh_wall": (220, 222, 104),
     "LIGHT_pf_clere": (222, 224, 255), "pf_white": (224, 226, 110), "pf_door": (212, 214, 100), "pf_fh_roof": (218, 222, 88),
-    "LIGHT_pf_led": (220, 222, 255), "pf_stone": (218, 222, 100), "LIGHT_pf_glass": (220, 224, 255),
+    "LIGHT_pf_led": (220, 222, 255), "pf_stone": (218, 222, 100), "LIGHT_pf_glass": (255, 250, 255),
     "pf_roof": (210, 214, 80), "pf_steel": (214, 216, 110), "pf_windscreen": (212, 214, 100), "pf_scissor": (214, 216, 110),
-    "pf_canvas": (226, 228, 118), "pf_bleacher": (214, 216, 112), "pf_clock": (220, 222, 150), "pf_pad": (214, 216, 110),
-    "pf_parking": (212, 214, 84), "pf_road": (212, 214, 84), "pf_tree1": (206, 204, 70), "pf_tree2": (206, 204, 70),
-    "pf_tree3": (206, 204, 70), "pf_tree4": (206, 204, 70), "pf_horizon": (216, 214, 64), "pf_numbers": (228, 230, 120),
+    "pf_canvas": (226, 228, 118), "pf_bleacher": (214, 216, 112), "pf_clock": (220, 222, 150),
+    "pf_red": (220, 222, 112), "pf_blue": (220, 222, 112), "pf_orange": (224, 226, 118), "pf_trees": (206, 204, 70),
+    "pf_pad": (214, 216, 110),
+    "pf_parking": (212, 214, 84), "pf_road": (212, 214, 84),
+    "pf_horizon": (216, 214, 64), "pf_numbers": (228, 230, 120),
     "pf_city": (176, 178, 54),
     "crowd": (222, 216, 120),
 }
@@ -908,10 +1004,10 @@ def light(mat, P, N, tod, weather, poles=()):
         s = sun / math.np_norm(sun)
         nd = np.clip(math.np_matmul(N, s), 0, 1)
         f = (0.74 + 0.28 * nd) if tod == "d" else (0.62 + 0.46 * nd)
-        if mat in ("pf_tree1", "pf_tree2", "pf_tree3", "pf_tree4"):
+        if mat == "pf_trees":
             f = np.full(n, 0.92 if tod == "d" else 0.86)
     tint = TINT[tod]
-    if weather in OVERCAST and not mat.startswith("LIGHT_"):
+    if weather in OVERCAST and (not mat.startswith("LIGHT_") or (mat == "LIGHT_pf_glass" and tod != "n")):
         tint = tuple(a * b for a, b in zip(tint, OVERCAST[weather]))
     out = np.zeros((n, 4), np.uint8)
     for k in range(3):
@@ -968,7 +1064,7 @@ def city_textures(retail_bundle):
     return {m.name: sc.textures[m.texture] for m in sc.materials if m.texture is not None}
 
 
-#: The greens follow job tf's surfaces (main, 2026-09-27: tf is correcting its palette per venue after Noah's note that
+#: The greens follow job tf's surfaces (main, 2026-09-27: tf is correcting its palette per venue after the owner's note that
 #: the turf read too bright; this model takes tf's targets, it does not tune its own). The field scene draws map x rig
 #: x screen factor, which tf solves for; the stadium scene draws texture x the baked vertex colour, so the side fields,
 #: their end zones and the lawns take tf's day target divided by their own baked light (the lawns a touch darker, as
@@ -978,10 +1074,17 @@ GRASS_ART = ("pf_field_strip", "pf_endzone_grass")
 TURF_ART = ("pf_turf_strip", "pf_endzone_turf")
 
 
+#: The practice field's day grass on screen since beta 81 (``nfl2k5_real_surfaces`` draws s32 with a real 2026 grass
+#: picture: its measured field average) and a synthetic neighbour in the same light. The game's last step on every
+#: frame is a display ramp, screen = 1.0812 x drawn - 20.69 (measured in the running game, 2026-12-22), so the stadium
+#: scene has to draw the inverse of it.
+SCREEN_DAY = {"grass_bluegrass": (107.0, 130.0, 78.0), SYNTHETIC_LOOK: (98.0, 126.0, 86.0)}
+RAMP_GAIN, RAMP_OFFSET = 1.0812, 20.69
+
+
 def surface_target(look):
-    """tf's on-screen day target (r, g, b) of a look."""
-    from . import nfl2k5_modern_surfaces as ms
-    return tuple(float(v) for v in ms.LOOKS[look]["targets"]["day"])
+    """What a level surface of ``look`` has to draw by day, before the display ramp (r, g, b)."""
+    return tuple(round((v + RAMP_OFFSET) / RAMP_GAIN, 3) for v in SCREEN_DAY[look])
 
 
 def flat_day_light(material):
@@ -992,14 +1095,16 @@ def flat_day_light(material):
 
 
 def texture_mean_for(look, material, shade=1.0):
-    """The texture mean that draws ``shade`` x tf's day target through a material's baked day light (level ground)."""
+    """The texture mean that draws ``shade`` x the day target through a material's baked day light (level ground)."""
     light = flat_day_light(material)
     return tuple(v * shade / light for v in surface_target(look))
 
 
+OUTSIDE_SHADE = 0.97    # the field scene's own outside grass is drawn at 0.97 of the field
+
+
 def lawn_mean():
-    from . import nfl2k5_modern_surfaces as ms
-    return texture_mean_for(SURFACE_LOOK, "pf_ground", ms.OUTSIDE_SHADE)
+    return texture_mean_for(SURFACE_LOOK, "pf_ground", OUTSIDE_SHADE)
 
 
 LAWN_MEAN = None        # computed from tf's target (see ``lawn_mean``)
@@ -1040,12 +1145,20 @@ def regrade_palette(tex, mean, snow=False):
 
 
 #: the digits on the practice clocks' faces (face-local metres: right, up from the face's centre; half width and height)
-CLOCK_SLOTS = {"digit_clock_1": (-0.95, 0.47, 0.25, 0.33), "digit_clock_2": (-0.42, 0.47, 0.25, 0.33),
-               "digit_colen": (0.0, 0.47, 0.10, 0.33), "digit_clock_3": (0.42, 0.47, 0.25, 0.33),
-               "digit_clock_4": (0.95, 0.47, 0.25, 0.33),
-               "digit_home_score_L": (-1.67, -0.08, 0.15, 0.20), "digit_home_score_R": (-1.33, -0.08, 0.15, 0.20),
-               "digit_playclock_L": (-0.17, -0.08, 0.15, 0.20), "digit_playclock_R": (0.17, -0.08, 0.15, 0.20),
-               "digit_away_score_L": (1.33, -0.08, 0.15, 0.20), "digit_away_score_R": (1.67, -0.08, 0.15, 0.20)}
+CLOCK_SLOTS = {"digit_clock_1": (-1.40, 0.62, 0.34, 0.44), "digit_clock_2": (-0.64, 0.62, 0.34, 0.44),
+               "digit_colen": (0.0, 0.62, 0.13, 0.44), "digit_clock_3": (0.64, 0.62, 0.34, 0.44),
+               "digit_clock_4": (1.40, 0.62, 0.34, 0.44),
+               "digit_home_score_L": (-2.42, -1.02, 0.25, 0.34), "digit_home_score_R": (-1.86, -1.02, 0.25, 0.34),
+               "digit_playclock_L": (-0.36, -1.02, 0.32, 0.42), "digit_playclock_R": (0.36, -1.02, 0.32, 0.42),
+               "digit_away_score_L": (1.86, -1.02, 0.25, 0.34), "digit_away_score_R": (2.42, -1.02, 0.25, 0.34)}
+#: the lettering texture's cells: (u0, u1, row of four)
+LETTERING = {"center": (0.0, 1.0, 0), "field": (0.0, 1.0, 1), "home": (0.0, 0.25, 2), "play": (0.25, 0.5, 2),
+             "away": (0.5, 0.75, 2), "camp": (0.0, 1.0, 3)}
+#: the scoreboard's printed words (cell, right, up from the face's centre, width)
+CLOCK_LABELS = (("field", 0.0, 1.38, 6.0), ("home", -2.14, -0.32, 1.7), ("play", 0.0, -0.32, 1.7), ("away", 2.14, -0.32, 1.7))
+#: the practice boards' LED colour, as vertex colour (the digits share their picture with the video board; the amber digits of the Packers' practice field, 2026)
+LED_AMBER = (1.0, 0.62, 0.16)
+COLON_PART = (0.60, 0.25, 0.89, 0.84)      # the part of the digit picture that the practice clock's colon shows
 
 
 def adjust_digits(shape, sc, model):
@@ -1068,7 +1181,16 @@ def adjust_digits(shape, sc, model):
             right = np.array(f["right"])
             centre = np.array(f["centre"]) + np.array(f["face"]) * 0.03 + right * du + up * dv
             sm._place_quad(P, UV, quad, centre, right, up, hw, hh)
+        _tint(shape, idx, LED_AMBER)
     sb.set_positions(shape, [tuple(v * 100.0) for v in P])
+
+
+def _tint(shape, idx, colour):
+    """Vertex colours (BGRA) of ``idx`` set to ``colour`` (r, g, b in 0..1)."""
+    data, stride = bytearray(shape.streams[1]), shape.stride(1)
+    for i in idx:
+        data[i * stride:i * stride + 3] = bytes(int(round(255 * v)) for v in colour[::-1])
+    shape.streams[1] = bytes(data)
 
 
 def flare_points(model):
@@ -1078,8 +1200,11 @@ def flare_points(model):
     return [(sx * q["x"], sm.FLARE_HEIGHT, z) for sx in (-1, 1) for z in (q["z"][0], q["z"][-1])]
 
 
-def build_scene(retail_bundle, filename, model):
-    """The practice facility's stadium scene for one bundle, built on the retail scene's records the engine reads."""
+def build_scene(retail_bundle, filename, model, kit=None):
+    """The practice facility's stadium scene for one bundle, built on the retail scene's records the engine reads.
+    ``kit`` (the indoor hall): its own ``materials``, ``textures`` {key: RGBA} and vertex ``light`` instead of these;
+    its meshes ``apart`` belong to its ``cityscape`` scene, not to this one."""
+    materials, shade = (kit["materials"], kit["light"]) if kit else (MATERIALS, light)
     ml = sm._ml()
     venue, tod, weather = filename[:3], filename[3], filename[4]
     c = ml.bundle_scenes(retail_bundle)["stadium"]
@@ -1096,26 +1221,26 @@ def build_scene(retail_bundle, filename, model):
         if shp is not None:
             sc.shapes.append(shp)
             sc.nodes.append(sb.node_for(tmpl_node, shp.name, shp.name))
-    tex = _textures(venue, tod, weather)
+    tex = kit["textures"] if kit else _textures(venue, tod, weather)
     city = city_textures(retail_bundle)
     tex_index = {}
     for key, rgba in tex.items():
         sc.textures.append(sb.p8_texture(tex_tmpl, rgba))
         tex_index[key] = len(sc.textures) - 1
-    for key in dict.fromkeys(k for k, _c in MATERIALS.values() if k.startswith("city:")):
+    for key in dict.fromkeys(k for k, _c in materials.values() if k.startswith("city:")):
         sb.require(key[5:] in city, f"{filename}: the retail cityscape lacks {key[5:]}")
         t = city[key[5:]]
         if key == "city:grass_01":
             t = regrade_palette(t, lawn_mean(), snow=weather == "s")
         sc.textures.append(t)
         tex_index[key] = len(sc.textures) - 1
-    for name, (key, cls) in MATERIALS.items():
+    for name, (key, cls) in materials.items():
         tmpl = sm._template_material(sc, cls)
         sc.materials.append(sb.Material(bytearray(tmpl.record), name, tex_index[key], None))
     mat_ix = {m.name: i for i, m in enumerate(sc.materials)}
     poles = [p for p in model.light_points]
     for mesh in model.meshes.values():
-        if not mesh.P:
+        if not mesh.P or (kit and mesh.name in kit["apart"]):
             continue
         P = np.array(mesh.P) * 100.0
         N = np.array(mesh.N)
@@ -1126,7 +1251,7 @@ def build_scene(retail_bundle, filename, model):
             if mat not in mat_ix:
                 raise KeyError(f"{filename}: material {mat} missing")
             idxs = sorted({i for st in strips for i in st})
-            C[idxs] = light(mat, P[idxs] / 100.0, N[idxs], tod, weather, poles=poles)
+            C[idxs] = shade(mat, P[idxs] / 100.0, N[idxs], tod, weather, poles=poles)
             subs.append((mat_ix[mat], sb.encode_words(sb.TRIANGLE_STRIP, sb.strips_to_indices(strips))))
         shape = sb.static_shape(tmpl_shape, mesh.name, [tuple(p) for p in P], [tuple(x) for x in C],
                                 [tuple(u) for u in UV], subs)
@@ -1165,22 +1290,23 @@ def build_scene(retail_bundle, filename, model):
         mats.append(m)
     sc.materials = mats
     sc.textures = [sc.textures[i] for i in keep_t]
+    # one picture for the ten digits and the colon: the game lays its number font over the digits, so only the colon shows it
     for i in sorted({m.texture for m in sc.materials if m.name.startswith("digit_") and m.texture is not None}):
-        sc.textures[i] = sb.p8_texture(sc.textures[i], sm.led_segment())
+        sc.textures[i] = sb.p8_texture(sc.textures[i], sm.colon_cell(COLON_PART))
     for s in sc.shapes:
         for sm_ in s.submeshes:
             struct.pack_into("<H", sm_.record, 0, remap_m[sm_.material])
     return sc
 
 
-def model_bundle(retail_bundle, filename, model=None, *, cameras=None):
+def model_bundle(retail_bundle, filename, model=None, *, cameras=None, kit=None):
     """(bundle bytes, info): the retail bundle with its cityscape collapsed (its textures now serve the stadium scene),
     its stadium scene replaced by the practice facility and its intro cameras rewritten when ``cameras`` gives the
     shots. The stretch from the cityscape to the end of the cameras keeps its length, so the bundle keeps its size."""
     ml = sm._ml()
     tx = ml._tools()[0]
     model = model or build(venue=filename[:3])
-    sc = build_scene(retail_bundle, filename, model)
+    sc = build_scene(retail_bundle, filename, model, kit)
     decoded, system_bytes, video_bytes = sb.serialize(sc)
     scenes = ml.bundle_scenes(retail_bundle)
     st = scenes["stadium"]
@@ -1188,7 +1314,7 @@ def model_bundle(retail_bundle, filename, model=None, *, cameras=None):
     sb.require(cam_chunk.offset == st.offset + 32 + st.stored_size, "intro cameras do not follow the stadium chunk")
     city = scenes["cityscape"]
     sb.require(city.offset + 32 + city.stored_size == st.offset, "the cityscape does not precede the stadium chunk")
-    csc, _c = sm.cityscape_scene(retail_bundle)
+    csc = kit["cityscape"](retail_bundle) if kit else sm.cityscape_scene(retail_bundle)[0]
     cdec, csys, cvid = sb.serialize(csc)
     cspan = sm._chunk_span(retail_bundle, city)
     c_out, city_info = sb.compressed_chunk("SCNE", cdec, csys, cvid, stream_tag=struct.unpack_from("<I", cspan, 36)[0],
@@ -1234,17 +1360,17 @@ def model_bundle(retail_bundle, filename, model=None, *, cameras=None):
 # ------------------------------------------------------------------------------------------------ the field
 
 #: The practice field (the game's own field scene, the retail grass-grid layout kept): natural Kentucky bluegrass in
-#: job tf's G-A look (``nfl2k5_modern_surfaces`` paints it, as it paints every grass venue), plain end zones (the
-#: practice fields in the references carry no end-zone paint), no conference shields and no playoff mark (a practice
-#: field carries none), and at midfield the current NFL shield on a square quad at the shield's own proportions, taken
-#: from the 2026 venue art folder's league marks when the build has that folder (league marks never ship; without it the
-#: midfield keeps the game's own mark and quad). With the team-logo swap on, the midfield material is named ``teamlogo``
-#: and the game swaps in the practicing team's logo (the pf report, section 3, P1).
+#: job tf's G-A look (``nfl2k5_modern_surfaces`` paints it, as it paints every grass venue), plain end zones, no
+#: conference shields, no playoff mark and no midfield mark at all: the field stays generic, so it fits whoever
+#: practices on it.
+#: The midfield texture is clear and its quad has no area, so neither the game's own field swap (which hands a loaded
+#: ``center_logo`` picture to the material of that name) nor the team-logo swap can draw anything there.
 ENDZONE_TEXTURES = ("endzone_N_L", "endzone_N_M", "endzone_N_R", "endzone_S_L", "endzone_S_M", "endzone_S_R")
 CLEARED = ("AFC_shield", "NFC_shield", "playoff_logo")
 MIDFIELD = "center_logo"
-TEAM_LOGO = "teamlogo"
-MIDFIELD_HALF = 5.0          # metres: a 10 m square midfield mark (about 11 yards)
+TEAM_LOGO = "teamlogo"         # the name discs before this change could give the midfield
+#: Off: the practicing team's logo at midfield is gone with the mark; saved projects may still carry the option.
+TEAM_LOGO_RELEASED = False
 SURFACE_LOOK = "grass_bluegrass"
 
 
@@ -1252,83 +1378,35 @@ def _field_shape(rec, name):
     return sm._field_shape(rec, name)
 
 
-def square_midfield(out, rec, half=MIDFIELD_HALF):
-    """The midfield quad made square (retail s32: 8.46 x 9.16 m) and centred, in place; UVs kept."""
+def flatten_midfield(out, rec):
+    """The midfield quad's four corners put on midfield, in place: a quad without area draws nothing, whatever picture
+    its material holds."""
     g = _field_shape(rec, "D_graphic_overlays")
     st0 = sm._stream(g, 0)
     idx = sm._submesh_vertices(rec, out, g, MIDFIELD)
     sb.require(len(idx) == 4, "the midfield mark is not one quad")
     for i in idx:
-        x, y, z = struct.unpack_from("<3f", out, st0["offset"] + st0["stride"] * i)
-        struct.pack_into("<3f", out, st0["offset"] + st0["stride"] * i, math.copysign(half * 100.0, x), y,
-                         math.copysign(half * 100.0, z))
+        at = st0["offset"] + st0["stride"] * i
+        _x, y, _z = struct.unpack_from("<3f", out, at)
+        struct.pack_into("<3f", out, at, 0.0, y, 0.0)
     return len(idx)
-
-
-def rename_midfield(out, rec, name=TEAM_LOGO):
-    """The midfield material renamed in place (its UTF-16 name string is referenced by that material record only, PROVED
-    OFFLINE on the nine retail s32 fields; the new name is shorter and zero-padded). The game's field swap then gives it
-    the practicing team's ``logo`` TXTR when the team-logo table is installed (the pf report, P1)."""
-    m = next((m for m in rec["materials"] if m["name"] in (MIDFIELD, name)), None)
-    sb.require(m is not None, "the field has no midfield material")
-    at = m["name_target"]
-    old = (m["name"] + "\0").encode("utf-16le")
-    sb.require(bytes(out[at:at + len(old)]) == old, "the midfield material's name is not where the scene says")
-    refs = [pos for pos in range(0, len(out) - 3) if pos % 4 == 0 and struct.unpack_from("<i", out, pos)[0]
-            and pos - 1 + struct.unpack_from("<i", out, pos)[0] == at]
-    sb.require(refs == [m["record_offset"]], "another record shares the midfield material's name")
-    new = (name + "\0").encode("utf-16le")
-    sb.require(len(new) <= len(old), "the new name is longer than the old one")
-    out[at:at + len(old)] = new + bytes(len(old) - len(new))
-    return at
-
-
-def midfield_master(shield, size=(256, 256)):
-    """The 4x master (a PIL RGBA image) of the practice field's midfield texture of ``size`` from the current NFL shield
-    (an RGBA master from the 2026 venue art folder's league marks, which never ship): the shield at its own proportions,
-    centred with a clear margin in a square (the midfield quad is made square to carry it)."""
-    from PIL import Image
-    import numpy as np
-    S = 4 * max(size)
-    box = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    m = Image.fromarray(np.asarray(shield, dtype=np.uint8), "RGBA")
-    bbox = m.getbbox()
-    m = m.crop(bbox) if bbox else m
-    inner = int(S * 0.84)
-    k = inner / max(m.width, m.height)
-    m = m.resize((max(1, int(round(m.width * k))), max(1, int(round(m.height * k)))), Image.LANCZOS)
-    box.alpha_composite(m, ((S - m.width) // 2, (S - m.height) // 2))
-    return box
-
-
-def midfield_art(shield, size=(256, 256)):
-    """The midfield texture (RGBA array of ``size``): ``midfield_master`` reduced."""
-    from PIL import Image
-    import numpy as np
-    return np.asarray(midfield_master(shield, size).resize(tuple(size), Image.LANCZOS).convert("RGBA"),
-                      dtype=np.uint8).copy()
-
-
-def league_shield(art_root):
-    """The current NFL shield (RGBA master) from the 2026 venue art folder's league marks, or None."""
-    if not art_root:
-        return None
-    from . import nfl2k5_modern_venues_2026 as mv
-    mark = mv.load_league_marks(art_root).get("nfl_shield")
-    return None if mark is None else mark["rgba"]
 
 
 def paint_field(decoded, rec, system, name, *, cap=256, team_logo=False, shield=None):
     """The practice field's own art on one decoded field scene (sizes and layout kept, before the surface look): plain
-    grass end zones and the conference shields and the playoff mark cleared; at midfield the current NFL shield on a
-    square quad when ``shield`` (the venue art folder's master) is given, else the retail mark and quad as they are (the
-    game's 2004 shield: league marks never ship); either stays when the team-logo swap finds no logo. With ``team_logo``
-    the midfield material is named ``teamlogo``."""
+    grass end zones, the conference shields, the playoff mark and the midfield mark cleared, the midfield quad without
+    area. ``team_logo`` and ``shield`` (older projects, the 2026 venue art folder) change nothing: a practice field
+    carries no mark."""
     ml = sm._ml()
     out = bytearray(decoded)
     rows = ml.texture_rows(rec)
     weather = name[4]
     grass = _weather(_rgba(ART_DIR / "pf_endzone_grass.png"), "pf_endzone_grass", weather)
+    if weather == "r":
+        # The surface look recolours only the end-zone entries inside the field's own colour range. The wet grass lay
+        # half outside it, so a rain end zone came out dark with bright green specks: start it at the field's colour.
+        from . import nfl2k5_modern_surfaces as ms
+        grass = regrade_green(grass, ms._current_turf(bytes(out), rec, system)[1])
     done = set()
     for mat in ENDZONE_TEXTURES:
         row = rows.get(mat)
@@ -1338,16 +1416,11 @@ def paint_field(decoded, rec, system, name, *, cap=256, team_logo=False, shield=
         a = sm._resample(grass, row["width"], row["height"])
         ml.write_p8(out, system, row, a, maximum=cap)
     clear = _rgba(FIELD_ART / "pf_clear.png")
-    for mat in CLEARED:
+    for mat in (*CLEARED, MIDFIELD):
         row = rows.get(mat)
         if row is not None:
             ml.write_p8(out, system, row, sm._resample(clear, row["width"], row["height"]), maximum=cap)
-    row = rows.get(MIDFIELD)
-    if row is not None and shield is not None:
-        ml.write_p8(out, system, row, midfield_art(shield, (int(row["width"]), int(row["height"]))), maximum=cap)
-        square_midfield(out, rec)
-    if team_logo:
-        rename_midfield(out, rec)
+    flatten_midfield(out, rec)
     return bytes(out)
 
 
@@ -1441,7 +1514,15 @@ _ENDZONE = dict(eye=(6.0, 2.6, -84.0), target=(0.0, 10.0, 120.0), fov=44.0, rate
 _TOWER = dict(eye=(-43.5, 12.5, 0.0), target=(60.0, 2.0, 18.0), fov=46.0, rates=dict(yaw=-2.5))
 _FIELDHOUSE = dict(eye=(48.0, 6.5, 100.0), target=(-40.0, 6.5, -80.0), fov=44.0, rates=dict(x=-4.0))
 _ROW = dict(eye=(-64.0, 2.8, -84.0), target=(-86.0, 2.8, 60.0), fov=42.0, rates=dict(z=4.0))
-PF_SHOTS = [_AERIAL, _ENDZONE, _TOWER, _FIELDHOUSE, _ROW]
+#: what the game plays over each shot's 8 s (``mm.write_curve``): the 2004 cameras' kind of speed; None keeps ``rates``
+PF_MOVES = [
+    dict(at=4, y=5, z=5, yaw=-4),
+    dict(at=0, x=-2.5, yaw=-2.4),
+    dict(at=4, yaw=5),
+    dict(at=4, x=5, yaw=-2.8),
+    dict(at=4, z=1.94, yaw=-2.8),
+]
+PF_SHOTS = mm.with_moves([_AERIAL, _ENDZONE, _TOWER, _FIELDHOUSE, _ROW], PF_MOVES)
 
 
 def practice_shots():
@@ -1528,12 +1609,11 @@ BUILD_CAPTION = "Modern practice facility (experimental)"
 HELP_TEXT = (
     "A modern outdoor NFL practice facility replaces the practice field (the college-style bowl every practice mode "
     "loads: main-menu Practice and Basic Training, franchise Free Practice and MyCareer practice): the practice field in "
-    "the modern natural-grass look (job tf's surface) with plain end zones, two more practice fields with their goalposts, "
+    "the modern natural-grass look (job tf's surface) with plain end zones and no logo at midfield, two more practice fields with their goalposts, "
     "the indoor field house, the glass team headquarters, windscreen fences, light poles, filming towers, training-camp "
     "bleachers with fans, a pavilion, a practice video board with the live picture, practice clocks with the game's "
-    "digits, sleds and dummies, and lawns, trees and parking round it. With a 2026 venue art folder the current NFL "
-    "shield from its league marks goes to midfield; without one the field keeps the game's own mark. The stadium row is "
-    "not changed. Off in every preset; appearance in game is unwitnessed."
+    "digits, sleds and dummies, and lawns, trees and parking round it. The stadium row is not changed. Off in every "
+    "preset; appearance in game is unwitnessed."
 )
 _PINS = None
 
@@ -1571,14 +1651,15 @@ def _pin(name):
     return next(p for p in model_pins()["bundles"] if p["name"] == name)
 
 
-def bundle_state(archive, name):
-    """retail / applied / foreign for the practice facility's stretch of one of the nine bundles."""
+def bundle_state(archive, name, finished=None):
+    """retail / applied / foreign for the practice facility's stretch of one of the nine bundles (``finished``: what the
+    build of this disc wrote down for it, see nfl2k5_model_fan_art.finish_sites)."""
     pin = _pin(name)
     e = _entry(archive, _venue_pins()[name])
     if e.size != pin["size"]:
         return "foreign"
     have = sha(archive.read(e.virtual_offset + pin["offset"], pin["length"]))
-    if have == pin["model_sha256"]:
+    if have == pin["model_sha256"] or (finished or {}).get(name) == [have]:
         return "applied"
     return "retail" if have == pin["retail_sha256"] else "foreign"
 
@@ -1598,12 +1679,13 @@ def read_receipt(source):
 
 def image_status(source):
     """retail / applied / mixed / foreign across the nine stretches (the row is never written)."""
-    ml = sm._ml()
+    from . import nfl2k5_model_fan_art as fans
+    ml, finished = sm._ml(), fans.finished_sites(source, "modern_practice_field")
     states = set()
     with ml._outer_image()(str(source)) as archive:
         for name in VARIANTS:
             try:
-                states.add(bundle_state(archive, name))
+                states.add(bundle_state(archive, name, finished))
             except (sb.ScneBuildError, ValueError, StopIteration):
                 return "foreign"
     if "foreign" in states:
@@ -1618,15 +1700,28 @@ def image_status(source):
 status = image_status
 
 
-def midfield_named_team_logo(source):
-    """True when the image's practice field names its midfield material ``teamlogo`` (the team-logo swap's field)."""
+def midfield_is_empty(source):
+    """True when the image's practice fields carry nothing at midfield: the quad has no area in any of the nine."""
     ml = sm._ml()
-    name = VARIANTS[0]
+    pins = _venue_pins()
     with ml._outer_image()(str(source)) as archive:
-        e = _entry(archive, _venue_pins()[name])
-        data = archive.read(e.virtual_offset, e.size)
-    rec, _dec = ml._scene(data, ml.bundle_scenes(data)["field"])
-    return any(m["name"] == TEAM_LOGO for m in rec["materials"])
+        for name in VARIANTS:
+            e = _entry(archive, pins[name])
+            data = archive.read(e.virtual_offset, e.size)
+            rec, dec = ml._scene(data, ml.bundle_scenes(data)["field"])
+            if not field_midfield_is_empty(rec, dec):
+                return False
+    return True
+
+
+def field_midfield_is_empty(rec, dec):
+    if not any(m["name"] == MIDFIELD for m in rec["materials"]):
+        return False                                             # an earlier build named it teamlogo
+    g = _field_shape(rec, "D_graphic_overlays")
+    st0 = sm._stream(g, 0)
+    corners = {(x, z) for x, _y, z in (struct.unpack_from("<3f", dec, st0["offset"] + st0["stride"] * i)
+                                       for i in sm._submesh_vertices(rec, dec, g, MIDFIELD))}
+    return corners == {(0.0, 0.0)}
 
 
 def verify(source, *, enabled=True):
@@ -1713,8 +1808,8 @@ def _compose(job):
 def apply_to_image(target, *, retail_source, art_root=None, team_logo=False, progress=None, workers=None):
     """Build step (after Modern colour): the practice facility in the nine s32 bundles (the stretch compiled from the
     retail disc, the practice field over the image's own field in job tf's G-A look, tf's detail normal and divots), the
-    colour receipt updated so Modern colour still recognizes the bytes. ``team_logo`` names the midfield material for the
-    team-logo swap (its executable table is its own option). The row is not written."""
+    colour receipt updated so Modern colour still recognizes the bytes. ``team_logo`` and ``art_root`` are accepted from
+    older projects and change nothing: the field carries no mark. The row is not written."""
     from copy import deepcopy
     from . import nfl2k5_modern_color as colour
     ml = sm._ml()
@@ -1722,8 +1817,8 @@ def apply_to_image(target, *, retail_source, art_root=None, team_logo=False, pro
     sb.require(read_receipt(target) is None, "the output already carries the practice facility")
     state = image_status(target)
     if state == "applied":
-        sb.require(midfield_named_team_logo(target) == bool(team_logo), "the practice field already built here "
-                   f"{'lacks' if team_logo else 'carries'} the team-logo midfield; rebuild from the retail disc")
+        sb.require(midfield_is_empty(target), "the practice field already built here still has a midfield logo; "
+                   "rebuild from the retail disc")
         return dict(state="already_applied", **verify(target))
     sb.require(state == "retail", f"the practice facility needs retail practice field packages (found {state})")
     try:
@@ -1746,7 +1841,7 @@ def apply_to_image(target, *, retail_source, art_root=None, team_logo=False, pro
                 s_.get("kind") == "field" and s_.get("applied") == have for s_ in graded)
             sb.require(ok, f"{name}: the field is neither retail nor Modern colour's; another option wrote it")
             current[name] = data
-    shield = league_shield(art_root)
+    shield, team_logo = None, False                              # no mark on a practice field (12/22/2026)
     jobs = [(n, retail[n], current[n], settings, bool(team_logo), pins[n]["outer"], shield) for n in VARIANTS]
     receipt = dict(schema=RECEIPT_SCHEMA, label=LABEL, runtime_witnessed=False, colour=settings is not None,
                    team_logo=bool(team_logo), shield=shield is not None, art_root=str(art_root) if art_root else None,
@@ -1809,10 +1904,10 @@ def main(argv=None):
     b.add_argument("retail_dir"); b.add_argument("out"); b.add_argument("--names", nargs="*")
     b.add_argument("--no-field", action="store_true")
     b.add_argument("--team-logo", action="store_true")
-    b.add_argument("--art-root", default=None, help="the 2026 venue art folder (its current NFL shield goes to midfield)")
+    b.add_argument("--art-root", default=None, help="accepted, changes nothing: the practice field carries no mark")
     a = sub.add_parser("apply-lab", help="lab only: write the practice facility into a built disc")
     a.add_argument("disc"); a.add_argument("--source", required=True); a.add_argument("--team-logo", action="store_true")
-    a.add_argument("--art-root", default=None, help="the 2026 venue art folder (its current NFL shield goes to midfield)")
+    a.add_argument("--art-root", default=None, help="accepted, changes nothing: the practice field carries no mark")
     st_ = sub.add_parser("status"); st_.add_argument("source")
     rp = sub.add_parser("record-pins"); rp.add_argument("source"); rp.add_argument("--out", default=str(PINS_PATH))
     args = parser.parse_args(argv)
@@ -1837,7 +1932,7 @@ def main(argv=None):
             _n, model, i = _compile((name, data))
             finfo = None
             if not args.no_field:
-                field, finfo = field_span(data, name, team_logo=args.team_logo, shield=league_shield(args.art_root))
+                field, finfo = field_span(data, name, team_logo=args.team_logo, shield=None)
                 chunk = sm._ml().bundle_scenes(data)["field"]
                 model = model[:chunk.offset] + field + model[chunk.offset + len(field):]
             (out / name).write_bytes(model)

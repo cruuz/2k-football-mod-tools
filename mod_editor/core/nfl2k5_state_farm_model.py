@@ -44,6 +44,7 @@ from . import nfl2k5_metlife_model as mm
 from . import nfl2k5_scne_builder as sb
 from . import nfl2k5_sofi_model as sm
 from . import nfl2k5_stadium_environment as env
+from . import nfl2k5_stadium_places as stadium_places
 from . import nfl2k5_usbank_model as um
 
 np = um.np
@@ -56,12 +57,19 @@ ART_DIR = DATA_DIR / "art"
 FOOTPRINT_PATH = DATA_DIR / "footprint.json"
 VENUE = "s00"
 VENUES = (VENUE,)
-#: the field at grade: the tray rolls out of the building at ground level (Wikipedia; the orthophotos)
-GRADE = 0.0
+#: height of the plaza round the building over the field, metres: the bowl is sunk into the ground
+GRADE = 13.5                                    # the plaza over the field (SOURCED: the drum's solve, see DRUM)
 TOWER_AREA = 1200.0
 TOWER_MIN_H, TOWN_RADIUS = 60.0, 420.0
 
 Mesh = mm.Mesh
+LOW_END = 15                                    # the slot where the low outer shell round the north end stops
+
+
+def np_len(v):
+    return float(math.np_norm(np.asarray(v, float)))
+
+
 toward_field, up_toward_field, up, down = mm.toward_field, mm.up_toward_field, mm.up, mm.down
 sha = um.sha
 _FOOTPRINT = None
@@ -74,78 +82,398 @@ def footprint():
     return _FOOTPRINT
 
 
-#: DESIGN, pass 1. The side keys follow the U.S. Bank frame's: N the +x side (the visitors), S the -x side (the
-#: Cardinals), E the +z end (the tray's end), W the -z end (the north end). The wall line clears the retail s00 sideline
-#: props (x -36.1 to 36.1, z -61.9 to 59.3). Rows after RateYourSeats' chart and the photos (f008, f009, f032).
+#: b81: the bowl measured on four solved pictures (Commons, 2019-12-28 from the south stand, 2021-10-28 from the north-west corner,
+#: 2024-12-31 from the north stand; the December 2026 Jets game from the field): the goal posts and field lines land within 1 to 2
+#: px, points seen on two pictures agree within 0.1 to 0.6 m. A ray is (front x, front z, back x, back z, aisle), east half; the
+#: west half mirrors it. South is the tray's end: the side stands stop at a red wall 37 m off the middle, and only a low stand
+#: closes that end.
+LOWER_E = ((37.2, 57.8, 37.2, 103.0, 1), (39.4, 56.2, 48.5, 91.0, 1), (41.6, 52.6, 58.5, 77.0, 1), (43.0, 46.0, 67.5, 60.5, 1),
+           (43.1, 35.0, 71.8, 40.0, 1), (43.1, 21.0, 72.4, 22.5, 1), (43.1, 7.0, 72.6, 7.5, 1),
+           (43.1, -7.0, 72.6, -7.5, 1), (43.1, -21.0, 72.4, -22.5, 1), (43.1, -35.0, 71.8, -40.0, 1), (43.0, -46.0, 67.5, -60.5, 1),
+           (40.6, -53.5, 58.5, -77.0, 1), (36.5, -59.0, 47.5, -88.0, 1), (30.0, -62.6, 36.0, -93.5, 1), (21.8, -62.9, 25.5, -94.0, 1),
+           (13.0, -62.9, 15.0, -94.0, 1), (4.4, -62.9, 5.1, -94.0, 1))
+SOUTH = ((-35.6, 59.4, -35.6, 70.0, 0), (-26.0, 60.6, -26.0, 71.0, 1), (-13.0, 60.6, -13.0, 71.0, 1), (0.0, 60.6, 0.0, 71.0, 1),
+         (13.0, 60.6, 13.0, 71.0, 1), (26.0, 60.6, 26.0, 71.0, 1), (35.6, 59.4, 35.6, 70.0, 0))
+#: the 200 level's front and back edge, midfield to the end columns
+CLUB_E = ((74.4, 0.0, 80.3, 0.0, 0), (74.4, 7.4, 80.3, 7.6, 1), (74.3, 21.0, 80.2, 21.8, 1), (73.7, 33.5, 79.5, 35.6, 1), (71.6, 46.0, 77.0, 49.0, 1),
+          (67.5, 57.5, 72.5, 61.2, 1), (61.5, 69.0, 66.0, 73.6, 1), (54.0, 79.0, 57.4, 84.0, 1), (46.0, 87.0, 48.2, 92.4, 1), (39.0, 92.0, 40.2, 97.6, 1))
+#: the upper deck: the red names' edge, and the drum side of a full-depth section
+UPPER_E = ((82.6, 0.0, 104.0, 0.0, 0), (82.6, 8.0, 104.0, 8.4, 1), (82.4, 22.0, 103.9, 23.6, 1), (81.6, 37.0, 102.4, 41.4, 1), (78.4, 53.0, 97.6, 60.6, 1),
+           (73.4, 65.0, 90.8, 75.4, 1), (66.4, 76.0, 81.0, 89.6, 1), (57.5, 86.0, 68.4, 102.0, 1), (47.6, 93.5, 54.6, 111.0, 1), (42.4, 96.4, 46.6, 114.6, 1))
+#: the deck gets shallower toward its ends in steps (first ray, last ray, rows, share of the full depth)
+UPPER_STEPS = ((0, 5, 22, 1.0), (5, 7, 17, 0.78), (7, 9, 12, 0.56))
+#: the walk with the floodlights round the bowl, under the roof
+CATWALK_E = ((101.0, 0.0), (100.4, 25.0), (97.0, 46.0), (90.0, 63.0), (80.0, 81.0), (68.0, 94.5), (56.0, 102.0), (42.4, 104.6))
+
+#: the drum (SOURCED: solved together from the overhead photo, the February 2023 air photo and the 2022 lot photo; 21 dark slots
+#: between the silver shells): each slot's place on the roof's edge, how far the shell's foot stands out from it there, how much of
+#: the low outer shell round the north end has begun there, the slot's width. Counter-clockwise from the east side's north slot.
+DRUM = ((105.5, -51.4, 16.5, 0.85, 5.5), (105.6, -14.6, 16.5, 0.38, 5.5), (106.0, 15.3, 16.5, 0.0, 5.5), (105.2, 45.2, 16.5, 0.0, 5.5), (97.2, 81.6, 15.0, 0.0, 5.0),
+        (75.6, 106.1, 14.0, 0.0, 4.5), (31.0, 123.7, 10.0, 0.0, 9.0), (-33.9, 122.8, 10.0, 0.0, 9.0), (-63.0, 113.8, 12.0, 0.0, 4.5), (-92.2, 87.0, 14.0, 0.0, 4.5),
+        (-104.9, 45.0, 16.0, 0.0, 5.0), (-106.4, 14.8, 16.0, 0.0, 5.0), (-106.4, -14.4, 16.0, 0.0, 5.0), (-104.8, -49.8, 16.0, 0.0, 5.0), (-94.4, -87.5, 15.0, 0.0, 4.5),
+        (-73.6, -114.1, 14.0, 0.0, 4.5), (-34.8, -127.1, 30.0, 1.0, 4.5), (0.6, -129.0, 31.0, 1.0, 4.5), (31.9, -128.1, 28.5, 1.0, 4.5), (62.9, -119.9, 18.5, 1.0, 5.0),
+        (95.0, -92.0, 16.5, 1.0, 5.0))
+#: the shell's outline from the foot up: share of the height, share of the foot's distance (the lot photo's silhouettes)
+SHELL = ((0.0, 0.93), (0.22, 1.0), (0.42, 1.0), (0.60, 1.0), (0.72, 0.95), (0.82, 0.81), (0.91, 0.55), (1.0, 0.0))
+#: where the low outer shell stands in front: share of the height, share of the foot's distance, the rest in metres
+SHELL_LOW = ((0.0, 0.97, 0.0), (0.25, 1.0, 0.0), (0.42, 0.93, 0.0), (0.54, 0.55, 5.4), (0.60, 0.0, 11.8), (0.80, 0.0, 11.0), (0.92, 0.0, 7.0), (1.0, 0.0, 0.0))
+#: OpenStreetMap's frame (x, z) of the site seen from the field's own: the field's middle and the turn (same solve)
+SITE = (4.2, 29.8, 2.5)
+
 PARAMS = dict(
-    loop=dict(xn=37.8, xs=37.8, ze=64.0, zw=64.0, R=18.0, step=7.0, corner_steps=9),
-    wall=dict(height=1.3),
-    sides=dict(
-        N=dict(low_d0=2.5, low_y0=1.2, low_rows=30, low_tread=0.86, low_rise0=0.28, low_rise1=0.50,
-               t2_over=4.0, t2_rows=14, t2_rise=0.56, band_h=4.0,
-               up_d=38.0, up_y=26.0, up_rows=20, up_tread=0.82, up_rise=0.62),
-        S=dict(low_d0=2.5, low_y0=1.2, low_rows=30, low_tread=0.86, low_rise0=0.28, low_rise1=0.50,
-               t2_over=4.0, t2_rows=14, t2_rise=0.56, band_h=4.0,
-               up_d=38.0, up_y=26.0, up_rows=20, up_tread=0.82, up_rise=0.62),
-        E=dict(low_d0=2.5, low_y0=1.2, low_rows=24, low_tread=0.86, low_rise0=0.28, low_rise1=0.48,
-               t2_over=4.0, t2_rows=10, t2_rise=0.56, band_h=3.0,
-               up_d=34.0, up_y=22.0, up_rows=14, up_tread=0.82, up_rise=0.60),
-        W=dict(low_d0=2.5, low_y0=1.2, low_rows=24, low_tread=0.86, low_rise0=0.28, low_rise1=0.48,
-               t2_over=4.0, t2_rows=10, t2_rise=0.56, band_h=3.0,
-               up_d=34.0, up_y=22.0, up_rows=14, up_tread=0.82, up_rise=0.60),
-    ),
-    tier=dict(tread=0.88, fascia_h=1.25, gap=0.45),
-    rim=dict(back_wall=2.6, walk=5.0, dark=3.0),
+    wall=dict(height=1.2, front=2.0),
+    lower=dict(y0=2.3, y1=10.9, rows=32, bend=0.30, d0=0.6),
+    south=dict(y0=2.2, y1=3.7, rows=9, bend=0.0, d0=0.6),
+    club=dict(y0=14.4, y1=17.3, rows=6, bend=0.0, d0=0.4, fascia=(12.7, 14.0)),
+    #: the suites over the 200 level: the lit rooms, the white edge with the partners, the open boxes under the red edge
+    suites=dict(glass=(17.0, 19.5), white=(19.5, 20.7), boxes=(20.7, 23.6), white_z=52.0),
+    upper=dict(y0=25.7, y1=40.0, rows=22, bend=0.06, d0=0.4, fascia=(23.6, 25.1), back_wall=1.2),
     crowd=dict(rows_per_band=2, lift=0.20, extra=1.0, v_per_m=1 / 9.14, lean=0.35, aisle=1.2),
     seats=dict(u_per_m=1 / 13.0, rows_per_v=21.0, rows_per_grid=4),
-    sections=dict(straight_m=14.0, corner=3),
-    portals=dict(every_m=24.0, lower_row=12, upper_row=6, width=2.4, height=2.2),
-    #: the roof (Walter P Moore: two panels about 258 x 275 ft riding rails at 15 degrees to a tangent point 206 ft above
-    #: grade, one each way, travelling 180 ft; two Brunel trusses each spanning 700 ft): the crown 62.8 m over grade on
-    #: the axis, falling ``c`` z^2 along the building and ``k`` per metre across it beyond the rails; the opening over the
-    #: field between the Brunel trusses (half extents ``ox`` across, ``oz`` along: twice the panels' 55 m travel); the
-    #: panels 78.6 m across and 83.8 m along, parked over the ends (DESIGN from f001 and the facts).
-    #: Pass 2: the dome across the building steepens toward the drum (``k`` + ``k2`` per metre beyond the rails; f000,
-    #: f001), as far as every rim's 3 m clearance allows; the radial ribs over the fabric; the panels parked 4 m over it
-    #: on their rails (main, 2026-09-27).
-    roof=dict(crown=62.8, c=0.0008, k=0.02, k2=0.0015, depth=5.0, station=9.0, ox=36.0, oz=55.0, panel=(78.6, 83.8),
-              lift=4.0, brunel=(106.7, 11.0, 2.4), ribs=40, rib_w=1.4, rail=(1.6, 1.4), ridge_x=0.0, truss_depth=9.0,
-              truss_w=3.0),
-    #: the end boards: the north one 30 x 117 ft (Daktronics 2022), the south one the same (DESIGN); over the ends' upper
-    #: decks, facing the field (DESIGN from the chart and f032)
-    boards=dict(w=35.7, h=9.1, y=30.0, z=112.0, wing=(4.0, 6.0), depth=2.4, header=(0.0, 0.0), feed=1.0),
-    #: the drum: the glass base, the petals' bow and the petal's length along the outline (f001: about 18 round the
-    #: building; DESIGN, pass 2)
-    facade=dict(base=6.0, bulge=5.0, petal=40.0, clerestory=4.0),
-    logo=dict(w=36.0, h=10.6),
-    roof_logos=dict(x=76.0, z=10.0, w=46.0, h=13.5),
-    lights=dict(every=2, w=4.4, h=2.2, drop=1.5, x=52.0, z=(-86.0, 86.0), step=9.0),
-    mountains=dict(radius=3300.0, points=48),
+    #: the four great columns that carry the two Brunel trusses (SOURCED on two pictures)
+    columns=dict(x=(36.4, 41.8), z=(101.8, 107.0), top=47.5),
+    #: the roof (Walter P Moore: two panels about 258 x 275 ft, the rails' tangent point 206 ft over grade, two Brunel trusses of 700
+    #: ft): the crown 62.8 m on the axis, falling ``c`` z^2 along and ``k``, ``k2`` across; the opening (half ``ox`` by ``oz``). The
+    #: measured top chords (60 to 65 m) and the lower chord (40.4 m at midfield, 47.2 m at the columns) agree with it.
+    roof=dict(crown=62.8, c=0.0008, k=0.245, edge=46.5, depth=3.0, station=9.0, ox=39.3, oz=66.0, panel=(86.0, 58.5), lift=3.4,
+              rib_w=(3.0, 5.5), rail=(1.6, 1.4), chord=(40.4, 47.0, 104.4), chord_dx=(3.4, 3.0), bays=14, cross=(66.0, 84.0, 102.0), cross_h=5.0, side_every=17.5),
+    #: the north board (Daktronics 2022: 30 x 117 ft) hangs in front of the suites, the south one (SOURCED: 50.8 m by 16.5 m) stands in
+    #: front of the glass end
+    boards=dict(north=dict(w=35.7, h=9.1, y=14.2, z=-96.0, wing=7.5), south=dict(w=50.8, h=16.4, y=18.8, z=118.0, wing=6.0), depth=1.6, strip=1.1),
+    south_end=dict(ramp_z=(57.8, 103.0), banner=(37.3, 4.2, 10.4, 112.0), deck=11.0, beer=(26.0, 12.3, 16.0, 114.0), glass=(28.0, 36.4, 13.6, 47.0, 122.0)),
+    north_end=dict(z=-111.0, picture=(-27.2, 28.0, 27.8, 45.9), slit=(29.3, 32.2, 27.4, 45.2), floor=25.3),
+    facade=dict(cols=5, recess=2.6, bay=10.0, inner=11.0),
+    logo=dict(w=21.0, h=10.5, y=26.0),
+    roof_logos=dict(east=(82.0, 5.0), west=(-75.0, 0.0), w=38.0, h=19.0),
+    catwalk=dict(y=(44.2, 45.7), lamp=1.7),
 )
 
 
-class StateFarm(um.USBank):
+def _mirror_z(rows):
+    return [(fx, -fz, bx, -bz, a) for fx, fz, bx, bz, a in rows]
+
+
+def _west(rows):
+    return [(-fx, fz, -bx, bz, a) for fx, fz, bx, bz, a in reversed(rows)]
+
+
+class StateFarm(lv.Levis):
     GRADE = GRADE
-    TOWER_AREA = TOWER_AREA
-    TOWER_MIN_H, TOWN_RADIUS = TOWER_MIN_H, TOWN_RADIUS
+    TOWER_MIN_H = TOWER_MIN_H
     PARAMS = PARAMS
+
+    def __init__(self, params=None, venue=VENUE):
+        p = json.loads(json.dumps(PARAMS))
+        for k, v in (params or {}).items():
+            p[k].update(v)
+        self.p, self.venue = p, venue
+        self.meshes, self.markers, self.light_points = {}, {}, []
+        side = list(LOWER_E)
+        self.lower_n = 2 * len(side)                              # the side and north rays come first, the south stand's close the ring
+        ring = side + _west(side) + list(SOUTH)
+        self.lower_rows = ring + ring[:1]
+        self.loop, self.depths, self.aisles = self.rays(self.lower_rows, closed=True)
+        a, b = self.profiles(self.depths, p["lower"]), self.profiles(self.depths, p["south"])
+        self.lower_profiles = [a[i] if i < self.lower_n or i == len(self.loop) - 1 else b[i] for i in range(len(self.loop))]
+        self.secs = [dict(lower=pr) for pr in self.lower_profiles]
 
     def footprint(self):
         return footprint()
 
-    def west_zone(self, lp):
-        return False
+    def outline(self):
+        """The roof's edge: a smooth line through the 21 slots, counter-clockwise (4 points a shell)."""
+        if getattr(self, "_edge", None) is None:
+            self._edge = np.array([self.drum_at(i, t)[0] for i in range(len(DRUM)) for t in (0.0, 0.25, 0.5, 0.75)], float)
+        return self._edge
+
+    @staticmethod
+    def drum_at(i, t):
+        """((x, z) on the roof's edge, outward (x, z), foot distance, share of the low outer shell) ``t`` of the way from slot ``i``."""
+        n = len(DRUM)
+        a, b, c, d = (np.array(DRUM[(i + k) % n][:2], float) for k in (-1, 0, 1, 2))
+        m0, m1 = (c - a) / 2, (d - b) / 2
+        h = np_len(c - b)
+        m0, m1 = m0 * min(1.0, h / max(1e-6, np_len(m0))), m1 * min(1.0, h / max(1e-6, np_len(m1)))
+        t2, t3 = t * t, t * t * t
+        p = b * (2 * t3 - 3 * t2 + 1) + m0 * (t3 - 2 * t2 + t) + c * (3 * t2 - 2 * t3) + m1 * (t3 - t2)
+        g = b * (6 * t2 - 6 * t) + m0 * (3 * t2 - 4 * t + 1) + c * (6 * t - 6 * t2) + m1 * (3 * t2 - 2 * t)
+        g = g / max(1e-6, np_len(g))
+        q0, q1 = DRUM[i % n], DRUM[(i + 1) % n]
+        if i % n == LOW_END:                                        # the low outer shell stops at this slot
+            q0 = (q0[0], q0[1], 14.0, 0.0, q0[4])
+        k = t2 * (3 - 2 * t)
+        return p, np.array([g[1], -g[0]]), q0[2] + (q1[2] - q0[2]) * k, q0[3] + (q1[3] - q0[3]) * k
+
+    def shell(self, p, n, foot, low, back=0.0):
+        """The shell's section at one place: points from the plaza up to the roof's edge."""
+        y0, y1 = self.GRADE - 0.5, self.p["roof"]["edge"]
+        out = []
+        for (f, a), (fl, al, bl) in zip(SHELL, SHELL_LOW):
+            d = (a * foot) * (1 - low) + (al * foot + bl) * low
+            d = max(0.0, d - back)
+            e = f * (1 - low) + fl * low
+            out.append((float(p[0] + n[0] * d), y0 + (y1 - y0) * e, float(p[1] + n[1] * d)))
+        return out
+
+    # -- the seats ------------------------------------------------------------------------------------------------------
+    def _rows_surface(self, m, loop, profiles, first=0):
+        rows, R = self.p["seats"]["rows_per_grid"], len(profiles[0]) - 1
+        ks = [first] + [k for k in range(0, R, rows) if k > first] + [R]
+        pts = [[self.at(lp, *pr[k]) for lp, pr in zip(loop, profiles)] for k in ks]
+        uvs = [[(self.aisle_u(lp.s), k / self.p["seats"]["rows_per_v"]) for lp in loop] for k in ks]
+        a = min(range(len(ks)), key=lambda i: abs(ks[i] - 0.35 * R))
+        b = max(a, min(range(len(ks)), key=lambda i: abs(ks[i] - 0.68 * R)))
+        for mat, i0, i1 in (("sf_seat_front", 0, a), ("sf_seat_mid", a, b), ("sf_seat_back", b, len(ks) - 1)):
+            if i1 > i0:
+                m.grid(mat, pts[i0:i1 + 1], uvs[i0:i1 + 1], facing=up_toward_field)
+
+    def _lower(self):
+        """The red field wall, the charcoal front with the club's name behind it, the 100 level round the sides and the north end,
+        the low south stand."""
+        p, loop, prof = self.p, self.loop, self.lower_profiles
+        wall, front, L = p["wall"]["height"], p["wall"]["front"], loop[-1].s
+        k_ = round(L / 27.0) / L                              # the wall's picture, a whole number of times round the field
+        n = len(loop) - 1
+        cut = self.lower_n - 1                                # the segments either side of the ramps carry no seats
+        groups = [list(range(i, min(i + 4, cut) + 1)) for i in range(0, cut, 4)] + [[cut, cut + 1]]
+        groups += [list(range(cut + 1, n)), [n - 1, n]]
+        for g, idx in enumerate(groups):
+            m = self.mesh(f"sf_low{g:02d}")
+            lps, prs = [loop[j] for j in idx], [prof[j] for j in idx]
+            u = [-lp.s * k_ for lp in lps]                       # the loop runs against the reading direction
+            m.grid("sf_wall", [[(lp.x, 0.0, lp.z) for lp in lps], [(lp.x, wall, lp.z) for lp in lps]],
+                   [[(x, 1.0) for x in u], [(x, 0.0) for x in u]], facing=toward_field)
+            if idx in ([cut, cut + 1], [n - 1, n]):
+                continue
+            m.grid("sf_wall_front", [[self.at(lp, 0.25, wall - 0.1) for lp in lps], [self.at(lp, 0.25, front) for lp in lps]],
+                   [[(x, 1.0) for x in u], [(x, 0.0) for x in u]], facing=toward_field)
+            m.grid("sf_concrete", [[self.at(lp, 0.0, wall) for lp in lps], [self.at(lp, 0.25, wall) for lp in lps]],
+                   [[(lp.s / 8, v) for lp in lps] for v in (0.0, 0.1)], facing=up)
+            m.grid("sf_concrete", [[self.at(lp, 0.25, front) for lp in lps], [self.at(lp, *pr[0]) for lp, pr in zip(lps, prs)]],
+                   [[(lp.s / 8, v) for lp in lps] for v in (0.0, 0.1)], facing=up_toward_field)
+            self._rows_surface(m, lps, prs)
+            self._crowd(m, lps, prs)
+
+    def _tier(self, key, rows, q, base, name=None):
+        """A tier on its measured rays: its front edge (what is on it by place), its underside, the rows and people, its end walls."""
+        loop, depths, aisles = self.rays(rows)
+        prof = self.profiles(depths, q)
+        keep = self.loop, self.aisles
+        self.loop, self.aisles = loop, aisles
+        y0, y1 = q["fascia"]
+        n, L = len(loop) - 1, loop[-1].s
+        per = L / max(1, round(L / 48.0))
+        for i in range(0, n, 4):
+            idx = list(range(i, min(i + 4, n) + 1))
+            lps, prs = [loop[j] for j in idx], [prof[j] for j in idx]
+            m = self.mesh(f"sf_{name or key}{i:02d}")
+            for a, b in zip(lps[:-1], lps[1:]):
+                mid = abs(a.z + b.z) / 2
+                mat = "sf_names" if key == "upper" else ("LIGHT_sf_ribbon" if mid < 42.0 or mid > 62.0 else "sf_soffit")
+                v1 = 1.0
+                if mat == "sf_soffit":
+                    self.ribbon_gaps.append((a, b, y0, y1, per))
+                m.grid(mat, [[(a.x, y0, a.z), (b.x, y0, b.z)], [(a.x, y1, a.z), (b.x, y1, b.z)]],
+                       [[(-a.s / per, v1), (-b.s / per, v1)], [(-a.s / per, 0.0), (-b.s / per, 0.0)]], facing=toward_field)
+            m.grid("sf_concrete", [[(lp.x, y1, lp.z) for lp in lps], [self.at(lp, *pr[0]) for lp, pr in zip(lps, prs)]],
+                   [[(lp.s / 8, 0.0) for lp in lps], [(lp.s / 8, 0.1) for lp in lps]], facing=up_toward_field)
+            m.grid("sf_soffit", [[self.at(lp, 0.02, y0) for lp in lps], [self.at(lp, 7.0, y0 + 0.3) for lp in lps]],
+                   [[(lp.s / 8, 0.0) for lp in lps], [(lp.s / 8, 0.9) for lp in lps]], facing=down)
+            self._rows_surface(m, lps, prs)
+            self._crowd(m, lps, prs)
+        m = self.mesh(f"sf_{name or key}_ends")
+        for lp, pr, s_ in ((loop[0], prof[0], -1.0), (loop[-1], prof[-1], 1.0)):
+            along = np.array([-lp.nz, 0.0, lp.nx]) * s_
+            step = max(1, q["rows"] // 4)
+            hi = [self.at(lp, d, y + 0.5) for d, y in pr[::step]]
+            lo = [self.at(lp, max(0.0, d), max(base, y0 + (y - pr[0][1]) * 0.6)) for d, y in pr[::step]]
+            uv = [[(k / 3.0, 1.0) for k in range(len(hi))], [(k / 3.0, 0.0) for k in range(len(hi))]]
+            for f in (along, -along):
+                m.grid("sf_concrete", [lo, hi], uv, facing=lambda _p, f=f: f)
+        self.loop, self.aisles = keep
+        return loop, prof
+
+    def _upper(self):
+        """The 400 level, shallower toward its ends in steps; the walk behind it out to the drum."""
+        q = self.p["upper"]
+        ring = [tuple(p_) for p_ in self.outline()]
+        self.upper, full = [], []
+        for sx in (1.0, -1.0):
+            for k, (a, b, rows, f) in enumerate(UPPER_STEPS):
+                cut = [(fx, fz, fx + (bx - fx) * f, fz + (bz - fz) * f, al) for fx, fz, bx, bz, al in UPPER_E[a:b + 1]]
+                half = [[(sx * fx, sz * fz, sx * bx, sz * bz, al) for fx, fz, bx, bz, al in cut] for sz in (1.0, -1.0)]
+                lists = [list(reversed(half[1][1:])) + half[0]] if k == 0 else half
+                for j, rays in enumerate(lists):
+                    if (rays[0][1] < rays[-1][1]) == (sx > 0):          # always round the field the same way as the wall
+                        rays = list(reversed(rays))
+                    d = dict(q, rows=rows, y1=q["y0"] + (q["y1"] - q["y0"]) * f)
+                    t = self._tier("upper", rays, d, 23.6, name=f"up{'e' if sx > 0 else 'w'}{k}{j}")
+                    self.upper.append((t, d))
+        for (lps, prof), d in self.upper:
+            m = self.mesh("sf_rim")
+            P = [self.at(lp, pr[-1][0] + 0.4, 0.0) for lp, pr in zip(lps, prof)]
+            top = d["y1"] + q["back_wall"]
+            self._wall_run(m, "sf_concrete", P, d["y1"] - 0.3, top)
+            self._floor_run(m, "sf_concrete", P, [self._to_ring(a, ring) for a in P], top)
+
+    def _suites(self):
+        """Between the 200 and the 400 level: the lit rooms, the partners' white edge along the sides (grey round the corners), the
+        open boxes; behind the 100 level the concourse."""
+        q = self.p["suites"]
+        for sx in (1.0, -1.0):
+            half = [(sx * fx, fz, sx * bx, bz, a) for fx, fz, bx, bz, a in CLUB_E]
+            rows = list(reversed(_mirror_z(half[1:]))) + half
+            loop, depths, _a = self.rays(rows if sx < 0 else list(reversed(rows)))
+            m = self.mesh("sf_suites_e" if sx > 0 else "sf_suites_w")
+            G = [self.at(lp, d + 1.6, 0.0) for lp, d in zip(loop, depths)]
+            E = [self.at(lp, d + 0.3, 0.0) for lp, d in zip(loop, depths)]
+            self._wall_run(m, "LIGHT_sf_glass", G, *q["glass"], per=16.0)
+            self._floor_run(m, "sf_concrete", E, G, self.p["club"]["y1"])
+            S = np.concatenate([[0.0], np.cumsum([math.dist((a[0], a[2]), (b[0], b[2])) for a, b in zip(E[:-1], E[1:])])])
+            side = [i for i in range(len(E)) if abs(E[i][2]) < q["white_z"]]
+            s0, s1 = S[side[0]], S[side[-1]]
+            y0, y1 = q["white"]
+            for a in range(len(E) - 1):
+                b = a + 1
+                on = a >= side[0] and b <= side[-1]
+                u = [((s1 - S[i]) / (s1 - s0) * 2.0) if on else S[i] / 8.0 for i in (a, b)]
+                m.grid("LIGHT_sf_partners" if on else "sf_concrete", [[(E[i][0], y0, E[i][2]) for i in (a, b)], [(E[i][0], y1, E[i][2]) for i in (a, b)]],
+                       [[(x, 1.0 if on else 0.12) for x in u], [(x, 0.0) for x in u]], facing=toward_field)
+            self._floor_run(m, "sf_soffit", E, G, y0, facing=down)
+            self._floor_run(m, "sf_concrete", E, G, y1)
+            self._wall_run(m, "LIGHT_sf_boxes", G, *q["boxes"], per=12.0)
+        # the concourse behind the 100 level, sides and north
+        idx = range(self.lower_n)
+        A = [self.at(self.loop[i], self.depths[i] + 0.3, 0.0) for i in idx]
+        B = [self.at(self.loop[i], self.depths[i] + 8.0, 0.0) for i in idx]
+        y = self.p["lower"]["y1"]
+        for i in range(0, self.lower_n - 1, 11):
+            j = min(i + 11, self.lower_n - 1)
+            m = self.mesh(f"sf_conc{i:02d}")
+            self._floor_run(m, "sf_concrete", A[i:j + 1], B[i:j + 1], y)
+            self._wall_run(m, "LIGHT_sf_concourse", B[i:j + 1], y, 13.1)
+
+    # -- the two ends -----------------------------------------------------------------------------------------------------
+    def _flat(self, m, mat, x0, x1, y0, y1, z, sz, uv=(0.0, 1.0, 0.0, 1.0)):
+        """A flat panel across the building at ``z`` that the field reads (``sz`` the end's side), picture ``uv`` u0, u1, v0, v1."""
+        f = np.array([0.0, 0.0, -float(sz)])
+        a, b = (x1, x0) if sz > 0 else (x0, x1)                    # looking south, east is on the left
+        u0, u1, v0, v1 = uv
+        m.quad(mat, (a, y0, z), (b, y0, z), (b, y1, z), (a, y1, z), (u0, v1), (u1, v1), (u1, v0), (u0, v0), facing=lambda _p: f)
+
+    def _columns(self):
+        q = self.p["columns"]
+        (x0, x1), (z0, z1) = q["x"], q["z"]
+        for sz in (1.0, -1.0):
+            m = self.mesh("sf_columns_s" if sz > 0 else "sf_columns_n")
+            for sx in (1.0, -1.0):
+                c = np.array([sx * (x0 + x1) / 2, q["top"] / 2, sz * (z0 + z1) / 2])
+                m.box("sf_column", c, ((1, 0, 0), (0, 1, 0), (0, 0, 1)), ((x1 - x0) / 2, q["top"] / 2, (z1 - z0) / 2), uvscale=1 / 12.0)
+                xs = sorted((sx * (x0 + 1.3), sx * (x1 - 1.3)))
+                self._flat(m, "sf_red", xs[0], xs[1], 26.2 if sz < 0 else 17.0, 44.5, sz * (z0 - 0.08), sz)
+
+    def _south(self):
+        """The tray's end: the red walls where the side stands stop, the REDZONE front, the beer deck, the glass wall."""
+        q = self.p["south_end"]
+        m = self.mesh("sf_south_end")
+        z0, z1 = q["ramp_z"]
+        prof = self.lower_profiles[0]
+        for sx in (1.0, -1.0):
+            f = lambda _p, s=sx: np.array([-s, 0.0, 0.0])  # noqa: E731
+            zz = [z0] + [z0 + prof[k][0] for k in range(0, len(prof), 8)]
+            yy = [2.0] + [prof[k][1] + 0.9 for k in range(0, len(prof), 8)]
+            # the words read from the field and stand at the high end on both sides
+            u = [((z - z0) / (z1 - z0)) if sx > 0 else 0.47 - (z - z0) / (z1 - z0) for z in zz]
+            top = max(yy)
+            m.grid("sf_ramp", [[(sx * 37.1, 0.0, z) for z in zz], [(sx * 37.1, y, z) for y, z in zip(yy, zz)]],
+                   [[(x, 1.0) for x in u], [(x, 1.0 - y / top) for x, y in zip(u, yy)]], facing=f)
+        # the floor where the tray rolls out, the dark behind the stand and under the front
+        m.quad("sf_asphalt", (-37.1, 0.04, 70.0), (37.1, 0.04, 70.0), (37.1, 0.04, 121.0), (-37.1, 0.04, 121.0), (0, 0), (8, 0), (8, 6), (0, 6), facing=up)
+        self._flat(m, "sf_dark", -37.1, 37.1, 0.0, 4.4, 113.0, 1)
+        w, y0, y1, z = q["banner"]
+        self._flat(m, "sf_redzone", -w, w, y0, y1, z, 1)
+        m.quad("sf_concrete", (-w, q["deck"], z), (w, q["deck"], z), (w, q["deck"], 122.0), (-w, q["deck"], 122.0), (0, 0), (9, 0), (9, 1), (0, 1), facing=up)
+        self._flat(m, "sf_rail", -w, w, y1, q["deck"] + 1.0, z + 0.2, 1, (0.0, 18.0, 0.0, 1.0))
+        w, y0, y1, z = q["beer"]
+        self._flat(m, "sf_beer", -w, w, y0, y1, z, 1)
+        x0, x1, y0, y1, z = q["glass"]
+        self._flat(m, "sf_daywall", x0, x1, y0, y1, z, 1, (0.0, 2.0, 0.0, 6.0))
+        self._flat(m, "sf_daywall", -x1, -x0, y0, y1, z, 1, (0.0, 2.0, 0.0, 6.0))
+        self._flat(m, "sf_endwall", -x0, x0, q["deck"], y1 + 2.0, z + 0.05, 1, (0.0, 6.0, 0.0, 4.0))
+        for s in (1.0, -1.0):
+            self._flat(m, "sf_endwall", *sorted((s * x1, s * 42.0)), 0.0, y1 + 2.0, z, 1, (0.0, 0.6, 0.0, 4.0))
+            # the building's own side walls from the columns out to the glass
+            n = lambda _p, s=s: np.array([-s, 0.0, 0.0])  # noqa: E731
+            m.quad("sf_endwall", (s * 41.9, 0.0, 104.0), (s * 41.9, 0.0, 122.0), (s * 41.9, 50.0, 122.0), (s * 41.9, 50.0, 104.0),
+                   (0, 4), (2, 4), (2, 0), (0, 0), facing=n)
+        self._flat(m, "sf_truss", -36.4, 36.4, 40.2, 47.2, 119.6, 1, (0.0, 10.0, 0.02, 0.98))
+
+    def _north(self):
+        """The closed end over the 100 level: the suites behind the board, the red edge, the standing deck, the picture wall with the
+        club's name and its pennants, the window slits."""
+        q = self.p["north_end"]
+        m = self.mesh("sf_north_end")
+        X = 42.0
+        up0, up1 = self.p["upper"]["fascia"]
+        self._flat(m, "LIGHT_sf_concourse", -X, X, self.p["lower"]["y1"], 14.0, -101.0, -1, (0.0, 5.0, 0.0, 1.0))
+        self._flat(m, "LIGHT_sf_boxes", -X, X, 14.0, up0, -99.5, -1, (0.0, 7.0, 0.0, 3.0))
+        self._flat(m, "sf_names", -X, X, up0, up1, -97.6, -1, (0.0, 1.75, 0.0, 1.0))
+        m.quad("sf_soffit", (-X, up0, -99.6), (X, up0, -99.6), (X, up0, -97.6), (-X, up0, -97.6), (0, 0), (10, 0), (10, 0.3), (0, 0.3), facing=down)
+        m.quad("sf_concrete", (-X, up1, q["z"]), (X, up1, q["z"]), (X, up1, -97.6), (-X, up1, -97.6), (0, 0), (10, 0), (10, 1.6), (0, 1.6), facing=up)
+        self._flat(m, "sf_rail", -X, X, up1, up1 + 1.0, -97.7, -1, (0.0, 20.0, 0.0, 1.0))
+        self._flat(m, "sf_endwall", -X, X, up1, 50.0, q["z"], -1, (0.0, 7.0, 0.0, 2.2))
+        x0, x1, y0, y1 = q["picture"]
+        self._flat(m, "sf_north_wall", x0, x1, y0, y1, q["z"] + 0.12, -1)
+        x0, x1, y0, y1 = q["slit"]
+        for a, b in ((x0, x1), (-x1, -x0)):
+            self._flat(m, "sf_daywall", a, b, y0, y1, q["z"] + 0.10, -1, (0.0, 1.0, 0.0, 4.0))
+
+    # -- the boards --------------------------------------------------------------------------------------------------------
+    def _boards(self):
+        q = self.p["boards"]
+        m = self.mesh("sf_boards")
+        self.markers["jumbo"], self.board_frames = [], []
+        for key, end in (("north", -1), ("south", 1)):
+            b = q[key]
+            W, H, wing, y0, zc = b["w"], b["h"], b["wing"], b["y"], b["z"]
+            face = np.array([0.0, 0.0, -float(end)])
+            right = np.cross(-face, (0.0, 1.0, 0.0))
+            hood = 2.2 if end > 0 else 0.0
+            full = W / 2 + wing
+            c = np.array([0.0, y0 - q["strip"], zc])
+            tall = H + q["strip"] + hood
+            m.box("sf_black", c + [0, tall / 2, 0], (right, (0, 1, 0), face), (full + 0.25, tall / 2 + 0.2, q["depth"] / 2), uvscale=0.1, bottom=True)
+            zf = zc - end * (q["depth"] / 2 + 0.05)
+            (U0, U1), (V0, V1) = self.board_crop(W / H)
+            self._flat(m, "jumbo_tron", -W / 2, W / 2, y0, y0 + H, zf, end, (U0, U1, V0, V1))
+            self._flat(m, "LIGHT_sf_ribbon", -W / 2, W / 2, y0 - q["strip"] + 0.1, y0 - 0.05, zf, end,
+                       (0.0, max(1.0, round(W / 48.0)), 0.0, 1.0))          # whole strips: the last word ends before the board does
+            for s in (-1, 1):                                        # s: the viewer's left and right
+                xs = sorted((right[0] * s * (W / 2 + 0.1), right[0] * s * full))
+                self._flat(m, f"LIGHT_sf_{key}_{'left' if s < 0 else 'right'}", xs[0], xs[1], y0, y0 + H, zf, end)
+            if end > 0:
+                self._flat(m, "LIGHT_sf_board_sign", -12.7, 12.7, y0 + H + 0.15, y0 + H + 2.05, zf, end)
+            self.markers["jumbo"].append((0.0, y0 + H / 2, float(zf)))
+            self.board_frames.append(dict(centre=np.array([0.0, y0, zc]), right=right, face=face, width=W, height=H, wing=wing, z=zf, strip_y=y0 - q["strip"] / 2))
 
     # -- the roof -------------------------------------------------------------------------------------------------------
+    def _share(self, x, z):
+        """How far out toward the drum a place lies: 0 in the middle, 1 at the roof's edge."""
+        if abs(x) + abs(z) < 1.0:
+            return 0.0
+        e = self._to_ring((x * 0.01, 0.0, z * 0.01), [tuple(p_) for p_ in self.outline()])
+        return min(1.0, math.dist((x, z), (0.0, 0.0)) / max(1e-6, math.dist((e[0], e[2]), (0.0, 0.0))))
+
     def roof_top(self, x, z):
-        """The roof's top: the crown along the axis falling ``c`` z^2 toward the ends, and ``k`` per metre across the
-        building beyond the rails (the opening's sides)."""
+        """The roof: the crown over the axis, straight down to the sides, meeting the drum's level edge all round."""
         q = self.p["roof"]
-        y = q["crown"] - q["c"] * z * z
-        ax = abs(x)
-        if ax > q["ox"]:
-            y -= q["k"] * (ax - q["ox"]) + q["k2"] * math.pow(ax - q["ox"], 2)
-        return y
+        y = q["crown"] - q["c"] * z * z - q["k"] * max(0.0, abs(x) - q["ox"])
+        k = max(0.0, (self._share(x, z) - 0.85) / 0.15)
+        return y + (q["edge"] - y) * k * k * (3 - 2 * k)
+
+    def roof_under(self, x, z):
+        k = max(0.0, (self._share(x, z) - 0.60) / 0.40)
+        return self.roof_top(x, z) - self.p["roof"]["depth"] * (1 - k) - 0.5 * k
 
     def in_opening(self, x, z):
         q = self.p["roof"]
@@ -153,342 +481,358 @@ class StateFarm(um.USBank):
 
     def _roof_stations(self):
         q = self.p["roof"]
-        st = um.USBank._roof_stations(self)
-        zs = {round(s[0], 3) for s in st}
-        out = list(st)
         P = self.outline()
-        for zc in (-q["oz"], q["oz"]):
-            if round(zc, 3) in zs:
-                continue
+        z0, z1 = float(P[:, 1].min()), float(P[:, 1].max())
+        out = []
+        for z in sorted({float(v) for v in np.linspace(z0, z1, 23)} | {-q["oz"], q["oz"]}):
+            z_ = min(max(z, z0 + 0.05), z1 - 0.05)
             xs = []
             for i in range(len(P)):
                 a, b = P[i], P[(i + 1) % len(P)]
-                if (a[1] - zc) * (b[1] - zc) <= 0 and a[1] != b[1]:
-                    t = (zc - a[1]) / (b[1] - a[1])
-                    xs.append(a[0] + (b[0] - a[0]) * t)
+                if (a[1] - z_) * (b[1] - z_) <= 0 and a[1] != b[1]:
+                    xs.append(a[0] + (b[0] - a[0]) * (z_ - a[1]) / (b[1] - a[1]))
             if len(xs) >= 2:
-                out.append((zc, min(xs), max(xs)))
-        return sorted(out)
+                out.append((z_, min(xs), max(xs)))
+        return out
 
     def _roof(self):
-        """The fixed roof round the opening, in four grids (the north and south caps across the building, the west and
-        east strips beside the opening), top and underside; the opening's edge faces."""
+        """The fixed roof round the opening in four grids, top and underside, and the opening's edge."""
         q = self.p["roof"]
         st = self._roof_stations()
-        top_m = self.meshes.setdefault("usb_roof_top", Mesh("usb_roof_top"))
-        und = self.meshes.setdefault("usb_roof_under", Mesh("usb_roof_under"))
+        top_m, und = self.mesh("sf_roof_top"), self.mesh("sf_roof_under")
         ox, oz = q["ox"], q["oz"]
 
-        def emit(rows):
-            if len(rows) < 2:
-                return
+        def emit(rows, side):
             rows_t = [[(x, self.roof_top(x, z), z) for x in xs] for z, xs in rows]
             rows_u = [[(x, self.roof_under(x, z), z) for x in xs] for z, xs in rows]
-            uv = [[(x / 12.0, z / 12.0) for x in xs] for z, xs in rows]
-            top_m.grid("sf_fabric_top", rows_t, uv, facing=up)
+            uv = [[((z / 17.5, x / 17.5) if side else (x / 17.5, z / 17.5)) for x in xs] for z, xs in rows]
+            top_m.grid("sf_fabric_top", rows_t, [[(x / 12.0, z / 12.0) for x in xs] for z, xs in rows], facing=up)
             und.grid("sf_fabric_under", rows_u, uv, facing=down)
-        north = [(z, list(np.linspace(xa, xb, 9))) for z, xa, xb in st if z <= -oz + 1e-6]
-        south = [(z, list(np.linspace(xa, xb, 9))) for z, xa, xb in st if z >= oz - 1e-6]
-        west = [(z, list(np.linspace(xa, -ox, 4))) for z, xa, xb in st if -oz - 1e-6 <= z <= oz + 1e-6 and xa < -ox]
-        east = [(z, list(np.linspace(ox, xb, 4))) for z, xa, xb in st if -oz - 1e-6 <= z <= oz + 1e-6 and xb > ox]
-        for rows in (north, south, west, east):
-            emit(rows)
-        # the opening's edge: the roof's depth round the rectangle, facing into the opening
-        edge = self.meshes.setdefault("usb_roof_edge", Mesh("usb_roof_edge"))
-        for a, b, n in (((-ox, -oz), (ox, -oz), (0.0, 1.0)), ((ox, -oz), (ox, oz), (-1.0, 0.0)),
-                        ((ox, oz), (-ox, oz), (0.0, -1.0)), ((-ox, oz), (-ox, -oz), (1.0, 0.0))):
+        emit([(z, list(np.linspace(xa, -ox, 5))[:-1] + list(np.linspace(-ox, ox, 5)) + list(np.linspace(ox, xb, 5))[1:] if xa < -ox and xb > ox else list(np.linspace(xa, xb, 13))) for z, xa, xb in st if z <= -oz + 1e-6], False)
+        emit([(z, list(np.linspace(xa, -ox, 5))[:-1] + list(np.linspace(-ox, ox, 5)) + list(np.linspace(ox, xb, 5))[1:] if xa < -ox and xb > ox else list(np.linspace(xa, xb, 13))) for z, xa, xb in st if z >= oz - 1e-6], False)
+        emit([(z, list(np.linspace(xa, -ox, 5))) for z, xa, xb in st if -oz - 1e-6 <= z <= oz + 1e-6], True)
+        emit([(z, list(np.linspace(ox, xb, 5))) for z, xa, xb in st if -oz - 1e-6 <= z <= oz + 1e-6], True)
+        # the rim all round, on the drum's own edge points: the grids' straight ends leave slivers of sky along it
+        ring = [tuple(p_) for p_ in self.outline()]
+        ring = ring + ring[:1]
+        for m, mat, fn, dy, fc in ((top_m, "sf_fabric_top", self.roof_top, 0.12, up), (und, "sf_fabric_under", self.roof_under, -0.12, down)):
+            m.grid(mat, [[(x * k, fn(x * k, z * k) + dy, z * k) for x, z in ring] for k in (0.92, 1.0)], [[(x * k / 12.0, z * k / 12.0) for x, z in ring] for k in (0.92, 1.0)], facing=fc)
+        edge = self.mesh("sf_roof_edge")
+        for a, b, n in (((-ox, -oz), (ox, -oz), (0.0, 1.0)), ((ox, -oz), (ox, oz), (-1.0, 0.0)), ((ox, oz), (-ox, oz), (0.0, -1.0)), ((-ox, oz), (-ox, -oz), (1.0, 0.0))):
             ts = np.linspace(0, 1, 9)
             pts = [np.array(a) + (np.array(b) - np.array(a)) * t for t in ts]
             lo = [(float(p[0]), self.roof_under(float(p[0]), float(p[1])), float(p[1])) for p in pts]
-            hi = [(float(p[0]), self.roof_top(float(p[0]), float(p[1])), float(p[1])) for p in pts]
-            edge.grid("sf_fabric_under", [lo, hi], [[(t * 4, 1.0) for t in ts], [(t * 4, 0.0) for t in ts]],
-                      facing=lambda p_, n=n: np.array([n[0], 0.0, n[1]]))
+            hi = [(float(p[0]), self.roof_top(float(p[0]), float(p[1])) + 1.0, float(p[1])) for p in pts]
+            edge.grid("sf_steel", [lo, hi], [[(t * 16, 1.0) for t in ts], [(t * 16, 0.0) for t in ts]], facing=lambda p_, n=n: np.array([n[0], 0.0, n[1]]))
+
+    def _tube(self, m, pts, w, h, mat="sf_steel"):
+        """A square steel chord through ``pts``."""
+        P = [np.array(p, float) for p in pts]
+        L = np.concatenate([[0.0], np.cumsum([math.np_norm(b - a) for a, b in zip(P[:-1], P[1:])])])
+        d = P[-1] - P[0]; d[1] = 0.0; d /= math.np_norm(d)
+        s = np.array([-d[2], 0.0, d[0]])
+        off = [(-s * w / 2 + [0, -h / 2, 0], s * w / 2 + [0, -h / 2, 0], (0.0, -1.0, 0.0)), (s * w / 2 + [0, -h / 2, 0], s * w / 2 + [0, h / 2, 0], s),
+               (-s * w / 2 + [0, -h / 2, 0], -s * w / 2 + [0, h / 2, 0], -s)]
+        for a, b, n in off:
+            m.grid(mat, [[tuple(p + a) for p in P], [tuple(p + b) for p in P]], [[(l / 6.0, 0.0) for l in L], [(l / 6.0, 0.5) for l in L]], facing=lambda _p, n=np.array(n): n)
 
     def _truss(self):
-        """The two Brunel trusses along the opening's sides (700 ft each, Walter P Moore): deep white lattices under the
-        roof's edge, the fabric and the sky showing through them, with the rails on top."""
+        """The two Brunel trusses (700 ft each): one heavy lower chord sagging to 40 m over midfield, two top chords along the opening's
+        edge, the V struts between them; the lattice trusses across the closed ends and out over the stands (all SOURCED)."""
         q = self.p["roof"]
-        span, depth, w = q["brunel"]
-        m = self.meshes.setdefault("usb_truss", Mesh("usb_truss"))
-        zs = np.linspace(-span, span, 20)
+        y0, y1, zt = q["chord"]
+        inn, out = q["chord_dx"]
+        zs = np.linspace(-zt, zt, q["bays"] + 1)
+        low = lambda z: y0 + (y1 - y0) * (z / zt) * (z / zt)  # noqa: E731
         for side in (-1, 1):
-            xr = side * (q["ox"] + w / 2)
-            for face in (-1, 1):
-                x = xr + face * w / 2
-                upper = [(x, self.roof_top(x, z) + 1.0, z) for z in zs]
-                lower = [(x, y - depth, z) for (x, y, z) in upper]
-                m.grid("sf_truss", [lower, upper], [[(z / 9.0, 1.0) for z in zs], [(z / 9.0, 0.0) for z in zs]],
-                       facing=lambda p_, f=face: np.array([float(f), 0.0, 0.0]))
-            bot_a = [(xr - w / 2, self.roof_top(xr, z) + 1.0 - depth, z) for z in zs]
-            bot_b = [(xr + w / 2, self.roof_top(xr, z) + 1.0 - depth, z) for z in zs]
-            m.grid("sf_truss", [bot_a, bot_b], [[(z / 9.0, 0.004) for z in zs], [(z / 9.0, 0.02) for z in zs]], facing=down)
+            m = self.mesh("sf_truss_e" if side > 0 else "sf_truss_w")
+            X = side * (q["ox"] - 0.3)
+            pinch = lambda z: 1.0 if abs(z) < 88.0 else max(0.15, 1.0 - (abs(z) - 88.0) / 19.0)  # noqa: E731
+            top = lambda x, z: max(low(z) + 0.6, self.roof_top(X, z) - 0.9 - 1.6 * max(0.0, abs(z) - 60.0) / 44.0)  # noqa: E731
+            self._tube(m, [(X, low(z), z) for z in zs], 1.0, 1.0)
+            for dx in (-inn, out):
+                line = [(X + side * dx * pinch(z), top(X, z), z) for z in zs]
+                self._tube(m, line, 0.7, 0.7)
+                for f in (1.0, -1.0):
+                    m.grid("sf_brunel", [[(X, low(z), z) for z in zs], line], [[(k, 1.0) for k in range(len(zs))], [(k, 0.0) for k in range(len(zs))]],
+                           facing=lambda _p, f=f: np.array([f, 0.0, 0.0]))
+        m = self.mesh("sf_cross")
+        for sz in (1.0, -1.0):
+            for zc in q["cross"]:
+                xs = np.linspace(-q["ox"] + 2.0, q["ox"] - 2.0, 5)
+                z = sz * zc
+                hi = [(float(x), self.roof_under(float(x), z) + 0.1, z) for x in xs]
+                lo = [(x, y - q["cross_h"], z) for x, y, z in hi]
+                for f in (1.0, -1.0):
+                    m.grid("sf_truss", [lo, hi], [[(x / 7.5, 0.98) for x in xs], [(x / 7.5, 0.02) for x in xs]], facing=lambda _p, f=f: np.array([0.0, 0.0, f]))
+        # out over the stands
+        ring = [tuple(p_) for p_ in self.outline()]
+        for side in (-1, 1):
+            for z in np.arange(-5, 6) * q["side_every"]:
+                z = float(z)
+                xo = abs(self._to_ring((side * 1.0, 0.0, z / 60.0), ring)[0]) if abs(z) > 1e-6 else 112.0
+                xs = [side * x for x in np.linspace(q["ox"] + 3.0, min(103.0, 112.0 - 0.0022 * z * z), 4)]
+                hi = [(x, self.roof_under(x, z) + 0.1, z) for x in xs]
+                lo = [(x, y - 4.6, z) for x, y, z in hi]
+                for f in (1.0, -1.0):
+                    m.grid("sf_truss", [lo, hi], [[(abs(x) / 7.5, 0.98) for x in xs], [(abs(x) / 7.5, 0.02) for x in xs]], facing=lambda _p, f=f: np.array([0.0, 0.0, f]))
+
+    def _catwalk(self):
+        """The white walk round the bowl under the roof, its floodlights in groups."""
+        q = self.p["catwalk"]
+        y0, y1 = q["y"]
+        m, lm = self.mesh("sf_catwalk"), self.mesh("sf_lights")
+        for sx in (1.0, -1.0):
+            half = [(sx * x, z) for x, z in CATWALK_E]
+            P = [np.array([x, 0.0, z]) for x, z in list(reversed([(x, -z) for x, z in half[1:]])) + half]
+            S = np.concatenate([[0.0], np.cumsum([math.np_norm(b - a) for a, b in zip(P[:-1], P[1:])])])
+            m.grid("sf_truss", [[(p[0], y0, p[2]) for p in P], [(p[0], y1, p[2]) for p in P]], [[(s / 2.5, 0.98) for s in S], [(s / 2.5, 0.02) for s in S]], facing=toward_field)
+            for t in np.arange(9.0, S[-1] - 6.0, 18.5):
+                A, B = [np.array([float(np.interp(v, S, [p[k] for p in P])) for k in (0, 1, 2)]) for v in (t - 5.2, t + 5.2)]
+                n = -(A + B); n /= math.np_norm(n)
+                nn = n * 0.8 + np.array([0.0, -0.6, 0.0])
+                a, b = (A, B) if float(np.sum(np.cross(-n, (0.0, 1.0, 0.0)) * (B - A))) > 0 else (B, A)
+                a, b, h = a + n * 0.5 + [0, y0 - 0.9, 0], b + n * 0.5 + [0, y0 - 0.9, 0], np.array([0.0, q["lamp"], 0.0]) - n * 0.7
+                lm.quad("LIGHT_sf_lights", a, b, b + h, a + h, (0, 1), (2, 1), (2, 0), (0, 0), facing=lambda _p, nn=nn: nn)
+                self.light_points.append(tuple(float(v) for v in (a + b) / 2 + [0, 0.9, 0]))
+        for sz in (1.0, -1.0):
+            for f in (1.0, -1.0):
+                m.quad("sf_truss", (-42.4, y0, sz * 104.6), (42.4, y0, sz * 104.6), (42.4, y1, sz * 104.6), (-42.4, y1, sz * 104.6), (0, 0.98), (34, 0.98), (34, 0.02), (0, 0.02),
+                       facing=lambda _p, f=f: np.array([0.0, 0.0, f]))
 
     def _panels(self):
-        """The two retractable panels parked open over the ends (Walter P Moore: about 258 x 275 ft each, travelling 180 ft
-        each way; f001): each a curved slab ``lift`` over the fixed roof from the opening's end outward, with its edge
-        faces, on the Brunel trusses' rails."""
+        """The two retractable panels parked open over the ends (Walter P Moore: about 258 x 275 ft each), on the trusses' rails."""
         q = self.p["roof"]
         pw, pl = q["panel"]
-        m = self.meshes.setdefault("usb_panels", Mesh("usb_panels"))
+        m = self.mesh("sf_panels")
         P = self.outline()
-        zmax = float(max(abs(P[:, 1].min()), P[:, 1].max()))
+        zmax = float(min(abs(P[:, 1].min()), P[:, 1].max()))
         for zs_ in (-1, 1):
-            z0 = zs_ * q["oz"]
-            z1 = zs_ * min(q["oz"] + pl, zmax - 4.0)
-            zz = np.linspace(z0, z1, 10)
-            xs = np.linspace(-pw / 2, pw / 2, 7)
-            top = [[(float(x), self.roof_top(0.0, float(z)) - q["k"] * max(0.0, abs(x) - q["ox"]) + q["lift"], float(z))
-                    for x in xs] for z in zz]
-            uv = [[((x + pw / 2) / pw, (z - z0) / (z1 - z0) * 2.0) for x in xs] for z in zz]
-            m.grid("sf_panel_top", top, uv, facing=up)
-            # the panel's edges down to the fixed roof
+            z0, z1 = zs_ * q["oz"], zs_ * min(q["oz"] + pl, zmax - 4.0)
+            zz, xs = np.linspace(z0, z1, 9), np.linspace(-pw / 2, pw / 2, 7)
+            top = [[(float(x), self.roof_top(0.0, float(z)) + q["lift"] * (1.0 - 0.35 * math.pow(abs(x) / (pw / 2), 2)), float(z)) for x in xs] for z in zz]
+            m.grid("sf_panel_top", top, [[((x + pw / 2) / pw, (z - z0) / (z1 - z0) * 2.0) for x in xs] for z in zz], facing=up)
             for rowk, n in ((0, (0.0, -float(zs_))), (-1, (0.0, float(zs_)))):
                 row = top[rowk]
-                lo = [(x, y - q["lift"] - 0.5, z) for x, y, z in row]
-                m.grid("sf_panel_edge", [lo, row], [[(k / 6, 1.0) for k in range(len(row))], [(k / 6, 0.0) for k in range(len(row))]],
-                       facing=lambda p_, n=n: np.array([n[0], 0.0, n[1]]))
+                lo = [(x, self.roof_top(0.0, z) - 0.4, z) for x, _y, z in row]
+                m.grid("sf_panel_top", [lo, row], [[(k * 2, 1.0) for k in range(len(row))], [(k * 2, 0.0) for k in range(len(row))]], facing=lambda p_, n=n: np.array([n[0], 0.0, n[1]]))
             for colk, n in ((0, (-1.0, 0.0)), (-1, (1.0, 0.0))):
                 col = [r[colk] for r in top]
-                lo = [(x, y - q["lift"] - 0.5, z) for x, y, z in col]
-                m.grid("sf_panel_edge", [lo, col], [[(k / 9, 1.0) for k in range(len(col))], [(k / 9, 0.0) for k in range(len(col))]],
-                       facing=lambda p_, n=n: np.array([n[0], 0.0, n[1]]))
+                lo = [(x, self.roof_top(0.0, z) - 0.4, z) for x, _y, z in col]
+                m.grid("sf_panel_top", [lo, col], [[(k * 2, 1.0) for k in range(len(col))], [(k * 2, 0.0) for k in range(len(col))]], facing=lambda p_, n=n: np.array([n[0], 0.0, n[1]]))
 
     def _rails(self):
-        """The panels' tracks (main, 2026-09-27; f001): a grey steel rail along each Brunel truss's top, from end to end of
-        the panels' travel, standing on the fabric."""
+        """The panels' tracks along the opening."""
         q = self.p["roof"]
         w, h = q["rail"]
-        m = self.meshes.setdefault("usb_panels", Mesh("usb_panels"))
-        P = self.outline()
-        zmax = float(max(abs(P[:, 1].min()), P[:, 1].max())) - 4.0
-        zs = np.linspace(-min(q["oz"] + q["panel"][1], zmax), min(q["oz"] + q["panel"][1], zmax), 24)
+        m = self.mesh("sf_panels")
+        zs = np.linspace(-q["oz"], q["oz"], 13)
         for side in (-1, 1):
-            xr = side * (q["ox"] + q["brunel"][2] / 2)
+            xr = side * (q["ox"] + 1.6)
             for face in (-1, 1):
                 x = xr + face * w / 2
-                lo = [(x, self.roof_top(x, z) - 0.2, z) for z in zs]
-                hi = [(x, self.roof_top(xr, z) + h, z) for z in zs]
-                m.grid("sf_panel_edge", [lo, hi], [[(z / 8.0, 1.0) for z in zs], [(z / 8.0, 0.0) for z in zs]],
-                       facing=lambda p_, f=face: np.array([float(f), 0.0, 0.0]))
-            top_a = [(xr - w / 2, self.roof_top(xr, z) + h, z) for z in zs]
-            top_b = [(xr + w / 2, self.roof_top(xr, z) + h, z) for z in zs]
-            m.grid("sf_panel_edge", [top_a, top_b], [[(z / 8.0, 0.0) for z in zs], [(z / 8.0, 0.3) for z in zs]], facing=up)
+                m.grid("sf_panel_edge", [[(x, self.roof_top(x, z) - 0.2, z) for z in zs], [(x, self.roof_top(xr, z) + h, z) for z in zs]],
+                       [[(z / 8.0, 1.0) for z in zs], [(z / 8.0, 0.0) for z in zs]], facing=lambda p_, f=face: np.array([float(f), 0.0, 0.0]))
+            m.grid("sf_panel_edge", [[(xr - w / 2, self.roof_top(xr, z) + h, z) for z in zs], [(xr + w / 2, self.roof_top(xr, z) + h, z) for z in zs]],
+                   [[(z / 8.0, 0.0) for z in zs], [(z / 8.0, 0.3) for z in zs]], facing=up)
 
     def _ribs(self):
-        """The fabric roof's radial ribs (the orthophotos, f000: light grey steel lines from the opening to the drum,
-        about 40 round the building), 0.25 m over the fabric."""
+        """The wide white strips of the fixed roof (SOURCED: the overhead and the air photo): one from every slot of the drum to the
+        opening's corner or side, widening outward; four thin masts at the opening's corners."""
         q = self.p["roof"]
-        m = self.meshes.setdefault("usb_ribs", Mesh("usb_ribs"))
-        P = self.outline()
-        ox, oz = q["ox"], q["oz"]
-        for k in range(q["ribs"]):
-            a = 2 * math.pi * (k + 0.5) / q["ribs"]
-            d = np.array([math.cos(a), math.sin(a)])
-            # from the opening's rectangle to the outline, along the ray from the centre
-            t0 = min(ox / abs(d[0]) if abs(d[0]) > 1e-9 else 1e9, oz / abs(d[1]) if abs(d[1]) > 1e-9 else 1e9)
-            t1 = None
-            for i in range(len(P)):
-                pa, pb = P[i], P[(i + 1) % len(P)]
-                e = pb - pa
-                den = d[0] * (-e[1]) - d[1] * (-e[0])
-                if abs(den) < 1e-12:
-                    continue
-                tt = (pa[0] * (-e[1]) - pa[1] * (-e[0])) / den
-                u = (d[0] * pa[1] - d[1] * pa[0]) / den
-                if tt > 0 and 0 <= u <= 1:
-                    t1 = tt if t1 is None else min(t1, tt)
-            if t1 is None or t1 - 2.0 <= t0:
-                continue
-            ts = np.linspace(t0, t1 - 2.0, 8)
-            nrm = np.array([-d[1], d[0]]) * q["rib_w"] / 2
-            left = [(float(d[0] * tt - nrm[0]), 0.0, float(d[1] * tt - nrm[1])) for tt in ts]
-            right = [(float(d[0] * tt + nrm[0]), 0.0, float(d[1] * tt + nrm[1])) for tt in ts]
-            left = [(x, self.roof_top(x, z) + 0.25, z) for x, _y, z in left]
-            right = [(x, self.roof_top(x, z) + 0.25, z) for x, _y, z in right]
-            m.grid("sf_rib", [left, right], [[(tt / 30.0, 0.0) for tt in ts], [(tt / 30.0, 1.0) for tt in ts]], facing=up)
+        m = self.mesh("sf_ribs")
+        ox, oz = q["ox"] + 1.4, q["oz"]
+        for x, z, _f, _l, wide in DRUM:
+            sx, sz = (1.0 if x > 0 else -1.0), (1.0 if z > 0 else -1.0)
+            a = np.array([x if abs(x) < 45.0 else sx * ox, sz * oz if abs(x) < 45.0 else max(-oz + 2, min(oz - 2, z * 0.72))])
+            b = np.array([x, z])
+            w0, w1 = q["rib_w"][0] / 2, (max(q["rib_w"][1], wide) if wide < 6 else 7.0) / 2
+            if abs(x) < 45.0:
+                w0 = w1
+            d = (b - a) / np_len(b - a)
+            nrm = np.array([-d[1], d[0]])
+            ts = np.linspace(0.0, 0.995, 7)
+            rows = [[], []]
+            for t in ts:
+                p, w = a + (b - a) * t, w0 + (w1 - w0) * t
+                for k, sg in enumerate((-1.0, 1.0)):
+                    e = p + nrm * w * sg
+                    rows[k].append((float(e[0]), self.roof_top(float(p[0]), float(p[1])) + 0.35, float(e[1])))
+            m.grid("sf_rib", rows, [[(t * 4, 0.0) for t in ts], [(t * 4, 1.0) for t in ts]], facing=up)
+        for sx in (1.0, -1.0):
+            for sz in (1.0, -1.0):
+                x, z = sx * (q["ox"] + 5.0), sz * 57.0
+                y = self.roof_top(x, z)
+                for f in ((1.0, 0.0), (0.0, 1.0)):
+                    m.quad("sf_panel_edge", (x - f[1] * 0.2, y, z - f[0] * 0.2), (x + f[1] * 0.2, y, z + f[0] * 0.2), (x + f[1] * 0.2, y + 15.0, z + f[0] * 0.2),
+                           (x - f[1] * 0.2, y + 15.0, z - f[0] * 0.2), (0, 1), (0.1, 1), (0.1, 0), (0, 0), facing=lambda _p, f=f: np.array([f[0], 0.0, f[1]]))
 
     def _roof_letters(self):
-        """The wordmark on the fixed roof either side of the opening (the orthophotos), read from outside the building
-        on each side, 0.3 m over the fabric."""
+        """The stadium's mark on the roof's two sides (SOURCED: the overhead photo): it reads from the middle of the opposite side's
+        end, its emblem at the drum's edge."""
         q = self.p["roof_logos"]
-        m = self.meshes.setdefault("usb_roof_letters", Mesh("usb_roof_letters"))
-        for side in (-1, 1):
-            x0 = side * q["x"]
-            hw, hh = q["w"] / 2, q["h"] / 2
-            # the text's up points away from the axis (toward the side), its right along -side z
-            corners = [(x0 - side * hh, q["z"] + side * hw), (x0 - side * hh, q["z"] - side * hw),
-                       (x0 + side * hh, q["z"] - side * hw), (x0 + side * hh, q["z"] + side * hw)]
-            Pp = [(x, self.roof_top(x, z) + 0.3, z) for x, z in corners]
-            m.quad("sf_logo", Pp[0], Pp[1], Pp[2], Pp[3], (0, 1), (1, 1), (1, 0), (0, 0), facing=up)
+        m = self.mesh("sf_roof_letters")
+        hw, hh = q["w"] / 2, q["h"] / 2
+        for side, key in ((1.0, "east"), (-1.0, "west")):
+            x0, z0 = q[key]
+            # right runs toward the axis, up toward +z on the east side and -z on the west side
+            corner = lambda u, v, s=side, x0=x0, z0=z0: (x0 - s * u * hw, z0 + s * v * hh)  # noqa: E731
+            us, vs = np.linspace(-1.0, 1.0, 7), (-1.0, 0.0, 1.0)
+            C = [[corner(float(u), v) for u in us] for v in vs]
+            m.grid("sf_logo", [[(x, self.roof_top(x, z) + 0.8, z) for x, z in row] for row in C],
+                   [[((float(u) + 1) / 2, (1 - v) / 2) for u in us] for v in vs], facing=up)
 
-    # -- the boards -----------------------------------------------------------------------------------------------------
-    def _boards(self):
-        q = self.p["boards"]
-        m = self.meshes.setdefault("usb_boards", Mesh("usb_boards"))
-        self.markers["jumbo"] = []
-        self.board_frames = []
-        for zs_ in (-1, 1):
-            face = np.array([0.0, 0.0, -float(zs_)])
-            self._board(m, np.array([0.0, q["y"], zs_ * q["z"]]), face, q["w"], q["h"], q["wing"], self.board_frames,
-                        header=False)
-
-    # -- the drum -------------------------------------------------------------------------------------------------------
     def _facade(self):
-        """The drum on the outline: a glass base at the gates, then the silver panels bulging out to mid-height and back
-        in to the roof's edge (the "barrel cactus", f000, f001); inside, the dark inner face; the wordmark on the drum
-        over the west and east gates."""
+        """The drum: 21 silver shells, upright below and curving in to the roof's edge, a dark glass slot between each two; round the
+        north end the low outer shell in front; inside, the grey sheet over the stands; the stadium's mark on both long sides."""
         q = self.p["facade"]
-        m = self.meshes.setdefault("usb_facade", Mesh("usb_facade"))
-        g = self.meshes.setdefault("usb_glass", Mesh("usb_glass"))
-        P = self.outline()
+        g = self.mesh("sf_glass")
+        n, top = len(DRUM), self.p["roof"]["edge"]
         s = 0.0
-        segs, drum_pts = [], []
-        for i in range(len(P)):
-            a, b = P[i], P[(i + 1) % len(P)]
-            e = b - a
-            L = float(math.np_hypot(*e))
-            if L < 0.05:
-                continue
-            n = np.array([e[1], -e[0]]) / L
-            segs.append((a, b, s, L, n))
-            k = max(1, int(math.ceil(L / 10.0)))
-            ts = np.linspace(0, 1, k + 1)
-            pts = [a + (b - a) * t for t in ts]
-            tops = [self.roof_top(float(p[0]), float(p[1])) for p in pts]
-            outward = lambda p_, n=n: np.array([n[0], 0.0, n[1]])  # noqa: E731
-            inward = lambda p_, n=n: -np.array([n[0], 0.0, n[1]])  # noqa: E731
-            us = [s + L * t / q["petal"] for t in ts]
-            bot = [(float(p[0]), self.GRADE - 0.5, float(p[1])) for p in pts]
-            base_ = [(float(p[0]), self.GRADE + q["base"], float(p[1])) for p in pts]
-            top = [(float(p[0]), t, float(p[1])) for p, t in zip(pts, tops)]
-            # the barrel: the petals bow out to ``bulge`` at mid-height (sin profile) and back in to the roof's edge
-            fr = (0.0, 0.25, 0.5, 0.75, 1.0)
-            rows = [[(float(p[0]) + n[0] * q["bulge"] * math.sin(math.pi * f),
-                      self.GRADE + q["base"] + (t - self.GRADE - q["base"]) * f,
-                      float(p[1]) + n[1] * q["bulge"] * math.sin(math.pi * f)) for p, t in zip(pts, tops)] for f in fr]
-            g.grid("LIGHT_sf_facade_glass", [bot, base_], [[(u, 1.0) for u in us], [(u, 0.0) for u in us]], facing=outward)
-            m.grid("sf_drum", rows, [[(u, 1.0 - f) for u in us] for f in fr], facing=outward)
-            drum_pts.extend(pt for row in rows for pt in row)
-            m.grid("sf_inner", [[(x - n[0] * 0.4, y, z - n[1] * 0.4) for x, y, z in base_],
-                                [(x - n[0] * 0.4, y, z - n[1] * 0.4) for x, y, z in top]],
-                   [[(u * 4, 1.0) for u in us], [(u * 4, 0.0) for u in us]], facing=inward)
+        vs = [1.0 - f for f, _a in SHELL]
+        for i in range(n):
+            m = self.mesh(f"sf_facade{i // 6}")
+            L = math.dist(DRUM[i][:2], DRUM[(i + 1) % n][:2])
+            t0, t1 = DRUM[i][4] / 2 / L, 1.0 - DRUM[(i + 1) % n][4] / 2 / L
+            ts = np.linspace(t0, t1, q["cols"])
+            at = [self.drum_at(i, float(t)) for t in ts]
+            secs = [self.shell(*a) for a in at]
+            mid = at[len(at) // 2][1]
+            out = lambda _p, e=mid: np.array([e[0], 0.25, e[1]])  # noqa: E731
+            per = L / max(1, round(L / q["bay"]))
+            m.grid("sf_drum", [[sec[k] for sec in secs] for k in range(len(SHELL))], [[(float(t) * L / per, v) for t in ts] for v in vs], facing=out)
+            # the slot before this shell: its glass set back, the shells' own edges beside it
+            here = self.drum_at(i, float(t0))
+            prev = self.drum_at((i - 1) % n, 1.0 - DRUM[i][4] / 2 / math.dist(DRUM[i][:2], DRUM[(i - 1) % n][:2]))
+            a, b = self.shell(*prev, back=q["recess"]), self.shell(*here, back=q["recess"])
+            e = prev[1] + here[1]
+            e = e / np_len(e)
+            g.grid("LIGHT_sf_facade_glass", [[x, y] for x, y in zip(a, b)], [[(0.0, v), (1.0, v)] for v in vs], facing=lambda _p, e=e: np.array([e[0], 0.1, e[1]]))
+            along = np.array([b[0][0] - a[0][0], 0.0, b[0][2] - a[0][2]])
+            along = along / np_len(along)
+            for full, deep, f in ((self.shell(*prev), a, along), (self.shell(*here), b, -along)):
+                g.grid("sf_panel_edge", [[x, y] for x, y in zip(full, deep)], [[(0.0, v * 6), (0.4, v * 6)] for v in vs], facing=lambda _p, f=f: f)
+            # inside
+            xs = [abs(a_[0][0]) for a_ in at]
+            if max(xs) > 42.0:
+                keep = [a_[0] for a_ in at if abs(a_[0][0]) > 40.0]
+                if len(keep) > 1:
+                    U = [s + L * k / (len(keep) - 1) for k in range(len(keep))]
+                    m.grid("sf_inner", [[(p[0] * 0.996, q["inner"], p[1] * 0.996) for p in keep], [(p[0] * 0.996, top, p[1] * 0.996) for p in keep]],
+                           [[(u / 25.0, 1.0) for u in U], [(u / 25.0, 0.0) for u in U]], facing=toward_field)
             s += L
+        # the mark on the shells over the west and the east side's middle
         lq = self.p["logo"]
-        D = np.array(drum_pts)
-        for side in (-1, 1):
-            p_, n = self.logo_spot(segs, s, side)
-            # 0.4 m proud of the drum wherever the sign spans it (the drum's corners bound its flat facets)
-            rel = D - np.array([p_[0], 0.0, p_[1]])
-            near = np.abs(math.np_matmul(rel, np.array([-n[1], 0.0, n[0]]))) <= lq["w"] / 2 + 2.0
-            out = max(q["bulge"], float((math.np_matmul(rel[near], np.array([n[0], 0.0, n[1]]))).max())) + 0.4
-            x, z = p_ + n * out
-            y = self.roof_top(float(p_[0]), float(p_[1])) * 0.5
-            # flush on the drum: no black back (lab 3, PROVED IN GAME: the transparent ground showed black there)
-            self._panel(m, "sf_logo", (float(x), y, float(z)), (float(n[0]), 0.0, float(n[1])), lq["w"], lq["h"],
-                        (0.0, 1.0), back=False)
+        for i in (1, 11):
+            sec = [self.drum_at(i, t) for t in (0.14, 0.5, 0.86)]
+            out = sec[1][1]
+            far = max(float((p[0] - sec[1][0][0]) * out[0] + (p[1] - sec[1][0][1]) * out[1]) + f for p, _n, f, _l in sec) + 0.4
+            f_ = np.array([float(out[0]), 0.0, float(out[1])])
+            c_ = np.array([sec[1][0][0], lq["y"], sec[1][0][1]]) + f_ * far
+            r_ = np.cross(-f_, (0.0, 1.0, 0.0)) * (lq["w"] / 2)
+            h_ = np.array([0.0, lq["h"] / 2, 0.0])
+            self.mesh("sf_facade_logo").quad("sf_logo", c_ - r_ - h_, c_ + r_ - h_, c_ + r_ + h_, c_ - r_ + h_, (0, 1), (1, 1), (1, 0), (0, 0), facing=lambda _p, f=f_: f)
 
-    #: the drum texture's dark glass slot is the first tenth of every petal (u 0 to 0.10 of a repeat, the art tool's
-    #: ``drum``); the silver runs from there to the next slot
-    SLOT_U = 0.10
-
-    def logo_spot(self, segs, total, side):
-        """(point, outward normal) on the outline for the wordmark on this side: the middle of the silver petal nearest
-        the outline's crossing of the x axis, so the sign sits wholly on silver between two slots (a sign across a slot
-        lost its dark letters to the dark glass behind its transparent ground: pass 2's flyover sheet, shot 1)."""
-        petal = self.p["facade"]["petal"]
-        cross = None
-        for a, b, s0, L, n in segs:
-            if (a[1] <= 0.0 < b[1] or b[1] <= 0.0 < a[1]) and np.sign(a[0] + b[0]) == side:
-                cross = s0 + L * float(a[1] / (a[1] - b[1]))
-        sb.require(cross is not None, f"the outline never crosses the x axis on side {side}")
-        mid = (self.SLOT_U + 1.0) / 2.0
-        want = petal * (round(cross / petal - mid) + mid)
-        want %= total
-        for a, b, s0, L, n in segs:
-            if s0 <= want <= s0 + L:
-                return a + (b - a) * ((want - s0) / L), n
-        a, b, s0, L, n = segs[-1]
-        return b, n
-
-    def _hills(self):
-        """The White Tank Mountains in the west and the ranges round the valley (f000, f001): a ring of hazy ridges beyond
-        the lots, highest to the west (bearing about 270: game angle, with +z at bearing 151)."""
-        q = self.p["mountains"]
-        m = self.meshes.setdefault("usb_hills", Mesh("usb_hills"))
-        N = q["points"]
-        rnd = np.random.default_rng(29)
-        bot, top, uvb, uvt = [], [], [], []
-        for k in range(N + 1):
-            a = 2 * math.pi * (k % N) / N
-            x, z = q["radius"] * math.cos(a), q["radius"] * math.sin(a)
-            # the bearing of (x, z): +z is 151 degrees, +x is 61 degrees
-            e = x * math.sin(math.radians(61.0)) + z * math.sin(math.radians(151.0))
-            nn = x * math.cos(math.radians(61.0)) + z * math.cos(math.radians(151.0))
-            bearing = math.degrees(math.atan2(e, nn)) % 360.0
-
-            def bump(c, w):
-                return math.exp(-math.pow(((bearing - c + 180) % 360 - 180) / w, 2))
-            h = 150.0 * bump(265.0, 40.0) + 70.0 * bump(170.0, 35.0) + 50.0 * bump(20.0, 50.0) + 10.0
-            h *= 0.85 + 0.3 * float(rnd.random())
-            bot.append((x, self.GRADE - 2.0, z))
-            top.append((x * 1.02, self.GRADE + h, z * 1.02))
-            uvb.append((k / 4.0, 1.0))
-            uvt.append((k / 4.0, 0.0))
-        m.grid("sf_mountains", [bot, top], [uvb, uvt], facing=lambda p_: -np.array([p_[0], 0.0, p_[2]]))
+    def _ground(self):
+        """The dark paved ways between the grass tray and the side walls (SOURCED: the 2019 and 2021 pictures)."""
+        m = self.mesh("sf_ground")
+        for s in (1.0, -1.0):
+            zz = (-50.0, 0.0, 56.0)
+            a, b = [(s * 38.2, 0.04, z) for z in zz], [(s * (43.1 if abs(z) < 46 else 41.2), 0.04, z) for z in zz]
+            m.grid("sf_asphalt", [a, b], [[(z / 8.0, 0.0) for z in zz], [(z / 8.0, 0.6) for z in zz]], facing=up)
 
     def _exterior(self):
-        """The U.S. Bank model's plaza and the environment kit (the White Tank Mountains and the other ranges now stand on
-        the kit's horizon band at their true elevation angles, from the Terrain Tiles)."""
-        um.USBank._exterior(self)
+        """The plaza round the drum's foot and the shared surroundings (lots, roads, blocks, horizon), which come in the site's own
+        frame and are turned and moved to the field's."""
+        cx, cz, deg = SITE
+        c, s_ = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        ours = lambda x, z: ((x - cx) * c - (z - cz) * s_, (x - cx) * s_ + (z - cz) * c)  # noqa: E731
+        site = lambda x, z: (x * c + z * s_ + cx, -x * s_ + z * c + cz)  # noqa: E731
+        foot = [self.drum_at(i, t) for i in range(len(DRUM)) for t in (0.0, 0.5)]
+        foot = foot + [foot[0]]
+
+        def grow(k):
+            return [(float(p[0] + n[0] * (f + k)), self.GRADE, float(p[1] + n[1] * (f + k))) for p, n, f, _l in foot]
+        rings = [grow(-4.0), grow(14.0), grow(34.0)]
+        self.mesh("sf_plaza").grid("sf_plaza", rings, [[(x / 20.0, z / 20.0) for x, _y, z in r_] for r_ in rings], facing=up)
+        plaza = [site(x, z) for x, _y, z in rings[-1][:-1]]
+
+        class Site:
+            meshes = {}
+        env_ = Site()
+        env_.meshes = {}
+        eyes = [(site(e[0], e[2])[0], e[1], site(e[0], e[2])[1]) for e in self.camera_eyes()]
+        self.env_counts = env.dress(env_, self.venue, grade=self.GRADE, keep_out=[plaza], inner=plaza, exclude_ways=set(), block_max_height=self.TOWER_MIN_H, eyes=eyes)
+        for name, m in env_.meshes.items():
+            m.P = [(ours(x, z)[0], y, ours(x, z)[1]) for x, y, z in m.P]
+            self.meshes[name] = m
 
     # -- build ----------------------------------------------------------------------------------------------------------
     #: b778 sd2: the crowd-reaction cutaway's point (the scene's ``nosebleed`` marker, written with its yaw by
-    #: ``mm.place_cutaway``): in free air over the front of the +x lower bowl, where every fan of the 180 retail crowd
-    #: cutscenes stands clear of the stands and every cutscene camera clear of the model (chosen by the sd2 search, 0.5 m
-    #: over the lowest clear point; held by test_b778_crowd_cutaway). It stood on an upper-deck row: the fans stood in
-    #: the seats (Noah's 2026-10-21 stream at Lucas Oil Stadium).
-    CUTAWAY = (38.0, 6.0, 0.00)
+    #: ``mm.place_cutaway``): in free air over the front of the +x lower bowl (held by test_b778_crowd_cutaway)
+    CUTAWAY = (43.0, 7.0, 0.00)
 
     def build(self):
-        loop = self.loop
-        secs = [self.section(lp) for lp in loop]
-        self.secs = secs
-        n = len(loop) - 1
-        cuts = [round(k * n / self.SECTORS) for k in range(self.SECTORS + 1)]
-        self.light_points = []
-        for k in range(self.SECTORS):
-            a, b = cuts[k], cuts[k + 1]
-            self.prefix = f"usb_bowl{k:02d}"
-            self._bowl(loop[a:b + 1], secs[a:b + 1])
-        self.prefix = "usb"
+        self.ribbon_gaps = []
+        self._lower()
+        club = lambda s: [(s * fx, fz, s * bx, bz, a) for fx, fz, bx, bz, a in CLUB_E]  # noqa: E731
+        for s, name in ((1.0, "clube"), (-1.0, "clubw")):
+            rows = list(reversed(_mirror_z(club(s)[1:]))) + club(s)
+            self._tier("club", rows if s < 0 else list(reversed(rows)), self.p["club"], 10.9, name=name)
+        self._upper()
+        self._suites()
+        self._columns()
+        self._south()
+        self._north()
+        self._boards()
         self._roof()
         self._truss()
+        self._catwalk()
         self._panels()
         self._rails()
         self._ribs()
-        self._lights()
-        self._boards()
         self.nosebleed = self.CUTAWAY                 # b778 sd2: the crowd cutaway in free air (see CUTAWAY)
         self._facade()
         self._roof_letters()
+        self._ground()
         self._exterior()
-        self._rename()
         self._clear_crowd()               # b778 sd2: no crowd billboard through other geometry
+        self._late_floor()                # last, so that every earlier shape and the light baked for it stay as they are
+        self._late_ribbon()
         return self
+
+    def _late_floor(self):
+        """The concourse floor behind the 100 level and round the south end's terrace: no camera looks down between the decks to
+        the lawn."""
+        m = Mesh("late_sign_floor")
+        self.meshes[m.name] = m
+        parts, cur = [], []
+        for lp, prof in zip(self.loop, self.lower_profiles):
+            if prof[-1][1] > 9.0:
+                cur.append((lp, prof[-1][0], prof[-1][1]))
+            elif cur:
+                parts.append(cur)
+                cur = []
+        for run in parts + ([cur] if cur else []):
+            if len(run) > 1:
+                m.grid("sf_soffit", [[self.at(lp, d + e, y - 0.12) for lp, d, y in run] for e in (-0.1, 24.0)],
+                       [[(k / 2.0, v) for k in range(len(run))] for v in (0.0, 6.0)], facing=up)
+        for x0, x1, y, z0, z1 in ((-45.0, 45.0, 9.9, 112.05, 126.0), (-50.0, -35.6, 0.3, 103.0, 126.0), (35.6, 50.0, 0.3, 103.0, 126.0)):
+            m.quad("sf_soffit", (x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1), (0, 0), ((x1 - x0) / 4, 0), ((x1 - x0) / 4, 4), (0, 4),
+                   facing=up)
+
+    def _late_ribbon(self):
+        """The club level's LED line runs through to its ends (SOURCED: the Fiesta Bowl of December 2024, both sides; photos up to
+        2021 still show 20 m of bare edge there, which the shapes above carry). Hung 10 cm before that edge, the picture going on
+        where the neighbours leave it. A shape of its own behind all others: their baked light stays valid."""
+        m = Mesh("late_sign_ribbon")
+        self.meshes[m.name] = m
+        for a, b, y0, y1, per in self.ribbon_gaps:
+            m.grid("LIGHT_sf_ribbon", [[self.at(lp, -0.1, y) for lp in (a, b)] for y in (y0, y1)],
+                   [[(-lp.s / per, v) for lp in (a, b)] for v in (1.0, 0.0)], facing=toward_field)
 
     def camera_eyes(self):
         return um.shot_eyes(state_farm_shots())
-
-    def _rename(self):
-        def r(name):
-            name = name.replace("LIGHT_usb_clerestory", "usb_inner")
-            return name.replace("LIGHT_usb_", "LIGHT_sf_").replace("usb_", "sf_")
-        meshes = {}
-        for mesh in self.meshes.values():
-            mesh.name = r(mesh.name)
-            mesh.groups = {r(k): v for k, v in mesh.groups.items()}
-            meshes[mesh.name] = mesh
-        self.meshes = meshes
 
 
 def build(venue=VENUE, params=None):
@@ -497,48 +841,38 @@ def build(venue=VENUE, params=None):
 
 # ------------------------------------------------------------------------------------------------ assembly
 
-KEEP_PREFIXES = um.KEEP_PREFIXES
-KEEP_YARD = um.KEEP_YARD
-KEEP_MATERIALS_BY_CODE = um.KEEP_MATERIALS_BY_CODE
+KEEP_PREFIXES = lv.KEEP_PREFIXES
+KEEP_YARD = lv.KEEP_YARD
+KEEP_MATERIALS_BY_CODE = lv.KEEP_MATERIALS_BY_CODE
 CLASS_OPAQUE, CLASS_ALPHA = sm.CLASS_OPAQUE, sm.CLASS_ALPHA
 
-MATERIALS = {
-    "sf_seat_front": ("sf_seat_front", CLASS_OPAQUE), "sf_seat_mid": ("sf_seat_mid", CLASS_OPAQUE),
-    "sf_seat_back": ("sf_seat_back", CLASS_OPAQUE), "sf_concrete": ("sf_concrete", CLASS_OPAQUE),
-    "sf_wall": ("sf_wall", CLASS_OPAQUE), "LIGHT_sf_ribbon": ("LIGHT_sf_ribbon", CLASS_OPAQUE),
-    "LIGHT_sf_glass": ("LIGHT_sf_glass", CLASS_OPAQUE), "LIGHT_sf_concourse": ("LIGHT_sf_concourse", CLASS_OPAQUE),
-    "sf_portal": ("sf_portal", CLASS_OPAQUE), "sf_dark": ("sf_dark", CLASS_OPAQUE), "sf_black": ("sf_black", CLASS_OPAQUE),
-    "sf_fabric_under": ("sf_fabric_under", CLASS_OPAQUE), "sf_fabric_top": ("sf_fabric_top", CLASS_OPAQUE),
-    "sf_panel_top": ("sf_panel_top", CLASS_OPAQUE), "sf_truss": ("sf_truss", CLASS_ALPHA),
-    "sf_panel_edge": ("sf_panel_edge", CLASS_OPAQUE), "sf_rib": ("sf_rib", CLASS_OPAQUE), "sf_inner": ("sf_inner", CLASS_OPAQUE),
-    "LIGHT_sf_lights": ("LIGHT_sf_lights", CLASS_OPAQUE), "sf_drum": ("sf_drum", CLASS_OPAQUE),
-    "LIGHT_sf_facade_glass": ("LIGHT_sf_facade_glass", CLASS_OPAQUE), "sf_logo": ("sf_logo", CLASS_ALPHA),
-    "LIGHT_sf_board_wing": ("LIGHT_sf_board_wing", CLASS_OPAQUE),
-    "sf_plaza": ("sf_plaza", CLASS_OPAQUE), "sf_lawn": ("sf_lawn", CLASS_OPAQUE), "sf_asphalt": ("sf_asphalt", CLASS_OPAQUE),
-    "sf_road": ("sf_road", CLASS_OPAQUE), "sf_building": ("sf_building", CLASS_OPAQUE),
-    "sf_mountains": ("sf_mountains", CLASS_ALPHA),
-    **env.materials(VENUE),
-}
+_OPAQUE = ("sf_seat_front", "sf_seat_mid", "sf_seat_back", "sf_concrete", "sf_soffit", "sf_wall", "sf_wall_front", "LIGHT_sf_ribbon", "LIGHT_sf_glass",
+           "LIGHT_sf_boxes", "LIGHT_sf_concourse", "LIGHT_sf_partners", "sf_names", "sf_dark", "sf_black", "sf_red", "sf_column", "sf_steel", "sf_ramp",
+           "sf_redzone", "sf_beer", "sf_daywall", "sf_endwall", "sf_north_wall", "LIGHT_sf_north_left", "LIGHT_sf_north_right", "LIGHT_sf_south_left",
+           "LIGHT_sf_south_right", "LIGHT_sf_board_sign", "sf_fabric_under", "sf_fabric_top", "sf_panel_top", "sf_panel_edge", "sf_rib", "sf_inner",
+           "LIGHT_sf_lights", "sf_drum", "LIGHT_sf_facade_glass", "sf_plaza", "sf_asphalt")
+_ALPHA = ("sf_truss", "sf_brunel", "sf_rail", "sf_logo")
+MATERIALS = {**{k: (k, CLASS_OPAQUE) for k in _OPAQUE}, **{k: (k, CLASS_ALPHA) for k in _ALPHA}, **env.materials(VENUE)}
 
 BASE = {
     "sf_seat_front": (220, 212, 200), "sf_seat_mid": (220, 212, 200), "sf_seat_back": (214, 206, 196),
-    "crowd": (226, 218, 208), "sf_concrete": (214, 206, 194), "sf_wall": (236, 228, 220),
-    "LIGHT_sf_ribbon": (255, 255, 255), "LIGHT_sf_glass": (196, 190, 255), "LIGHT_sf_concourse": (216, 208, 255),
-    "sf_portal": (160, 156, 150), "sf_dark": (190, 186, 180), "sf_black": (200, 196, 190),
-    "sf_fabric_under": (192, 188, 132), "sf_fabric_top": (230, 216, 110), "sf_panel_top": (240, 228, 120),
-    "sf_panel_edge": (220, 206, 130), "sf_rib": (226, 212, 120), "sf_inner": (214, 208, 170),
-    "sf_truss": (220, 214, 180), "LIGHT_sf_lights": (255, 255, 255), "sf_drum": (226, 212, 140),
-    "LIGHT_sf_facade_glass": (228, 212, 255), "sf_logo": (255, 255, 255), "LIGHT_sf_board_wing": (255, 255, 255),
-    "jumbo_tron": (255, 255, 255),
-    "sf_plaza": (230, 210, 120), "sf_lawn": (226, 206, 84), "sf_asphalt": (222, 202, 92), "sf_road": (222, 202, 92),
-    "sf_building": (224, 204, 112), "sf_mountains": (230, 214, 150),
+    "crowd": (226, 218, 208), "sf_concrete": (200, 192, 180), "sf_soffit": (150, 144, 134), "sf_wall": (236, 228, 220), "sf_wall_front": (236, 228, 220),
+    "LIGHT_sf_ribbon": (255, 255, 255), "LIGHT_sf_glass": (196, 190, 255), "LIGHT_sf_boxes": (200, 194, 255), "LIGHT_sf_concourse": (216, 208, 255),
+    "LIGHT_sf_partners": (240, 236, 255), "sf_names": (226, 218, 208), "sf_dark": (190, 186, 180), "sf_black": (200, 196, 190),
+    "sf_red": (220, 212, 200), "sf_column": (196, 188, 170), "sf_steel": (232, 226, 190), "sf_brunel": (240, 234, 196), "sf_ramp": (226, 218, 208),
+    "sf_redzone": (232, 224, 214), "sf_beer": (244, 238, 232), "sf_daywall": (255, 238, 26), "sf_endwall": (170, 164, 140), "sf_north_wall": (255, 248, 236),
+    "LIGHT_sf_north_left": (255, 255, 255), "LIGHT_sf_north_right": (255, 255, 255), "LIGHT_sf_south_left": (255, 255, 255),
+    "LIGHT_sf_south_right": (255, 255, 255), "LIGHT_sf_board_sign": (255, 255, 255), "sf_rail": (210, 204, 196),
+    "sf_fabric_under": (176, 170, 120), "sf_fabric_top": (222, 208, 110), "sf_panel_top": (240, 228, 120),
+    "sf_panel_edge": (220, 206, 130), "sf_rib": (244, 230, 120), "sf_inner": (176, 170, 130), "sf_truss": (190, 184, 150),
+    "LIGHT_sf_lights": (255, 255, 255), "sf_drum": (252, 236, 140), "LIGHT_sf_facade_glass": (228, 212, 255), "sf_logo": (255, 255, 255),
+    "jumbo_tron": (255, 255, 255), "sf_plaza": (230, 210, 120), "sf_asphalt": (200, 192, 176),
 }
 #: the sun over Glendale (DESIGN): by day high in the south (bearing 180: x = -0.48, z = 0.87 in this frame), in the
 #: afternoon low in the south-west (bearing 240: x = -0.99, z = 0.14)
 SUN = {"d": (-0.30, 0.82, 0.49), "a": (-0.82, 0.52, 0.12), "n": None}
 TINT = um.TINT
-OUTSIDE = {"sf_fabric_top", "sf_panel_top", "sf_panel_edge", "sf_rib", "sf_drum", "LIGHT_sf_facade_glass", "sf_plaza", "sf_lawn", "sf_asphalt",
-           "sf_road", "sf_building", "sf_mountains"}
+OUTSIDE = {"sf_fabric_top", "sf_panel_top", "sf_panel_edge", "sf_rib", "sf_drum", "LIGHT_sf_facade_glass", "sf_plaza", "sf_logo"}
 #: the bowl under the open roof: the stands in the fabric's shade, one level (DESIGN)
 INSIDE_LIGHT = um.INSIDE_LIGHT
 WEATHER_TINT = {"d": (1.0, 1.0, 1.0), "r": (0.82, 0.84, 0.88), "s": (0.92, 0.94, 0.98)}
@@ -561,6 +895,8 @@ def light(mat, P, N, tod, weather, outside=False):
         s = sun / math.np_norm(sun)
         nd = np.clip(math.np_matmul(N, s), 0, 1)
         f = (0.76 + 0.26 * nd) if tod == "d" else (0.64 + 0.45 * nd)
+        if mat == "sf_drum":                                       # polished metal: bright where it leans to the sky, dark under the bulge
+            f = np.clip((0.70 if tod == "d" else 0.58) + 0.42 * nd + 0.34 * N[:, 1], 0.42, 1.12)
     if mat == "sf_concrete":
         f = np.where(N[:, 1] < -0.5, f * 0.6, f)
     tint = TINT[tod] if outside else (1.0, 1.0, 1.0)
@@ -581,8 +917,38 @@ def _textures(venue, tod, weather):
     return out
 
 
-flare_points = um.flare_points
-adjust_digits = um.adjust_digits
+flare_points = lv.flare_points
+#: the clocks on each board's lower strip under its side panels (SOURCED: the game clock on the left, the play clock on the right),
+#: the scores on the strip's middle: figure half width and height, metres
+CLOCK_SLOTS = {"digit_clock_1": -1.05, "digit_clock_2": -0.42, "digit_colen": 0.0, "digit_clock_3": 0.42, "digit_clock_4": 1.05}
+CLOCK_HW, CLOCK_HH = 0.28, 0.43
+
+
+def adjust_digits(shape, sc, model):
+    P, _C, UV = sm._vertices(shape)
+    P = P.copy()
+    up_ = np.array([0.0, 1.0, 0.0])
+    counters = {}
+    for sm_ in shape.submeshes:
+        mname = sc.materials[sm_.material].name
+        idx = sorted({i for _m, ix in sb.decode_words(sm_.words) for i in ix})
+        for quad in [idx[k:k + 4] for k in range(0, len(idx) - 3, 4)]:
+            n = counters.get(mname, 0)
+            counters[mname] = n + 1
+            b = model.board_frames[n % 2]
+            r = b["right"]
+            c = np.array([0.0, b["strip_y"], b["z"]]) + b["face"] * 0.10
+            side = b["width"] / 2 + b["wing"] / 2
+            if mname.startswith("digit_playclock"):
+                c = c + r * (side + (-0.33 if mname.endswith("_L") else 0.33))
+            elif mname in CLOCK_SLOTS:
+                c = c + r * (CLOCK_SLOTS[mname] - side)
+            else:
+                c = c + r * ((sm.DIGIT_SLOTS.get(mname, 2) - 2) * 0.75)
+            sm._place_quad(P, UV, quad, c, r, up_, CLOCK_HW, CLOCK_HH)
+    sb.set_positions(shape, [tuple(v * 100.0) for v in P])
+
+
 dry_of = ag.dry_of
 league_banner = ag.league_banner
 
@@ -670,10 +1036,11 @@ def build_scene(retail_bundle, filename, model, dry_bundle=None):
     if banner is not None and banner[0] in remap_t:
         sc.textures[remap_t[banner[0]]] = sb.p8_texture(sc.textures[remap_t[banner[0]]], banner[1])
     for i in sorted({m.texture for m in sc.materials if m.name.startswith("digit_") and m.texture is not None}):
-        sc.textures[i] = sb.p8_texture(sc.textures[i], sm.led_segment())
+        sc.textures[i] = sb.p8_texture(sc.textures[i], sm.colon_cell(sm.colon_part(retail_bundle)))
     for s in sc.shapes:
         for sm_ in s.submeshes:
             struct.pack_into("<H", sm_.record, 0, remap_m[sm_.material])
+    stadium_places.place(sc, filename)                          # people and cloths clear of these walls
     return sc
 
 
@@ -748,12 +1115,20 @@ CAMERA_COMPONENTS_PRESENT = ({"pitch", "x", "y", "yaw", "z"}, {"pitch", "y", "z"
 #: 3: from the east upper deck, panning across the bowl under the open roof to the Cardinals' side;
 #: 4: an aerial from the south-west over the open roof and the parked panels, the desert and the mountains beyond;
 #: 5: field level behind the south end zone, pushing north toward the north board.
-_GATE = dict(eye=(-200.0, 6.0, 40.0), target=(-110.0, 30.0, 10.0), fov=46.0, rates=dict(y=4.0))
+_GATE = dict(eye=(-200.0, 19.0, 40.0), target=(-110.0, 32.0, 6.0), fov=46.0, rates=dict(y=4.0))
 _CRANE = dict(eye=(0.0, 8.0, 0.0), target=(0.0, 30.0, -112.0), fov=46.0, rates=dict(y=2.5, pitch=0.8))
 _PAN = dict(eye=(78.0, 46.0, -20.0), target=(-40.0, 30.0, 40.0), fov=44.0, rates=dict(yaw=-2.5))
 _AERIAL = dict(eye=(-330.0, 230.0, 260.0), target=(0.0, 40.0, 0.0), fov=40.0, rates=dict(x=4.0, z=-3.0))
 _SOUTH = dict(eye=(6.0, 2.5, 60.0), target=(0.0, 20.0, -112.0), fov=44.0, rates=dict(z=-3.0))
-SF_SHOTS = [_GATE, _CRANE, _PAN, _AERIAL, _SOUTH]
+#: what the game plays over each shot's 8 s (``mm.write_curve``): the 2004 cameras' kind of speed; None keeps ``rates``
+SF_MOVES = [
+    None,
+    None,
+    dict(at=6, yaw=4),
+    dict(at=4, x=5, z=5, yaw=-4),
+    dict(at=4, yaw=-4),
+]
+SF_SHOTS = mm.with_moves([_GATE, _CRANE, _PAN, _AERIAL, _SOUTH], SF_MOVES)
 
 
 def state_farm_shots():
@@ -821,7 +1196,7 @@ def build_all(source, *, workers=None, progress=None, names=None):
 #: option's own painter, and the midfield head is a new quad in the field scene (the U.S. Bank model's method).
 GRASS_MATERIAL, OUTSIDE_MATERIAL = "color_premipped", "grass_outside_premipped"
 ENDZONE_TEXTURES = ag.ENDZONE_TEXTURES
-TEAM_FIELD = ENDZONE_TEXTURES + ("center_logo",)
+TEAM_FIELD = ENDZONE_TEXTURES + ("center_logo", "numbers")
 FIELD_LADDER = ag.FIELD_LADDER
 FIELD_SKIP_FIRST = ag.FIELD_SKIP_FIRST
 
@@ -838,6 +1213,17 @@ def team_field_art(art_root):
             if item.get("scene") == "field" and item.get("key") in TEAM_FIELD}
 
 
+def _weather_look(rgba, weather):
+    """Rain darkens and cools the grass; snow lays a thin white cover (DESIGN; the retail snow fields whiten the same
+    way)."""
+    a = rgba.astype(np.float32)
+    if weather == "r":
+        a[..., :3] = a[..., :3] * np.array([0.84, 0.88, 0.94])
+    elif weather == "s":
+        a[..., :3] = a[..., :3] * 0.55 + np.array([214.0, 220.0, 226.0]) * 0.45
+    return np.clip(a, 0, 255).astype(np.uint8)
+
+
 def paint_field(decoded, rec, system, weather, *, team=None, cap=256, half=False):
     """The State Farm field for one bundle (decoded, the retail layout kept): the Cardinals' end zones over the retail
     grass's own colour, in the bundle's weather look. The grass and the apron are tf's (surface_span)."""
@@ -851,7 +1237,7 @@ def paint_field(decoded, rec, system, weather, *, team=None, cap=256, half=False
         al = a[..., 3:4].astype(np.float32) / 255.0
         comp = a[..., :3].astype(np.float32) * al + clean[:3] * (1 - al)
         return np.dstack([np.clip(comp, 0, 255).astype(np.uint8), np.full(a.shape[:2], 255, np.uint8)])
-    team = {k: v for k, v in dict(team or {}).items() if k in ENDZONE_TEXTURES}
+    team = {k: v for k, v in dict(team or {}).items() if k in ENDZONE_TEXTURES + ("numbers",)}
     if team and not any(k.startswith("endzone_S_") for k in team):
         team.update({k.replace("_N_", "_S_"): v for k, v in list(team.items()) if k.startswith("endzone_N_")})
     detail = sm._half_detail if half else (lambda a: a)
@@ -860,7 +1246,8 @@ def paint_field(decoded, rec, system, weather, *, team=None, cap=256, half=False
         if row is None:
             continue
         a = art if art.shape[:2] == (row["height"], row["width"]) else sm._resample(art, row["width"], row["height"])
-        ml.write_p8(out, system, row, detail(ag._weather_look(over_grass(a), weather)), maximum=cap)
+        ml.write_p8(out, system, row, a if mat == "numbers" else detail(_weather_look(over_grass(a), weather)),
+                    maximum=cap)
     return bytes(out)
 
 
@@ -942,7 +1329,7 @@ RECEIPT_SCHEMA = "nfl2k5_state_farm_receipt/v1"
 BUILD_CAPTION = "State Farm Stadium for the Cardinals (experimental)"
 HELP_TEXT = (
     "The Arizona Cardinals' State Farm Stadium, built as a new model for Cardinals home games in every time of day and "
-    "weather: the red bowl under the fabric roof drawn open (the dome with its radial ribs, the two retractable panels "
+    "weather: the red bowl measured from photographs, under the fabric roof drawn open (the dome with its radial ribs, the two retractable panels "
     "parked over the ends on their tracks, the Brunel trusses), the two end video boards with the live feed, the silver "
     "barrel-cactus drum with its slots and the wordmark, the lots, the desert and the White Tank Mountains, and a new "
     "pregame flyover with exterior passes. The field is the 2026 natural grass on the Modern surfaces palette with the "

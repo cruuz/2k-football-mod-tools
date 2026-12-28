@@ -306,16 +306,30 @@ human_eax:
 .global mode_art_input
 .global mode_camera_focus
 mode_camera_focus:
- /* Phase 7 is the pre-lineup presentation. Its descriptor and skeleton
-  * focus already supply framing; keep that focus untouched.
-  * Gameplay phases retain the existing MyPlayer camera hook verbatim. */
- pushfd
+ /* Only track the player while the ball is live. The toss, huddle,
+  * playcall, lineup and post-play cameras supply their own subject. */
+ /* In First Person Football (camera 6) the subject is the player's own eyes. */
  cmp DWORD PTR [0xb616c0],7
- jne 1f
- popfd
- jmp 0x5f760
-1: popfd
- jmp camera_focus
+ je 2f
+ cmp DWORD PTR [0xe602b8],14
+ jne 2f
+ cmp DWORD PTR [0xb665f0],6
+ jne camera_focus
+2: jmp 0x5f760
+.global mode_roster_club
+mode_roster_club:
+ /* The franchise roster's second entry callback normally selects club 0.
+  * Start at MyPlayer's current club, including after a trade or a cold load.
+  * The sheet's shoulder buttons still browse every club. */
+ call 0x2b8020
+ call inline_active
+ test eax,eax
+ jz 1f
+ mov eax,DWORD PTR [state+56]
+ cmp eax,32
+ jae 1f
+ mov DWORD PTR [0xacecd4],eax
+1: ret
 .global mode_camera_pick
 mode_camera_pick:
  /* Native 89590's last camera-only choice; earlier play/task work is done.
@@ -364,7 +378,23 @@ mode_art_input:
  push DWORD PTR [esp+16]
  call 0x120a20
  pop DWORD PTR [ebx+0x24]
- pop ebx
+ /* b81: B without the ball is "switch player" (action 1). One-player lock refuses the switch, but the native action
+  * still put MyPlayer's body into the empty state 0x58116C for a frame, and when his running clip ended in that frame
+  * the native animation step 0x31BEB0 never returned (a frozen game). He has nobody to switch to. */
+ mov edx,DWORD PTR [esp+12]
+ cmp DWORD PTR [edx+0x1c],1
+ jne 2f
+ and DWORD PTR [edx+0x1c],0
+2: /* Career Home's third entry (home_target: the CPU passer's view of him, calling for the ball); the released
+  * Career Home has none and leaves the apartment page on mode_handler. */
+ mov ebx,DWORD PTR [apartment+8]
+ cmp ebx,OFFSET FLAT:mode_handler
+ je 3f
+ add ebx,10
+ pushad
+ call ebx
+ popad
+3: pop ebx
  ret 8
 1: pop ebx
  jmp 0x120a20
@@ -503,3 +533,15 @@ mode_hud_frame:
  popad
  popfd
  ret
+.global mode_save_label
+mode_save_label:
+ /* b81 I26 ("it defaults as a MyNFL save ... it should save as MyCareer
+  * and then MyCareer2"). Replaces the native save flow's file-label load
+  * `mov ecx,[edi*4+0xaa33d0]` (EDI 9 Franchise, 8 Tournament, 7 Exhibition).
+  * A started or loaded career saves under MyCareer; every other save keeps the
+  * retail label. ECX is the only register read. */
+ mov ecx,DWORD PTR [edi*4+0xaa33d0]
+ cmp DWORD PTR [state+2580],2
+ jne 1f
+ mov ecx,OFFSET FLAT:mode_text
+1: ret

@@ -477,7 +477,7 @@ class Lambeau(sm.SoFi):
     def _portals(self, m, loop, secs, key, row):
         q = self.p["portals"]
         if not q.get("draw", False):
-            # b778 sd1: the flat dark opening read as a black square in the crowd (Noah's 2026-10-21 stream at
+            # b778 sd1: the flat dark opening read as a black square in the crowd (seen 2026-10-21 at
             # EverBank, also Gillette, AT&T and MetLife), so no model draws it; "draw": True brings it back
             return
         every = q["every_m"]
@@ -751,7 +751,7 @@ class Lambeau(sm.SoFi):
     #: ``mm.place_cutaway``): in free air over the front of the +x lower bowl, where every fan of the 180 retail crowd
     #: cutscenes stands clear of the stands and every cutscene camera clear of the model (chosen by the sd2 search, 0.5 m
     #: over the lowest clear point; held by test_b778_crowd_cutaway). It stood on an upper-deck row: the fans stood in
-    #: the seats (Noah's 2026-10-21 stream at Lucas Oil Stadium).
+    #: the seats (seen 2026-10-21 at Lucas Oil Stadium).
     CUTAWAY = (50.0, 11.5, 0.00)
 
     def build(self):
@@ -1120,7 +1120,7 @@ def build_scene(retail_bundle, filename, model, dry_bundle=None):
     if banner is not None and banner[0] in remap_t:
         sc.textures[remap_t[banner[0]]] = sb.p8_texture(sc.textures[remap_t[banner[0]]], banner[1])
     for i in sorted({m.texture for m in sc.materials if m.name.startswith("digit_") and m.texture is not None}):
-        sc.textures[i] = sb.p8_texture(sc.textures[i], sm.led_segment())
+        sc.textures[i] = sb.p8_texture(sc.textures[i], sm.colon_cell(sm.colon_part(retail_bundle)))
     for s in sc.shapes:
         for sm_ in s.submeshes:
             struct.pack_into("<H", sm_.record, 0, remap_m[sm_.material])
@@ -1194,7 +1194,7 @@ def model_bundle(retail_bundle, filename, model=None, *, cameras=None, dry_bundl
 FIELD_ART = ART_DIR / "field"
 GRASS_MATERIAL, OUTSIDE_MATERIAL = "color_premipped", "grass_outside_premipped"
 ENDZONE_TEXTURES = ("endzone_N_L", "endzone_N_M", "endzone_N_R", "endzone_S_L", "endzone_S_M", "endzone_S_R")
-TEAM_FIELD = ENDZONE_TEXTURES + ("center_logo",)
+TEAM_FIELD = ENDZONE_TEXTURES + ("center_logo", "numbers")
 
 
 def _weather_look(rgba, weather):
@@ -1269,8 +1269,11 @@ def paint_field(decoded, rec, system, weather, *, team=None, cap=256, half=False
         a = art if art.shape[:2] == (row["height"], row["width"]) else sm._resample(art, row["width"], row["height"])
         if mat in ENDZONE_TEXTURES:
             a = _weather_look(over_grass(a), weather)
-        ml.write_p8(out, system, row, detail(a), maximum=cap)
+        ml.write_p8(out, system, row, a if mat == "numbers" else detail(a), maximum=cap)
     remap_grass_uv(out, rec)
+    if "center_logo" in team:
+        from . import nfl2k5_midfield_centre as midfield_centre
+        midfield_centre.place(out, rec, VENUE)      # b81: the measured 2026 size
     return bytes(out)
 
 

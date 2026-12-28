@@ -25,8 +25,8 @@
    "align": "uc",
    "tag": "base",
    "menu": [
-    "Zone Toss Wk",
     "Outside Zone",
+    "Lead Stretch Wk",
     "X Slot Fade",
     "PA Y Mills",
     "PA X Go Shot",
@@ -35,7 +35,7 @@
     "PA Z Post Corner Shot",
     "PA Deep Post",
     "Y Hank",
-    "Lead Stretch Wk",
+    "Zone Toss Wk",
     "Y Stick Return"
    ],
    "cpu_situation": [
@@ -108,9 +108,9 @@
    "menu": [
     "Slot Stick",
     "Y Drive",
-    "QB Keep",
-    "End Around",
     "RB Choice",
+    "End Around",
+    "QB Keep",
     "X Slip Screen"
    ],
    "cpu_situation": [
@@ -128,11 +128,11 @@
    "align": "uc",
    "tag": "base",
    "menu": [
-    "Crack Toss",
-    "Pin Pull Sweep",
+    "Outside Zone",
+    "Outside Zone Wk",
     "X Slot Fade",
     "MIA Post Wheel",
-    "End Around",
+    "Crack Toss",
     "MIA PA Boot",
     "Max Stick Nod",
     "Slot Flood",
@@ -142,7 +142,7 @@
     "Sail",
     "MIA Double Post",
     "RB Post Wheel",
-    "Lead Stretch"
+    "End Around"
    ],
    "cpu_situation": [
     1,
@@ -159,14 +159,14 @@
    "align": "gun",
    "tag": "pass",
    "menu": [
-    "MIA RB Screen",
-    "Verts Swing",
-    "RB Toss Wk",
     "MIA Double Post",
+    "Verts Swing",
+    "RB Counter",
+    "MIA RB Screen",
     "PA Go Shot",
     "Slot Whip Seam",
     "Stick Nod",
-    "RB Counter",
+    "RB Toss Wk",
     "Steep In Seam",
     "Y Pivot",
     "Zone Toss Wk",
@@ -277,7 +277,7 @@
    "tag": "base",
    "menu": [
     "Pistol Wide Zone",
-    "Bubble Screen",
+    "Bang Hitch",
     "Z Double Move",
     "PA Deep Post",
     "Comeback Seam",
@@ -287,7 +287,7 @@
     "Steep In Seam",
     "Stick Nod",
     "Slot Y Trail",
-    "Bang Hitch"
+    "Bubble Screen"
    ],
    "cpu_situation": [
     3,
@@ -304,11 +304,11 @@
    "align": "uc",
    "tag": "base",
    "menu": [
-    "Zone Toss Wk",
+    "Outside Zone",
     "Lead Stretch Wk",
     "Y Stick Return",
     "PA Post Corner Shot",
-    "Outside Zone",
+    "Zone Toss Wk",
     "PA X Go Shot",
     "X Double Move",
     "PA X Out and Up",
@@ -348,11 +348,11 @@
    "align": "uc",
    "tag": "short",
    "menu": [
-    "Outside Zone Wk",
-    "Inside Zone Split Wk",
-    "FB Screen",
-    "Y Comebacks",
     "01 Trap",
+    "Outside Zone Wk",
+    "Y Comebacks",
+    "FB Screen",
+    "Inside Zone Split Wk",
     "PA Boot Leak"
    ],
    "cpu_situation": [
@@ -370,12 +370,12 @@
    "align": "uc",
    "tag": "goal",
    "menu": [
-    "Tush Push",
-    "QB Sneak",
-    "PA Boot",
     "Inside Zone Split",
+    "Y Comebacks",
+    "PA Boot",
+    "Tush Push",
     "PA Boot Leak",
-    "Y Comebacks"
+    "QB Sneak"
    ],
    "cpu_situation": [
     3,
@@ -436,8 +436,8 @@
    "align": "gun",
    "tag": "base",
    "menu": [
-    "Lead Stretch",
-    "Pin Pull Sweep",
+    "Outside Zone Wk",
+    "Outside Zone",
     "Y Slot Fade",
     "Direct Snap Power",
     "Slot Sail",
@@ -467,12 +467,12 @@
    "align": "gun",
    "tag": "spread",
    "menu": [
-    "Slip Screen",
+    "Double Slants",
     "Seam Shot",
     "RB Stretch",
     "Slot Sail Out",
     "Slot Smash",
-    "Double Slants",
+    "Slip Screen",
     "Slot Stick",
     "X Whip",
     "X Stick Out"
@@ -494,7 +494,7 @@
    "menu": [
     "Y Stick Out",
     "PA Double Move",
-    "Lead Stretch",
+    "Outside Zone",
     "Sprint Y Sail",
     "Bubble Screen",
     "Z Double Move",
@@ -505,7 +505,7 @@
     "Boot Scissors",
     "Direct Snap Power",
     "Slot Flood",
-    "Pin Pull Sweep",
+    "Outside Zone Wk",
     "Crack Toss",
     "MIA Post Wheel",
     "X Y Trail",
@@ -538,10 +538,10 @@
    "align": "gun",
    "tag": "pass",
    "menu": [
-    "Slip Screen",
-    "Slot Y Trail",
-    "Lead Stretch",
     "Y Pivot",
+    "Slot Y Trail",
+    "Outside Zone Wk",
+    "Slip Screen",
     "PA Seam Shot",
     "Z Flood Out",
     "Z Spot Deep Go",
@@ -563,15 +563,15 @@
    "align": "pistol",
    "tag": "base",
    "menu": [
-    "Zone Toss Wk",
+    "Outside Zone",
     "Lead Stretch Wk",
-    "FB Screen",
-    "PA Z Post Corner Shot",
     "Post Corner Shot",
+    "PA Z Post Corner Shot",
+    "FB Screen",
     "PA Deep Post",
     "X Slot Fade",
     "Y Hank",
-    "Outside Zone"
+    "Zone Toss Wk"
    ],
    "cpu_situation": [
     0,
@@ -589,9 +589,9 @@
    "tag": "base",
    "menu": [
     "Pistol Wide Zone",
-    "Bubble Screen",
-    "PA Deep Post",
     "Y Drive",
+    "PA Deep Post",
+    "Bubble Screen",
     "Sail",
     "PA Double Move",
     "Stick Nod",
@@ -668,16 +668,16 @@
    "align": "gun",
    "tag": "pass",
    "menu": [
-    "MIA RB Screen",
-    "Stick Nod",
-    "Crack Toss Wk",
     "X Y Trail",
-    "Zone Toss Wk",
+    "Stick Nod",
+    "RB Counter",
+    "MIA RB Screen",
+    "Crack Toss Wk",
     "PA Double Move",
     "Sail",
     "Slot Whip Seam",
     "Bang Hitch",
-    "RB Counter",
+    "Zone Toss Wk",
     "Y Slot Fade",
     "X Slot Fade",
     "Comeback Seam",
@@ -708,8 +708,8 @@
    "align": "uc",
    "tag": "base",
    "menu": [
-    "Crack Toss",
-    "Pin Pull Sweep",
+    "Outside Zone",
+    "Outside Zone Wk",
     "X Slot Fade",
     "PA Go Shot",
     "Bang Hitch",
@@ -734,7 +734,7 @@
     "Slot Sail",
     "Y Drive",
     "MIA RB Screen",
-    "Lead Stretch"
+    "Crack Toss"
    ],
    "cpu_situation": [
     0,
@@ -752,11 +752,11 @@
    "tag": "goal",
    "menu": [
     "Inside Zone",
-    "RB Draw",
-    "Y Quick Outs",
     "Guard Iso",
+    "Y Quick Outs",
     "RB Iso",
-    "QB Draw"
+    "QB Draw",
+    "RB Draw"
    ],
    "cpu_situation": [
     4,
@@ -773,18 +773,18 @@
    "align": "uc",
    "tag": "short",
    "menu": [
-    "Zone Toss",
-    "RB Stretch Wk",
+    "Power G",
+    "Inside Zone Split",
     "X Hitch Seam",
     "PA Fade Curl",
     "PA X Dagger",
     "Max Seam Shot",
-    "Power G",
+    "RB Sweep",
     "PA U Dagger",
     "U Bench",
-    "Inside Zone Split",
+    "RB Stretch Wk",
     "PA Out and Up",
-    "RB Sweep"
+    "Zone Toss"
    ],
    "cpu_situation": [
     3,
@@ -805,7 +805,7 @@
     "PA Hook Corner",
     "Inside Zone Wk",
     "RB Out Seam",
-    "Inside Zone",
+    "RB Dive",
     "Sprint Curl Flat",
     "PA Z Fade Curl",
     "PA X Bench",
@@ -828,18 +828,18 @@
    "menu": [
     "Slot Whip Seam",
     "Boot Flood",
-    "Pin Pull Sweep",
+    "Outside Zone",
     "Slot Flood",
     "Stick Nod",
     "Cluster Wheel",
     "Boot Scissors",
-    "Crack Toss",
-    "Slot Sail",
     "Direct Snap Power",
+    "Slot Sail",
+    "Outside Zone Wk",
     "MIA Post Wheel",
     "Y Slot Fade",
     "Z Steep In Seam",
-    "Lead Stretch",
+    "Crack Toss",
     "X Slot Fade",
     "Y Pivot",
     "Comeback Seam",
@@ -880,10 +880,10 @@
     "PA U Dagger",
     "U Bench",
     "Max Seam Shot",
-    "Zone Toss",
+    "RB Stretch Wk",
     "PA Fade Curl",
     "PA X Dagger",
-    "RB Stretch Wk"
+    "Zone Toss"
    ],
    "cpu_situation": [
     4,
@@ -902,15 +902,15 @@
    "menu": [
     "U Spot",
     "PA X Bench",
-    "RB Stretch Wk",
+    "Inside Zone Wk",
     "RB Texas",
     "Z Out and Up",
     "X Return Flood",
     "PA Hook Corner",
     "PA Z Fade Curl",
-    "Inside Zone Wk",
+    "RB Dive",
     "Sprint Curl Flat",
-    "Inside Zone",
+    "RB Stretch Wk",
     "MIA PA Crossers"
    ],
    "cpu_situation": [
@@ -929,9 +929,9 @@
    "tag": "base",
    "menu": [
     "Pistol Wide Zone",
-    "Slip Screen Wk",
-    "Sprint Bench",
     "RB Post Wheel",
+    "Sprint Bench",
+    "Slip Screen Wk",
     "PA Deep Post",
     "MIA Post Wheel",
     "Slot Flood",
@@ -992,7 +992,7 @@
    "menu": [
     "Y Slot Fade",
     "Boot Scissors",
-    "Crack Toss",
+    "Outside Zone",
     "Steep In Seam",
     "Sprint Bench",
     "Max Stick Nod",
@@ -1001,13 +1001,13 @@
     "Z Steep In Seam",
     "X Slip Screen",
     "Slot Whip Seam",
-    "Lead Stretch",
+    "Direct Snap Power",
     "Cluster Wheel",
     "MIA Post Wheel",
     "PA Double Move",
-    "Direct Snap Power",
+    "Outside Zone Wk",
     "Slot Flood",
-    "Pin Pull Sweep",
+    "Crack Toss",
     "Y Pivot",
     "Comeback Seam",
     "Sail",
@@ -2407,8 +2407,8 @@
   {
    "play": "p046",
    "play_index": 104,
-   "name": "Lead Stretch",
-   "concept": "Lead Stretch",
+   "name": "Outside Zone Wk",
+   "concept": "Outside Zone",
    "family": "run",
    "header": "run",
    "play_type": "run",
@@ -2647,8 +2647,8 @@
   {
    "play": "p055",
    "play_index": 113,
-   "name": "Pin Pull Sweep",
-   "concept": "Pin Pull Sweep",
+   "name": "Outside Zone",
+   "concept": "Outside Zone",
    "family": "run",
    "header": "run",
    "play_type": "run",
@@ -3534,8 +3534,8 @@
   {
    "play": "p091",
    "play_index": 149,
-   "name": "Inside Zone",
-   "concept": "Inside Zone",
+   "name": "RB Dive",
+   "concept": "HB Dive",
    "family": "run",
    "header": "run",
    "play_type": "run",
@@ -5098,9 +5098,9 @@
    },
    {
     "entry": 3,
-    "role": "screen",
-    "formation": "Gun Doubles",
-    "play": "Bubble Screen"
+    "role": "outside_run",
+    "formation": "Gun Normal Y Off Close",
+    "play": "Outside Zone"
    },
    {
     "entry": 4,

@@ -1,0 +1,29 @@
+[
+ {
+  "index": 267,
+  "first": "Dillon",
+  "last": "Thieneman",
+  "why": "91: the last lift needs outside support",
+  "ratings": {
+   "consistency": 50
+  }
+ },
+ {
+  "index": 1061,
+  "first": "Treydan",
+  "last": "Stukes",
+  "why": "88: the last lift needs outside support",
+  "ratings": {
+   "consistency": 34
+  }
+ },
+ {
+  "index": 312,
+  "first": "Luther",
+  "last": "Burden",
+  "why": "92: the last lift needs outside support",
+  "ratings": {
+   "consistency": 80
+  }
+ }
+]

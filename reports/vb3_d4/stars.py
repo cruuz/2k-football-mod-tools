@@ -15,9 +15,9 @@ number its roster screens print, ``nfl2k5_my_career_prospects.native_overall``, 
   Colvin (88), not Derrick Brooks (96).
 
 The proposal: star every active NFL club player the game rates 90 or better.  On the retail roster
-that is 120 players (about 3.8 a club) and includes Vick at exactly 90. Linemen use
-the1wam's September 23 five-band rating, adopted in aef937d2; the older two-band
-report contained 119 players. The plain retail rating still selects 118.
+that is 116 players (about 3.6 a club) and includes Vick at exactly 90. Linemen use the1wam's
+rating with one weight rule each for tackles, guards and centers (nfl2k5_lineman_rating).
+The plain retail rating still selects 118.
 
     python3 reports/vb3_d4/stars.py [--roster <disc or pack folder>] [--min-overall 90]
                                     [--write reports/vb3_d4/player_tags_ovr90.json]

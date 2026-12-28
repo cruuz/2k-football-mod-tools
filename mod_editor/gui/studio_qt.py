@@ -14,28 +14,33 @@ uniform browser shows metadata-only monograms generated from catalog labels.
 from __future__ import annotations
 
 from mod_editor.gui.ux_text import (
-    STUDIO_THEMES, WrappedLabel, failure_body, light_shell_stylesheet, plain_error,
+    STUDIO_THEMES, WrappedLabel, failure_body, plain_error, show_in_folder,
     studio_palette,
 )
 from mod_editor.gui.polish_qt import polish_controls
+from mod_editor.gui.home_qt import HomePage
+from mod_editor.gui.softdrink_setup_qt import SoftdrinkSetup
+from mod_editor.gui.disk_space_qt import OldDiscOffer
+from mod_editor.gui.session_folders import remove_abandoned, session_folder
+from mod_editor.gui.studio_style import SIZE_BODY, shell_stylesheet
 
 from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
+import sys
 import tempfile
 import time
 import threading
 import traceback
 from typing import Any, Callable, Iterable, Mapping, Protocol, Sequence, runtime_checkable
 from uuid import uuid4
-import weakref
 
 from PyQt5.QtCore import (
     QObject, QRunnable, QSize, Qt, QThreadPool, QTimer, QUrl, pyqtSignal, QAbstractListModel, QModelIndex,
 )
 from PyQt5.QtGui import (
-    QColor, QCloseEvent, QDesktopServices, QFont, QIcon, QImageReader,
+    QColor, QCloseEvent, QDesktopServices, QFont, QFontMetrics, QIcon, QImageReader,
     QKeySequence, QPainter, QPalette, QPixmap,
 )
 from PyQt5.QtWidgets import (
@@ -47,6 +52,7 @@ from PyQt5.QtWidgets import (
     QColorDialog,
     QFileDialog,
     QFrame,
+    QGridLayout,
     QHeaderView,
     QHBoxLayout,
     QInputDialog,
@@ -63,6 +69,8 @@ from PyQt5.QtWidgets import (
     QShortcut,
     QSizePolicy,
     QStackedWidget,
+    QStyledItemDelegate,
+    QStyle, QStyleOptionViewItem,
     QTabWidget,
     QTreeWidget,
     QTreeWidgetItem,
@@ -84,10 +92,10 @@ from mod_editor.core.texture_master import (
     fit_transform as texture_master_fit_transform,
     snapshot_texture_master_source,
 )
-from mod_editor.gui import branding
+from mod_editor.gui import branding, first_window_usable, fit_first_window, locate_qt_plugins, pointer_screen_area
 from mod_editor.gui.ux_text import XEMU_LINE, Details, tab_title  # noqa: F401
 from mod_editor.gui.ux_text import ElidedStatusLabel  # b780-uxfix: the footer messages
-from mod_editor.gui.ux_text import FlowLayout, get_item, make_shrinkable  # b780 CI: wrapping rows, dialogs, eliding buttons
+from mod_editor.gui.ux_text import FlowLayout, get_item, make_shrinkable, wheel_scrolls_the_page  # b780 CI: wrapping rows, dialogs, eliding buttons
 from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
 try:   # b780 CI (macOS): numpy's import-time self-check runs on the main thread, not first inside a pool task
     import numpy  # noqa: F401
@@ -129,7 +137,7 @@ from mod_editor.gui.stadium_viewer import GltfWireframeModel, StadiumViewport
 from mod_editor.gui.audio_panel_qt import AudioPanel
 from mod_editor.gui.music_panel_qt import MusicPanel
 from mod_editor.studio.music_service import MusicService
-from mod_editor.gui.bump_panel_qt import BumpPanel
+from mod_editor.gui.bump_panel_qt import BumpPanel, file_identity, remember_whole_image_digest
 from mod_editor.gui.save_panel_qt import SavePanel
 from mod_editor.gui.crib_panel_qt import CribPanel
 from mod_editor.gui.gameplay_panel_qt import GameplayPanel
@@ -137,10 +145,10 @@ from mod_editor.gui.throw_tuning_panel_qt import ThrowTuningPanel
 from mod_editor.gui.presentation_panel_qt import PresentationPanel
 from mod_editor.gui.share_panel_qt import SharePanel
 from mod_editor.gui.commentary_panel_qt import CommentaryPanel
-from mod_editor.gui.task_delivery import bound
+from mod_editor.gui.task_delivery import READ_WAIT_MS, bound, write_pools, writes_in_progress, writing
 from mod_editor.gui.workspace_runtime import install as install_workspace_runtime
 from mod_editor.gui.sounds_panel_qt import SoundsPanel
-from mod_editor.gui.build_panel_qt import BuildPanel
+from mod_editor.gui.build_panel_qt import START_LOADED, BuildPanel
 from mod_editor.gui.models_panel_qt import ModelsPanel
 from mod_editor.gui.animations_panel_qt import AnimationsPanel
 from mod_editor.gui.play_info_panel_qt import PlayInfoPanel
@@ -205,7 +213,7 @@ CHECK_IMAGES_MESSAGE = (
 #: slot either way, and it is the number of distinct shades that has to fit.
 CHECK_IMAGES_ADVICE = (
     "What costs palette here is the number of distinct shades in your art, not "
-    "its resolution — the editor resizes to the slot either way. Flat team "
+    "its resolution: the editor resizes to the slot either way. Flat team "
     "colours fit; photographic noise, dithering, and long smooth gradients are "
     "what force a reduction."
 )
@@ -239,7 +247,7 @@ def _is_apple_double_path(path: Path) -> bool:
 _FIX_HINTS: tuple[tuple[str, str], ...] = (
     (
         "needs a PNG that is exactly",
-        "Fix: use that asset's Replace button and drop any image — Mod Studio "
+        "Fix: use that asset's Replace button and drop any image, Mod Studio "
         "resizes it to the slot's exact size for you.",
     ),
     (
@@ -249,7 +257,7 @@ _FIX_HINTS: tuple[tuple[str, str], ...] = (
     ),
     (
         "needs a PNG file",
-        "Fix: choose an image file — PNG, JPEG, BMP, GIF, WebP or TGA. Any "
+        "Fix: choose an image file, PNG, JPEG, BMP, GIF, WebP or TGA. Any "
         "size works; the editor resizes it for you.",
     ),
     (
@@ -325,7 +333,7 @@ def _build_blocker_message(*, ready: bool, edit_count: int, busy: bool) -> str:
     if edit_count <= 0:
         return (
             "Make a verified unchanged copy of your game disc. "
-            "Choose changes on ★ Build & Share to customize it."
+            "Choose changes on Build & Share to customize it."
         )
     return BUILD_READY_MESSAGE
 
@@ -333,9 +341,6 @@ def _build_blocker_message(*, ready: bool, edit_count: int, busy: bool) -> str:
 #: b780 Q52: from this many edits a recovery snapshot waits for AUTOSAVE_QUIET_MS without changes (it takes seconds).
 AUTOSAVE_QUIET_EDITS = 1000
 AUTOSAVE_QUIET_MS = 15000
-
-#: b780-uxfix2: the widest a file name may be on Getting Started's Continue with <file> button.
-CONTINUE_NAME_WIDTH = 420
 
 #: b780-uxfix: the Share tab installs SOFTDRINK 2K28 first; "Share" alone read as sending something to a friend.
 SHARE_TAB_TITLE = "Install & Share"
@@ -346,9 +351,9 @@ FOOTER_MAX_HEIGHT = 184
 
 
 def roster_work_sentences(players: int, staff: int, context: str) -> tuple[str, str, str]:
-    """The unsaved ★ Rosters prompt: (text, informative text, summary), the verb and pronoun agreeing with the count.
+    """The unsaved Rosters prompt: (text, informative text, summary), the verb and pronoun agreeing with the count.
 
-    b780-uxfix2: it read "★ Rosters has 1 edited player that are not saved yet".
+    b780-uxfix2: it read "Rosters has 1 edited player that are not saved yet".
     """
     parts = []
     if players:
@@ -358,8 +363,8 @@ def roster_work_sentences(players: int, staff: int, context: str) -> tuple[str, 
     summary = " and ".join(parts) or "edits"
     one = players + staff == 1
     verb, them = ("is", "it") if one else ("are", "them")
-    return (f"★ Rosters has {summary} that {verb} not saved yet.",
-            f"{context} loses {them}. To keep {them}, choose Cancel, then on ★ Rosters use "
+    return (f"Rosters has {summary} that {verb} not saved yet.",
+            f"{context} loses {them}. To keep {them}, choose Cancel, then on Rosters use "
             "Export roster edits (.json)… or Save disc copy…. A project file does not hold roster edits.",
             summary)
 
@@ -907,9 +912,11 @@ class _EmbeddedOperationGuardedHost:
         require_mutation_admission: Callable[[str, str], None],
         team_names_enabled: Callable[[], bool] | None = None,
         modern_naming_enabled: Callable[[], bool] | None = None,
+        keep_washington_enabled: Callable[[], bool] | None = None,
     ) -> None:
         self._host = host
         self._team_names_enabled = team_names_enabled or (lambda: False)
+        self._keep_washington_enabled = keep_washington_enabled or (lambda: False)  # b81 W4
         self._modern_naming_enabled = modern_naming_enabled or (lambda: False)
         self._override_cache = None
         self._digest_cache = None   # b780-uxfix: (manifest file stamp, digest); see _naming_digest
@@ -966,15 +973,17 @@ class _EmbeddedOperationGuardedHost:
 
     def _team_name_overrides(self, catalog=None):
         team_names, modern_naming = self._team_names_enabled(), self._modern_naming_enabled()  # b780-uxfix: once
+        keep_washington = bool(team_names and self._keep_washington_enabled())  # b81 W4: Washington keeps its retail names
         if not (team_names or modern_naming):
             return {}
         from mod_editor.core import nfl2k5_team_names_2026 as names, nfl2k5_modern_naming as modes
-        key = (team_names, modern_naming, getattr(self._host, "source_path", None), self._naming_digest())
+        key = (team_names, modern_naming, keep_washington, getattr(self._host, "source_path", None), self._naming_digest())
         if catalog is None and self._override_cache is not None and self._override_cache[0] == key:
             return self._override_cache[1]
         if catalog is None:
             catalog = self._host.text_catalog_snapshot(lambda *_: None)
-        values = {**names.catalog_overrides(catalog, enabled=team_names, value_lookup=self._host.text_value),
+        values = {**names.catalog_overrides(catalog, enabled=team_names, value_lookup=self._host.text_value,
+                                            keep_washington=keep_washington),
                   **modes.catalog_overrides(catalog, enabled=modern_naming, value_lookup=self._host.text_value)}
         self._override_cache = key, values, {asset_id: self._host.text_value(asset_id) for asset_id in values}
         return values
@@ -1233,6 +1242,11 @@ class UniformFilter:
     query: str = ""
     side: str = "all"
     owner: str | None = None
+
+
+#: D19: Field Art links to the NFL field textures in All Textures. The groups are the p8 texture inventory's own names
+#: (nfl2k5_p8_texture_writer.EXPECTED_GROUPS); a test pins them so a renamed group cannot silently show everything.
+FIELD_ART_TEXTURE_LINKS = (("Browse NFL end zones", "End Zone"), ("Browse NFL fields", "Field Surface"))
 
 
 @dataclass
@@ -1615,6 +1629,14 @@ class _TaskSignals(QObject):
     finished = pyqtSignal()
 
 
+def _emit_if_alive(signals, name, *payload) -> None:
+    """Emit, unless the task's signal object is already gone (a read the close let go, finishing at exit)."""
+    try:
+        getattr(signals, name).emit(*payload)   # reading the signal of a deleted object raises too
+    except RuntimeError:
+        pass
+
+
 class _BackgroundTask(QRunnable):
     """Run one facade operation without ever blocking Qt's event loop."""
 
@@ -1635,17 +1657,17 @@ class _BackgroundTask(QRunnable):
                 now = time.monotonic()
                 if stage != last[1] or now - last[0] >= 0.1 or (total and completed == total):
                     last[:] = [now, stage]
-                    self.signals.progress.emit(stage, completed, total)
+                    _emit_if_alive(self.signals, "progress", stage, completed, total)
             result = self.operation(progress)
         except BaseException as exc:  # Qt must receive failures, never lose them.
             message = plain_error(exc)
             # b791-h3: errors.log keeps the whole traceback (the dialog keeps the plain sentence)
             self.traceback_text = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
-            self.signals.error.emit(message)
+            _emit_if_alive(self.signals, "error", message)
         else:
-            self.signals.result.emit(result)
+            _emit_if_alive(self.signals, "result", result)
         finally:
-            self.signals.finished.emit()
+            _emit_if_alive(self.signals, "finished")
 
 
 class _PngDropPreview(QFrame):
@@ -1768,7 +1790,7 @@ class _PngDropPreview(QFrame):
                 self,
                 "That drop can't be used yet",
                 "That file is not an image this panel can read. Drop a PNG, "
-                "JPEG, BMP, GIF, WebP or TGA image — any size is fine, the "
+                "JPEG, BMP, GIF, WebP or TGA image: any size is fine, the "
                 "editor resizes it for you.",
             )
             event.ignore()  # type: ignore[attr-defined]
@@ -1785,12 +1807,7 @@ class _StatusPill(QLabel):
 
     def set_status(self, text: str, color: str) -> None:
         self.setText(text)
-        self.setStyleSheet(
-            "QLabel {"
-            f"color: {color}; background: {color}20; border: 1px solid {color}55;"
-            "border-radius: 9px; padding: 3px 8px; font-size: 11px;"
-            "font-weight: 700; }"
-        )
+        self.setObjectName("statusPill")     # its look comes from the style sheet; the word says the state
 
 
 class _BuildContextRosterPanel(RosterEditorPanel):
@@ -1856,6 +1873,57 @@ class _BuildContextRosterPanel(RosterEditorPanel):
             self.franchise_panel.base_year_spin.setValue(self.configured_base_year())
 
 
+#: The sidebar: Home, then the pages of Customize in groups. The heading is drawn above the group's first row.
+NAVIGATION_GROUPS = (
+    ("", ("welcome",)),
+    ("Build", ("build_share",)),
+    ("Teams and players", ("rosters", ProductCategory.ROSTERS_PLAYERS, ProductCategory.TEAM_IDENTITY,
+                           ProductCategory.UNIFORMS_EQUIPMENT, "my_career")),
+    ("Stadiums and screens", (ProductCategory.STADIUMS, ProductCategory.FIELD_ART_CREATE_TEAM,
+                              ProductCategory.SCOREBUG_PRESENTATION, "scorebar", ProductCategory.MENUS_UI,
+                              ProductCategory.CRIB)),
+    ("Game", (ProductCategory.SLIDERS_GAMEPLAY, ProductCategory.PLAYBOOKS_PLAYS, "create_play", ProductCategory.AUDIO)),
+    ("Files", (ProductCategory.TEXTURES, "models", "animations")),
+)
+NAVIGATION_TEXTS = {
+    "welcome": ("Home", "Install SOFTDRINK 2K28."),
+    "build_share": ("Build & Share", "Choose every option and make a disc, or export and install mod files."),
+    "rosters": ("Rosters", "Edit a disc roster or Xbox save: players, ratings, equipment, contracts and depth order."),
+    "models": ("Models", "Export a 3D model for Blender, check an edited one, and write it into a disc copy."),
+    "animations": ("Animations", "Look at the game's animations, export them and bring small changes back. Not seen in the game yet."),
+    "create_play": ("Create a Play", "Five steps: pick a playbook, line up a formation, choose run or pass, draw routes, "
+                                     "place the play."),
+    "my_career": ("MyCareer", "Prepare your own player and the draft save he starts from."),
+    "scorebar": ("Scorebar", "Design the in-game scorebar: pick a preset, recolour each part or use your own pictures, "
+                             "then hand the folder to Build."),
+}
+NAVIGATION_GROUP_ROLE = Qt.UserRole + 7
+QWIDGETSIZE_MAX = 16777215
+NAVIGATION_ROW, NAVIGATION_GROUP = 32, 30       # px: one row, and the room for a heading above it
+
+
+class _NavigationDelegate(QStyledItemDelegate):
+    """Draws a group's heading above its first row; the row itself stays an ordinary list row."""
+
+    def paint(self, painter, option, index):
+        heading = index.data(NAVIGATION_GROUP_ROLE)
+        if heading:
+            option = QStyleOptionViewItem(option)
+            area = option.rect
+            painter.save()
+            font = QFont(option.font)
+            font.setPixelSize(11)
+            painter.setFont(font)
+            painter.setPen(option.palette.color(QPalette.PlaceholderText))
+            painter.drawText(area.adjusted(9, 0, 0, NAVIGATION_GROUP - area.height() - 5), Qt.AlignLeft | Qt.AlignBottom, heading)
+            painter.restore()
+            option.rect = area.adjusted(0, NAVIGATION_GROUP, 0, 0)
+        super().paint(painter, option, index)
+        if option.state & QStyle.State_Selected and option.widget is not None and option.widget.hasFocus():
+            # the keyboard moves this list now: a mark beside the page's name instead of a frame around the whole list
+            painter.fillRect(option.rect.adjusted(0, 6, 3 - option.rect.width(), -6), option.palette.color(QPalette.Link))
+
+
 class StudioMainWindow(QMainWindow):
     """Flagship 2K5 Mod Studio product window."""
 
@@ -1892,6 +1960,10 @@ class StudioMainWindow(QMainWindow):
         self._senior_bowl_panel = None
         self._scorebar_panel = None
         self.thread_pool = roomy_pool(QThreadPool.globalInstance())   # b780 CI: macOS pool threads had 512 KiB
+        self._read_wait_ms = READ_WAIT_MS        # b81: total wait for reads on an accepted close or quit (tests shorten it)
+        if QApplication.instance() is not None:
+            # b81: a quit cannot be refused, so it waits for every page task (writes included).
+            QApplication.instance().aboutToQuit.connect(self._stop_page_tasks)
         self._workers: set[_BackgroundTask] = set()
         self._blocking = False
         self._embedded_audio_busy = False
@@ -1914,19 +1986,9 @@ class StudioMainWindow(QMainWindow):
         # Full-resolution source snapshots are private, session-lifetime files.
         # They are never embedded in .2k5mod v1 projects; an explicit export is
         # the only route into a shareable .2ktexmaster archive.
-        self._texture_master_temp = tempfile.TemporaryDirectory(
-            prefix="2k5-texture-masters-"
-        )
-        # QMainWindow wrappers can participate in Qt/Python reference cycles,
-        # so relying on TemporaryDirectory.__del__ produces ResourceWarnings
-        # and may leave full-resolution authoring snapshots around until a GC
-        # pass.  This later-created finalizer runs first and calls the normal,
-        # idempotent cleanup path even when a test or host drops the window
-        # without delivering closeEvent.
-        self._texture_master_finalizer = weakref.finalize(
-            self, self._texture_master_temp.cleanup
-        )
-        self._texture_master_root = Path(self._texture_master_temp.name)
+        # A later-created finalizer runs first, also when a test or host drops the window without delivering closeEvent.
+        # A Studio that was killed cannot remove its folder; the next start does (session_folders).
+        self._texture_master_root, self._texture_master_finalizer = session_folder(self, "2k5-texture-masters-")
         self._texture_master_drafts: dict[str, _TextureMasterDraft] = {}
         self._universal_browser: _UniversalBrowserState | None = None
         self._stadium_browser: _StadiumBrowserState | None = None
@@ -1988,15 +2050,13 @@ class StudioMainWindow(QMainWindow):
         icon = _window_icon()
         if icon is not None:
             self.setWindowIcon(icon)
-        # Width keeps the sidebar + a full workspace panel visible; the height
-        # floor is deliberately low so the window fits a 1366x768 laptop after
-        # the OS chrome.  Pages scroll (see _page_scroll_host), so a short window
-        # never clips the header or the bottom build/launch action bar.
-        # The shell now fits its own content at about 1,092 px wide, so the
-        # floor no longer has to be 1,180. A 1366-wide laptop is a normal
-        # machine for this audience and the window must fit on one.
-        self.setMinimumSize(1040, 600)
-        self.resize(1480, 920)
+        # Qt reports usable screen coordinates in logical pixels, including on scaled displays. The first window fits
+        # the monitor under the pointer (the one a window manager opens it on), the same rule APF uses.
+        available = pointer_screen_area(self)
+        usable = first_window_usable(available)
+        self._scroll_shell = usable.width() < 1040 or usable.height() < 600
+        self.setMinimumSize(QSize(1040, 600).boundedTo(usable))
+        self.resize(QSize(1480, 920).boundedTo(usable))
         self.setObjectName("studioWindow")
         self._build_ui()
         self._stall_watchdog = install_workspace_runtime(self)
@@ -2011,14 +2071,18 @@ class StudioMainWindow(QMainWindow):
         self._build_file_menu()
         self._install_keyboard_shortcuts()
         self._apply_style()
+        self._polish_built_pages()
         self._refresh_edit_state()
         if hasattr(self, "unif_color_set") and bool(getattr(self.facade, "source_ready", False)):
             self._load_selected_unif_colors()
+        # Once the menus and pages exist: 2K5 keeps no window geometry between sessions.
+        fit_first_window(self, available)
         # After the window is up, never during construction: a slow network
         # must not delay the app appearing.
         QTimer.singleShot(1200, self._start_automatic_update_check)
         if offer_recovery and self.workspace_store is not None:
             QTimer.singleShot(0, self._offer_startup_recovery)
+        self._old_disc_offer: OldDiscOffer | None = None        # set by launch_studio: tools and tests never look at a real profile
 
     @property
     def sidebar_category_order(self) -> tuple[str, ...]:
@@ -2074,6 +2138,11 @@ class StudioMainWindow(QMainWindow):
                 action.setToolTip(str(page))
                 action.triggered.connect(lambda _checked=False, path=page: _show_help_document(self, path))
         help_menu.addSeparator()
+        self._disc_check_action = help_menu.addAction("Check my SOFTDRINK disc…")
+        self._disc_check_action.setToolTip("Compare a finished Xbox disc image with the released game files.")
+        self._disc_check_action.triggered.connect(lambda: self._choose_disc_check())
+        issue_action = help_menu.addAction("Report a bug…")
+        issue_action.triggered.connect(lambda: QDesktopServices.openUrl(QUrl(update_check.ISSUES_PAGE)))
         discord_action = help_menu.addAction("Join the Discord…")
         discord_action.setToolTip("Opens the community Discord invite in your browser.")
         discord_action.triggered.connect(
@@ -2139,6 +2208,40 @@ class StudioMainWindow(QMainWindow):
         if getattr(status, "available", False):
             self._update_banner.show_status(status)
         update_ui.report_manual_check(self, status, self._update_banner)
+
+    def _choose_disc_check(self) -> None:
+        from mod_editor.gui.disc_check_qt import DiscCheckDialog, check_image
+
+        previous = getattr(self, "_disc_check_dialog", None)
+        if previous is not None:
+            previous.raise_()
+            previous.activateWindow()
+            return
+        if self._blocking or self._refuse_while_embedded_busy("check a disc"):
+            return
+        initial = getattr(self.facade, "last_build_output", None) or Path.home()
+        if callable(initial):
+            initial = initial() or Path.home()
+        chosen, _ = QFileDialog.getOpenFileName(
+            self, "Choose a SOFTDRINK Xbox disc image to check", str(initial),
+            "Xbox disc images (*.iso *.xiso);;All files (*)",
+        )
+        if not chosen or self._blocking or self._refuse_while_embedded_busy("check a disc"):
+            return
+        image = Path(chosen)
+        dialog = DiscCheckDialog(self, image)
+        self._disc_check_dialog = dialog
+        dialog.finished.connect(lambda _: setattr(self, "_disc_check_dialog", None))
+        dialog.show()
+        cancellation = dialog.cancellation
+
+        def done(report):
+            self._set_status("Disc check cancelled." if dialog.cancellation.is_set() else "Disc check complete.")
+            dialog.finish(report)
+
+        self._start_task(lambda progress: check_image(image, progress, cancellation), done,
+                         label="Checking the SOFTDRINK disc", blocking=True, on_progress=dialog.update_progress,
+                         on_error=lambda _message: dialog.finish(None))
 
     def _start_automatic_update_check(self) -> None:
         """Quiet on startup: only a genuinely newer release shows anything."""
@@ -2218,7 +2321,8 @@ class StudioMainWindow(QMainWindow):
             self._restoring_music_playlist = True
             try:
                 self._build_panel.music_library_field.setText(path or "")
-                self._build_panel.music_library_check.setChecked(bool(path))
+                with self._build_panel.own_choice():
+                    self._build_panel.music_library_check.setChecked(bool(path))
             finally:
                 self._restoring_music_playlist = previous
         self._capture_music_build_settings()
@@ -2226,7 +2330,8 @@ class StudioMainWindow(QMainWindow):
     def _music_policy_changed(self, values):
         self._music_policy_values = dict(values)
         if self._build_panel is not None:
-            self._build_panel.set_music_policy(values)
+            with self._build_panel.own_choice():
+                self._build_panel.set_music_policy(values)
 
     def _music_playlist_changed(self, document):
         if self._restoring_music_playlist:
@@ -2351,7 +2456,7 @@ class StudioMainWindow(QMainWindow):
         self._last_music_receipt = receipt
         box = QMessageBox(self)
         box.setWindowTitle("Music receipt")
-        box.setText("Music output completed. Experimental, not yet tested in game.")
+        box.setText("Your music is done. Not seen in the game yet.")
         box.setDetailedText(json.dumps(receipt, indent=2, default=str))
         box.setAttribute(Qt.WA_DeleteOnClose)
         box.show()
@@ -2380,7 +2485,7 @@ class StudioMainWindow(QMainWindow):
             if busy
             # b780-uxfix: a finished Check my project said "Build finished"; the Build tab runs both
             else ("The Build tab is done. Project actions are available again." if owner == "Build"
-                  else f"{owner} finished — project actions are available again.")
+                  else f"{owner} finished: project actions are available again.")
         )
         self._refresh_recent_menus()
         self._refresh_action_states()
@@ -2496,7 +2601,26 @@ class StudioMainWindow(QMainWindow):
                 return field
         return None
 
+    def _page_find_handler(self):
+        """A page that owns Ctrl+F itself (Rosters: Finn's league-wide Find player, b81 R1), or None."""
+
+        page = self.pages.currentWidget()
+        if page is None:
+            return None
+        panels = [page] if isinstance(page, RosterEditorPanel) else []
+        panels += page.findChildren(RosterEditorPanel)
+        for panel in panels:
+            if panel.isVisibleTo(page) or panel is page:
+                return panel.studio_find
+        return None
+
     def _focus_current_search(self) -> None:
+        handler = self._page_find_handler()
+        if handler is not None and handler():
+            loaded = getattr(getattr(handler, "__self__", None), "document", None) is not None
+            self._set_status("Find player • type a name or college • Enter goes to him • Ctrl+/ keyboard help"
+                             if loaded else "Search ready • type to filter • Esc clears • Ctrl+/ keyboard help")
+            return
         field = self._current_search_field()
         if field is None:
             self._set_status(
@@ -2524,6 +2648,12 @@ class StudioMainWindow(QMainWindow):
             self._set_status("Search cleared")
 
     def _show_keyboard_hints(self) -> None:
+        if self._page_find_handler() is not None:       # b81 R6: Finn's keys on Rosters
+            self._set_status(
+                "Rosters keys: Ctrl+F find player · Ctrl+C copy · Ctrl+V paste · Ctrl+Alt+A paste attributes · "
+                "Ctrl+D his position · PgUp/PgDn previous/next player · Ctrl+Z/Ctrl+Y undo/redo"
+            )
+            return
         self._set_status(
             "Keys: Ctrl+F search · Esc clear · Ctrl+1 categories · "
             "Ctrl+O open game file · Ctrl+S save project · Ctrl+/ this help"
@@ -2543,7 +2673,7 @@ class StudioMainWindow(QMainWindow):
 
     def _refresh_recent_menus(self) -> None:
         state = self._workspace_state()
-        if hasattr(self, "welcome_continue_button"):
+        if hasattr(self, "home_page"):
             QTimer.singleShot(0, bound(self, self._refresh_welcome_state))   # b780-uxfix: Continue with <last file>
         if self._recent_source_menu is not None:
             self._recent_source_menu.clear()
@@ -2598,7 +2728,7 @@ class StudioMainWindow(QMainWindow):
 
     # ------------------------------------------------------------ b780-uxfix: roster work is unsaved work too
     def _watch_roster_work(self) -> None:
-        """Refresh the window title whenever ★ Rosters records an edit (its undo stack's change hook)."""
+        """Refresh the window title whenever Rosters records an edit (its undo stack's change hook)."""
 
         stack = getattr(getattr(self, "_roster_editor_panel", None), "undo_stack", None)
         if stack is None:
@@ -2613,7 +2743,7 @@ class StudioMainWindow(QMainWindow):
         stack.on_change = changed
 
     def _roster_work_unsaved(self) -> bool:
-        """Whether ★ Rosters holds roster, staff, franchise or ESPN edits that are not exported or written.
+        """Whether Rosters holds roster, staff, franchise or ESPN edits that are not exported or written.
 
         Those edits live in the page until Export roster edits or Save disc copy; a project file does not
         hold them, so they never set the workspace's unsaved state and closing the window lost them silently.
@@ -2641,7 +2771,7 @@ class StudioMainWindow(QMainWindow):
         return roster_work_sentences(*self._roster_work_counts(), "")[2]
 
     def _confirm_roster_work_lost(self, context: str) -> bool:
-        """Ask before an action that drops unsaved ★ Rosters work; True means go ahead."""
+        """Ask before an action that drops unsaved Rosters work; True means go ahead."""
 
         if not self._roster_work_unsaved():
             return True
@@ -2654,6 +2784,9 @@ class StudioMainWindow(QMainWindow):
         box.setIcon(QMessageBox.Warning)
         box.setWindowTitle("Roster edits are not saved")
         text, informative, _summary = roster_work_sentences(*self._roster_work_counts(), context)
+        if self._roster_editor_panel.franchise_panel.edits:
+            text = "This franchise has changes that have not been written to an Xbox save."
+            informative = f"{context} can lose them. Use Save Xbox save copy on the Rosters page to keep franchise edits."
         box.setText(text)
         box.setInformativeText(informative)
         lose = box.addButton("Lose roster edits", QMessageBox.DestructiveRole)
@@ -2857,7 +2990,6 @@ class StudioMainWindow(QMainWindow):
         another.
         """
 
-        polish_controls(page)
         if isinstance(page, QScrollArea):
             page.setWidgetResizable(True)
             page.setMinimumHeight(PAGE_SCROLL_MIN_HEIGHT)
@@ -2872,15 +3004,35 @@ class StudioMainWindow(QMainWindow):
         host.setWidget(page)
         return host
 
+    def _polish_built_pages(self) -> None:
+        """Hold each button at the width of its caption, once the window has its style.
+
+        Before that the style's padding is missing from the width, and in a full row the captions were cut off
+        ("esign Formation"). A page built later is polished when it is added."""
+        for row in range(self.pages.count()):
+            if row not in self._page_factories:
+                polish_controls(self.pages.widget(row))
+
     def _build_ui(self) -> None:
         root = QWidget()
-        self.setCentralWidget(root)
+        if self._scroll_shell:
+            # The sidebar, header and footer share the sheet. Keyboard focus also scrolls
+            # their actions into view on displays smaller than the full desktop layout.
+            shell_scroll = QScrollArea()
+            shell_scroll.setObjectName("studioShellScroll")
+            shell_scroll.setFrameShape(QFrame.NoFrame)
+            shell_scroll.setWidgetResizable(True)
+            shell_scroll.setWidget(root)
+            self.setCentralWidget(shell_scroll)
+        else:
+            self.setCentralWidget(root)
         # The update strip sits above everything and stays hidden unless a newer
         # release exists, so the normal window is unchanged.
         shell = QVBoxLayout(root)
         shell.setContentsMargins(0, 0, 0, 0)
         shell.setSpacing(0)
         self._update_banner = update_ui.UpdateBanner(product="2k5")
+        self._update_banner.update_ready.connect(self._allow_update_quit)
         shell.addWidget(self._update_banner)
         body = QWidget()
         shell.addWidget(body, 1)
@@ -2890,9 +3042,11 @@ class StudioMainWindow(QMainWindow):
 
         sidebar = QFrame()
         sidebar.setObjectName("sidebar")
-        sidebar.setFixedWidth(248)
+        sidebar.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Preferred)
         side_layout = QVBoxLayout(sidebar)
         side_layout.setContentsMargins(16, 18, 16, 14)
+        # A layout floor keeps 248 px at normal text size and can grow with its contents.
+        side_layout.addStrut(216)  # 248 including the two 16 px margins
         side_layout.setSpacing(10)
 
         brand_row = QHBoxLayout()
@@ -2901,12 +3055,13 @@ class StudioMainWindow(QMainWindow):
         mark.setObjectName("brandMark")
         brand = QVBoxLayout()
         brand.setSpacing(0)
-        brand_title = QLabel("MOD STUDIO")
+        brand_title = WrappedLabel("Mod Studio")
+        brand_title.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Minimum)
         brand_title.setObjectName("brandTitle")
         release_candidate = __version__.rsplit("rc", 1)[-1]
         # b780-uxfix: people say "Beta 80" (the update check, the FAQ, the Discord); the RC stays in the tooltip.
         release_name = update_check.BUILD_RELEASE_TAG.replace("-", " ").title()
-        brand_subtitle = QLabel(f"{release_name} • Xbox Edition")
+        brand_subtitle = WrappedLabel(f"NFL 2K5, {release_name}")
         brand_subtitle.setToolTip(f"2K5 Mod Studio v1.0 RC{release_candidate} ({update_check.BUILD_RELEASE_TAG})")
         brand_subtitle.setAccessibleName(f"{release_name}, version 1.0 RC{release_candidate}")
         brand_subtitle.setObjectName("mutedLabel")
@@ -2920,7 +3075,7 @@ class StudioMainWindow(QMainWindow):
         self.navigation = QListWidget()
         self.navigation.setObjectName("navigation")
         self.navigation.setFrameShape(QFrame.NoFrame)
-        self.navigation.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.navigation.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         self.navigation.setSpacing(1)
         self.navigation.setSelectionMode(QAbstractItemView.SingleSelection)
         self.navigation.setAccessibleName("Modding categories")
@@ -2930,66 +3085,41 @@ class StudioMainWindow(QMainWindow):
         self.navigation.setToolTip(
             "Choose a modding workspace • Ctrl+1 focuses this list"
         )
-        welcome_item = QListWidgetItem("  Getting Started")
-        welcome_item.setData(Qt.UserRole, "welcome")
-        welcome_item.setSizeHint(QSize(210, 38))
-        self.navigation.addItem(welcome_item)
-        # b780-uxfix: ★ Build & Share is second (it was 20th of 20, below the fold): it installs SOFTDRINK 2K28.
-        # Rows are found by key (_navigation_row), never by position.
-        build_item = QListWidgetItem("  ★ Build & Share")
-        build_item.setData(Qt.UserRole, "build_share")
-        build_item.setSizeHint(QSize(210, 44))
-        build_item.setToolTip("Install SOFTDRINK 2K28, choose patches and make a disc copy, or export and install mod files.")
-        self.navigation.addItem(build_item)
-        for category in PRODUCT_CATEGORY_ORDER:
-            display_title = category_display_title(self.product_catalog, category)
-            item = QListWidgetItem(f"  {display_title}")
-            item.setData(Qt.UserRole, category.value)
-            item.setSizeHint(QSize(210, 40))
-            item.setToolTip(display_title)
-            if category is ProductCategory.FIELD_ART_CREATE_TEAM:
-                item.setToolTip("The field art of the game's own Create-a-Team teams (fictional logos by design). "
-                                "Real NFL end zones and midfield art live under All Textures / Stadiums.")
+        self.navigation.setItemDelegate(_NavigationDelegate(self.navigation))
+        # Rows are found by key (_navigation_row), never by position. A row's page has the same number as the row, so the
+        # pages further down are added in this same order (_navigation_keys).
+        for key, group in self._navigation_keys():
+            title, tip = self._navigation_text(key)
+            item = QListWidgetItem(title)
+            item.setData(Qt.UserRole, key)
+            item.setToolTip(tip)
+            if group:
+                item.setData(NAVIGATION_GROUP_ROLE, group)
+            item.setSizeHint(QSize(120, NAVIGATION_ROW + (NAVIGATION_GROUP if group else 0)))
             self.navigation.addItem(item)
-        roster_item = QListWidgetItem("  ★ Rosters")
-        roster_item.setData(Qt.UserRole, "rosters")
-        roster_item.setSizeHint(QSize(210, 44))
-        roster_item.setToolTip("Edit a disc roster or Xbox save: players, ratings, equipment, contracts and depth order.")
-        self.navigation.addItem(roster_item)
-        models_item = QListWidgetItem("  ★ Models")
-        models_item.setData(Qt.UserRole, "models")
-        models_item.setSizeHint(QSize(210, 44))
-        models_item.setToolTip("Export a 3D model for Blender, check an edited one, and write it into a disc copy.")
-        self.navigation.addItem(models_item)
-        animations_item = QListWidgetItem("  Animations")
-        animations_item.setData(Qt.UserRole, "animations")
-        animations_item.setSizeHint(QSize(210, 44))
-        animations_item.setToolTip("Experimental, unwitnessed animation inspection, export and bounded bone import.")
-        self.navigation.addItem(animations_item)
-        create_item = QListWidgetItem("  ★ Create a Play")
-        create_item.setData(Qt.UserRole, "create_play")
-        create_item.setSizeHint(QSize(210, 44))
-        create_item.setToolTip("Five steps: pick a playbook, line up a formation, choose run or pass, draw routes, place the play.")
-        self.navigation.addItem(create_item)
-        career_item = QListWidgetItem("  MyCareer")
-        career_item.setData(Qt.UserRole, "my_career")
-        career_item.setSizeHint(QSize(210, 44))
-        career_item.setToolTip("Prepare MyPlayer, a created quarterback, and the paired draft save. Experimental and unwitnessed.")
-        self.navigation.addItem(career_item)
-        scorebar_item = QListWidgetItem("  Scorebar")
-        scorebar_item.setData(Qt.UserRole, "scorebar")
-        scorebar_item.setSizeHint(QSize(210, 44))
-        scorebar_item.setToolTip("Design the in-game scorebar: pick a preset, recolour each part or use your "
-                                 "own pictures, then hand the folder to Build. Experimental and unwitnessed.")
-        self.navigation.addItem(scorebar_item)
+        # As wide as its longest name needs; the list's own hint is wider and takes that width from every page.
+        names = QFont(self.navigation.font())
+        names.setPixelSize(SIZE_BODY)       # the style sheet's size; it is not applied to the list yet
+        metrics = QFontMetrics(names)
+        widest = max(metrics.horizontalAdvance(self.navigation.item(row).text())
+                     for row in range(self.navigation.count()))
+        self.navigation.setMinimumWidth(max(216, min(widest + 44, 264)))
+        self.navigation.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Expanding)
         side_layout.addWidget(self.navigation, 1)
+        # The first visit shows one page and this button; it opens the list of every other page. Someone who has worked
+        # on a disc of his own before gets the list right away.
+        self.customize_button = QPushButton("Customize")
+        self.customize_button.setObjectName("sidebarButton")
+        self.customize_button.setToolTip("Show every page: rosters, uniforms, stadiums, gameplay, sound and the full build.")
+        self.customize_button.clicked.connect(self._open_customize)
+        side_layout.addWidget(self.customize_button)
+        self._sidebar_gap = QLabel()        # takes the free height while the list is folded to its first row
+        side_layout.addWidget(self._sidebar_gap, 1)
 
-        safety = QLabel(   # b780-uxfix: say what the Studio does, in plain words
-            "ORIGINAL STAYS SAFE\nYour original game file is never changed. The Studio always "
-            "saves a new file."
-        )
+        safety = QLabel("Your original game file is never changed. The Studio always saves a new file.")
         safety.setObjectName("safetyCard")
         safety.setWordWrap(True)
+        safety.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Minimum)     # the page names set the width, not this note
         safety.setAccessibleName("Source safety")
         safety.setAccessibleDescription(
             "The original game disc is opened read-only; check the destination before writing a copy."
@@ -3001,49 +3131,94 @@ class StudioMainWindow(QMainWindow):
         workspace_layout = QVBoxLayout(workspace)
         workspace_layout.setContentsMargins(0, 0, 0, 0)
         workspace_layout.setSpacing(0)
-        workspace_layout.addWidget(self._build_header())
+        self._header = self._build_header()
+        workspace_layout.addWidget(self._header)
 
         # The footer owns the status line, progress bar, and the Undo/Revert
         # controls that _refresh_action_states touches. Pages are built next,
         # and an embedded panel constructed against an already-loaded game
         # reports its state during construction -- which reached those widgets
         # before they existed and took the window down before it appeared.
-        footer = self._build_footer()
+        footer = self._footer = self._build_footer()
 
         self.pages = QStackedWidget()
         self.pages.setObjectName("pages")
-        self.welcome_page = self._build_welcome_page()
-        self.pages.addWidget(self._page_scroll_host(self.welcome_page))
-        self._add_lazy_page("build_share", self._build_build_share_page)   # b780-uxfix: second, as in the sidebar
-        for category in PRODUCT_CATEGORY_ORDER:
-            self._add_lazy_page(category.value, lambda category=category: self._build_category_page(category))
+        self.home_page = self._build_home_page()
+        self.welcome_page = self.home_page
         self._roster_editor_panel = _BuildContextRosterPanel(self.facade)
         self._watch_roster_work()  # b780-uxfix: roster, staff and franchise edits mark the title
-        self.pages.addWidget(self._page_scroll_host(self._roster_editor_panel))
         self._models_panel = ModelsPanel(self.facade)
         self._models_panel.project_changed.connect(self._models_project_changed)
-        self.pages.addWidget(self._page_scroll_host(self._models_panel))
         self._animations_panel = AnimationsPanel(self.facade)
-        self.pages.addWidget(self._page_scroll_host(self._animations_panel))
         self._create_play_page = self._build_create_play_page()
         self._play_info_panel = PlayInfoPanel()
         self._create_play_tabs = QTabWidget()
         self._create_play_tabs.addTab(self._create_play_page, "Create a Play")
         self._create_play_tabs.addTab(self._play_info_panel, "Info")
-        self.pages.addWidget(self._page_scroll_host(self._create_play_tabs))
         self._my_career_panel = MyCareerPanel()
         self._my_career_panel.setup_ready.connect(self._my_career_setup_ready)
         self._my_career_panel.earned_events_ready.connect(self._my_career_events_ready)
         self._sync_mycareer_position_scheme()
-        self.pages.addWidget(self._page_scroll_host(self._my_career_panel))
-        self._add_lazy_page("scorebar", self._build_scorebar_page)
+        ready_pages = {"welcome": self.home_page, "rosters": self._roster_editor_panel, "models": self._models_panel,
+                       "animations": self._animations_panel, "create_play": self._create_play_tabs,
+                       "my_career": self._my_career_panel}
+        lazy_pages = {"build_share": self._build_build_share_page, "scorebar": self._build_scorebar_page}
+        for key, _group in self._navigation_keys():
+            if key in ready_pages:
+                self.pages.addWidget(self._page_scroll_host(ready_pages[key]))
+            elif key in lazy_pages:
+                self._add_lazy_page(key, lazy_pages[key])
+            else:
+                category = ProductCategory(key)
+                self._add_lazy_page(key, lambda category=category: self._build_category_page(category))
         workspace_layout.addWidget(self.pages, 1)
         workspace_layout.addWidget(footer)
         root_layout.addWidget(workspace, 1)
 
         self.navigation.currentRowChanged.connect(self._show_workspace)
         self.navigation.currentRowChanged.connect(self._refresh_entered_page)
+        self.navigation.currentRowChanged.connect(self._frame_for_page)
         self.navigation.setCurrentRow(0)
+        self._show_all_pages(self._recent_source() is not None)
+
+    @staticmethod
+    def _navigation_keys():
+        """Every page in the order of the sidebar, with the heading that starts a group."""
+        for heading, keys in NAVIGATION_GROUPS:
+            for index, key in enumerate(keys):
+                yield getattr(key, "value", key), heading if index == 0 else ""
+
+    def _navigation_text(self, key: str) -> tuple[str, str]:
+        if key in NAVIGATION_TEXTS:
+            return NAVIGATION_TEXTS[key]
+        category = ProductCategory(key)
+        title = category_display_title(self.product_catalog, category)
+        if category is ProductCategory.FIELD_ART_CREATE_TEAM:
+            return title, ("The field art of the game's own Create-a-Team teams (fictional logos by design). "
+                           "Open NFL end zones and field surfaces in All Textures.")
+        return title, title
+
+    def _show_all_pages(self, shown: bool) -> None:
+        """Show or fold the list of pages below Home."""
+        for row in range(1, self.navigation.count()):
+            self.navigation.setRowHidden(row, not shown)
+        self.customize_button.setVisible(not shown)
+        self._sidebar_gap.setVisible(not shown)
+        self.navigation.setMaximumHeight(QWIDGETSIZE_MAX if shown else NAVIGATION_ROW + 8)
+        if shown:       # the list was one row high until now: bring the open page's name into view
+            QTimer.singleShot(0, bound(self, lambda: self.navigation.scrollToItem(self.navigation.currentItem())))
+
+    def _open_customize(self, _checked: bool = False) -> None:
+        self._show_all_pages(True)
+        self._go_to_build_share()
+
+    def _frame_for_page(self, row: int) -> None:
+        """Home is one page and one button: the project buttons above and below belong to the other pages."""
+        home = self._navigation_key(row) == "welcome"
+        self._header.setVisible(not home)
+        self._footer.setVisible(not home)
+        if not home and self.navigation.isRowHidden(row):
+            self._show_all_pages(True)      # a link, a shortcut or a script opened a page of the folded list
 
     @property
     def uniform_catalog(self):
@@ -3084,6 +3259,8 @@ class StudioMainWindow(QMainWindow):
             raise
         self.pages.removeWidget(placeholder)
         self.pages.insertWidget(row, self._page_scroll_host(page))
+        if self.styleSheet():
+            polish_controls(page)       # else _polish_built_pages does it
         self.pages.setCurrentIndex(self.navigation.currentRow())
         placeholder.deleteLater()
         if self._navigation_key(row) == "build_share":
@@ -3091,8 +3268,6 @@ class StudioMainWindow(QMainWindow):
             self._pending_build_navigation_preset = None
             if preset:
                 self._apply_build_navigation_preset(preset)
-            if getattr(self, "_pending_share_install", False):   # b780-uxfix: Getting Started's Install button
-                QTimer.singleShot(0, self._run_share_install)
         self._refresh_action_states()
 
     def _show_workspace(self, row, *, select=True):
@@ -3165,6 +3340,7 @@ class StudioMainWindow(QMainWindow):
             requester="text",
             team_names_enabled=self._team_names_preview_enabled,
             modern_naming_enabled=self._modern_naming_preview_enabled,
+            keep_washington_enabled=self._keep_washington_preview_enabled,
             require_mutation_admission=self._require_specialist_mutation_admission,
         )
         crib_specialist_host = _EmbeddedOperationGuardedHost(
@@ -3256,7 +3432,7 @@ class StudioMainWindow(QMainWindow):
             self._edge_panel = GameplayPatchesPanel(
                 self.facade, patches=TEXT_PATCHES, title="Position names",
                 intro="Change what the game calls positions and write one copy. "
-                      "For presets and other changes, use ★ Build & Share.",
+                      "For presets and other changes, use Build & Share.",
                 target_suffix="position names",
             )
             identity_tabs.addTab(self._edge_panel, "Position Names (EDGE)")
@@ -3332,7 +3508,7 @@ class StudioMainWindow(QMainWindow):
             self._audio_panel.audio_annotation_changed.connect(
                 lambda _asset_id: self._mark_workspace_changed()
             )
-            self._audio_panel.setToolTip("Browse, preview, export and replace supported audio — drop any common file (MP3, WAV, FLAC, OGG, M4A); it is converted to the slot's exact shape when FFmpeg is available.")
+            self._audio_panel.setToolTip("Browse, preview, export and replace supported audio: drop any common file (MP3, WAV, FLAC, OGG, M4A); it is converted to the slot's exact shape when FFmpeg is available.")
             self._audio_panel.setAccessibleDescription("Audio workspace: searchable playable cues and ranges with replace support for exact-slot standalone and streaming-range sounds.")
             # Sounds: the rotating SFX banks (hits, whistles, crowd
             # reactions, QB cadence) and the standalone AUDO cues,
@@ -3438,21 +3614,20 @@ class StudioMainWindow(QMainWindow):
     def _build_header(self) -> QWidget:
         header = QFrame()
         header.setObjectName("header")
-        header.setMinimumHeight(70)
+        header.setMinimumHeight(56)
         layout = QHBoxLayout(header)
         layout.setContentsMargins(24, 10, 24, 10)
         layout.setSpacing(8)
         title_box = QVBoxLayout()
         title_box.setSpacing(0)
-        self.page_eyebrow = QLabel("ESPN NFL 2K5 • XBOX")
-        self.page_eyebrow.setObjectName("eyebrow")
-        self.page_title = QLabel("Getting Started")
+        self.page_title = WrappedLabel("Home")
         self.page_title.setObjectName("pageTitle")
-        title_box.addWidget(self.page_eyebrow)
         title_box.addWidget(self.page_title)
         layout.addLayout(title_box)
-        layout.addStretch(1)
-        self.source_pill = QLabel("●  No disc open")
+        actions = QWidget()
+        action_layout = FlowLayout(actions, spacing=8, align_right=True, pin_parent_height=True)
+        layout.addWidget(actions, 1, Qt.AlignVCenter)
+        self.source_pill = QLabel("No disc open")
         self.source_pill.setObjectName("sourcePill")
         self.source_pill.setAccessibleName("Loaded game status")
         self.source_pill.setToolTip(
@@ -3473,7 +3648,7 @@ class StudioMainWindow(QMainWindow):
         self.save_project_button = QPushButton("Save project")
         self.save_project_button.setObjectName("secondaryButton")
         self.save_project_button.setToolTip(
-            "Save the edits in this project as a .2k5mod file. ★ Rosters has separate save buttons."
+            "Save the edits in this project as a .2k5mod file. Rosters has separate save buttons."
         )
         self.save_project_button.setAccessibleName("Save the current mod project")
         self.save_project_button.setAccessibleDescription(
@@ -3490,173 +3665,77 @@ class StudioMainWindow(QMainWindow):
             self.open_source_button.toolTip()
         )
         self.open_source_button.clicked.connect(self._choose_source)
-        layout.addWidget(self.source_pill)
-        layout.addWidget(self.open_project_button)
-        layout.addWidget(self.save_project_button)
-        layout.addWidget(self.open_source_button)
+        action_layout.addWidget(self.source_pill)
+        action_layout.addWidget(self.open_project_button)
+        action_layout.addWidget(self.save_project_button)
+        action_layout.addWidget(self.open_source_button)
         self.navigation.currentRowChanged.connect(self._update_header_title)
         self.navigation.currentRowChanged.connect(self._refresh_action_bar_for_page)
         return header
 
-    def _build_welcome_page(self) -> QWidget:
-        page = QWidget()
-        outer = QVBoxLayout(page)
-        outer.setContentsMargins(34, 28, 34, 26)
-        outer.setSpacing(16)
-        hero = QLabel("Make NFL 2K5 yours.")
-        hero.setObjectName("heroTitle")
-        hero.setWordWrap(True)     # b780 CI: with wide text the one-line title set the page width (1,283 px)
-        hero.setMinimumWidth(120)
-        sub = QLabel(
-            "Install SOFTDRINK 2K28 on your own game file, or open your game file to choose patches, edit your "
-            "roster and replace uniforms and artwork. The Studio always saves a new copy."
-        )
-        sub.setObjectName("heroSubtitle")
-        sub.setWordWrap(True)
-        sub.setMaximumWidth(820)
-        outer.addWidget(hero)
-        outer.addWidget(sub)
-
-        steps = QHBoxLayout()
-        steps.setSpacing(12)
-        # b780-uxfix: the four steps of the common job (install SOFTDRINK 2K28 and play it), xemu setup included
-        for number, title, body in (
-            ("1", "Get your two files", "Your NFL 2K5 game file (.iso) and the SOFTDRINK 2K28 download (.2k5patch)."),
-            ("2", "Install", "Press Install SOFTDRINK 2K28 and pick the two files. Your original file is never changed."),
-            ("3", "Set up xemu once", "System Memory 128 MiB and the Complex 4627 BIOS, then restart xemu (Help ▸ Set up xemu)."),
-            ("4", "Play", "Press Play latest disc in xemu, or in xemu choose Machine > Load Disc."),
-        ):
-            card = QFrame()
-            card.setObjectName("stepCard")
-            card_layout = QVBoxLayout(card)
-            card_layout.setContentsMargins(16, 15, 16, 15)
-            card_layout.setSpacing(6)
-            number_label = QLabel(number)
-            number_label.setObjectName("stepNumber")
-            title_label = QLabel(title)
-            title_label.setObjectName("cardTitle")
-            title_label.setWordWrap(True)     # b780 CI: with Windows font metrics "Set up xemu once" clipped in its card
-            body_label = QLabel(body)
-            body_label.setObjectName("cardBody")
-            body_label.setWordWrap(True)
-            body_label.setMinimumWidth(120)
-            card.setMinimumWidth(150)
-            card.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-            card_layout.addWidget(number_label)
-            card_layout.addWidget(title_label)
-            card_layout.addWidget(body_label, 1)
-            steps.addWidget(card, 1)
-        outer.addLayout(steps)
-
-        start = QFrame()
-        start.setObjectName("callout")
-        # Text on top, the buttons on their own row: four buttons beside a sentence
-        # forced the page wider than a 1366-px window.
-        start_layout = QVBoxLayout(start)
-        start_layout.setContentsMargins(20, 15, 20, 15)
-        start_layout.setSpacing(10)
-        start_text = QVBoxLayout()
-        start_text.setSpacing(2)
-        ready = QLabel("Start here")
-        ready.setObjectName("cardTitle")
-        ready_sub = QLabel(
-            "Most people start with Install SOFTDRINK 2K28: you need your NFL 2K5 game file (.iso) and the "
-            "SOFTDRINK 2K28 download (.2k5patch). To make your own changes, open your game file instead."
-        )
-        ready_sub.setWordWrap(True)
-        ready_sub.setObjectName("cardBody")
-        self.welcome_ready = ready
-        self.welcome_ready_sub = ready_sub
-        start_text.addWidget(ready)
-        start_text.addWidget(ready_sub)
-        start_layout.addLayout(start_text)
-        # b780 CI (windows-latest): with Windows font metrics the four buttons in one row ran to 1809 px in a
-        # 1280-px window. A flow layout wraps them to a second line instead of widening the page, whatever the font.
-        start_buttons = FlowLayout(spacing=10, pin_parent_height=True)   # b780 CI round 4: the box gets its exact height
-        # b780-uxfix: most people came for SOFTDRINK 2K28, so its installer is the first, primary
-        # button (the same three steps as Install & Share). The roster route stays enabled without
-        # a disc: a Finn user opens an Xbox save there. Uniforms stay one click away in the sidebar.
-        install_button = QPushButton("Install SOFTDRINK 2K28…")
-        install_button.setObjectName("primaryButton")
-        install_button.setToolTip(
-            "Most people start here. You pick your NFL 2K5 game file (.iso), then the SOFTDRINK 2K28 download "
-            "(.2k5patch), then where to save the new disc. About 5 minutes. Your original file is never changed.")
-        install_button.setAccessibleName("Install SOFTDRINK 2K28")
-        install_button.clicked.connect(self._install_softdrink_from_start)
-        open_button = QPushButton("Open game disc…")
-        open_button.setObjectName("secondaryButton")
-        open_button.setToolTip("Open your ESPN NFL 2K5 USA Xbox disc image: a .iso or .xiso file (both work, they are the same kind "
-                               "of file). The source file is kept unchanged.")
-        open_button.clicked.connect(self._choose_source)
-        softdrink_button = QPushButton("Make my own disc (fixes only)  \u2192")
-        softdrink_button.setObjectName("secondaryButton")
-        softdrink_button.setToolTip("Choose your own gameplay fixes on ★ Build & Share, starting from the Basic preset "
-                                    "(the 2004 game with the 2K5 fixes). This does not install SOFTDRINK 2K28. "
-                                    "Needs an open disc; you can untick anything before Make my disc.")
-        softdrink_button.clicked.connect(lambda: self._go_to_build_share("softdrink_basic"))
-        rosters_button = QPushButton("Edit rosters  \u2192")
-        rosters_button.setObjectName("secondaryButton")
-        rosters_button.setToolTip("★ Rosters: players, ratings, equipment, contracts and depth order, from the open disc or an Xbox save.")
-        rosters_button.clicked.connect(self._go_to_rosters)
-        # b780-uxfix (beginner review 9.1): after a restart the last game file was only under File > Recent discs
-        continue_button = QPushButton("")
-        continue_button.setObjectName("secondaryButton")
-        continue_button.hide()
-        continue_button.clicked.connect(self._continue_with_recent_source)
-        self.welcome_continue_button = continue_button
-        self.welcome_install_button = install_button
-        self.welcome_open_button = open_button
-        self.welcome_task_buttons = (softdrink_button, rosters_button)
-        # b780 CI: each start button keeps its natural width (the flow layout wraps them to more rows); only a caption
-        # wider than the whole row is drawn elided, with a tooltip
-        for start_button in (install_button, open_button, softdrink_button, rosters_button, continue_button):
-            make_shrinkable(start_button)
-        start_buttons.addWidget(install_button)
-        start_buttons.addWidget(open_button)
-        start_buttons.addWidget(softdrink_button)
-        start_buttons.addWidget(rosters_button)
-        start_layout.addLayout(start_buttons)
-        # b780-uxfix2: Continue gets its own row; beside the four it clipped every label at 1280x720
-        continue_row = QHBoxLayout()
-        continue_row.setSpacing(10)
-        continue_row.addWidget(continue_button)
-        continue_row.addStretch(1)
-        start_layout.addLayout(continue_row)
-        outer.addWidget(start)
-        discord = QLabel(
-            "Stuck? The FAQ (Help ▸ Questions and answers) covers the common first-run questions: .iso or .xiso, no disc "
-            "drive, a sharper picture, a game that will not start. Still stuck? "
-            f'<a href="{update_check.COMMUNITY_DISCORD}">Ask on the Discord</a> '
-            "(also under Help ▸ Join the Discord…)."
-        )
-        discord.setObjectName("cardBody")
-        discord.setWordWrap(True)  # b780-b13: the longer sentence must wrap, not widen the page
-        discord.setTextFormat(Qt.RichText)
-        discord.setOpenExternalLinks(True)
-        discord.setTextInteractionFlags(Qt.TextBrowserInteraction)
-        discord.setAccessibleName("Community help link")
-        outer.addWidget(discord)
-        outer.addStretch(1)
+    def _build_home_page(self) -> QWidget:
+        page = HomePage()
+        page.customize_requested.connect(self._open_customize)
+        page.continue_requested.connect(self._continue_with_recent_source)
+        page.play_requested.connect(self._launch_xemu)
+        page.questions_requested.connect(self._open_questions)
+        page.setup_xemu_requested.connect(self._set_up_xemu_from_home)
+        self.softdrink_setup = setup = SoftdrinkSetup(page, open_disc=self._open_disc_path)
+        page.open_folder_requested.connect(lambda: show_in_folder(setup.receipt["target"]["path"]) if setup.receipt else None)
+        setup.disc_ready.connect(self._softdrink_installed)
+        setup.customization_progress.connect(lambda words, part: self._build_panel.show_softdrink_progress(words, part))
+        setup.customization_failed.connect(lambda message: self._build_panel.show_softdrink_status(message))
+        setup.customization_ready.connect(self._load_softdrink_start)
         return page
 
-    def _install_softdrink_from_start(self) -> None:
-        """Getting Started's Install SOFTDRINK 2K28…: open Install & Share and run its three-step install."""
+    def _set_up_xemu_from_home(self) -> None:
+        self._configure_xemu()
+        self.home_page.set_can_play(bool(getattr(self.facade, "can_launch_xemu", False)))
 
-        self._go_to_build_share()
-        if getattr(self, "_share_panel", None) is None:
-            self._pending_share_install = True   # Build & Share is still loading; _ensure_workspace runs it
+    def _open_questions(self) -> None:
+        faq = _faq_document()
+        if faq is None:
+            self._set_status("The questions and answers are not included in this build; see the website.")
+        else:
+            _show_help_document(self, faq)
+
+    def _open_disc_path(self) -> str:
+        """The game disc open in the Studio, for the installer's first question."""
+        source = getattr(self, "_last_prefilled_source", None)
+        return str(source) if source else ""
+
+    def _softdrink_installed(self, receipt: dict) -> None:
+        self._register_external_disc(str(receipt["target"]["path"]), receipt.get("console_memory"))
+        self.home_page.set_can_play(bool(getattr(self.facade, "can_launch_xemu", False)))
+
+    def _load_softdrink_start(self, recipe: dict) -> None:
+        """Build's first starting point: the released options and artwork, every box ready to be changed."""
+        panel = self._build_panel
+        try:
+            self._load_softdrink_recipe(recipe)
+        except (ValueError, OSError) as exc:
+            panel.show_softdrink_status(f"SOFTDRINK 2K28 could not be opened: {exc}")
             return
-        self._run_share_install()
+        panel.show_softdrink_status(START_LOADED)
 
-    def _run_share_install(self) -> None:
-        self._pending_share_install = False
-        tabs = getattr(self, "_build_share_page", None)
-        if tabs is not None:
-            tabs.setCurrentWidget(self._share_panel)
-        self._share_panel.install_softdrink()
+    def _load_softdrink_recipe(self, recipe: dict) -> None:
+        """Put the released options on the Build page and into the project, then read the open disc again."""
+        self._build_panel.load_softdrink_sources(recipe)
+        self._capture_music_build_settings()    # the project's older choices come back to the page after the read
+        # Recheck a disc opened before its external marks were extracted.
+        source = getattr(self, "_last_prefilled_source", None)
+        if source is not None:
+            self._prefill_panels_from_source(source)
+        else:
+            self._build_panel.read_again()     # its own Choose… opened a disc the window doesn't know
+
+    def _install_softdrink_from_start(self) -> None:
+        """Install & Share's Install SOFTDRINK 2K28 uses the Home page, so there is one way to install."""
+        self.navigation.setCurrentRow(self._navigation_row("welcome"))
+        self.softdrink_setup.begin()
 
     def _go_to_rosters(self) -> None:
-        """Select ★ Rosters (Getting Started's Edit rosters button); works without a disc."""
+        """Select Rosters (Getting Started's Edit rosters button); works without a disc."""
 
         for row in range(self.navigation.count()):
             if self.navigation.item(row).data(Qt.UserRole) == "rosters":
@@ -3664,7 +3743,7 @@ class StudioMainWindow(QMainWindow):
                 return
 
     def _go_to_build_share(self, preset: str | None = None) -> None:
-        """Select ★ Build & Share; ``preset`` ticks a SOFTDRINK preset for a fresh selection.
+        """Select Build & Share; ``preset`` ticks a SOFTDRINK preset for a fresh selection.
 
         Only the Getting Started button asks for a preset.  It is applied after the disc has
         been inspected, and only when nothing is ticked yet: ordinary navigation and a set of
@@ -3883,7 +3962,7 @@ class StudioMainWindow(QMainWindow):
         self.import_team_kit_button.setToolTip(
             "Validate every PNG first, then stage only pixel changes as one Undo action."
         )
-        self.import_digit_sheet_button = QPushButton("Import number sheet 0–9…")
+        self.import_digit_sheet_button = QPushButton("Import number sheet 0-9…")
         self.import_digit_sheet_button.setObjectName("secondaryButton")
         self.import_digit_sheet_button.setProperty("teamKitAction", "digit-sheet")
         self.import_digit_sheet_button.setAccessibleName(
@@ -4034,7 +4113,7 @@ class StudioMainWindow(QMainWindow):
         panel_layout.addLayout(row)
 
         self.unif_color_status = QLabel(
-            "Load your NFL 2K5 XISO to read this uniform's original colours — then pick facemask and turtleneck colours below."
+            "Load your NFL 2K5 XISO to read this uniform's original colours: then pick facemask and turtleneck colours below."
         )
         self.unif_color_status.setObjectName("mutedLabel")
         self.unif_color_status.setWordWrap(True)
@@ -4074,7 +4153,7 @@ class StudioMainWindow(QMainWindow):
             f"Asset {uniform_set.asset_code}"
         )
         return (
-            f"{owner} — {uniform_set.style_label} "
+            f"{owner}: {uniform_set.style_label} "
             f"{uniform_set.side_name.title()} [{uniform_set.selector}]"
         )
 
@@ -4167,7 +4246,7 @@ class StudioMainWindow(QMainWindow):
             self._refresh_unif_color_swatches()
             state = "Staged project edit" if modified else "Retail source"
             self.unif_color_status.setText(
-                f"{state} for {selector} — facemask/faceshield "
+                f"{state} for {selector}: facemask/faceshield "
                 f"#{self._pending_facemask[2:]}, HI_turtleneck "
                 f"#{self._pending_turtleneck[2:]}."
             )
@@ -4183,7 +4262,7 @@ class StudioMainWindow(QMainWindow):
             hint = friendly_fix_hint(message)
             detail = message.strip()
             if hint is not None:
-                detail = f"{detail} — {hint}"
+                detail = f"{detail}: {hint}"
             self.unif_color_status.setText(
                 f"Could not read {selector}: {detail} "
                 f"Nothing was staged. Pick another set or reload your XISO."
@@ -4286,7 +4365,7 @@ class StudioMainWindow(QMainWindow):
             )
             if bool(chosen[2]):
                 self.unif_color_status.setText(
-                    f"Staged for {selector} — facemask/faceshield "
+                    f"Staged for {selector}: facemask/faceshield "
                     f"#{chosen[0][2:]}, HI_turtleneck #{chosen[1][2:]}. "
                     "Build Modded XISO to write them to a copy of your disc."
                 )
@@ -4471,7 +4550,7 @@ class StudioMainWindow(QMainWindow):
         row = next((r for r in rows if r.player_index == index), None)
         if row is None:
             return
-        lines = [f"{row.name} — face_id {row.face_id}"]
+        lines = [f"{row.name}: face_id {row.face_id}"]
         for asset in row.assets:
             origin = ("linked by the roster record"
                       if asset.link in ("face_id", "photo_id") else "matched by name")
@@ -4519,7 +4598,7 @@ class StudioMainWindow(QMainWindow):
             notice = QLabel(note)
             notice.setObjectName("findingsBanner")
             notice.setWordWrap(True)
-            notice.setToolTip("Why this section has its current status — from the registry's finding notes. Hover to keep it visible while reading capabilities below.")
+            notice.setToolTip("Why this section has its current status: from the registry's finding notes. Hover to keep it visible while reading capabilities below.")
             notice.setAccessibleDescription("Registry finding explaining the status shown for these field-art entries.")
             layout.addWidget(notice)
 
@@ -4597,6 +4676,11 @@ class StudioMainWindow(QMainWindow):
             intro_label.setObjectName("mutedLabel")
             intro_label.setWordWrap(True)
             browser_layout.addWidget(intro_label)
+        if section.category == ProductCategory.FIELD_ART_CREATE_TEAM:
+            for caption, group in FIELD_ART_TEXTURE_LINKS:
+                button = QPushButton(caption)
+                button.clicked.connect(lambda _checked=False, group=group: self._browse_nfl_field_textures(group))
+                browser_layout.addWidget(button)
         search = QLineEdit()
         _configure_search_field(
             search,
@@ -4648,8 +4732,9 @@ class StudioMainWindow(QMainWindow):
         help_label.setObjectName("mutedLabel")
         help_label.setWordWrap(True)
         detail_layout.addWidget(help_label)
-        actions = QHBoxLayout()
-        actions.setSpacing(8)
+        tools = QWidget()
+        tools.setObjectName("buttonRow")
+        actions = FlowLayout(tools, spacing=8, pin_parent_height=True)
         export_button = QPushButton("Export PNG")
         export_button.setObjectName("secondaryButton")
         master_button = QPushButton("Save full-size master…")
@@ -4657,7 +4742,7 @@ class StudioMainWindow(QMainWindow):
         # Never silent-gray at construction: teach Load/import walls.
         master_boot = (
             "Load your game and import/replace artwork first so an authoring "
-            "master draft exists. Click still explains — button stays clickable."
+            "master draft exists. Click still explains: button stays clickable."
         )
         master_button.setEnabled(True)
         master_button.setToolTip(master_boot)
@@ -4678,7 +4763,7 @@ class StudioMainWindow(QMainWindow):
         actions.addWidget(edit_button)
         actions.addWidget(replace_button)
         actions.addWidget(revert_button)
-        detail_layout.addLayout(actions)
+        detail_layout.addWidget(tools)
         master_row = QHBoxLayout()
         master_row.setSpacing(8)
         master_row.addWidget(master_button)
@@ -4959,7 +5044,7 @@ class StudioMainWindow(QMainWindow):
         )
         scenes_layout.addWidget(apply_textures_button)
         scenes_note = QLabel(
-            "3D exports contain game data — keep them to yourself. Import needs the same vertices and faces."
+            "3D exports contain game data: keep them to yourself. Import needs the same vertices and faces."
         )
         scenes_note.setObjectName("mutedLabel")
         scenes_note.setWordWrap(True)
@@ -5149,7 +5234,7 @@ class StudioMainWindow(QMainWindow):
             layout.addWidget(where)
         elif backend.get("operation") == "write":
             where = QLabel(
-                "No in-app workspace yet — this one runs from the command line:"
+                "No in-app workspace yet: this one runs from the command line:"
             )
             where.setObjectName("findingsNote")
             where.setWordWrap(True)
@@ -5256,12 +5341,11 @@ class StudioMainWindow(QMainWindow):
         self.build_button.clicked.connect(self._choose_build_output)
         self.configure_xemu_button.clicked.connect(self._configure_xemu)
         self.launch_button.clicked.connect(self._launch_xemu)
-        # On ★ Build & Share the project controls hide (they are about staged
+        # On Build & Share the project controls hide (they are about staged
         # art/text/audio edits); this caption says where those went instead of
         # leaving an unexplained gap (X-08).
         self.build_share_caption = ElidedStatusLabel(
-            "This Build tab uses the changes selected here. Project edits use "
-            "Make disc from project on the editing pages.", max_lines=1
+            "“Make my disc” uses the choices on this page and all changes in your project.", max_lines=1
         )
         self.build_share_caption.setObjectName("buildShareCaption")
         self.build_share_caption.hide()
@@ -5496,7 +5580,7 @@ class StudioMainWindow(QMainWindow):
             if generation != self._preview_generation:
                 return
             if not preview.set_png(Path(value)):
-                self._set_status("Preview unavailable — the asset was not changed.")
+                self._set_status("Preview unavailable: the asset was not changed.")
 
         def failed(message: str) -> None:
             # Without this the panel sat on "Preparing ..." forever: the task
@@ -5506,7 +5590,7 @@ class StudioMainWindow(QMainWindow):
             # exactly how the missing All Textures decoder presented.
             if generation != self._preview_generation:
                 return
-            preview.set_empty(f"Preview unavailable — {message}")
+            preview.set_empty(f"Preview unavailable: {message}")
             self._set_status(f"Could not prepare {asset.label}: {message}")
 
         self._start_task(
@@ -5615,7 +5699,7 @@ class StudioMainWindow(QMainWindow):
                 f"{label} must be exactly {width}×{height}, and that image is "
                 f"{probe.source_width}×{probe.source_height}.\n\n"
                 f"Mod Studio will apply fit mode “{chosen_mode}”.\n\n"
-                "Your original file is not modified — the prepared copy is used "
+                "Your original file is not modified: the prepared copy is used "
                 "for this edit only.",
                 QMessageBox.Yes | QMessageBox.Cancel,
                 QMessageBox.Yes,
@@ -5624,14 +5708,14 @@ class StudioMainWindow(QMainWindow):
                 return None
         try:
             if self._fit_dir is None:
-                self._fit_dir = Path(tempfile.mkdtemp(prefix="2k5-fitted-"))
+                self._fit_dir, _cleanup = session_folder(self, "2k5-fitted-")
             staged = self._fit_dir / f"{_suggested_png_name(label)}"
             result = fit_to_png(path, width, height, staged, mode=chosen_mode)
         except ValidationError as exc:
             self._show_error(f"Could not resize that image. {exc}")
             return None
         verb = "Prepared" if needs_png_conversion else "Resized"
-        self._set_status(f"{verb} for {label} — {result.describe()} ({chosen_mode}).")
+        self._set_status(f"{verb} for {label}: {result.describe()} ({chosen_mode}).")
         return staged
 
     def _discard_texture_master_draft(self, asset_id: str) -> None:
@@ -5644,6 +5728,70 @@ class StudioMainWindow(QMainWindow):
     def _clear_texture_master_drafts(self) -> None:
         for asset_id in tuple(self._texture_master_drafts):
             self._discard_texture_master_draft(asset_id)
+
+    def _refuse_while_page_writes(self) -> bool:
+        """b81: refuse a close while a page is still writing a file (the write completes, the window stays live)."""
+
+        running = writes_in_progress(self)
+        if not running:
+            return False
+        names = [running[0]] + [name[0].lower() + name[1:] for name in running[1:]]
+        what = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+        verb, them = ("is", "it") if len(names) == 1 else ("are", "them")
+        message = f"{what} {verb} still being written. Wait for {them} to finish, then close."
+        self._set_status(message)
+        QMessageBox.information(self, "Still writing", message)
+        return True
+
+    def _stop_page_tasks(self) -> None:
+        """After an accepted close no page task may outlive the window.
+
+        b81 (B3batch 12/11 segfault): the Bump page's identity check hashed the whole image on
+        a pool thread after the window had closed, and its progress signal object was destroyed
+        under it. The same exit race exists for every page that reads or writes on a pool
+        thread, only shorter. So, once a close is accepted:
+        1. Bump cancels its read-only identity check at the next 16 MiB step (it can take minutes);
+        2. every page's private pool (each is a QThreadPool child of a page, so of this window:
+           Commentary, Presentation, Sounds, Throw tuning, Save, Playbooks, Models, Animations,
+           Gameplay patches, Crib, Audio, Build, Share and Bump, whichever were built) is waited for;
+        3. the window's own pool (Qt's global pool: window workers, the Coaches engine, MyCareer,
+           the Anniversary roster catalog, Music, the update check) is waited for.
+        A close is refused while a page still writes (_refuse_while_page_writes), so at a close only
+        reads are left, and they take seconds. The quit path (aboutToQuit) cannot refuse, so there
+        a running write is waited for, never abandoned. Nothing changes while the Studio stays open."""
+
+        if self._bump_panel is not None:
+            self._bump_panel.shutdown(0)        # cancel its identity check now; the waits are below
+        if self._build_panel is not None:
+            self._build_panel.shutdown(0)       # stop its estimate timers now
+        pools: list[QThreadPool] = []
+        for pool in [*self.findChildren(QThreadPool), self.thread_pool]:
+            if not any(pool is seen for seen in pools):
+                pools.append(pool)
+        holding = self._pools_holding_writes()
+        for pool in pools:
+            if any(pool is held for held in holding):
+                pool.waitForDone()              # a write: always waited for (only the quit can get here with one)
+        deadline = time.monotonic() + self._read_wait_ms / 1000
+        for pool in pools:
+            if not any(pool is held for held in holding):
+                # Reads: one shared budget, then the close proceeds as before M (a slow read is let go).
+                pool.waitForDone(max(0, int((deadline - time.monotonic()) * 1000)))
+
+    def _pools_holding_writes(self) -> list[QThreadPool]:
+        """Pools that run a write now: counted page writes, the busy embedded owners, blocking work, recovery."""
+        pools: list[QThreadPool] = list(write_pools(self))
+        for active, panel in ((self._embedded_build_busy, self._build_panel),
+                              (self._embedded_audio_busy, self._audio_panel),
+                              (self._embedded_crib_busy, self._crib_panel)):
+            busy = active or bool(panel is not None and getattr(panel, "operation_in_progress", False))
+            pool = getattr(panel, "_pool", None)
+            if busy and isinstance(pool, QThreadPool) and not any(pool is p for p in pools):
+                pools.append(pool)
+        if (self._embedded_music_busy or self._blocking or self._recovery_save_in_flight) and \
+                not any(self.thread_pool is p for p in pools):
+            pools.append(self.thread_pool)
+        return pools
 
     def _close_texture_master_workspace(self) -> None:
         """Remove private full-resolution snapshots after an accepted close."""
@@ -5840,7 +5988,7 @@ class StudioMainWindow(QMainWindow):
         from nfl_txtr import encode_rgba_png
 
         if self._fit_dir is None:
-            self._fit_dir = Path(tempfile.mkdtemp(prefix="2k5-fitted-"))
+            self._fit_dir, _cleanup = session_folder(self, "2k5-fitted-")
         staged = self._fit_dir / _suggested_png_name(f"{asset.asset_id}-edited")
         staged.write_bytes(encode_rgba_png(edited.width, edited.height, edited.rgba))
         changed_pixels = sum(
@@ -6141,7 +6289,7 @@ class StudioMainWindow(QMainWindow):
             revert_block = revert_tip = edit_block
         else:
             revert_block = revert_tip = (
-                "Nothing to revert—this visual asset is still original."
+                "Nothing to revert: this visual asset is still original."
             )
         state.revert_button.setEnabled(True)
         state.revert_button.setToolTip(revert_tip)
@@ -6230,7 +6378,7 @@ class StudioMainWindow(QMainWindow):
                 first = state.offset + 1
                 last = state.offset + len(state.rows)
                 state.range_label.setText(
-                    f"{first:,}–{last:,} of {state.total:,} indexed"
+                    f"{first:,}-{last:,} of {state.total:,} indexed"
                 )
                 state.asset_list.setCurrentRow(0)
             else:
@@ -6396,7 +6544,7 @@ class StudioMainWindow(QMainWindow):
         state.scene_metadata.setText(
             "Preparing private stadium assets from your own game.\n"
             f"First time only: about {ESTIMATED_PRIVATE_BYTES // (1024**2)} MB "
-            f"and {ESTIMATED_SECONDS_LOW // 60}–{ESTIMATED_SECONDS_HIGH // 60} "
+            f"and {ESTIMATED_SECONDS_LOW // 60}-{ESTIMATED_SECONDS_HIGH // 60} "
             "minutes. Later opens are instant."
         )
         state.count_label.setText("Preparing…")
@@ -6409,7 +6557,7 @@ class StudioMainWindow(QMainWindow):
             if total > 1 and completed <= total:
                 current.count_label.setText(f"{completed:,}/{total:,}")
                 current.scene_metadata.setText(
-                    f"{stage}…\n{completed:,} of {total:,} — first time only, "
+                    f"{stage}…\n{completed:,} of {total:,}, first time only, "
                     "later opens are instant."
                 )
             else:
@@ -6433,8 +6581,11 @@ class StudioMainWindow(QMainWindow):
                 "again; completed scenes are kept and resumed."
             )
 
+        # b81: the first open derives and writes the private Stadium Studio cache (ten to thirty minutes):
+        # a write, so a close is refused while it runs instead of waiting with the window frozen.
         self._start_task(
-            lambda progress: self.facade.stadium_scenes(search, progress),
+            writing(self, "The Stadium Studio cache",
+                    lambda progress: self.facade.stadium_scenes(search, progress), self.thread_pool),
             success,
             label="Loading Stadium Studio",
             blocking=False,
@@ -6717,7 +6868,7 @@ class StudioMainWindow(QMainWindow):
             import_scene.setEnabled(True)
             if not ready:
                 tip = (
-                    "Load your NFL 2K5 XISO first — Import edited model needs a prepared "
+                    "Load your NFL 2K5 XISO first: Import edited model needs a prepared "
                     "Stadium Studio scene. Topology must match the export."
                 )
             elif scene is None:
@@ -6740,7 +6891,7 @@ class StudioMainWindow(QMainWindow):
             apply_textures.setEnabled(True)
             if not ready:
                 tip = (
-                    "Load your NFL 2K5 XISO first — Apply textures from glTF needs "
+                    "Load your NFL 2K5 XISO first: Apply textures from glTF needs "
                     "a prepared Stadium Studio scene."
                 )
             elif scene is None:
@@ -6797,7 +6948,7 @@ class StudioMainWindow(QMainWindow):
         elif rep_block:
             rev_block = rev_tip = rep_block
         else:
-            rev_block = rev_tip = "Nothing to revert—this texture is still original."
+            rev_block = rev_tip = "Nothing to revert: this texture is still original."
         state.revert_button.setEnabled(True)
         state.revert_button.setToolTip(rev_tip)
         state.revert_button.setProperty("disableReason", rev_block)
@@ -7182,6 +7333,20 @@ class StudioMainWindow(QMainWindow):
             return selectors
         return (self._selected_set.selector,) if self._selected_set is not None else ()
 
+    def _browse_nfl_field_textures(self, group: str) -> None:
+        category = ProductCategory.TEXTURES
+        row = self._navigation_row(category)
+        self._ensure_workspace(row)
+        browser = self._visual_browsers[category]
+        index = browser.group_filter.findData(group)
+        if index < 0:
+            # Never fall back to every group: say why the link found nothing.
+            self._set_status(f"No {group} textures are listed yet. Open your game disc, then try again.")
+            return
+        browser.search.clear()
+        browser.group_filter.setCurrentIndex(index)
+        self.navigation.setCurrentRow(row)
+
     def _browse_selected_uniform_equipment(self) -> None:
         """Open the canonical visual browser on one set's equipment records."""
 
@@ -7297,7 +7462,7 @@ class StudioMainWindow(QMainWindow):
         asset = self._selected_asset
         self.component_help.setText(
             f"{asset.label}: this slot holds an exact {asset.width} × {asset.height} "
-            "image. Drop or choose any image, in any size or format — Mod Studio "
+            "image. Drop or choose any image, in any size or format: Mod Studio "
             "resizes it to the slot for you before anything enters your project."
         )
         self._refresh_action_states()
@@ -7319,7 +7484,7 @@ class StudioMainWindow(QMainWindow):
                 return
             path = Path(value)  # facade promises a path
             if not self.preview.set_png(path):
-                self._set_status("Preview unavailable — the asset was not changed.")
+                self._set_status("Preview unavailable: the asset was not changed.")
 
         self._start_task(
             lambda progress: self.facade.preview_asset(asset, progress),
@@ -7384,7 +7549,7 @@ class StudioMainWindow(QMainWindow):
         def success(result: object) -> None:
             self._clear_texture_master_drafts()
             display = str(getattr(self.facade, "source_display_name", "") or source.name)
-            self.source_pill.setText(f"●  Disc: {display}")
+            self.source_pill.setText(f"Disc: {display}")
             self.source_pill.setProperty("ready", True)
             self.source_pill.style().unpolish(self.source_pill)
             self.source_pill.style().polish(self.source_pill)
@@ -7396,6 +7561,9 @@ class StudioMainWindow(QMainWindow):
             self._active_source_sha256 = getattr(
                 self.facade, "source_sha256", None
             )
+            # b81: the open just hashed the whole image; the Bump page reuses that verdict for the same,
+            # unchanged file instead of reading 4.7-6.3 GB again (a changed file is hashed again).
+            remember_whole_image_digest(source, opened_identity, self._active_source_sha256)
             self._active_project_path = None
             self._active_project_identity = None
             self._workspace_dirty = False
@@ -7412,7 +7580,7 @@ class StudioMainWindow(QMainWindow):
                         f"Game opened, but recent-file state could not update: "
                         f"{str(exc).strip()}"
                     )
-            self._set_status(_result_message(result, "Disc opened — choose a task on the left."))
+            self._set_status(_result_message(result, "Disc opened: choose a task on the left."))
             self._refresh_edit_state()
 
             def refresh_loaded_source() -> None:
@@ -7431,6 +7599,8 @@ class StudioMainWindow(QMainWindow):
                     self._crib_panel.refresh(keep_selection=False)
                 self._load_selected_unif_colors()
                 self._prefill_panels_from_source(self._active_source_path)
+                if self._old_disc_offer is not None:
+                    self._old_disc_offer.look(self._active_source_sha256)
 
             if recovery is not None:
                 if (
@@ -7454,6 +7624,7 @@ class StudioMainWindow(QMainWindow):
 
             self._defer_until_blocking_task_finished(refresh_loaded_source)
 
+        opened_identity = file_identity(source)
         self._start_task(
             lambda progress: self.facade.load_source(source, progress),
             success,
@@ -7677,7 +7848,7 @@ class StudioMainWindow(QMainWindow):
             "A KEPT RETAIL badge means that slot will use its original number. "
             "The notes below say how the sheet was cut, which digits were simplified to fit, and why any stayed retail. "
             "The 57 comparison uses the jersey base colour at an estimated screen size. "
-            "The game adds lighting and camera-dependent detail. In-game appearance is unwitnessed.", dialog,
+            "The game adds lighting and camera-dependent detail. Not seen in the game yet.", dialog,
         )
         note.setWordWrap(True)
         layout.addWidget(note)
@@ -7733,7 +7904,7 @@ class StudioMainWindow(QMainWindow):
         )
         label, accepted = QInputDialog.getItem(
             self,
-            "Import a complete 0–9 digit sheet",
+            "Import a complete 0-9 digit sheet",
             "Which digit family should this sheet replace?",
             [row[0] for row in choices],
             current,
@@ -7947,7 +8118,7 @@ class StudioMainWindow(QMainWindow):
             self._active_project_path = identity.path
             self._active_project_identity = identity
             self._set_status(
-                _result_message(result, f"Project saved — {destination.name}.")
+                _result_message(result, f"Project saved: {destination.name}.")
             )
             self._workspace_dirty = False
             if self.workspace_store is not None:
@@ -8062,6 +8233,8 @@ class StudioMainWindow(QMainWindow):
                             f"{str(exc).strip()}"
                         )
             self._refresh_edit_state(rebuild_components=True)
+            if self._build_panel is not None:
+                self._build_panel.forget_start()
             self._restore_music_build_settings()
 
             def refresh_loaded_project() -> None:
@@ -8307,11 +8480,11 @@ class StudioMainWindow(QMainWindow):
             )
         else:
             headline = (
-                f"None of these {len(rows)} could be checked here — they will be "
+                f"None of these {len(rows)} could be checked here: they will be "
                 "decided at build time."
             )
 
-        self._set_status(f"Image check — {headline}")
+        self._set_status(f"Image check: {headline}")
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Warning if refused else QMessageBox.Information)
         box.setWindowTitle("Image check")
@@ -8364,7 +8537,7 @@ class StudioMainWindow(QMainWindow):
             except TypeError:
                 name = destination.name
             self._set_status(
-                _result_message(result, f"Build complete — {name} is ready for xemu.")
+                _result_message(result, f"Build complete: {name} is ready for xemu.")
             )
             from mod_editor.core.nfl2k5_build_service import summarize_kept_retail
             kept = tuple(getattr(result, "kept_retail", ()) or ())
@@ -8588,7 +8761,7 @@ class StudioMainWindow(QMainWindow):
         raise ValueError(f"Unknown workspace: {wanted}")
 
     def _row_category(self, row: int):
-        """The ProductCategory a sidebar row shows, or None for Getting Started and the ★ workspaces."""
+        """The ProductCategory a sidebar row shows, or None for Getting Started and the workspaces."""
 
         try:
             return ProductCategory(self._navigation_key(row))
@@ -8639,6 +8812,8 @@ class StudioMainWindow(QMainWindow):
             self._sync_uniform_helmet_finish()
             self._music_playlist_catalog = state.get("music_playlist_catalog")
             self._restore_music_build_settings(keep_current_when_empty=True)
+            if self._build_panel is not None and self._build_panel.renew_start():
+                self._capture_music_build_settings()
             if state.get("music_playlist_catalog_error"):
                 self.statusBar().showMessage(f"Playlist library unavailable: {state['music_playlist_catalog_error']}", 8000)
             self._describe_source_pill(state)
@@ -8649,7 +8824,7 @@ class StudioMainWindow(QMainWindow):
             if generation != self._source_generation:
                 return
             self._source_inspect_pending = False
-            self._set_status(f"Could not read build options: {message}")
+            self._set_status(f"Could not read build options: {plain_error(message)}")
             for panel in (self._build_panel, self._gameplay_patches_panel, self._edge_panel):
                 if panel is not None and hasattr(panel, "reading_failed"):
                     panel.reading_failed(message)
@@ -8694,7 +8869,7 @@ class StudioMainWindow(QMainWindow):
         #    install "Your disc" whenever it is empty or still following the last disc
         if self._share_panel is not None:
             self._share_panel.follow_source(source)
-        # 4. ★ Rosters: only an empty or auto-filled, unedited session follows the disc,
+        # 4. Rosters: only an empty or auto-filled, unedited session follows the disc,
         #    and only when the page is entered (an edited roster is never reset)
         self._roster_prefill_pending = True
         if self._navigation_key(self.navigation.currentRow()) == "rosters":
@@ -8724,7 +8899,7 @@ class StudioMainWindow(QMainWindow):
         kind = str(identity.get("kind", "")) if isinstance(identity, Mapping) else ""
         badge = {"retail-xiso": "original", "retail-raw": "original",
                  "repack": "repacked", "modified": "modified", "studio-built": "built with the Studio"}.get(kind, "")
-        self.source_pill.setText(f"●  Disc: {display}" + (f" · {badge}" if badge else ""))
+        self.source_pill.setText(f"Disc: {display}" + (f" · {badge}" if badge else ""))
         line = str(state.get("disc_identity_line") or "")
         self.source_pill.setToolTip(
             (line + "\n\n" if line else "")
@@ -8733,33 +8908,8 @@ class StudioMainWindow(QMainWindow):
         self.source_pill.setAccessibleDescription(self.source_pill.toolTip())
 
     def _refresh_welcome_state(self) -> None:
-        """Getting Started says what is open and what to do next (GS-04)."""
-
-        ready_label = getattr(self, "welcome_ready", None)
-        sub_label = getattr(self, "welcome_ready_sub", None)
-        if ready_label is None or sub_label is None:
-            return
-        if bool(getattr(self.facade, "source_ready", False)):
-            display = str(getattr(self.facade, "source_display_name", "") or "your disc")
-            ready_label.setText(f"Disc open: {display}")
-            sub_label.setText("Next: install SOFTDRINK 2K28 on this game file, make your own disc, or edit rosters.")
-        else:
-            ready_label.setText("Start here")
-            sub_label.setText(
-                "Most people start with Install SOFTDRINK 2K28: you need your NFL 2K5 game file (.iso) and the "
-                "SOFTDRINK 2K28 download (.2k5patch). To make your own changes, open your game file instead.")
-        for button in getattr(self, "welcome_task_buttons", ()):
-            button.setEnabled(True)
-        continue_button = getattr(self, "welcome_continue_button", None)
-        if continue_button is not None:
-            recent = None if bool(getattr(self.facade, "source_ready", False)) else self._recent_source()
-            continue_button.setVisible(recent is not None)
-            if recent is not None:
-                # b780-uxfix2: a long file name is shortened in the middle (the whole path is in the tooltip)
-                name = continue_button.fontMetrics().elidedText(recent.name, Qt.ElideMiddle, CONTINUE_NAME_WIDTH)
-                continue_button.setText(f"Continue with {name}")
-                continue_button.setToolTip(f"Open the game file you used last time: {recent}")
-                continue_button.setProperty("recent_source", str(recent))
+        """Home offers the game file of the last visit while no disc is open."""
+        self.home_page.set_recent(None if bool(getattr(self.facade, "source_ready", False)) else self._recent_source())
 
     def _recent_source(self) -> Path | None:
         """The most recent game file that still exists, or None."""
@@ -8774,9 +8924,10 @@ class StudioMainWindow(QMainWindow):
         return None
 
     def _continue_with_recent_source(self) -> None:
-        value = self.welcome_continue_button.property("recent_source")
-        if value:
-            self._request_source_switch(Path(value))
+        recent = self._recent_source()
+        if recent is not None:
+            self._open_customize()      # Home has no progress line; the check of the game file shows on Build & Share
+            self._request_source_switch(recent)
 
     def _refresh_player_assets_hint(self) -> None:
         search = getattr(self, "player_asset_search", None)
@@ -8789,13 +8940,13 @@ class StudioMainWindow(QMainWindow):
         else:
             search.setPlaceholderText("Player name…  (open your game disc first)")
 
-    def _register_external_disc(self, path: str) -> None:
-        """A disc written by ★ Rosters, ★ Models or Share is a disc Play latest can start (M09)."""
+    def _register_external_disc(self, path: str, console_memory: int | None = None) -> None:
+        """A disc written by Rosters, Models or Share is a disc Play latest can start (M09)."""
 
         if not path:
             return
         try:
-            self.facade.register_external_build(Path(path))
+            self.facade.register_external_build(Path(path), console_memory=console_memory)
         except Exception as exc:  # noqa: BLE001 - a missing file only means Play stays blocked
             self._set_status(str(exc))
             return
@@ -9009,23 +9160,9 @@ class StudioMainWindow(QMainWindow):
         self.close()
 
     def prepare_for_update_quit(self, proceed: Callable[[], None]) -> None:
-        """Settle unsaved work before an update is downloaded.
-
-        The update banner calls this before it downloads or spawns anything,
-        because the Windows installer waits for this process to exit before it
-        writes a file: an answer that arrives after the hand-off is an answer
-        that keeps the installer waiting, which is what beta 74 did. So the
-        two questions a closing studio can ask are both asked here instead.
-
-        A studio that is not free to close refuses the update outright rather
-        than starting one it cannot finish, and answering the unsaved-work
-        question sets ``_allow_close``, which ``closeEvent`` reads as the
-        decision instead of asking a second time. The drain fences above it,
-        an audio or build worker that must reach a safe boundary, are left
-        exactly as they are: they defer a close, they never prompt for one.
-        Cancelling simply never calls ``proceed``, and no update starts.
+        """Ask about unsaved work before downloading. A successful installer handoff
+        enables the one-time close override, while a failed download returns to editing.
         """
-
         if self._blocking:
             QMessageBox.information(
                 self,
@@ -9036,14 +9173,30 @@ class StudioMainWindow(QMainWindow):
             return
         if self._refuse_while_embedded_busy("update"):
             return
+        if self._refuse_while_page_writes():      # b81: never start an update over a page that is still writing
+            return
 
-        def go(_discarded: bool) -> None:
-            self._allow_close = True
-            proceed()
+        self._continue_after_unsaved("Updating Mod Studio", lambda _discarded: proceed())
 
-        self._continue_after_unsaved("Updating Mod Studio", go)
+    def _allow_update_quit(self, _plan: object) -> None:
+        self._allow_close = True
+
+    def showEvent(self, event) -> None:  # type: ignore[override]
+        super().showEvent(event)
+        wheel_scrolls_the_page(self)
 
     def closeEvent(self, event: QCloseEvent) -> None:  # type: ignore[override]
+        if self._update_banner.update_in_progress:
+            event.ignore()
+            return
+        disc_check = getattr(self, "_disc_check_dialog", None)
+        if disc_check is not None and disc_check.running:
+            if not disc_check.close_studio_requested:
+                disc_check.close_studio_requested = True
+                disc_check.reject()
+                self._defer_until_blocking_task_finished(self.close)
+            event.ignore()
+            return
         opening = getattr(self, '_project_open_worker', None)
         if opening is not None:
             opening.cancelled.set()
@@ -9061,7 +9214,11 @@ class StudioMainWindow(QMainWindow):
         if self._refuse_while_embedded_busy("close Mod Studio"):
             event.ignore()
             return
+        if self._refuse_while_page_writes():
+            event.ignore()
+            return
         if self._allow_close:
+            self._stop_page_tasks()
             self._close_texture_master_workspace()
             event.accept()
             return
@@ -9078,6 +9235,7 @@ class StudioMainWindow(QMainWindow):
             event.ignore()
             return
         if not self._workspace_dirty:
+            self._stop_page_tasks()
             self._close_texture_master_workspace()
             event.accept()
             return
@@ -9093,6 +9251,7 @@ class StudioMainWindow(QMainWindow):
             else:
                 self._clear_recovery_safely(only_for_active_source=True)
                 self._allow_close = True
+                self._stop_page_tasks()
                 self._close_texture_master_workspace()
                 event.accept()
         elif decision == "save":
@@ -9114,23 +9273,23 @@ class StudioMainWindow(QMainWindow):
         if self._active_project_path is not None:
             marker = "*" if self._workspace_dirty or roster_unsaved else ""
             self.setWindowTitle(
-                f"{self._active_project_path.name}{marker} — 2K5 Mod Studio"
+                f"{self._active_project_path.name}{marker} - 2K5 Mod Studio"
             )
             save_target = self._active_project_path.name
             save_tip = (
                 f"Save this project's edits to {save_target} (a .2k5mod file: your "
-                "replacements and text, never game data). ★ Rosters has separate save buttons."
+                "replacements and text, never game data). Rosters has separate save buttons."
             )
         elif self._workspace_dirty or roster_unsaved:
-            self.setWindowTitle("Untitled* — 2K5 Mod Studio")
+            self.setWindowTitle("Untitled* - 2K5 Mod Studio")
             save_tip = (
                 "Save the edits in this project as a .2k5mod file you can reopen or share. "
-                "★ Rosters has separate save buttons."
+                "Rosters has separate save buttons."
             )
         else:
             self.setWindowTitle("2K5 Mod Studio")
             save_tip = (
-                "Save the edits in this project as a .2k5mod file. ★ Rosters has separate save buttons."
+                "Save the edits in this project as a .2k5mod file. Rosters has separate save buttons."
             )
         self.save_project_button.setToolTip(save_tip)
         if self._save_project_action is not None:
@@ -9247,7 +9406,7 @@ class StudioMainWindow(QMainWindow):
         ready = bool(getattr(self.facade, "source_ready", False))
         if ready:
             display = str(getattr(self.facade, "source_display_name", "NFL 2K5"))
-            self.source_pill.setText(f"●  Disc: {display}")
+            self.source_pill.setText(f"Disc: {display}")
             self.source_pill.setProperty("ready", True)
             self.source_pill.style().unpolish(self.source_pill)
             self.source_pill.style().polish(self.source_pill)
@@ -9270,6 +9429,8 @@ class StudioMainWindow(QMainWindow):
         metadata_count = self._cue_label_count()  # b780-uxfix: cue labels only, not the saved Build choices
         selected = self._selected_asset is not None
         global_busy = self._blocking or self._embedded_operation_is_busy()
+        if hasattr(self, "_disc_check_action"):
+            self._disc_check_action.setEnabled(not global_busy)
         if self._build_panel is not None and hasattr(self._build_panel, 'equipment_refit_button'):
             self._build_panel.equipment_refit_button.setEnabled(not global_busy)
             self._build_panel.equipment_refit_choice.setEnabled(not global_busy)
@@ -9341,7 +9502,7 @@ class StudioMainWindow(QMainWindow):
                 revert_reason = colour_reason
             elif not self._selected_unif_color_modified:
                 revert_reason = (
-                    "Nothing to revert—this uniform set's colours are still original."
+                    "Nothing to revert: this uniform set's colours are still original."
                 )
             else:
                 revert_reason = ""
@@ -9369,9 +9530,7 @@ class StudioMainWindow(QMainWindow):
         if self._save_project_action is not None:
             self._save_project_action.setEnabled(can_save)
         if self._save_project_as_action is not None:
-            self._save_project_as_action.setEnabled(
-                ready and self._workspace_dirty and not global_busy
-            )
+            self._save_project_as_action.setEnabled(ready and not global_busy)
         self.undo_button.setEnabled(
             ready
             and bool(getattr(self.facade, "can_undo", False))
@@ -9403,7 +9562,7 @@ class StudioMainWindow(QMainWindow):
             check_blocker = "Open your game disc first."
         elif count <= 0:
             check_blocker = (
-                "Replace at least one image first — this checks what you have "
+                "Replace at least one image first: this checks what you have "
                 "staged."
             )
         elif global_busy:
@@ -9435,7 +9594,7 @@ class StudioMainWindow(QMainWindow):
             latest = None
         self.launch_button.setToolTip(
             blocker or (
-                f"Open the most recently made disc in xemu: {latest}. Load the disc roster and start a fresh franchise."
+                f"Open the most recently made disc in xemu: {latest}. Start a fresh franchise to play with its players."
                 if latest else "Open the most recently made disc in xemu."
             )
         )
@@ -9493,19 +9652,14 @@ class StudioMainWindow(QMainWindow):
         layout = QVBoxLayout(page)
         layout.setContentsMargins(32, 28, 32, 28)
         layout.setSpacing(16)
-        title = QLabel("Create a Play")
-        title.setStyleSheet("font-size: 28px; font-weight: 700;")
-        layout.addWidget(title)
         blurb = QLabel(
             "Five steps: pick a team, line up a formation, choose run or pass, draw supported routes, "
             "and place the play in the playbook. The editor checks the play's structure."
         )
         blurb.setWordWrap(True)
-        blurb.setStyleSheet("font-size: 15px;")
         layout.addWidget(blurb)
-        button = QPushButton("Create a play  \u2192")
-        button.setStyleSheet("font-size: 20px; font-weight: 600; padding: 14px 26px;")
-        button.setMinimumHeight(60)
+        button = QPushButton("Create a play")
+        button.setObjectName("primaryButton")
         button.clicked.connect(self._open_create_play_wizard)
         layout.addWidget(button, 0, Qt.AlignLeft)
         layout.addStretch(1)
@@ -9526,8 +9680,8 @@ class StudioMainWindow(QMainWindow):
 
     def _sprite_scorebar_folder_chosen(self, folder: str) -> None:
         self._scorebar_folder_chosen(folder)
-        self._build_panel.scorebug_check.setChecked(True)
-        self._build_panel.scorebug_runtime_check.setChecked(True)
+        with self._build_panel.own_choice():
+            self._build_panel.scorebug_runtime_check.setChecked(True)
         self._capture_music_build_settings()
         self._set_status("Sprite scorebug design and option handed to Build.")
 
@@ -9535,9 +9689,11 @@ class StudioMainWindow(QMainWindow):
         """Scorebar Studio saved a folder: fill the Build tab's scorebar folder field."""
         self._ensure_workspace(self._navigation_row("build_share"))
         self._build_panel.scorebug_folder_field.setText(folder)
+        with self._build_panel.own_choice():
+            self._build_panel.scorebug_check.setChecked(True)
         self._capture_music_build_settings()
         self._mark_workspace_changed()
-        self._set_status("Scorebar folder handed to Build. Tick Experimental ESPN scorebar on the Build tab.")
+        self._set_status("ESPN scorebar enabled in Build with the selected folder.")
 
     def _sync_mycareer_position_scheme(self, *_args):
         """Point the MyCareer picker at the retail or EDGE/LB position scheme.
@@ -9615,6 +9771,16 @@ class StudioMainWindow(QMainWindow):
         source = getattr(self.facade, "source_path", None)
         return bool(source and self._same_source(panel.source_field.text(), source))
 
+    def _keep_washington_preview_enabled(self) -> bool:
+        """The Build tab's Keep Washington Redskins box (b81 W4), so the Text tab's team-name preview leaves
+        Washington as the retail Redskins while it is ticked. Like the team-names box, it follows the open source."""
+        panel = getattr(self, "_build_panel", None)
+        if panel is None:
+            getter = getattr(self.facade, "project_build_settings", None)
+            return bool(getattr(self.facade, "source_ready", False) and callable(getter)
+                        and getter().get("keep_washington_redskins"))
+        return bool(panel.keep_washington_redskins_check.isChecked())
+
     def _refresh_team_names_preview(self, *_args) -> None:
         self._same_source_memo = None   # b780-uxfix: a new refresh measures the paths again
         panel = getattr(self, "_text_roster_panel", None)
@@ -9622,7 +9788,7 @@ class StudioMainWindow(QMainWindow):
             panel.reload()
 
     def _build_build_share_page(self) -> QWidget:
-        """★ Build & Share: one copy with every patch (Build) and the .2k5patch exchange (Share)."""
+        """Build & Share: one copy with every patch (Build) and the .2k5patch exchange (Share)."""
 
         tabs = QTabWidget()
         tabs.setObjectName("buildShareTabs")
@@ -9641,6 +9807,7 @@ class StudioMainWindow(QMainWindow):
         self._connect_helmet_finish()
         self._build_panel.team_names_2026_check.toggled.connect(self._refresh_team_names_preview)
         self._build_panel.modern_naming_check.toggled.connect(self._refresh_team_names_preview)
+        self._build_panel.keep_washington_redskins_check.toggled.connect(self._refresh_team_names_preview)
         self._build_panel.source_field.textChanged.connect(self._refresh_team_names_preview)
         self._build_panel.operation_guard = self._build_operation_guard
         self._build_panel.doctor_project = self._doctor_project_for_build  # b791-h3
@@ -9655,12 +9822,13 @@ class StudioMainWindow(QMainWindow):
             self._build_panel.set_music_policy(self._music_policy_values)
         self._connect_star_players()
         self._connect_book_set()
-        # ★ Rosters writes a roster-edits document; the Build tab carries it as the roster_edits step
+        # Rosters writes a roster-edits document; the Build tab carries it as the roster_edits step
         roster_editor = getattr(self, "_roster_editor_panel", None)
         if roster_editor is not None:
             roster_editor.configured_base_year = lambda: (
                 2026 if self._build_panel.season_check.isChecked()
                 or (self._build_panel._state or {}).get("season_2026") == "applied" else 2004)
+            roster_editor.portrait_build_choices = self._build_panel.portrait_build_choices
             self._build_panel.season_check.toggled.connect(roster_editor.use_build_year)
             roster_editor.roster_edits_changed.connect(self._build_panel.set_roster_edits)
             roster_editor.roster_edits_stale.connect(self._build_panel.mark_roster_edits_stale)
@@ -9678,15 +9846,17 @@ class StudioMainWindow(QMainWindow):
         self._share_panel.play_hook = lambda: self._launch_xemu if self.launch_button.isEnabled() else None
         self._build_panel.built.connect(self._share_panel.prefill_from_build)
         self._build_panel.built.connect(self._on_build_tab_built)
-        self._share_panel.disc_written.connect(self._register_external_disc)
+        self._share_panel.disc_written.connect(
+            lambda path: self._register_external_disc(path, self._share_panel.last_apply.get("console_memory"))
+        )
+        self._share_panel.install_hook = self._install_softdrink_from_start
+        self._build_panel.softdrink_requested.connect(self.softdrink_setup.customize)
+        self._build_panel.softdrink_cancelled.connect(self.softdrink_setup.cancel)
+
         def customize_softdrink(recipe):
             try:
-                self._build_panel.load_softdrink_sources(recipe)
+                self._load_softdrink_recipe(recipe)
                 tabs.setCurrentWidget(self._build_panel)
-                # Recheck a disc opened before its external marks were extracted.
-                source = getattr(self, "_last_prefilled_source", None)
-                if source is not None:
-                    self._prefill_panels_from_source(source)
             except (ValueError, OSError) as exc:
                 self._share_panel._apply_failed(str(exc))
         self._share_panel.customization_ready.connect(customize_softdrink)
@@ -9709,9 +9879,8 @@ class StudioMainWindow(QMainWindow):
         self._uniform_helmet_finish.addItem("Glossy (retail)", "glossy")
         self._uniform_helmet_finish.addItem("Matte", "matte")
         layout.addWidget(self._uniform_helmet_finish)
-        note = QLabel("ADVANCED / UNWITNESSED. Matte zeroes the one reflection weight every helmet shell shares "
-                      "(xevan: all helmets use the same reflection texture); Glossy is retail. Build & Share writes "
-                      "the choice into a new copy; this is the same setting as the Gameplay and Build tabs.")
+        note = QLabel("Matte takes the shine off every team's helmets; Glossy is the original look. This is the same setting as on "
+                      "the Gameplay and Build pages. Matte is not seen in the game yet.")
         note.setWordWrap(True)
         layout.addWidget(note)
         layout.addStretch(1)
@@ -9742,7 +9911,7 @@ class StudioMainWindow(QMainWindow):
         finally:
             combo.blockSignals(False)
         combo.setEnabled(build.helmet_finish_combo.isEnabled())
-        combo.setToolTip("" if combo.isEnabled() else "Open a recognised game disc first; a disc changed by another tool cannot take this change.")
+        combo.setToolTip("" if combo.isEnabled() else "Open a recognized game disc first; a disc this Studio does not recognize cannot take this change.")
 
     def _connect_gameplay_build(self):
         build = getattr(self, "_build_panel", None)
@@ -9806,9 +9975,9 @@ class StudioMainWindow(QMainWindow):
                     break
         if not changed:
             return None
-        return (f"{len(changed)} ESPN 25th Anniversary string{'s' if len(changed) != 1 else ''} edited on Game Text "
-                "would be overwritten by the saved Anniversary plan (or the other way round). Revert those text edits, "
-                "or build a disc with them first and save the Anniversary plan again against that disc.")
+        return (f"{len(changed)} NFL Moments string{'s' if len(changed) != 1 else ''} edited on Game Text "
+                "would be overwritten by the saved NFL Moments plan (or the other way round). Revert those text edits, "
+                "or build a disc with them first and save the NFL Moments plan again against that disc.")
 
     def _gameplay_build_changed(self, *_args):
         if (self._restoring_music_playlist or getattr(self, "_saving_build_settings", False)
@@ -9867,7 +10036,7 @@ class StudioMainWindow(QMainWindow):
         self._mark_workspace_changed()
 
     def _connect_star_players(self) -> None:
-        """★ Star ticks in Rosters & Players are the Build tab's ``player_tags``.
+        """Star ticks in Rosters & Players are the Build tab's ``player_tags``.
 
         Either panel may be built first, so this runs after both and does nothing until the
         second one exists."""
@@ -9887,7 +10056,12 @@ class StudioMainWindow(QMainWindow):
         from mod_editor.gui.create_play_wizard_qt import CreatePlayWizard
 
         wizard = CreatePlayWizard(self.facade, self)
+        wizard.flush_build_choices = self._flush_build_for_book_set
+        wizard.book_set_changed = self._playbooks_book_set_changed
         wizard.exec_()
+        playbooks = getattr(self, "_playbooks_panel", None)
+        if playbooks is not None:
+            playbooks.refresh_book_set()
         self._mark_workspace_changed()
         self._refresh_edit_state()
 
@@ -9900,6 +10074,9 @@ class StudioMainWindow(QMainWindow):
                 if self._build_panel is None:
                     return
             self._prefill_roster_if_pending()
+            panel = self._roster_editor_panel
+            if panel.document is not None:
+                panel._show_header_photo(panel.selected_player())
             return
         if self._navigation_key(row) == "models":
             if bool(getattr(self.facade, "source_ready", False)):
@@ -9963,8 +10140,11 @@ class StudioMainWindow(QMainWindow):
         if source and platform_compat.paths_alias(source, target):
             self._set_status("That copy is the open source disc, not a new build; Play latest disc was not changed.")
             return
+        from mod_editor.core import nfl2k5_console_memory
+        # A Build-tab receipt stores plan.to_recipe(), which leaves out console_memory for the standard 128 MB target.
+        memory = nfl2k5_console_memory.of(receipt.get("plan") or {})
         try:
-            self.facade.register_external_build(Path(target))
+            self.facade.register_external_build(Path(target), console_memory=memory)
         except Exception as exc:  # noqa: BLE001 - a missing file only means Launch stays blocked
             self._set_status(str(exc))
             return
@@ -9990,10 +10170,10 @@ class StudioMainWindow(QMainWindow):
 
     def _update_header_title(self, row: int) -> None:
         if row <= 0:
-            self.page_title.setText("Getting Started")
+            self.page_title.setText("Home")
             return
         category = self._row_category(row)
-        if category is None:   # b780-uxfix: the ★ workspaces by key, wherever their row is
+        if category is None:   # b780-uxfix: the workspaces by key, wherever their row is
             titles = {"rosters": "Rosters", "models": "Models", "animations": "Animations",
                       "create_play": "Create a Play", "my_career": "MyCareer", "scorebar": "Scorebar",
                       "build_share": "Build & Share"}
@@ -10004,459 +10184,19 @@ class StudioMainWindow(QMainWindow):
         )
 
     def _apply_style(self) -> None:
-        self.setStyleSheet(
-            """
-            QMainWindow#studioWindow, QWidget {
-                background: #0c1220;
-                color: #edf3fc;
-            }
-            /*
-             * QTabWidget had no rules at all, so it rendered in the platform
-             * style: a light tab strip with near-invisible labels on this dark
-             * surface.  Rosters & Players has used tabs since it shipped and
-             * inherited the same defect; it became obvious only when Uniforms &
-             * Equipment -- the page people open first -- gained a second tab.
-             */
-            QTabWidget::pane {
-                border: 1px solid #1e2b45;
-                border-radius: 10px;
-                background: #0c1220;
-                top: -1px;
-            }
-            /*
-             * The bold weight sits on the bar (the widget's own font), never on the
-             * ::tab subcontrol: Qt sizes each tab with the bar's font and paints it
-             * with the subcontrol's, so a bold subcontrol clipped every multi-word
-             * title on both ends ("Colours & Other Tool", "Structured inspecto").
-             */
-            QTabBar { background: transparent; font-weight: 600; }
-            QTabBar::tab {
-                background: #131c30;
-                color: #9fb2cd;
-                border: 1px solid #1e2b45;
-                border-bottom: none;
-                border-top-left-radius: 8px;
-                border-top-right-radius: 8px;
-                padding: 8px 18px;
-                margin-right: 4px;
-            }
-            QTabBar::tab:selected {
-                background: #0c1220;
-                color: #6ee7c7;
-                border-color: #2b3d5f;
-            }
-            QTabBar::tab:hover:!selected { color: #edf3fc; }
-            /*
-             * The blanket QWidget rule above paints an opaque dark background on
-             * every QLabel, which shows as a dark rectangle whenever a label sits
-             * on a lighter card or frame.  Reset labels to transparent so they
-             * inherit whatever surface they are placed on.  Labels that
-             * intentionally carry their own background (brandMark, safetyCard,
-             * sourcePill, countPill, editCount, findingsBanner, findingsNote and
-             * the _StatusPill class) declare it through a higher-specificity ID
-             * selector or their own stylesheet, so this reset never reaches them.
-             */
-            QLabel {
-                background: transparent;
-            }
-            QWidget {
-                font-family: Noto Sans, DejaVu Sans;
-                font-size: 13px;
-            }
-            QFrame#sidebar {
-                background: #101827;
-                border-right: 1px solid #253249;
-            }
-            QLabel#brandMark {
-                background: #32d5c6;
-                color: #07131b;
-                border-radius: 9px;
-                font-size: 19px;
-                font-weight: 900;
-                padding: 7px 9px;
-            }
-            QLabel#brandTitle {
-                color: #f8fbff;
-                font-size: 14px;
-                font-weight: 800;
-                letter-spacing: 1px;
-            }
-            QLabel#mutedLabel {
-                color: #8e9db2;
-                font-size: 12px;
-            }
-            QListWidget#navigation {
-                background: transparent;
-                border: 2px solid transparent;
-                border-radius: 9px;
-                outline: none;
-            }
-            QListWidget#navigation::item {
-                color: #aab7c9;
-                border-radius: 7px;
-                padding: 7px 6px;
-            }
-            QListWidget#navigation:focus { border-color: #32d5c6; }
-            QListWidget#navigation::item:hover {
-                background: #17243a;
-                color: #f5f8fd;
-            }
-            QListWidget#navigation::item:selected {
-                background: #20344d;
-                color: #65e4d8;
-                border-left: 3px solid #32d5c6;
-                font-weight: 700;
-            }
-            QLabel#safetyCard {
-                background: #121f31;
-                border: 1px solid #28394f;
-                border-radius: 8px;
-                color: #9aabc0;
-                padding: 10px;
-                font-size: 11px;
-            }
-            QFrame#header {
-                background: #101827;
-                border-bottom: 1px solid #253249;
-            }
-            QLabel#eyebrow {
-                color: #65e4d8;
-                font-size: 10px;
-                font-weight: 800;
-                letter-spacing: 1px;
-            }
-            QLabel#pageTitle {
-                color: #ffffff;
-                font-size: 20px;
-                font-weight: 800;
-            }
-            QLabel#sourcePill {
-                background: #182337;
-                color: #9aa8bc;
-                border: 1px solid #2c3b53;
-                border-radius: 9px;
-                padding: 6px 10px;
-                font-size: 12px;
-            }
-            QLabel#sourcePill[ready="true"] {
-                background: #122d2a;
-                color: #55dea2;
-                border-color: #277557;
-            }
-            QLabel#heroTitle {
-                color: #ffffff;
-                font-size: 36px;
-                font-weight: 800;
-            }
-            QLabel#heroTitleSmall {
-                color: #ffffff;
-                font-size: 28px;
-                font-weight: 800;
-            }
-            QLabel#heroSubtitle {
-                color: #a3b0c2;
-                font-size: 14px;
-            }
-            QFrame#stepCard, QFrame#capabilityCard, QFrame#panel {
-                background: #131d2d;
-                border: 1px solid #29374d;
-                border-radius: 10px;
-            }
-            QFrame#stepCard:hover, QFrame#capabilityCard:hover {
-                border-color: #3c526e;
-            }
-            QLabel#stepNumber {
-                color: #48dacc;
-                font-size: 12px;
-                font-weight: 800;
-            }
-            QLabel#cardTitle, QLabel#panelTitle {
-                color: #f7faff;
-                font-size: 15px;
-                font-weight: 700;
-            }
-            QLabel#cardBody {
-                color: #a2afc1;
-                font-size: 12px;
-            }
-            QFrame#callout {
-                background: #14283b;
-                border: 1px solid #2e586c;
-                border-radius: 10px;
-            }
-            QFrame#teamKitBar {
-                background: #10273a;
-                border: 1px solid #28566a;
-                border-radius: 8px;
-            }
-            QLabel#teamKitWarning {
-                color: #f0c879;
-                font-size: 11px;
-            }
-            QPushButton {
-                background: #1a2940;
-                color: #dce6f3;
-                border: 1px solid #354764;
-                border-radius: 7px;
-                min-height: 34px;
-                padding: 0 13px;
-                font-weight: 700;
-            }
-            QPushButton:hover:!disabled {
-                background: #243650;
-                border-color: #4b6282;
-                color: #ffffff;
-            }
-            QPushButton:pressed:!disabled {
-                background: #18263b;
-            }
-            QPushButton:focus {
-                border: 2px solid #8ff2e9;
-            }
-            QPushButton#primaryButton {
-                background: #32d5c6;
-                color: #06151b;
-                border-color: #32d5c6;
-            }
-            QPushButton#primaryButton:hover:!disabled {
-                background: #61e5da;
-                border-color: #61e5da;
-            }
-            QPushButton#openSourceButton {
-                background: #193b3e;
-                color: #75e7dc;
-                border-color: #2c7773;
-            }
-            QPushButton#openSourceButton:hover:!disabled {
-                background: #215053;
-                border-color: #48a29a;
-            }
-            QPushButton#dangerQuietButton {
-                background: transparent;
-                color: #f0a0a6;
-                border-color: #5a3a44;
-            }
-            QPushButton#dangerQuietButton:hover:!disabled {
-                background: #34212b;
-                border-color: #794853;
-            }
-            QPushButton#buildButton {
-                background: #4778f4;
-                color: #ffffff;
-                border-color: #4778f4;
-                min-height: 40px;
-                padding: 0 20px;
-                font-size: 14px;
-            }
-            QPushButton#buildButton:hover:!disabled {
-                background: #5d89f8;
-                border-color: #5d89f8;
-            }
-            QPushButton#launchButton {
-                background: #172338;
-                color: #cbd6e5;
-                border-color: #3a4c68;
-                min-height: 40px;
-                padding: 0 17px;
-            }
-            QPushButton#launchButton:hover:!disabled {
-                background: #1b343e;
-                color: #71e3d7;
-                border-color: #318079;
-            }
-            QPushButton:disabled,
-            QPushButton#primaryButton:disabled,
-            QPushButton#openSourceButton:disabled,
-            QPushButton#dangerQuietButton:disabled,
-            QPushButton#buildButton:disabled,
-            QPushButton#launchButton:disabled {
-                background: #141d2a;
-                color: #8b98ad;
-                border: 1px solid #232f41;
-            }
-            QLineEdit, QComboBox {
-                background: #0d1624;
-                color: #e5ecf6;
-                border: 1px solid #2c3c55;
-                border-radius: 7px;
-                min-height: 34px;
-                padding: 0 10px;
-                selection-background-color: #2b5165;
-            }
-            QLineEdit:hover, QComboBox:hover {
-                border-color: #3d506e;
-            }
-            QLineEdit:focus, QComboBox:focus {
-                border-color: #4cded0;
-            }
-            QLineEdit:disabled, QComboBox:disabled {
-                background: #121a27;
-                color: #8f9db2;
-                border-color: #222e40;
-            }
-            QComboBox QAbstractItemView {
-                background: #162136;
-                color: #e4ebf6;
-                selection-background-color: #29445f;
-                border: 1px solid #34455f;
-                padding: 4px;
-            }
-            QListWidget#assetList {
-                background: #0d1624;
-                border: 1px solid #28374e;
-                border-radius: 8px;
-                outline: none;
-            }
-            QListWidget#assetList::item {
-                color: #cbd6e5;
-                border-radius: 6px;
-                padding: 7px 9px;
-            }
-            QListWidget#assetList::item:hover {
-                background: #17263c;
-            }
-            QListWidget#assetList::item:selected {
-                background: #223e59;
-                color: #ffffff;
-                border: 1px solid #426989;
-            }
-            QListWidget#assetList:disabled {
-                color: #8b98ad;
-                background: #111925;
-                border-color: #222e40;
-            }
-            QListWidget#assetList:focus, QTreeWidget#componentTree:focus {
-                border: 2px solid #32d5c6;
-            }
-            QLabel#countPill, QLabel#editCount {
-                color: #b2bfd0;
-                background: #1b2940;
-                border: 1px solid #2a3a52;
-                border-radius: 8px;
-                padding: 3px 8px;
-                font-size: 11px;
-            }
-            QTreeWidget#componentTree {
-                background: #0d1624;
-                alternate-background-color: #111b2b;
-                border: 1px solid #28374e;
-                border-radius: 8px;
-                color: #ccd7e7;
-                outline: none;
-            }
-            QTreeWidget#componentTree::item {
-                min-height: 27px;
-                padding: 2px;
-            }
-            QTreeWidget#componentTree::item:hover {
-                background: #18283d;
-            }
-            QTreeWidget#componentTree::item:selected {
-                background: #24445f;
-                color: #ffffff;
-            }
-            QHeaderView::section {
-                background: #19263a;
-                color: #9aa9bd;
-                border: none;
-                border-bottom: 1px solid #2a3a51;
-                padding: 6px;
-                font-size: 11px;
-                font-weight: 700;
-            }
-            QFrame#pngPreview {
-                background: #09111d;
-                border: 1px dashed #3b526f;
-                border-radius: 9px;
-            }
-            QFrame#pngPreview:hover {
-                border-color: #4cded0;
-            }
-            QLabel#previewImage {
-                color: #79889e;
-                font-size: 13px;
-            }
-            QLabel#findingsBanner {
-                background: #17263b;
-                border-left: 3px solid #69a7ff;
-                border-radius: 5px;
-                color: #bfccdc;
-                padding: 10px 12px;
-            }
-            QLabel#findingsNote {
-                color: #a8b5c7;
-                background: #0f1827;
-                border-radius: 6px;
-                padding: 8px 10px;
-            }
-            QLabel#codeLabel {
-                color: #7d8da5;
-                font-family: DejaVu Sans Mono;
-                font-size: 10px;
-            }
-            QScrollArea {
-                background: transparent;
-                border: none;
-            }
-            QFrame#footer {
-                background: #101827;
-                border-top: 1px solid #253249;
-            }
-            QLabel#operationStatus {
-                color: #b8c4d4;
-                font-size: 12px;
-            }
-            QProgressBar {
-                background: #202c40;
-                border: none;
-                border-radius: 2px;
-            }
-            QProgressBar::chunk {
-                background: #32d5c6;
-                border-radius: 2px;
-            }
-            QScrollBar:vertical {
-                background: #101827;
-                width: 10px;
-                margin: 2px;
-            }
-            QScrollBar::handle:vertical {
-                background: #35465f;
-                min-height: 30px;
-                border-radius: 4px;
-            }
-            QScrollBar::handle:vertical:hover {
-                background: #465c79;
-            }
-            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
-                height: 0;
-            }
-            QScrollBar:horizontal {
-                background: #101827;
-                height: 10px;
-                margin: 2px;
-            }
-            QScrollBar::handle:horizontal {
-                background: #35465f;
-                min-width: 30px;
-                border-radius: 4px;
-            }
-            QScrollBar::handle:horizontal:hover {
-                background: #465c79;
-            }
-            QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
-                width: 0;
-            }
-            QToolTip {
-                background: #192438;
-                color: #edf3fc;
-                border: 1px solid #3b4d68;
-                padding: 6px;
-            }
-            """
-        )
+        self.setStyleSheet(shell_stylesheet(self._theme))
+        # Links and native dialogs take their colour from the application's palette, not from the window's:
+        # without it a link on the dark page was the system's dark blue.
+        app = QApplication.instance()
+        if app is not None:
+            app.setPalette(studio_palette(self._theme))
+        # A label keeps the link colour of the moment its text was set, and the pages are built before this line.
+        for label in self.findChildren(QLabel):
+            text = label.text()
+            if "<a " in text:
+                label.setText("")
+                label.setText(text)
         if self._theme == "light":
-            self.setStyleSheet(self.styleSheet() + light_shell_stylesheet())
             # Qt polishes a few lazily-created scrollbars (the sidebar list) with
             # the old sheet when the window was built while hidden. Re-applying
             # the same sheet once the event loop starts repolishes them.
@@ -10480,8 +10220,13 @@ def launch_studio(
     if app is None:
         # These attributes must be selected before Qt creates a GUI
         # application. Embedded callers may already have made that choice.
+        locate_qt_plugins()
         QApplication.setAttribute(Qt.AA_EnableHighDpiScaling, True)
         QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps, True)
+        if sys.platform == "win32":
+            # Qt 5 rounds Windows' 150 % up to 200 % and 125 % down to 100 %: a 1920 x 1080 laptop at 150 % had
+            # 960 x 540 left. Linux desktops also report odd values (98, 101 dpi), which stay rounded.
+            QApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
         app = QApplication([])
         # Only when this call owns the application: an embedded caller has its
         # own error handling and should not have it replaced. Installing the
@@ -10505,6 +10250,7 @@ def launch_studio(
         offer_recovery=True,
         theme=theme,
     )
+    window._old_disc_offer = OldDiscOffer(window, busy=lambda: bool(window._blocking or window._embedded_operation_owners()))
     window.show()
     # Keep a Python reference when embedded in an existing QApplication.
     setattr(app, "_2k5_mod_studio_window", window)
@@ -10513,6 +10259,8 @@ def launch_studio(
     # Remove this Studio's own abandoned working-session folders (beta 72.1).
     from mod_editor.studio.session import start_session_housekeeping
     start_session_housekeeping()
+    # The same for picture snapshots a killed Studio left in the temporary folder; a second open Studio keeps its own.
+    threading.Thread(target=remove_abandoned, name="abandoned-folders", daemon=True).start()
     return app.exec_()
 
 

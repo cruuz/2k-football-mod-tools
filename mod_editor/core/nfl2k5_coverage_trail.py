@@ -62,7 +62,7 @@ HELP_TEXT = (
     "opponent is within three yards and their requested direction is behind "
     "them. A defender who reaches a stopped opponent can stop instead of circling. "
     "Player control, mistakes and special animations retain their rules. "
-    "Noah played it on 2026-09-08 and saw no circling on several pass plays; the reported man-coverage "
+    "A tester played it on 2026-09-08 and saw no circling on several pass plays; the reported man-coverage "
     "problem still needs a longer test. On in Advanced and Experimental, off in Basic."
 )
 GUARDS = (

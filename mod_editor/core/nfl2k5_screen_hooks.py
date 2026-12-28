@@ -92,6 +92,8 @@ def _check_dependencies(image, checked_sites):
     """Normalize only hook spans already checked against their complete owner."""
     from . import nfl2k5_coach_ai as coach_ai
     checked_sites = checked_sites + coach_ai.normalized_sites(image.data)
+    from . import nfl2k5_line_play as line_play     # b81: its reach hook sits inside the pass set
+    checked_sites = checked_sites + line_play.installed_sites(image.data)
     for va, size, digest in GUARDS:
         content = bytearray(image.read(va, size))
         for _name, address, before, _after in checked_sites:

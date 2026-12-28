@@ -28,7 +28,7 @@
       "CSV and JSON are bounded. Name edits must fit the existing name pool; SITU strings retain fixed allocations."
     ],
     "portme": [
-      "Complete protected wiring and Noah witness list. Prove full UI paging and saved completion bits before implementing expanded-table installation."
+      "Complete protected wiring and the owner witness list. Prove full UI paging and saved completion bits before implementing expanded-table installation."
     ],
     "public_distribution": {
       "game_data": "never-bundle-retail-data",

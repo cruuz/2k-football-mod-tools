@@ -1,6 +1,6 @@
 """Pre-season roster warning (b779 rc1). EXPERIMENTAL.
 
-Noah, 2026-10-28: tell the user before the regular season that the game will cut his roster to 53. With the franchise
+Before the regular season the user is told that the game will cut the roster to 53 (2026-10-28). With the franchise
 economy (revision 4) the preseason -> regular season gate cuts a user club that is over the in-season limit with the
 smart cut-down; this owner warns once beforehand.
 

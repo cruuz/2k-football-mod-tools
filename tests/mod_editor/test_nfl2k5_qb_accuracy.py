@@ -39,10 +39,12 @@ class StaticTests(unittest.TestCase):
         self.assertLessEqual(len(assembly.CODE), accuracy.CODE_SIZE)
         self.assertEqual(assembly.LABELS["place"], 0)
         self.assertEqual({r[2] for r in assembly.RELOCATIONS}, {"code", "curve", "rng", "resume", "lead_resume",
-                                                                 "back_resume", "screen_route", "screen_shortcut"})
+                                                                 "back_resume", "screen_route", "screen_shortcut",
+                                                                 "person_lead"})
         self.assertEqual(accuracy.SYMBOLS, {"resume": 0x2D9F1F, "curve": 0x1B0AE0, "rng": 0x48B90,
                                             "lead_resume": 0x2DADBB, "back_resume": 0x2DAE5C,
-                                            "screen_route": 0x22683D, "screen_shortcut": 0x226A62})
+                                            "screen_route": 0x22683D, "screen_shortcut": 0x226A62,
+                                            "person_lead": 0x2DAD9C})
         self.assertEqual(accuracy.BACK[1] + len(accuracy.BACK[2]), 0x2DAE1C)                        # b778 qa1
         self.assertEqual(accuracy.SCREEN[1] + len(accuracy.SCREEN[2]), accuracy.SYMBOLS["screen_route"])
         self.assertEqual(accuracy.CODE_SIZE, 448)                                    # the owner's request (qa1: +64)
@@ -57,8 +59,9 @@ class StaticTests(unittest.TestCase):
         self.assertAlmostEqual(ys[0], 1.0)
 
     def test_late_owner_last_and_off_outside_the_experimental_preset(self):
-        self.assertEqual(space.LATE_OWNERS[:space.LATE_OWNERS.index("nfl2k5_module_loader") + 1][-20:], (accuracy.OWNER, "nfl2k5_formation_art_spacing", "nfl2k5_force_out",
-                                                  "nfl2k5_practice_injuries", "nfl2k5_ball_carrier_ai", "nfl2k5_star_retention", "nfl2k5_star_career", "nfl2k5_cpu_money_downs_late", "nfl2k5_cpu_money_downs_late_state", "nfl2k5_draft_clock", "nfl2k5_weekly_progression", "nfl2k5_player_progress_screen", "nfl2k5_contract_college_guard", "nfl2k5_sim_cb_tackles", "nfl2k5_clock_led", "nfl2k5_cpu_third_down", "nfl2k5_return_coverage", "nfl2k5_pass_protection", "nfl2k5_pass_rush_stats", "nfl2k5_module_loader"))  # b778-kr1: the return coverage owner last; b779-st1 pass rush stats
+        # merge round 3: + stream-franchise I18's Front Office delegation owner right after force-out
+        self.assertEqual(space.LATE_OWNERS[:space.LATE_OWNERS.index("nfl2k5_module_loader") + 1][-21:], (accuracy.OWNER, "nfl2k5_formation_art_spacing", "nfl2k5_force_out",
+                                                  "nfl2k5_front_office_delegation", "nfl2k5_practice_injuries", "nfl2k5_ball_carrier_ai", "nfl2k5_star_retention", "nfl2k5_star_career", "nfl2k5_cpu_money_downs_late", "nfl2k5_cpu_money_downs_late_state", "nfl2k5_draft_clock", "nfl2k5_weekly_progression", "nfl2k5_player_progress_screen", "nfl2k5_contract_college_guard", "nfl2k5_sim_cb_tackles", "nfl2k5_clock_led", "nfl2k5_cpu_third_down", "nfl2k5_return_coverage", "nfl2k5_pass_protection", "nfl2k5_pass_rush_stats", "nfl2k5_module_loader"))  # b778-kr1: the return coverage owner last; b779-st1 pass rush stats
         self.assertIs(mod_build.BuildPlan(Path('source.iso'), Path('target.iso')).qb_accuracy, False)
         for name, preset in mod_build.PRESETS.items():
             self.assertIs(preset["qb_accuracy"], name == "softdrink_experimental", name)
@@ -102,7 +105,8 @@ class WriterTests(unittest.TestCase):
         self.assertEqual(0x226837 + 6 + struct.unpack_from("<i", drift, 2)[0], code + assembly.LABELS["screen"])
         lead = image.read(0x2DAD97, 36)                                       # b777 qb4: quick-throw placement
         self.assertEqual(0x2DAD97 + 5 + struct.unpack_from("<i", lead, 1)[0], code + assembly.LABELS["lead"])
-        self.assertEqual((lead[0], lead[5:]), (0xE9, b"\x90" * 31))
+        self.assertEqual((lead[0], lead[5:]), (0xE9, accuracy.person_code(code) + b"\x90"))   # b81: a person's bullets
+        self.assertEqual(lead[25:30], b"\xe9" + struct.pack("<i", 0x2DAED8 - (0x2DAD97 + 30)))
         self.assertEqual(image.read(0x226832, 3), bytes.fromhex("83fa09"))   # b778 qa1: the screen shortcut stays retail
         self.assertEqual(space.status(self.final), "applied")
 

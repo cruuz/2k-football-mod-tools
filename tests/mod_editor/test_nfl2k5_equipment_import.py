@@ -255,7 +255,7 @@ class EquipmentDialogTests(unittest.TestCase):
             dialog.own_texture.setChecked(False)
             self.assertFalse(dialog.independent)
             self.assertEqual(dialog.own_texture.text(), "Give this sock, glove or shoe its own texture")
-            self.assertIn("Experimental / unwitnessed", dialog.own_texture.toolTip())
+            self.assertIn("Not seen in the game yet", dialog.own_texture.toolTip())
             dialog.own_texture.setChecked(True)
             self.assertTrue(dialog.independent)
             self.assertEqual(dialog.scale, 1)

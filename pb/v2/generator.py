@@ -534,6 +534,9 @@ def make_cand(spec, design, family, weight, must="") -> Cand:
             for n in ch:
                 if n[0] == 0x16:
                     lane = HOLE_LANES[int(n[1][2])]
+                    path = next((m[1] for m in ch if m[0] == 0x15), None)
+                    if int(n[1][2]) in range(3, 7) and path is not None and int(path[0]) == 0 and abs(path[1]) >= 12 * 30.48:
+                        lane = 4 if int(n[1][2]) <= 4 else 0          # around the end, whatever the hole
     verts = passing and any(design.concept.startswith(v) or design.name.endswith(v) or f" {v}" in design.name
                             for v in VERTS_CONCEPTS)
     return Cand(design, spec.name, family, _concept_base(design.name), design.concept,
@@ -1571,12 +1574,12 @@ def assemble(result: dict, team: str):
                               menu=[c.design.name for c in menu]))
     notes = (f"DESIGN (b776 pb1 v3, era {result['prof'].era}): {result['prof'].family} tree; Madden 27 family and "
              "personnel shares (Civil.GG playbook database) x the team's 2025 tendencies; retail-template runs, "
-             "combo pass concepts, every retail route kind. No pre-snap motion, no RPO, no read option. "
+             "combo pass concepts, every retail route kind. Manual pre-snap motion: use up/down on the D-pad or left stick to select an eligible player, then left/right to send him in motion. The modern plays do not script motion, RPOs or read options. R3 flips the whole play on an offset shotgun pitch to the back's side. Black flips the whole play. "
              "All gameplay unwitnessed.")
     all_plays = tuple(plays_out) + ((special,) if special else ())
     pack = packs.PlaybookPack(
         packs.PackBook(team, f"SOFTDRINK 2K28 {team} Offense", "SOFTDRINK / Claude (pb1)", VERSION, "CC0-1.0",
-                       notes=notes[:2000]),
+                       notes=notes[:2000], offset_toss_flip=True),
         packs.PackBase(packs.book_fingerprint(info.body), len(info.book.formations), len(info.book.plays),
                        info.book.node_count),
         tuple(forms_out), all_plays, packs.OFFENSE_SCHEMA, tuple(menus_out))

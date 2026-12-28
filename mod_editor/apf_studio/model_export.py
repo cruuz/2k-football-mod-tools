@@ -12,9 +12,9 @@ import json
 import os
 from pathlib import Path
 import shutil
-import tempfile
 from typing import Callable
 
+from mod_editor.core import platform_compat
 from .backend import ensure_tools_importable
 
 
@@ -185,7 +185,7 @@ def export_model(
     if scene.get("root_name") != selected.root_name:
         raise ModelExportError("the decoded model root changed identity")
 
-    staging = Path(tempfile.mkdtemp(prefix=".apf-model-", dir=destination.parent))
+    staging = Path(platform_compat.temporary_folder(prefix=".apf-model-", dir=destination.parent))
     published: list[Path] = []
     try:
         staged_gltf = staging / destination.name

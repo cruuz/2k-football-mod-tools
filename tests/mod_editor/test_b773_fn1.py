@@ -1,6 +1,7 @@
 """Native decoder allocation checks and block-number handoff through Studio writers."""
 from pathlib import Path
 import hashlib
+import importlib
 import json
 import os
 import struct
@@ -16,6 +17,7 @@ from mod_editor.core import nfl2k5_modern_venues_2026 as mv
 from mod_editor.core import nfl2k5_modern_metlife as ml
 from mod_editor.core import nfl2k5_usbank_model as um
 from mod_editor.core import nfl2k5_lucas_oil_model as lm
+from mod_editor.core import nfl2k5_playoff_field_art as playoff
 
 
 class NativeChecks(unittest.TestCase):
@@ -77,21 +79,53 @@ class NativeChecks(unittest.TestCase):
             real(result[32:], stored, 16, expected)
 
 
+def _team_field_models():
+    """{module name: module} of every stadium model that takes a club's field pictures from the art folder"""
+    out = {}
+    for path in sorted((mv.ROOT/'mod_editor/core').glob('nfl2k5_*_model.py')):
+        if '\nTEAM_FIELD = ' in path.read_text(encoding='utf-8'):
+            out[path.stem] = importlib.import_module('mod_editor.core.'+path.stem)
+    return out
+
+
 class NumberContract(unittest.TestCase):
-    def test_manifest_pins_existing_authored_atlas_and_four_venues(self):
+    def test_each_listed_home_has_its_own_pinned_real_numbers(self):
         doc = json.loads((mv.DATA_DIR/'numbers/manifest.json').read_text())
-        self.assertEqual(doc['venues'], dict(s06='CIN', s11='IND', s15='MIN', s28='TEN'))
-        self.assertEqual(hashlib.sha256((mv.DATA_DIR/'numbers/block.png').read_bytes()).hexdigest(),
-                         '1a6e2517c6f5f745a0a98712c4f19870ae964c8f81563d99351f2a1948d56718')
-        for prefix in ('s06','s11','s15','s28'):
+        self.assertEqual(doc['venues'], dict(s00='ARI', s06='CIN', s07='DAL', s11='IND', s12='JAX', s14='MIA', s15='MIN',
+                                             s16='NE', s20='LV', s21='PHI', s22='PIT', s25='SF', s26='SEA', s28='TEN',
+                                             s29='WAS', s30='CLE', s37='HOU'))
+        self.assertEqual(sorted(i['venue'] for i in doc['items']), sorted(doc['venues']))
+        seen = set()
+        for prefix in doc['venues']:
             item, = mv.default_numbers(prefix)
             self.assertEqual((item['key'], item['layer'], item['size']), ('numbers','full',[256,256]))
+            self.assertEqual(playoff.has_whole_zero(item['rgba'], prefix), prefix in ('s28','s37'))
+            seen.add(item['sha256'])
+        self.assertEqual(len(seen), len(doc['venues']) - 1)      # San Francisco and Miami paint one serif set
         for prefix in ('s13','s18','s19','a06','a48','s40'):
             self.assertEqual(mv.default_numbers(prefix), [])
 
-    def test_defaults_and_explicit_user_numbers_reach_both_model_loaders(self):
+    def test_only_a_home_listed_with_a_whole_zero_gets_one(self):
+        # Many half 0 pictures (17 of the retail homes) run on past the half's cut edge; that is not a whole 0.
+        bleeding = mv.default_numbers('s37')[0]['rgba'].copy()
+        bleeding[:, 62:80, 3] = 0
+        self.assertTrue((bleeding[14:114, 56:62, 3] > 128).any())
+        for prefix in ('s01', 's09', 's28', 's37'):
+            self.assertFalse(playoff.has_whole_zero(bleeding, prefix))
+        self.assertFalse(playoff.has_whole_zero(mv.default_numbers('s37')[0]['rgba'], 's09'))
+
+    def test_every_stadium_model_takes_every_kind_of_field_picture(self):
+        # A model draws the whole field anew from the original disc: a picture missing in its list is lost in that home, with no word.
+        # Up to 12/23 Arizona, Dallas, Jacksonville, Las Vegas, Miami and San Francisco lost their yard numbers this way.
+        models = _team_field_models()
+        self.assertGreaterEqual(len(models), 12)
+        for name, model in models.items():
+            with self.subTest(model=name):
+                self.assertEqual(set(model.TEAM_FIELD), set(mv.FIELD_KEYS))
+
+    def test_defaults_and_explicit_user_numbers_reach_every_model_loader(self):
         from PIL import Image
-        for prefix, model in (('s11',lm),('s15',um)):
+        for prefix, model in sorted((m.VENUE, m) for m in _team_field_models().values()):
             with tempfile.TemporaryDirectory() as directory:
                 path = Path(directory)/'TEAM/venue';path.mkdir(parents=True)
                 art = mv.DATA_DIR/'numbers/block.png'
@@ -102,8 +136,9 @@ class NumberContract(unittest.TestCase):
                 manifest = path/'manifest.json'
                 manifest.write_text(json.dumps(doc),newline='\n')
                 first = mv.load_art(directory)['venues'][prefix]
-                self.assertIn('numbers', model.team_field_art(directory))
-                self.assertEqual(sum(i['key']=='numbers' for i in first['items']),1)
+                listed = len(mv.default_numbers(prefix))
+                self.assertEqual('numbers' in model.team_field_art(directory), bool(listed), prefix)
+                self.assertEqual(sum(i['key']=='numbers' for i in first['items']),listed)
                 Image.new('RGBA',(256,256),(10,20,30,40)).save(path/'user.png')
                 doc['items'].append(dict(item,material='numbers',file='user.png',sha256=hashlib.sha256((path/'user.png').read_bytes()).hexdigest()))
                 manifest.write_text(json.dumps(doc),newline='\n')
@@ -141,14 +176,14 @@ class NumberContract(unittest.TestCase):
         def read(*args):return np.full((8,8,4),100,dtype=np.uint8),None
         def write(_out,_sys,row,art,*args,**kwargs):
             if row is rows['numbers']:captured.append(art.copy())
-        for model in (lm,um):
+        for name, model in _team_field_models().items():
             captured.clear()
-            with patch.object(ml,'texture_rows',return_value=rows),patch.object(ml,'read_p8',side_effect=read),patch.object(ml,'write_p8',side_effect=write):
-                if model is um:
-                    with patch.object(um,'_rgba',return_value=np.full((8,8,4),100,dtype=np.uint8)),patch.object(um,'remap_grass_uv'):
-                        model.paint_field(b'abc',{},0,'s',team={'numbers':atlas},half=True,cap=64)
-                else:model.paint_field(b'abc',{},0,'s',team={'numbers':atlas},half=True,cap=64)
-            self.assertEqual(len(captured),1)
+            small=np.full((8,8,4),100,dtype=np.uint8)
+            with patch.object(ml,'texture_rows',return_value=rows),patch.object(ml,'read_p8',side_effect=read),patch.object(ml,'write_p8',side_effect=write),\
+                    patch.object(model,'_rgba',return_value=small,create=True),patch.object(model,'remap_grass_uv',create=True),\
+                    patch.object(model,'scale_midfield',create=True):
+                model.paint_field(b'abc',{},0,'s',team={'numbers':atlas},half=True,cap=64)
+            self.assertEqual(len(captured),1,name)
             np.testing.assert_array_equal(captured[0],atlas)
 
 

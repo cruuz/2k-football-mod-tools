@@ -36,8 +36,8 @@ class AbilitiesPanel(QWidget):
         self.last_receipt = None
         layout = QVBoxLayout(self)
         note = QLabel(
-            "EXPERIMENTAL / UNWITNESSED. Retail ignores these ability flags. Patch: "
-            "Player abilities rules v2 adds small live rating bonuses. Base moves work "
+            "Not seen in the game yet. The original game ignores these ability settings. "
+            "Player abilities rules v2 on the Build page adds small rating bonuses during a game. Base moves work "
             "for every player by default; move locks are optional. "
             "Star, Superstar and X-Factor allow 2, 4 and 7 abilities. Their bonuses are "
             "2, 4 and 6 effective points, capped at 100. The star tag (set on the Rosters page) stays separate "

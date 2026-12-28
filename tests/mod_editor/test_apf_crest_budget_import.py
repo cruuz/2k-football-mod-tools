@@ -41,8 +41,8 @@ class PlanTests(unittest.TestCase):
         bundle, slots, measurements = inputs()
         plan = bundle_api.build_plan(bundle, slots, measurements=measurements)
         fit = plan.receipt['assignments'][0]['fit']
-        self.assertEqual(fit['status'], 'fits after simplification to 4 shades')
-        self.assertEqual(fit['compressed_art_bytes'], 47912)
+        self.assertEqual(fit['status'], 'fits; the build gives it 24,022 more bytes')
+        self.assertEqual((fit['compressed_art_bytes'], fit['shades_per_region']), (72631, 16))
         self.assertEqual(fit['budget_bytes'], 48609)
         self.assertEqual([p['slot'] for p in fit['packages_with_room']], [23, 85, 92])
         self.assertEqual(plan.assignments[0][1].crest_asset_index, 92)
@@ -50,19 +50,19 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(roomy.receipt['assignments'][0]['fit']['status'], 'fits as is')
         strict = bundle_api.build_plan(bundle, slots, measurements=measurements, allow_simplification=False)
         fit = strict.receipt['assignments'][0]['fit']
-        self.assertEqual(fit['status'], 'does not fit (needs 24,022 more bytes)')
-        self.assertIn('simplification disabled', fit['refusal'])
+        self.assertEqual(fit['status'], 'fits; the build gives it 24,022 more bytes')
+        self.assertTrue(fit['fits'])
+        self.assertIsNone(fit['refusal'])
         self.assertEqual(strict.assignments[0][1], slots[0])
 
-    def test_overflow_is_refused_before_any_staging(self):
+    def test_art_larger_than_its_place_is_staged_at_full_detail(self):
         bundle, slots, measurements = inputs()
         plan = bundle_api.build_plan(bundle, slots, measurements=measurements, allow_simplification=False)
         session = SimpleNamespace(source=SimpleNamespace(index_0a=Path('synthetic')), modifications=(),
-                                  replace_helmet_crest_design=Mock())
+                                  replace_helmet_crest_design=Mock(return_value='staged'))
         with patch.object(bundle_api, 'destination_slots', return_value=slots), patch.object(bundle_api, 'measure_bundle_logos', return_value=measurements):
-            with self.assertRaisesRegex(bundle_api.BundleError, 'holds 48,609.*needs 72,631.*Choose a package with room.*flatten the art'):
-                bundle_api.stage_plan(session, plan)
-        session.replace_helmet_crest_design.assert_not_called()
+            self.assertEqual(bundle_api.stage_plan(session, plan), ('staged',))
+        self.assertEqual(session.replace_helmet_crest_design.call_args.kwargs['crest_asset_index'], 92)
 
     def test_staging_carries_opt_out_and_source_images_are_preserved(self):
         bundle, slots, measurements = inputs()
@@ -137,20 +137,19 @@ class DialogTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
-    def test_rows_tooltips_opt_out_and_explicit_room_action(self):
+    def test_rows_tooltips_and_explicit_room_action(self):
         bundle, slots, measurements = inputs()
         with patch.object(writer, 'compress_h7a', side_effect=AssertionError('encoder on UI thread')):
             dialog = qt.Ps3BundleMappingDialog(bundle, slots, measurements=measurements)
             self.addCleanup(dialog.close)
             self.assertTrue(dialog.allow_simplification.isChecked())
-            self.assertEqual(dialog.table.item(0, 4).text(), 'fits after simplification to 4 shades')
+            self.assertTrue(dialog.allow_simplification.isHidden())
+            self.assertEqual(dialog.table.item(0, 4).text(), 'fits; the build gives it 24,022 more bytes')
             self.assertIn('Logo slot 23', dialog.table.item(0, 4).toolTip())
             self.assertIn('165,345', dialog.rows[0][2].itemText(2))
             dialog.allow_simplification.setChecked(False)
-            self.assertFalse(dialog.buttons.button(QDialogButtonBox.Ok).isEnabled())
+            self.assertTrue(dialog.buttons.button(QDialogButtonBox.Ok).isEnabled())
             self.assertEqual(dialog.rows[0][2].currentData(), 'logo:621')
-            dialog.accept()
-            self.assertIsNone(dialog.plan)
             dialog.room_button.click()
             self.assertEqual(dialog.rows[0][2].currentData(), 'logo:301')
             self.assertEqual(dialog.table.item(0, 4).text(), 'fits as is')
@@ -189,6 +188,11 @@ class DialogTests(unittest.TestCase):
             results = []
             thread = threading.Thread(target=lambda: results.append(task(lambda *_: None)))
             thread.start(); thread.join()
+            # The worker's progress/finished signals are queued to this thread. Deliver them while `parent` (and the
+            # progress dialog it owns) is still referenced here: left queued, conftest's session-end processEvents ran
+            # them after `parent` became cyclic garbage, and a collection inside QProgressDialog.setValue freed the
+            # dialog under Qt (segfault at session end, triage-1211 R).
+            QApplication.processEvents()
             self.assertEqual(calls, ['measured'])
             with patch.object(qt.Ps3BundleMappingDialog, 'exec_', return_value=QDialog.Rejected) as review:
                 completed(results[0])
@@ -235,7 +239,7 @@ class DialogTests(unittest.TestCase):
 
     def test_team_art_setting_defaults_on_and_explains_saved_policy(self):
         layer = SimpleNamespace(name='logo_l0', width=512, height=512, codec='4444')
-        package = SimpleNamespace(label='Logo slot 92', outer_index=621, family='logo', layers=(layer,))
+        package = SimpleNamespace(label='Logo slot 92', outer_index=621, family='logo', layers=(layer,), region_colors=())
         dialog = TeamArtReplaceDialog(package)
         self.addCleanup(dialog.close)
         self.assertTrue(dialog.allow_simplification.isChecked())

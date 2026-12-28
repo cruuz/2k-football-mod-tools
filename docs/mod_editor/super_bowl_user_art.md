@@ -1,15 +1,14 @@
 # Super Bowl walls and your own Super Bowl logos
 
-With **Anniversary: named previews and period fields** on, every Super Bowl moment gets its own event dressing on
+With **NFL Moments: named previews and period fields** on, every Super Bowl moment gets its own event dressing on
 the stadium's temporary surfaces: the field wall, the LED ribbon boards, board wings and corner boards, hanging
 banners and the crowd's banners. Permanent venue signs keep their bytes. Row 34 (Super Bowl XXXVIII) is held.
 
 ## What is on the walls
 
 - **Event art.** The real Super Bowl logo of each game, from the bundled set (`data/nfl2k5_super_bowl_logos/`,
-  Noah 2026-10-28). Before this set the walls used an original event plate (a chamfered championship plate with the
-  game's numerals in chrome, in the host city's colours or a 1990s block serif); that plate remains the fallback when
-  a slot has no bundled file.
+  sources in its `SOURCES.txt`). Nothing is drawn or typed in place of a logo: if a bundled event or network logo is
+  missing or differs from its manifest, the build stops and names the file.
 - **The NFL shield.** From the 2008 season on, the mod's own official shield
   (`data/nfl2k5_espn25_fields/row45/center_logo.png`). For earlier seasons (Super Bowls XXIII, XXV, XXXII, XXXIV,
   XXXVI and XLII) the build reads the period shield from your own retail disc (`s43dd.iff`, field texture
@@ -17,13 +16,13 @@ banners and the crowd's banners. Permanent venue signs keep their bytes. Row 34 
 - **Team logos.** The mod's own 2026 team logos, plus the bundled real logo for the four team-seasons the mod has
   no logo for: the 1988 Bengals (XXIII), the 1990 Giants (XXV) and the 1999 and 2001 Rams (XXXIV, XXXVI).
 
-The art is drawn by `tools/nfl2k5_super_bowl_walls_art.py` into `data/nfl2k5_super_bowl_walls/`: for each surface a
-base PNG and a `.marks.png` layer with the authored marks of its slots. The manifest lists every slot box.
+The surfaces are laid out by `tools/nfl2k5_super_bowl_walls_art.py` into `data/nfl2k5_super_bowl_walls/`. The manifest
+lists every slot box.
 
 ## The field marks on the 25s and 30s (sb1)
 
 The executable hides the period field's two title-week quads (`AFC_shield`, `NFC_shield`) outside a conference
-title week, so no Anniversary field could show a mark away from midfield. On the 17 Super Bowl rows those quads are
+title week, so no NFL Moments field could show a mark away from midfield. On the 17 Super Bowl rows those quads are
 renamed (`era_flankA`, `era_flankN`, names the game never looks up), painted and moved to where the real game painted
 its marks, at the measured size (`data/nfl2k5_super_bowl_fields/manifest.json`):
 
@@ -32,14 +31,17 @@ its marks, at the measured size (`data/nfl2k5_super_bowl_fields/manifest.json`):
 - XXXII, XXXIV and XXXVI: each club's mark on the 30 at its own end zone.
 
 The field marks use the same logo folder as the walls: the bundled real event or team logo by default, or a file
-from your folder. Where a slot has no file, the authored mark drawn by `tools/nfl2k5_super_bowl_marks_art.py` from
-geometry and type in the game's design system is used. A `super_bowl/<NUMERALS>.png` in your folder replaces the
-mark on the field too, and `teams/<CODE>_<SEASON>.png` or `teams/<CODE>.png` replaces a club mark on the 30s.
+from your folder. A `super_bowl/<NUMERALS>.png` in your folder replaces the mark on the field too, and
+`teams/<CODE>_<SEASON>.png` or `teams/<CODE>.png` replaces a club mark on the 30s. The sideline strips carry the
+game's own logo, and XXV, XXXII, XXXIV and XXXVI have theirs at midfield.
 
-Franchise Super Bowls: LXI at SoFi Stadium has the NFL shield at midfield and the LXI mark on both 25s. With the
-2026 season on, the next three seasons' Super Bowls are played in the announced hosts (LXII Mercedes-Benz Stadium,
-LXIII Allegiant Stadium, LXIV Nissan Stadium) with Super Bowl fields and generic current-system marks, since those
-logos are not revealed yet (`super_bowl/LXII.png` and so on replace them).
+Franchise Super Bowls: LXI at SoFi Stadium has the NFL shield at midfield and the real LXI logo on both 25s. With the
+2026 season on, the next four are played at LXII Mercedes-Benz Stadium, LXIII Allegiant Stadium, LXIV Nissan Stadium
+(all announced) and LXV AT&T Stadium (the mod's choice, no host is announced). Builds for 128 MB consoles go on with
+LXVI Hard Rock Stadium, LXVII State Farm Stadium, LXVIII Caesars Superdome, LXIX Raymond James Stadium and LXX NRG
+Stadium (the mod's choices too); from LXXI on, and from LXVI on in 64 MB builds, the game is at the neutral stadium. The NFL has not shown the logos of LXII
+and later, so those are the mod's own designs in the league's current system (`super_bowl/LXII.png` and so on replace
+them). Neutral fields without a numbered game carry the official Super Bowl mark without numerals and the NFL shield.
 
 ## Your own logos (optional)
 
@@ -47,8 +49,7 @@ Every build uses the bundled real logos by default. On **Build**, beside the off
 logos** takes a folder of your own PNG files and uses them instead. **Create folder...** makes `user_art/` with three
 empty folders and a `README.md` that lists every file name, the size to aim for, the largest slot each file fills
 and where it appears. The recipe field is `BuildPlan.super_bowl_user_art` (a folder path, or empty for the bundled
-set). A slot with no file in your folder keeps the mod's own designed mark; a folder with none of these names keeps
-the mod's own designs everywhere.
+set). A slot with no file in your folder keeps the bundled logo.
 
 ```
 user_art/
@@ -67,7 +68,7 @@ user_art/
   it to the slot's colour budget (48 colours by default) so the surface still fits the game's 256-colour texture and
   the stadium scene still fits its original span.
 - Upper or lower case names both work. Files over 8 MB, over 4096 pixels on a side, fully transparent or not PNG are
-  ignored, and the slot keeps its authored mark.
+  ignored, the slot keeps the bundled logo, and the log says so.
 - The NFL shield is never taken from this folder.
 - The Studio's own copy of the logos ships with the Studio and with a SOFTDRINK pack. This folder is for your
   replacements and nothing in it is required.
@@ -77,7 +78,6 @@ The Build panel shows how many files it found. The build log then lists what hap
 ```
 Super Bowl walls: bundled real logos /path/to/2K5-Mod-Studio/data/nfl2k5_super_bowl_logos
 Super Bowl walls: filled from the bundled real logos: brands/nbc.png (XXIII, XXXII, ...); super_bowl/XLVI.png (XLVI)
-Super Bowl walls: authored marks kept for: super_bowl/LXII.png
 ```
 
 With your own folder, the first line says `your logos folder`, and the filled line names the files it placed.

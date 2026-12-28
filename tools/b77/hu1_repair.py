@@ -79,13 +79,21 @@ def locate(image, pins):
     return outer+art.HUD_SIZE, art.PackView(art.HUD_START+size, read)
 
 
+#: parts the live scorebar has gained since the discs this repair is for: the Seamen panel (beta 81)
+LATER_PARTS = frozenset({'sbSEh0'})
+
+
 def studio(view):
     data, receipt = sprite.appendix(view, SPRITE_FOLDER, True, 'auto')
-    offsets, at = {}, 0
+    offsets, parts, at, source = {}, [], 0, 0
     for row in receipt['components']:
-        offsets[row['name']] = (at, row['size'])
-        at += row['size']
-    return data, offsets
+        if row['name'] not in LATER_PARTS:
+            offsets[row['name']] = (at, row['size'])
+            parts.append(data[source:source+row['size']])
+            at += row['size']
+        source += row['size']
+    require(source == len(data), 'Studio appendix has unnamed bytes')
+    return b''.join(parts), offsets
 
 
 def menu(image, path):

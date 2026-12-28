@@ -1,7 +1,7 @@
 # Animation and limb imports
 
 EXPERIMENTAL / UNWITNESSED. These are offline data edits. Gameplay, contact,
-body profiles and transitions still need Noah's witness checks.
+body profiles and transitions still need the owner's witness checks.
 
 ## Studio workflow
 

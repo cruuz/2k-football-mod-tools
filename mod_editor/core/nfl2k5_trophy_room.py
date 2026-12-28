@@ -1,6 +1,6 @@
 """Rename "The Crib" to "Trophy Room" everywhere the player still sees it (display text only).
 
-Noah, 2026-10-22: "the crib in my NFL should be renamed to Trophy Room." Job xs1 cut the rest
+The Crib of MyNFL is called Trophy Room (2026-10-22). Job xs1 cut the rest
 of the Crib (catalog popup, shop rows, bought items), so after xs1 the player only reaches the
 room, User Card, Milestone Info and Exit. This module renames the room references that remain
 reachable. It is pure text: no pointer, no menu descriptor, no route, no allocation changes.
@@ -39,8 +39,8 @@ Everything else is left alone, deliberately (documented in :func:`crib_reference
   Crib|TM|", "You can unlock one of the following catalogs", "Select one to begin purchasing items
   for your Crib"), the celebrity phone ("Head to your Crib"), the playlist prompt, the 100% Crib
   Milestones congrats, and the "Crib Credits" purchase text.
-* Brand/feature terms (not the room): "Crib Credits", "Crib Cheats", "Crib Milestones". These name
-  a currency/settings/milestone system, not the room; Noah said rename the room, not these systems.
+* "Crib Credits" in the lines at the end of a game: a currency that is still counted. Cheats, milestones and the music
+  setting lost the old name on 12/24 (MORE_SITES), because the Crib is only the Trophy Room now.
 * The unused "%s's Crib" literal at ``0xE8DD98`` (no longer referenced after the header pointer
   moves) is left byte-identical: the bytes after it are the shared ``%s`` and ``|M_PRIMARY|%s``
   literals, so it cannot simply grow in place.
@@ -60,8 +60,8 @@ OWNER = "nfl2k5_trophy_room"
 BUILD_CAPTION = "The Crib is now the Trophy Room"
 HELP_TEXT = ("The Crib and the Crib entry points now read Trophy Room (the room kept by the Crib "
              "trim), including the room title and the credits HUD prefix. Display text only: "
-             "internal Crib names, Crib Credits/Cheats/Milestones and the cut shop text are "
-             "unchanged. One header pointer immediate moves to the renamed literal; no allocation "
+             "internal Crib names and the cut shop text are unchanged. Cheats, Room Music and "
+             "Milestones lose the old name too. One header pointer immediate moves to the renamed literal; no allocation "
              "and no file growth. Enabled in all SOFTDRINK presets.")
 
 IMAGE_BASE = 0x10000
@@ -76,6 +76,36 @@ STRING_SITES: tuple[tuple[str, int, int, str, str], ...] = (
     ("hud_label", 0x00E8DDD0, 10, "CRIB", "ROOM"),
 )
 
+# Later additions (12/24): what else still said "Crib" where a player can come: the pause menu, Presentation, two windows. A disc
+# that has only the sites above still counts as applied and gets these when the writer runs on it again.
+MORE_SITES: tuple[tuple[str, int, int, str, str], ...] = (
+    ("options_warning", 0x00E711A0, 432,
+     "One or more of the options you have changed in this screen may prevent some Crib Milestones from being achieved.  Please "
+     "refer to \"Milestone Info\" in your crib for a detailed description of which options are valid.",
+     "One or more of the options you have changed in this screen may prevent some milestones from being achieved.  Please "
+     "refer to \"Milestone Info\" in the Trophy Room for a detailed description of which options are valid."),
+    ("cheats_warning", 0x00E71568, 316,
+     "One or more Crib Cheats have been enabled. User Records for all controllers will be disabled and all accumulated stats "
+     "and milestones will be lost!\nContinue?",
+     "One or more cheats have been enabled. User Records for all controllers will be disabled and all accumulated stats "
+     "and milestones will be lost!\nContinue?"),
+    ("cheats_page", 0x00E716A4, 24, "Crib Cheats", "Cheats"),
+    ("cheats_row", 0x00E7E020, 24, "Crib Cheats", "Cheats"),
+    ("tally_row", 0x00E7E008, 24, "Crib Tally", "Milestones"),
+    ("tally_page", 0x00E7CC04, 24, "Crib Tally", "Milestones"),
+    ("tally_row_2", 0x00E62694, 24, "Crib Tally", "Milestones"),
+    ("tally_credits", 0x00E71178, 40, "EARNED CRIB CREDITS", "EARNED CREDITS"),
+    ("music_row", 0x00E7E3C8, 24, "Crib Music", "Room Music"),
+    ("music_room", 0x00E696F4, 20, "Crib Only", "Room Only"),
+    ("music_menus", 0x00E69708, 24, "Crib/Menus", "Room/Menus"),
+    ("music_game", 0x00E69720, 32, "Crib/Menus/Game", "Room/Menus/Game"),
+    ("all_milestones", 0x00E8C098, 260,
+     "Incredible! You have completed 100% of the Crib Milestones in ESPN NFL 2K5!\n\nHere's a hearty congratulations for a job "
+     "well done!",
+     "Incredible! You have completed 100% of the milestones in ESPN NFL 2K5!\n\nHere's a hearty congratulations for a job "
+     "well done!"),
+)
+
 # (label, VA, retail bytes, applied bytes). The room header formatter loads its format string at
 # 0x26E207; the renamed main-menu literal at 0xE8B168 is "Trophy Room", so the header is exact
 # without a new read-only host. The extra profile-name argument is ignored by a format with no %s.
@@ -84,7 +114,7 @@ CODE_SITES: tuple[tuple[str, int, bytes, bytes], ...] = (
      bytes.fromhex("ba98dde800"), bytes.fromhex("ba68b1e800")),
 )
 
-# Documentation table for the report / Noah: every "Crib"/"crib" string in .string_ that this patch
+# Documentation table for the report / the owner: every "Crib"/"crib" string in .string_ that this patch
 # does NOT change, classified by why. (label, retail VA, retail text, reason).
 UNCHANGED_REFERENCES: tuple[tuple[str, int, str, str], ...] = (
     ("old_room_header", 0x00E8DD98, "%s's Crib", "unreferenced after the header pointer moves; cannot grow in place"),
@@ -93,11 +123,8 @@ UNCHANGED_REFERENCES: tuple[tuple[str, int, str, str], ...] = (
     ("catalog_welcome_to", 0x00E8E4E8, "Welcome to The Crib|TM|, %s.", "cut by xs1"),
     ("catalog_intro_long", 0x00E8DEA4, "Welcome to ESPN NFL 2K5's The Crib, %s. ...", "cut by xs1"),
     ("catalog_purchase", 0x00E8E6F4, "Select one to begin purchasing items for your Crib.", "cut by xs1"),
-    ("milestone_options_help", 0x00E71238, "One or more of the options ... prevent some Crib Milestones ...", "brand term; milestone help"),
-    ("milestone_in_your_crib", 0x00E712D6, '... "Milestone Info" in your crib ...', "brand term; milestone help"),
     ("phone_call", 0x00E6A8A4, "Hey %s, you've got a phone call. Head to your Crib ...", "cut by xs1 (celebrity phone)"),
     ("crib_credits", 0x00E70D7E, "%s%s has earned %u Crib Credits", "brand term (currency)"),
-    ("crib_cheats", 0x00E716A4, "Crib Cheats", "brand term (settings)"),
     ("playlist_prompt", 0x00EA6948, "You've just created your first Playlist for the Crib. ...", "cut by xs1 (music)"),
     ("return_to_crib", 0x00EA7C1A, "Press|CROSS|to return to the Crib", "cut by xs1"),
 )
@@ -136,6 +163,15 @@ def string_sites() -> list[tuple[str, int, bytes, bytes]]:
 def _sites(payload: bytes) -> list[tuple[str, int, bytes, bytes]]:
     return [(label, _offset(payload, va), before, after)
             for label, va, before, after in string_sites()]
+
+
+def _more(payload: bytes) -> list[tuple[str, int, bytes, bytes]]:
+    return [(label, _offset(payload, va), _utf16(old, slot), _utf16(new, slot)) for label, va, slot, old, new in MORE_SITES]
+
+
+def missing(payload: bytes) -> list[str]:
+    """The later additions a disc does not have yet; words somebody edited are left alone."""
+    return [label for label, off, before, _after in _more(payload) if payload[off:off + len(before)] == before]
 
 
 def code_sites() -> list[tuple[str, int, bytes, bytes]]:
@@ -181,21 +217,22 @@ def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
     """Return the patched XBE bytes plus a receipt; idempotent; refuses anything but retail/applied."""
     state = status(payload)
     _require(state in ("retail", "applied"), f"Trophy Room sites are {state}, not retail")
-    if state == "applied":
+    if state == "applied" and not missing(payload):
         return payload, {"edits": [], "changed_bytes": 0, "sections_repinned": [], "already_applied": True,
                          "owner": OWNER, "new_name": "Trophy Room"}
     buf = bytearray(payload)
     sections = _sections(payload)
     touched: set[int] = set()
     edits = []
-    for label, off, before, after in _sites(payload):
+    rows = (_sites(payload) if state == "retail" else []) + [row for row in _more(payload) if row[0] in missing(payload)]
+    for label, off, before, after in rows:
         _require(len(before) == len(after), f"{label}: replacement length differs")
         buf[off:off + len(after)] = after
         touched.add(_section_for_offset(sections, off).index)
         edits.append({"label": label, "file_offset": f"0x{off:x}",
                       "before": before.decode("utf-16le").replace("\0", "|").rstrip("|"),
                       "after": after.decode("utf-16le").replace("\0", "|").rstrip("|")})
-    for label, off, before, after in _code_sites(payload):
+    for label, off, before, after in _code_sites(payload) if state == "retail" else ():
         _require(len(before) == len(after), f"{label}: replacement length differs")
         buf[off:off + len(after)] = after
         touched.add(_section_for_offset(sections, off).index)
@@ -223,14 +260,14 @@ def _read_text(payload: bytes, va: int) -> str:
 
 
 def crib_references(payload: bytes) -> dict[str, list[dict[str, object]]]:
-    """Classify every visible ".string_" room reference, for the report and Noah's sign-off.
+    """Classify every visible ".string_" room reference, for the report and the owner's sign-off.
 
     Returns ``{"renamed": [...], "unchanged": [...]}``. ``renamed`` rows come from the live site
     table (post-apply text) and include the header pointer's target; ``unchanged`` rows are the
     documented brand/cut strings.
     """
     renamed = [{"label": label, "va": f"0x{va:x}", "text": _read_text(payload, va)}
-               for label, va, _slot, _old, _new in STRING_SITES]
+               for label, va, _slot, _old, _new in STRING_SITES + MORE_SITES]
     for label, _va, _before, _after in CODE_SITES:
         pointer = struct.unpack_from("<I", payload, _offset(payload, _va) + 1)[0]
         renamed.append({"label": label, "va": f"0x{_va:x}", "text": _read_text(payload, pointer)})
@@ -240,7 +277,7 @@ def crib_references(payload: bytes) -> dict[str, list[dict[str, object]]]:
 
 
 __all__ = [
-    "BUILD_CAPTION", "CODE_SITES", "HELP_TEXT", "OWNER", "STRING_SITES", "TrophyRoomError",
-    "UNCHANGED_REFERENCES", "apply", "code_sites", "crib_references", "decode", "site_states",
+    "BUILD_CAPTION", "CODE_SITES", "HELP_TEXT", "MORE_SITES", "OWNER", "STRING_SITES", "TrophyRoomError",
+    "UNCHANGED_REFERENCES", "apply", "missing", "code_sites", "crib_references", "decode", "site_states",
     "status", "string_sites",
 ]

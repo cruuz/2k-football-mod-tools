@@ -1,13 +1,12 @@
 """Letter grades in Franchise (job F4, beta 77): player and team ratings as A+ ... F-. EXPERIMENTAL.
 
-Noah, 2026-10-07: "in franchise, let's do something radical: take player ratings and team ratings and go
-letter grades", on his "2K Player Grade System" scale: 95+ A+, 90-94 A, 85-89 B+, 80-84 B, 75-79 C+, 70-74 C,
+In Franchise the ratings of players and teams stand as letter grades (2026-10-07), on this scale: 95+ A+, 90-94 A, 85-89 B+, 80-84 B, 75-79 C+, 70-74 C,
 65-69 D+, 60-64 D, 55-59 F+, 50-54 F, 0-49 F- (eleven grades; there is no A-, B-, C- or D-).
 
 The current default also installs ``nfl2k5_letter_grades_attributes`` (lg2):
 all individual attributes in lists, cards, depth charts, scouting, progression,
 MyCareer views and substitution displays. Screens that edit a rating stay numeric
-(lg3, Noah 2026-10-20): Create Player, Edit Player, Franchise Edit Player, the
+(lg3; 2026-10-20): Create Player, Edit Player, Franchise Edit Player, the
 MyCareer Create Player hand-off, MyCareer Upgrades and its prospect tier labels.
 ``all_ratings=False`` preserves the historical F4/F4b output for pinned repair
 tools. Studio values remain numeric.
@@ -48,7 +47,7 @@ the sub-attribute columns and bars (speed, strength, ... stay numbers), the in-g
 (not a Franchise screen), and any colour, font, width or position.
 
 The band table is data: eleven ``{minimum, label}`` rows in the owner's read-only page (``bands``), so the Studio
-can offer other scales; the default is Noah's. The guideline labels follow the table.
+can offer other scales; the default is the owner's. The guideline labels follow the table.
 
 Allocation: a late owner (placed after every other owner and after K128, so adding it to a union or to a sealed
 v0.5 image moves no existing address; see ``nfl2k5_xbe_space.LATE_OWNERS``): 160 RX bytes (the grade function, the
@@ -84,18 +83,18 @@ REQUESTS = F4_REQUESTS + PROGRESS_REQUESTS
 UI_LABEL = "Letter grades for all player ratings"
 HELP_TEXT = (
     "EXPERIMENTAL / UNWITNESSED. Show player attributes, overall and team ratings "
-    "as letter grades on Noah's 2K scale (95+ A+, 90-94 A, "
+    "as letter grades on the SOFTDRINK 2K scale (95+ A+, 90-94 A, "
     "85-89 B+, 80-84 B, 75-79 C+, 70-74 C, 65-69 D+, 60-64 D, 55-59 F+, 50-54 F, 0-49 F-): roster, trade, free "
     "agent and contract lists, player cards, depth charts, scouting, progression, MyCareer views "
     "and substitution panels. Screens where you edit ratings (Create Player, Edit Player, MyCareer creation "
     "and Upgrades) keep numbers. Lists still sort numerically. "
-    "The Studio keeps numeric ratings. Off in the Basic preset, which keeps the 2004 numbers.")
+    "The Studio keeps numeric ratings. Off in every preset: numbers everywhere.")
 BUILD_CAPTION = UI_LABEL
 
 BAND_ROWS = 11
 LABEL_MAX = 3
 INT_MIN = -(1 << 31)
-# Noah's 2K Player Grade System (reports/F4_2K_PLAYER_GRADE_SYSTEM_noah.png), highest first. The last row is the
+# the owner's 2K Player Grade System (his chart), highest first. The last row is the
 # catch-all (minimum None): everything below the row above it.
 DEFAULT_BANDS: tuple[tuple[int | None, str], ...] = (
     (95, "A+"), (90, "A"), (85, "B+"), (80, "B"), (75, "C+"), (70, "C"),

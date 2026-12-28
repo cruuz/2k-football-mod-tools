@@ -198,7 +198,7 @@ HYPOTHESIS until executed with meaningful caller/write-boundary checks.
 
 ## Exact playable follow-up specification (deferred)
 
-Prerequisites: every native MVP proof above green, followed by Noah's sim/save
+Prerequisites: every native MVP proof above green, followed by the owner's sim/save
 witness. Reserve another 4096-8192 immutable bytes through an explicit revised
 union, inside the owner's 16384 total ceiling if the final MVP leaves room;
 otherwise request a new budget rather than use another owner's allocation.

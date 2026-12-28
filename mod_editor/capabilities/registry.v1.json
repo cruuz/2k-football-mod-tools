@@ -3040,7 +3040,7 @@
       ],
       "portme": [
         "Integrate and run P3 writer/model proofs before merging this proposed offline-writer-proved row; P4 synthetic contract tests alone do not prove those writers.",
-        "Keep gameplay UNWITNESSED until Noah observes edited calls in the game."
+        "Keep gameplay UNWITNESSED until the owner observes edited calls in the game."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -3297,7 +3297,7 @@
       ],
       "portme": [
         "Integrate and run P3 writer/model proofs before merging this proposed offline-writer-proved row; P4 synthetic contract tests alone do not prove those writers.",
-        "Keep gameplay UNWITNESSED until Noah observes edited calls in the game."
+        "Keep gameplay UNWITNESSED until the owner observes edited calls in the game."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -3435,7 +3435,7 @@
       ],
       "portme": [
         "Integrate and run P3 writer/model proofs before merging this proposed offline-writer-proved row; P4 synthetic contract tests alone do not prove those writers.",
-        "Keep gameplay UNWITNESSED until Noah observes edited calls in the game."
+        "Keep gameplay UNWITNESSED until the owner observes edited calls in the game."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -5108,7 +5108,7 @@
         "Only new output copies are written. Source image, directory, all resource spans and changed bundle hashes must pass before mutation. This does not add clip identities, bone counts, selectors or arbitrary Blender re-export support."
       ],
       "portme": [
-        "Record Noah's start/blend/loop/end/mirror/replay and both-LOD/contact/body-profile witness before promising gameplay import.",
+        "Record the owner's start/blend/loop/end/mirror/replay and both-LOD/contact/body-profile witness before promising gameplay import.",
         "Resolve embedded and additional archive family binding, live actor root, high-body proportions, morphs and accessories; support broader DCC interchange only with new reviewed gates."
       ],
       "public_distribution": {
@@ -5881,7 +5881,7 @@
         "Composes with Custom intro video and Trim intro videos in either order: a shrink larger than pack F spills into the packs before it (F keeps one sector), the same image whichever runs first."
       ],
       "portme": [
-        "Complete Noah's precise witness list in ASTRA_MY_CAREER_REPORT.md before claiming played runtime acceptance."
+        "Complete the owner's precise witness list in ASTRA_MY_CAREER_REPORT.md before claiming played runtime acceptance."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -6016,7 +6016,7 @@
         "Per-player record +0x53 bit 5. Existing saves require their own roster edit. Optional CLI selections carry exact pool/index and normalized record SHA-256 pins."
       ],
       "portme": [
-        "Complete Noah's witness list in ASTRA_GUARDIAN_OVERLAY_REPORT.md, including both LODs, save lifecycles, alternate uniforms and performance."
+        "Complete the owner's witness list in ASTRA_GUARDIAN_OVERLAY_REPORT.md, including both LODs, save lifecycles, alternate uniforms and performance."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -6161,7 +6161,7 @@
         "CSV and JSON are bounded. Name edits must fit the existing name pool; SITU strings retain fixed allocations."
       ],
       "portme": [
-        "Complete protected wiring and Noah witness list. Prove full UI paging and saved completion bits before implementing expanded-table installation."
+        "Complete protected wiring and the owner witness list. Prove full UI paging and saved completion bits before implementing expanded-table installation."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -6424,7 +6424,7 @@
         "No new practice squads, modern eligibility policy, CPU filling, protection or poaching."
       ],
       "portme": [
-        "Noah: start a fresh franchise, complete preseason cuts, reach regular Week 1, save/reload, and confirm Practice Squad is absent from Coach's Desk."
+        "start a fresh franchise, complete preseason cuts, reach regular Week 1, save/reload, and confirm Practice Squad is absent from Coach's Desk."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -6436,7 +6436,7 @@
         "evidence": [
           "ASTRA_PS_NATIVE_SCREEN_REPORT.md"
         ],
-        "scope": "Removal checked with native offline execution. Rendered navigation, full save/reload and gameplay await Noah.",
+        "scope": "Removal checked with native offline execution. Rendered navigation, full save/reload and gameplay await the owner.",
         "status": "not-tested"
       },
       "selectors": {
@@ -6764,7 +6764,7 @@
         "b77-g2 star rules (all off by default): right_stick_stars_only (stick flicks 0x24..0x2B and the click hurdle 0x1A), charge_stars_only (the charge-up of live ball carriers; defenders and receivers keep retail charge) and button_moves_stars_only (the other twelve mapped commands). The roster star tag (record word 0x0100) plus the ability tier pick one of eight access levels from a four-entry table in the owner (star_access: starred with no tier, Star, Superstar, X-Factor); the level's grant bits (stick flicks, stutter-step/stop short, hurdle, charge-up) are added to the permissions the flag reader returns and are never stored in a roster. Face-button moves stay open to everyone unless button_moves_stars_only is on. charge_stars_only cannot be combined with the two legacy move locks. CPU players follow the same rules."
       ],
       "portme": [
-        "Apply WIRING.md, regenerate the production manifest and complete Noah's witness list in ASTRA_ABILITIES_V2_REPORT.md."
+        "Apply WIRING.md, regenerate the production manifest and complete the owner's witness list in ASTRA_ABILITIES_V2_REPORT.md."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -6872,7 +6872,7 @@
       ],
       "portme": [
         "Integrate BuildPlan, dispatcher, Gameplay/Build controls, packaging and registry from WIRING.md; regenerate the protected production cave manifest.",
-        "Run Noah's scorebug, clock-stoppage, two-minute, no-huddle, CPU and full-game witness list in ASTRA_REPORT.md."
+        "Run the owner's scorebug, clock-stoppage, two-minute, no-huddle, CPU and full-game witness list in ASTRA_REPORT.md."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -6919,6 +6919,67 @@
     },
     {
       "backend": {
+        "command": "python3 -m mod_editor.core.nfl2k5_line_play (installed by the Build options charged_rush and line_reach)",
+        "module": "mod_editor/core/nfl2k5_line_play.py",
+        "operation": "write"
+      },
+      "classification": "offline-writer-proved",
+      "evidence": [
+        "mod_editor/core/nfl2k5_line_play.py",
+        "tools/nfl2k5_line_play.S",
+        "tests/mod_editor/test_b81_line_play.py"
+      ],
+      "game": "nfl2k5_xbox",
+      "gui": {
+        "default_enabled": true,
+        "expose": true,
+        "mode": "edit",
+        "reason": "Build-time option, on in Advanced and Experimental. A person's charged rusher always gets the rating roll with 0.25 x the charge on top, instead of the 90 % rule, the automatic share and 0.6 x the charge. Computer rushers are unchanged."
+      },
+      "id": "nfl2k5.gameplay.charged_rush",
+      "input_constraints": [
+        "User-owned pinned USA default.xbe, or a verified scale-out image. The routines the option relies on must be the original game's, or changed only by this Studio's run blocking, pass protection and screen options. Foreign or mixed bytes refuse.",
+        "Three sites in the contact roll (0x232D45, 0x232F15, 0x2303D4)."
+      ],
+      "portme": [
+        "Play a game on defense, charge a star rusher's move against a weak and against a very good lineman, and count how often he gets through."
+      ],
+      "public_distribution": {
+        "game_data": "never-bundle-retail-data",
+        "mod_payload": "user-authored-inputs-and-recipes",
+        "rule": "Ship source and instructions; never distribute generated XBEs or retail resources.",
+        "tooling": "source-and-schemas-only"
+      },
+      "runtime": {
+        "evidence": [],
+        "scope": "Native execution of both helper calls on the retail executable, and the whole contact roll measured on a captured game (4,000 rolls per pairing). Not played by a person yet.",
+        "status": "not-tested"
+      },
+      "selectors": {
+        "fields": [
+          {
+            "allowed": "false | true; on in Advanced and Experimental, off in Basic",
+            "name": "charged_rush",
+            "required": true
+          }
+        ],
+        "notes": "Build-time only; there is no in-game toggle."
+      },
+      "source_container": {
+        "format": "XBE in XDVDFS",
+        "hash_pins": [
+          "73105b17a3161c546fea792a1c84ce37f9966a67c416f474cdbfab74b911a4a9"
+        ],
+        "resource": "named 320-byte code allocation shared by the two line play options and their own patch sites",
+        "retail_file": "user-owned default.xbe in an NFL 2K5 USA disc"
+      },
+      "summary": "A charged pass rusher under a person's control no longer beats every block; the two players' ratings are rolled each time.",
+      "surface": "gameplay_tuning_sliders",
+      "title": "Charged pass rush: ratings decide",
+      "validation_command": "python3 -m tests.mod_editor.test_b81_line_play"
+    },
+    {
+      "backend": {
         "command": "python3 -m mod_editor.core.nfl2k5_penalties <source.xbe> <new-copy.xbe>",
         "module": "mod_editor/core/nfl2k5_penalties.py",
         "operation": "write"
@@ -6941,7 +7002,7 @@
         "Existing fixed spans only; use an original source when changing incompatible flight profiles."
       ],
       "portme": [
-        "Complete the per-lever Noah witness list in ASTRA_GAMEPLAY_LEVERS_REPORT.md."
+        "Complete the per-lever owner witness list in ASTRA_GAMEPLAY_LEVERS_REPORT.md."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -7138,7 +7199,7 @@
         "For grown owners reserve the complete selected request union before any installation; no additional page is allocated by this feature."
       ],
       "portme": [
-        "Complete the per-lever Noah witness list in ASTRA_GAMEPLAY_LEVERS_REPORT.md."
+        "Complete the per-lever owner witness list in ASTRA_GAMEPLAY_LEVERS_REPORT.md."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -7198,7 +7259,7 @@
         "default_enabled": false,
         "expose": true,
         "mode": "edit",
-        "reason": "EXPERIMENTAL. Noah's 2026-09-08 play test saw no circling on several pass plays; on in Advanced and Experimental, off in Basic. The reported man-coverage cause and rendered recovery remain unproved. Protected integration is in WIRING.md."
+        "reason": "EXPERIMENTAL. The 2026-09-08 play test saw no circling on several pass plays; on in Advanced and Experimental, off in Basic. The reported man-coverage cause and rendered recovery remain unproved. Protected integration is in WIRING.md."
       },
       "id": "nfl2k5.gameplay.coverage_trail",
       "input_constraints": [
@@ -7364,7 +7425,7 @@
       ],
       "portme": [
         "Apply protected dispatcher, BuildPlan, three-level UI, packaging and capability-registry wiring in WIRING.md; regenerate the production cave manifest.",
-        "Run Noah's fourth-down, play-call and target-choice witness list in ASTRA_CPU_MONEY_DOWNS_REPORT.md."
+        "Run the owner's fourth-down, play-call and target-choice witness list in ASTRA_CPU_MONEY_DOWNS_REPORT.md."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -7414,7 +7475,13 @@
       "evidence": [
         "tests/mod_editor/test_nfl2k5_cpu_passer_iq.py",
         "tests/mod_editor/test_nfl2k5_cpu_passer_iq_unicorn.py",
-        "tools/nfl2k5_cpu_passer_iq.S"
+        "tests/mod_editor/test_nfl2k5_cpu_passer_rules.py",
+        "tests/mod_editor/test_nfl2k5_carrier_burst.py",
+        "tests/mod_editor/test_nfl2k5_person_runs.py",
+        "tools/nfl2k5_cpu_passer_iq.S",
+        "tools/nfl2k5_cpu_passer_rules.S",
+        "tools/nfl2k5_carrier_burst.S",
+        "tools/nfl2k5_person_runs.S"
       ],
       "game": "nfl2k5_xbox",
       "gui": {
@@ -7427,7 +7494,10 @@
       "input_constraints": [
         "Pinned USA XBE or verified composed input; the CPU QB reads and CPU scramble owners compose (each normalizes the others' verified sites). Foreign or mixed bytes refuse before mutation.",
         "CPU passers only: the short-throw term of targets nearer than 15 yards fades from 2 s after the snap (sooner once the first read cycle completed) to 20 percent, and to 20 percent at once at pocket pressure 0.7; human passers keep every retail score.",
-        "A late allocator owner (256 RX, 16 RW bytes), installed last; rebuild from a clean base to turn it off."
+        "A late allocator owner (256 RX, 16 RW bytes), installed last; rebuild from a clean base to turn it off.",
+        "b81, cpu_passer_rules (128 MB only, a second late owner of 1600 RX and 16 RW bytes): on about a third of his dropbacks the CPU passer passes up his first windows; without a receiver he leaves his spot only from a real danger; with a rusher about to reach him he throws to a ready target; throws miss by a share of the distance that grows as Pass Accuracy falls (exact up to 12 yards with time) and come down no farther than the receiver can run; a CPU pass gets through a CPU defender's hands by his Coverage. Every passer: one interception decision per defender and pass, a longer catch reach for the offense, and a ball off a receiver's arms in time counts as in his hands. With it the read dwell curve stays retail.",
+        "b81, cpu_return_burst, cpu_catch_burst and cpu_run_burst (128 MB only, one further late owner of 144 RX bytes): the computer's ball carrier taps the speed burst for one second in every 3.5 instead of without end after a catch and on called runs, and not at all after a change of possession on a scrimmage down. The quarterback, kicks, punts and human players keep the original rule.",
+        "b81, easier_running (128 MB only, one further late owner of 384 RX bytes): on a called run of a team on which a person controls a man, a contest of two men (block, broken block, tackle) counts as between two computer teams, the Blocking and Running sliders count as at least 0.75 and 1.25 in blocks and broken tackles, a defender frees himself only from 120 degrees on, and a runner who leaves the hole does not free every blocked defender. The computer's runs and passes keep their rules."
       ],
       "portme": [
         "Measure CPU v CPU snap-to-release times, pump fakes and the share of targets to backs over a season sample before tuning FLOOR (the checkdown-rate lever)."
@@ -7449,6 +7519,31 @@
             "allowed": "false in Basic; true in Advanced and Experimental",
             "name": "cpu_passer_iq",
             "required": true
+          },
+          {
+            "allowed": "false in Basic and at 64 MB; true in Advanced and Experimental",
+            "name": "cpu_passer_rules",
+            "required": true
+          },
+          {
+            "allowed": "false in Basic and at 64 MB; true in Advanced and Experimental",
+            "name": "cpu_return_burst",
+            "required": true
+          },
+          {
+            "allowed": "false in every preset; never at 64 MB",
+            "name": "cpu_catch_burst",
+            "required": true
+          },
+          {
+            "allowed": "false in every preset; never at 64 MB",
+            "name": "cpu_run_burst",
+            "required": true
+          },
+          {
+            "allowed": "false in Basic, Advanced and at 64 MB; true in Experimental",
+            "name": "easier_running",
+            "required": true
           }
         ],
         "notes": "Build-time only. Off skips the writer and its allocation; there is no in-game toggle."
@@ -7458,7 +7553,7 @@
         "hash_pins": [
           "73105b17a3161c546fea792a1c84ce37f9966a67c416f474cdbfab74b911a4a9"
         ],
-        "resource": "Hook 0x199F23 (5); operands 0x19BFD1, 0x19C1C2 (to the retail 0.6 at 0x4EFE14) and 0x19C194 (20 to 60); read dwell curve 0x50C548 (44); owned 256 RX and 16 RW bytes.",
+        "resource": "Hook 0x199F23 (5); operands 0x19BFD1, 0x19C1C2 (to the retail 0.6 at 0x4EFE14) and 0x19C194 (20 to 60); read dwell curve 0x50C548 (44); owned 256 RX and 16 RW bytes. With cpu_passer_rules: hooks 0x19BF19, 0x19BB2C, 0x2D9F75, 0x1C7DB1, 0x1C831C, 0x2DAED8, 0x1E5CBB, 0x1E691C, jumps 0x1E5CB9 and 0x1E691A, operand 0x19B9BB (2); owned 1600 RX and 16 RW bytes; 0x50C548 untouched. With cpu_return_burst, cpu_catch_burst or cpu_run_burst: hook 0x1AB944 (5); owned 144 RX bytes. With easier_running: hooks 0x2D42DE (5), 0x231877 (5), 0x232263 (5), 0x1D91C5 (5), 0x230A19 (5), 0x1D9EF2 (5), 0x17B940 (7); owned 384 RX bytes.",
         "retail_file": "user-owned default.xbe in an NFL 2K5 USA disc"
       },
       "summary": "CPU quarterbacks look downfield early, then check the ball down to an open back or tight end late in the play or under pressure; pump fakes block the throw 0.6 s instead of 1.5 s and weak readers move through their reads faster.",
@@ -7489,7 +7584,7 @@
       "id": "nfl2k5.gameplay.cpu_scrambles",
       "input_constraints": [
         "Pinned USA XBE or verified composed input; reserve complete selected owner union before installation. Foreign or mixed bytes refuse.",
-        "EXPERIMENTAL / UNWITNESSED. Retail in every preset. Modern doubles one existing CPU pocket escape lottery threshold from 0.25 to 0.50 times effective Scramble. Its pressure and timer conditions remain. More branch hits are proved under identical native inputs; NFL-average scrambles per game are not established. Human steering and acceleration are unchanged.",
+        "EXPERIMENTAL / UNWITNESSED. Changes only the CPU quarterback's escape chance when the game already judges the rush dangerous. In the first 2.5 seconds after the snap, while the game's own pressure reading is still building, there is no escape lottery. Once that reading is high the chance rises from 0.25 to 0.3125 times effective Scramble. After 2.5 seconds with the reading still building it stays at the original 0.25. Human quarterbacks are unchanged. NFL-average scrambles per game are not established.",
         "Rebuild from a verified base to change the selected union or installed settings."
       ],
       "portme": [
@@ -7636,7 +7731,7 @@
         "default_enabled": false,
         "expose": true,
         "mode": "edit",
-        "reason": "EXPERIMENTAL / UNWITNESSED. Explicit opt-in; off in Basic, Advanced and Experimental. Native instruction fixtures prove controller and pass identity; real animations and gameplay need Noah. Protected integration is specified in WIRING.md."
+        "reason": "EXPERIMENTAL / UNWITNESSED. Explicit opt-in; off in Basic, Advanced and Experimental. Native instruction fixtures prove controller and pass identity; real animations and gameplay need the owner. Protected integration is specified in WIRING.md."
       },
       "id": "nfl2k5.gameplay.deep_zone_tiers",
       "input_constraints": [
@@ -7648,7 +7743,7 @@
       ],
       "portme": [
         "Apply the protected integration and production manifest regeneration in WIRING.md.",
-        "Run Noah's pass, scramble, receiver-crossing, presnap-adjustment and on/off witness matrix in ASTRA_DEEP_ZONE_TIERS_V2_REPORT.md."
+        "Run the owner's pass, scramble, receiver-crossing, presnap-adjustment and on/off witness matrix in ASTRA_DEEP_ZONE_TIERS_V2_REPORT.md."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -7777,7 +7872,7 @@
         "Existing fixed spans only; use an original source when changing incompatible flight profiles."
       ],
       "portme": [
-        "Complete the per-lever Noah witness list in ASTRA_GAMEPLAY_LEVERS_REPORT.md."
+        "Complete the per-lever owner witness list in ASTRA_GAMEPLAY_LEVERS_REPORT.md."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -7844,7 +7939,7 @@
       ],
       "portme": [
         "Apply the exact protected dispatcher, BuildPlan, preset, GUI, packaging and manifest handoff in WIRING.md.",
-        "Run Noah's played-game, simulated-game, failure and forced-quit/reload witness list in ASTRA_FRANCHISE_AUTOSAVE_REPORT.md."
+        "Run the owner's played-game, simulated-game, failure and forced-quit/reload witness list in ASTRA_FRANCHISE_AUTOSAVE_REPORT.md."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -7900,7 +7995,7 @@
         "default_enabled": false,
         "expose": true,
         "mode": "edit",
-        "reason": "EXPERIMENTAL. Noah's 2026-09-08 play test: Edit Player, position changes and backing out to the Desk all worked. On in Advanced and Experimental, off in Basic. Protected product wiring is specified in WIRING.md."
+        "reason": "EXPERIMENTAL. The 2026-09-08 play test: Edit Player, position changes and backing out to the Desk all worked. On in Advanced and Experimental, off in Basic. Protected product wiring is specified in WIRING.md."
       },
       "id": "nfl2k5.gameplay.franchise_edit_player",
       "input_constraints": [
@@ -7911,7 +8006,7 @@
       ],
       "portme": [
         "Apply the exact protected dispatcher, BuildPlan, preset, GUI, packaging and manifest handoff in WIRING.md.",
-        "Run Noah's witness list in ASTRA_FRANCHISE_EDIT_PLAYER_REPORT.md before enabling by default."
+        "Run the owner's witness list in ASTRA_FRANCHISE_EDIT_PLAYER_REPORT.md before enabling by default."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -7975,8 +8070,8 @@
       "id": "nfl2k5.gameplay.franchise_history",
       "input_constraints": [
         "Pinned USA XBE or verified composed input; two late allocator owners placed after the Player Progress screen: nfl2k5_franchise_footer (4,096 RX; 64 RW with the 128 MB roster heap, else 98,352 RW holding the footer body) and nfl2k5_history (10,240 RX, code only). Foreign or mixed bytes refuse.",
-        "Footer host edits: 0x16AA26 (franchise total size), 0x16E50D (save, after the front office and the MyCareer block), 0x16E815 (load end), 0x16ABB5 (the franchise save-list admission, replacing MyCareer's), 0x13EF21 (a new franchise). The size, save and load calls chain to the bytes they displaced (retail or the generic MyCareer owner). With the full Player Progress screen on, that owner is installed hosted (its footer becomes the last 34,320 bytes of the save, as in v0.8).",
-        "History edits: 0x1356C8 and 0x1356FF (the played and simulated commit tails, jmp 0x73770) and 0x248601 (stage 9, call 0x13ED70). It reads the game state through getters only and writes only inside the footer body.",
+        "Footer host edits: 0x16AA26 (franchise total size), 0x16E50D (save, after the front office and the MyCareer block), 0x16E815 (load end), 0x16ABB5 (the franchise save-list admission, replacing MyCareer's), 0x13EF21 (a new franchise), 0x16BEBD (a league saved over an older, smaller one: the game checks the free blocks before it deletes the old one). The size, save and load calls chain to the bytes they displaced (retail or the generic MyCareer owner). With the full Player Progress screen on, that owner is installed hosted (its footer becomes the last 34,320 bytes of the save, as in v0.8).",
+        "History edits: 0x1356C8 and 0x1356FF (the played and simulated commit tails, jmp 0x73770), 0x248601 (stage 9, call 0x13ED70) and 0x2BF8A0 (a new preseason, jmp 0x2BEC20: from the second season on the Hall of Fame Game goes to two clubs of the class just elected). It reads the game state through getters only and writes only inside the footer body, and the two clubs of that one game.",
         "Save format: native save | MyCareer 128 (optional) | extension body 98,288 (2K5XTND1, optional) | Player Progress footer 34,320 (optional, last). Old saves load and start an empty history; v0.8 saves keep their Player Progress.",
         "Rebuild from a verified base to remove it."
       ],
@@ -8038,7 +8133,7 @@
         "default_enabled": false,
         "expose": true,
         "mode": "edit",
-        "reason": "EXPERIMENTAL / UNWITNESSED. Noah, 2026-10-07: a Player Card page switched with the bumpers showing award history, updated through Franchise. Off in Basic, on in Modern and Experimental (with the built-in award history)."
+        "reason": "EXPERIMENTAL / UNWITNESSED. 2026-10-07: a Player Card page switched with the bumpers showing award history, updated through Franchise. Off in Basic, on in Modern and Experimental (with the built-in award history)."
       },
       "id": "nfl2k5.gameplay.honors_page",
       "input_constraints": [
@@ -8106,7 +8201,7 @@
         "default_enabled": true,
         "expose": true,
         "mode": "edit",
-        "reason": "On in every SOFTDRINK preset and the pack (Noah 11/03: everything found is fixed in beta-80). It acts only when the pregame intro's director could not load; every intro that loads plays as before."
+        "reason": "On in every SOFTDRINK preset and the pack (11/03). It acts only when the pregame intro's director could not load; every intro that loads plays as before."
       },
       "id": "nfl2k5.gameplay.intro_autoskip",
       "input_constraints": [
@@ -8304,7 +8399,7 @@
         "default_enabled": false,
         "expose": true,
         "mode": "edit",
-        "reason": "EXPERIMENTAL. Build-time option and a feel test for Noah; the new (2026) kickoff only, after the ball first touches; nothing changes before the catch; off in every preset."
+        "reason": "EXPERIMENTAL. Build-time option and a feel test for the owner; the new (2026) kickoff only, after the ball first touches; nothing changes before the catch; off in every preset."
       },
       "id": "nfl2k5.gameplay.kickoff_return_blocking",
       "input_constraints": [
@@ -8323,7 +8418,7 @@
       },
       "runtime": {
         "evidence": [],
-        "scope": "Lab only (job b76-vb3, runs r2 and r3, headless xemu at 16:9, CPU vs CPU kicks): nobody but the kicker and the returners moved before the ball's first touch (0.0 cm over a whole flight); after landing-zone touches ten return blockers took ten different coverage players, none took the kicker, and all moved. Not witnessed by Noah; the feel is his call.",
+        "scope": "Lab only (job b76-vb3, runs r2 and r3, headless xemu at 16:9, CPU vs CPU kicks): nobody but the kicker and the returners moved before the ball's first touch (0.0 cm over a whole flight); after landing-zone touches ten return blockers took ten different coverage players, none took the kicker, and all moved. Not witnessed by the owner; the feel is his call.",
         "status": "not-tested"
       },
       "selectors": {
@@ -8367,7 +8462,7 @@
         "default_enabled": false,
         "expose": true,
         "mode": "edit",
-        "reason": "EXPERIMENTAL / UNWITNESSED. Noah's 2K Player Grade System (2026-10-07) for Franchise player overall and team offense, defense and overall. Display only. Off in Basic (2004 numbers), on in Modern and Experimental."
+        "reason": "EXPERIMENTAL / UNWITNESSED. The 2K Player Grade System (2026-10-07) for Franchise player overall and team offense, defense and overall. Display only. Off in every preset (numbers everywhere, 2026-12-22)."
       },
       "id": "nfl2k5.gameplay.letter_grades",
       "input_constraints": [
@@ -8407,10 +8502,71 @@
         "resource": "XBE .text, .rdata and .string_ sites listed above; owned 160 RX and 240 read-only bytes in the allocator's late region.",
         "retail_file": "user-owned default.xbe in an NFL 2K5 USA disc"
       },
-      "summary": "Shows the player overall and the team offense, defense and overall in Franchise as letter grades on Noah's 2K scale (A+ to F-) instead of numbers: roster, trade, free agent and contract lists, the depth chart panel, the player card, the weekly prep panel, team select and the defense lists. Text only: lists sort by the number. Player attributes also use grades in lists, cards, depth charts, scouting, progression, MyCareer views and substitution panels; screens that edit ratings (Create Player, Edit Player, MyCareer creation and Upgrades) keep numbers. Studio ratings stay numeric.",
+      "summary": "Shows the player overall and the team offense, defense and overall in Franchise as letter grades on the owner's 2K scale (A+ to F-) instead of numbers: roster, trade, free agent and contract lists, the depth chart panel, the player card, the weekly prep panel, team select and the defense lists. Text only: lists sort by the number. Player attributes also use grades in lists, cards, depth charts, scouting, progression, MyCareer views and substitution panels; screens that edit ratings (Create Player, Edit Player, MyCareer creation and Upgrades) keep numbers. Studio ratings stay numeric.",
       "surface": "gameplay_tuning_sliders",
       "title": "Letter grades in Franchise (experimental, unwitnessed)",
       "validation_command": "python3 -m tests.mod_editor.test_nfl2k5_letter_grades"
+    },
+    {
+      "backend": {
+        "command": "python3 -m mod_editor.core.nfl2k5_line_play (installed by the Build options charged_rush and line_reach)",
+        "module": "mod_editor/core/nfl2k5_line_play.py",
+        "operation": "write"
+      },
+      "classification": "offline-writer-proved",
+      "evidence": [
+        "mod_editor/core/nfl2k5_line_play.py",
+        "tools/nfl2k5_line_play.S",
+        "tests/mod_editor/test_b81_line_play.py"
+      ],
+      "game": "nfl2k5_xbox",
+      "gui": {
+        "default_enabled": true,
+        "expose": true,
+        "mode": "edit",
+        "reason": "Build-time option, on in Advanced and Experimental. A free lineman in his pass set asks the game's own contact check once his man is within reach and has not passed him; facing, cooldown and the rating roll still decide."
+      },
+      "id": "nfl2k5.gameplay.line_reach",
+      "input_constraints": [
+        "User-owned pinned USA default.xbe, or a verified scale-out image. The routines the option relies on must be the original game's, or changed only by this Studio's run blocking, pass protection and screen options. Foreign or mixed bytes refuse.",
+        "One site in the pass set (0x23EB9A)."
+      ],
+      "portme": [
+        "Play passing downs with a slow tackle against a fast end and watch whether the end still runs past untouched."
+      ],
+      "public_distribution": {
+        "game_data": "never-bundle-retail-data",
+        "mod_payload": "user-authored-inputs-and-recipes",
+        "rule": "Ship source and instructions; never distribute generated XBEs or retail resources.",
+        "tooling": "source-and-schemas-only"
+      },
+      "runtime": {
+        "evidence": [],
+        "scope": "Native execution of the hook on the retail executable, and computer against computer games filmed on a captured game. Not played by a person yet.",
+        "status": "not-tested"
+      },
+      "selectors": {
+        "fields": [
+          {
+            "allowed": "false | true; on in Advanced and Experimental, off in Basic",
+            "name": "line_reach",
+            "required": true
+          }
+        ],
+        "notes": "Build-time only; there is no in-game toggle."
+      },
+      "source_container": {
+        "format": "XBE in XDVDFS",
+        "hash_pins": [
+          "73105b17a3161c546fea792a1c84ce37f9966a67c416f474cdbfab74b911a4a9"
+        ],
+        "resource": "named 320-byte code allocation shared by the two line play options and their own patch sites",
+        "retail_file": "user-owned default.xbe in an NFL 2K5 USA disc"
+      },
+      "summary": "On pass plays a lineman starts his block when his assigned man is within reach, instead of only when their limbs touch.",
+      "surface": "gameplay_tuning_sliders",
+      "title": "Tackles reach their rusher on pass plays",
+      "validation_command": "python3 -m tests.mod_editor.test_b81_line_play"
     },
     {
       "backend": {
@@ -8527,7 +8683,7 @@
       ],
       "portme": [
         "Apply the protected dispatcher, BuildPlan, GUI and packaging handoff in WIRING.md.",
-        "Run Noah's Play Now, Franchise, audible, hot-route, shift and cancellation witness list in ASTRA_PLAYBOOK_PAIR_REPORT.md."
+        "Run the owner's Play Now, Franchise, audible, hot-route, shift and cancellation witness list in ASTRA_PLAYBOOK_PAIR_REPORT.md."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -8587,7 +8743,7 @@
       "id": "nfl2k5.gameplay.protection_calls",
       "input_constraints": [
         "Pinned USA XBE, or a sealed scale-out image: a late allocator owner, appended after every other late owner without moving one.",
-        "The two hook sites (0x23BC4F, 0x18FE65) and their guarded neighbours (0x23BC40 slide call, 0x23B6E0 ret 4, the 0x18FBE0 case, its switch slot and index bytes) must be retail; anything else is refused before any write.",
+        "The hook sites (0x23BC4F, 0x18F8C0, 0x18FE65) and their guarded neighbours (0x23BC40 slide call, 0x23B6E0 ret 4, the 0x18FBE0 case, its switch slot and index bytes) must be retail; anything else is refused before any write.",
         "Acts only on the offense's three-audible menu (record 0 open, count 3, the offense's own controller); five-play menus keep L and R as audibles."
       ],
       "portme": [
@@ -8657,7 +8813,7 @@
         "Revision 1 allocations require rebuilding from base with the grown revision 2 request union."
       ],
       "portme": [
-        "Complete Noah's paired witness list in ASTRA_QB_SPY_MAN_RUSH_REPORT.md."
+        "Complete the owner's paired witness list in ASTRA_QB_SPY_MAN_RUSH_REPORT.md."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -8722,7 +8878,7 @@
         "default_enabled": false,
         "expose": true,
         "mode": "edit",
-        "reason": "EXPERIMENTAL / UNWITNESSED. All presets off. Noah witnessed the bo v4 snap hook and READ miss 48. V5 follows the loaded team book and adds cancelable native give, keep, pitch and RPO pass. Protected integration is in WIRING.md."
+        "reason": "EXPERIMENTAL / UNWITNESSED. All presets off. The owner witnessed the bo v4 snap hook and READ miss 48. V5 follows the loaded team book and adds cancelable native give, keep, pitch and RPO pass. Protected integration is in WIRING.md."
       },
       "id": "nfl2k5.gameplay.read_option_runtime",
       "input_constraints": [
@@ -8748,7 +8904,7 @@
           "ASTRA_READ_OPTION_V4_REPORT.md",
           "ASTRA_READ_OPTION_V5_REPORT.md"
         ],
-        "scope": "Noah witnessed the v4 snap hook and HUD on bo. V5 is unwitnessed. Bounded native replays execute the gameplay PLAY loader, menu accessor, assignment prefix, frame dispatcher, delayed snap reception, handoff initialization and ownership event, both animation destructors, carry/pitch/pass initialization and FONT4 glyph renderer. Controller samples, receive-snap entry and ball arrival, post-snap poses, collision-free approach positions, exchange events, task storage and font residency are supplied. Neutral clip initialization, CPU downfield running AI, aiming and GPU/asset leaves are named boundaries. They do not prove natural animation timing, pass release/catch, lateral catch, contact behavior or live engagement.",
+        "scope": "the owner witnessed the v4 snap hook and HUD on bo. V5 is unwitnessed. Bounded native replays execute the gameplay PLAY loader, menu accessor, assignment prefix, frame dispatcher, delayed snap reception, handoff initialization and ownership event, both animation destructors, carry/pitch/pass initialization and FONT4 glyph renderer. Controller samples, receive-snap entry and ball arrival, post-snap poses, collision-free approach positions, exchange events, task storage and font residency are supplied. Neutral clip initialization, CPU downfield running AI, aiming and GPU/asset leaves are named boundaries. They do not prove natural animation timing, pass release/catch, lateral catch, contact behavior or live engagement.",
         "status": "not-tested"
       },
       "selectors": {
@@ -8759,7 +8915,7 @@
             "required": true
           }
         ],
-        "notes": "EXPERIMENTAL / UNWITNESSED. Retail: original option controls. Patch: paired reads begin a native handoff after the snap. Do nothing to give. Before the ball leaves the QB, press Black to pull and pitch, or release A after snapping and press A again to pull and keep. On an RPO, press X or the named receiver button to pull and pass. These are Xbox button names; use your controller mapping. The stick waits until the decision. The CPU reads the unblocked edge. Noah witnessed the v4 snap hook and READ line, but these new controls and the animated exchange are unwitnessed. All presets are off. The READ diagnostic lasts until native reset."
+        "notes": "EXPERIMENTAL / UNWITNESSED. Retail: original option controls. Patch: paired reads begin a native handoff after the snap. Do nothing to give. Before the ball leaves the QB, press Black to pull and pitch, or release A after snapping and press A again to pull and keep. On an RPO, press X or the named receiver button to pull and pass. These are Xbox button names; use your controller mapping. The stick waits until the decision. The CPU reads the unblocked edge. The owner witnessed the v4 snap hook and READ line, but these new controls and the animated exchange are unwitnessed. All presets are off. The READ diagnostic lasts until native reset."
       },
       "source_container": {
         "format": "XBE in XDVDFS",
@@ -8857,7 +9013,7 @@
         "default_enabled": false,
         "expose": true,
         "mode": "edit",
-        "reason": "EXPERIMENTAL. Build-time option and a feel test for Noah: once a quarterback carrying the ball is half a yard past the line on a play with no forward pass, his CPU tight ends, receivers and backs who are not blocking get the game's drive block, one blocker per man; off in every preset."
+        "reason": "EXPERIMENTAL. Build-time option and a feel test for the owner: once a quarterback carrying the ball is half a yard past the line on a play with no forward pass, his CPU tight ends, receivers and backs who are not blocking get the game's drive block, one blocker per man; off in every preset."
       },
       "id": "nfl2k5.gameplay.scramble_blocking",
       "input_constraints": [
@@ -8875,7 +9031,7 @@
       },
       "runtime": {
         "evidence": [],
-        "scope": "Bounded native Unicorn execution of the installed hook, the game's block installer, selector, refresh and drive-block tick on synthetic players (retail and the released v0.8 executable). Not witnessed by Noah; the feel is his call.",
+        "scope": "Bounded native Unicorn execution of the installed hook, the game's block installer, selector, refresh and drive-block tick on synthetic players (retail and the released v0.8 executable). Not witnessed by the owner; the feel is his call.",
         "status": "not-tested"
       },
       "selectors": {
@@ -8925,7 +9081,7 @@
         "For grown owners reserve the complete selected request union before any installation; no additional page is allocated by this feature."
       ],
       "portme": [
-        "Complete the per-lever Noah witness list in ASTRA_GAMEPLAY_LEVERS_REPORT.md."
+        "Complete the per-lever owner witness list in ASTRA_GAMEPLAY_LEVERS_REPORT.md."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -8993,7 +9149,7 @@
       ],
       "portme": [
         "Wire the shared product controls and regenerate the production cave manifest as specified in WIRING.md.",
-        "Run Noah's paired-snap witness protocol in ASTRA_SCREEN_HOOKS_REPORT.md after the data-tier observations."
+        "Run the owner's paired-snap witness protocol in ASTRA_SCREEN_HOOKS_REPORT.md after the data-tier observations."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -9186,7 +9342,7 @@
         "The integrated allocator reserves two RX pages when required. The full selected owner union must be sealed before growth; rebuild from base when changing the union."
       ],
       "portme": [
-        "Run Noah's paired Cover 3 go/curl/comeback, Cover 2 safety, Cover 4 and lifecycle witness list."
+        "Run the owner's paired Cover 3 go/curl/comeback, Cover 2 safety, Cover 4 and lifecycle witness list."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -9209,7 +9365,7 @@
             "required": true
           }
         ],
-        "notes": "Implies xbe_space. Backend apply(cap=...) accepts 0.50..0.84 and requires a clean rebuild for a different cap. Only consider Experimental preset promotion after Noah's witness."
+        "notes": "Implies xbe_space. Backend apply(cap=...) accepts 0.50..0.84 and requires a clean rebuild for a different cap. Only consider Experimental preset promotion after the owner's witness."
       },
       "source_container": {
         "format": "XBE in XDVDFS",
@@ -9257,7 +9413,7 @@
       ],
       "portme": [
         "Complete protected integration and regenerate the production cave manifest as specified in WIRING.md.",
-        "Complete every Noah witness in ASTRA_DEFENSIVE_TRY_BOXSCORE_REPORT.md. Suspended-game counts and archived per-game franchise box scores need separate format work."
+        "Complete every owner witness in ASTRA_DEFENSIVE_TRY_BOXSCORE_REPORT.md. Suspended-game counts and archived per-game franchise box scores need separate format work."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -9684,13 +9840,13 @@
       "input_constraints": [
         "Pinned USA executable; reserve the full selected owner union before installation.",
         "Create setup from a signed, real NFL Draft stage Franchise save with an eligible unassigned primary-pool prospect at the chosen position (any of the 17 retail codes).",
-        "All 17 retail positions have three native Create Player templates; the pools profile offers 16 live positions and merges EDGE ratings. Position-specific input decode and switch guards are bounded-native proofs; mesh movement, manual routes, catches and block animations remain unwitnessed outside Noah's reported QB play.",
+        "All 17 retail positions have three native Create Player templates; the pools profile offers 16 live positions and merges EDGE ratings. Position-specific input decode and switch guards are bounded-native proofs; mesh movement, manual routes, catches and block animations remain unwitnessed outside the reported QB play.",
         "Configure MyCareer.json (schema v2) in Build, import its paired MyCareer.zip and choose MyCareer where First Person Football was in Game Modes. All presets off.",
         "First Person Football stays a Franchise Settings toggle; its exhibition entry row is replaced.",
         "Native journal I/O, on-field control per position, camera and gameplay require the witness list. Missing or mismatched checkpoints disable MyPlayer control."
       ],
       "portme": [
-        "Complete Noah's witness list in FABLE_MYCAREER_REPORT.md before claiming played runtime acceptance."
+        "Complete the owner's witness list in FABLE_MYCAREER_REPORT.md before claiming played runtime acceptance."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -9779,7 +9935,7 @@
         "default_enabled": false,
         "expose": false,
         "mode": "edit",
-        "reason": "EXPERIMENTAL / UNWITNESSED. Explicit opt-in only; Noah must witness the draft, purchase, save and playable loop. Protected wiring is specified in WIRING.md."
+        "reason": "EXPERIMENTAL / UNWITNESSED. Explicit opt-in only; the owner must witness the draft, purchase, save and playable loop. Protected wiring is specified in WIRING.md."
       },
       "id": "nfl2k5.mode.my_career_inline",
       "input_constraints": [
@@ -9789,12 +9945,12 @@
         "M3 requires 20480 RX and two named 4096-byte RW blocks. Rebuild old reservations from base; every other owner keeps its address.",
         "Career footer follows the complete native Franchise container. Sizes 720172 or 724268; ordinary saves are unchanged.",
         "Senior Bowl preparation only: the default seed-1 squads include MyPlayer. Native event transport and stat isolation are unresolved. Requests and trades stay out.",
-        "All 17 retail positions have three native Create Player templates; the pools profile offers 16 live positions and merges EDGE ratings. Position-specific input decode and switch guards are bounded-native proofs; mesh movement, manual routes, catches and block animations remain unwitnessed outside Noah's reported QB play.",
+        "All 17 retail positions have three native Create Player templates; the pools profile offers 16 live positions and merges EDGE ratings. Position-specific input decode and switch guards are bounded-native proofs; mesh movement, manual routes, catches and block animations remain unwitnessed outside the reported QB play.",
         "Apartment > Settings offers First Person Football Off/On (default Off), Supersim Off/Skip presentation/Fast forward (new-career default Fast forward), MyPlayer star On/Off (default On) and MyPlayer stat line On/Off (default On). All choices persist in the signed 128-byte career footer (byte 82: bit 0 first person, bit 1 Supersim Off, bit 2 star Off, bit 3 Fast forward, bit 4 stat line Off). Old zero-filled footers keep Skip presentation. The Apartment action Sim to next appearance launches the scheduled game and arms the settled-appearance wait. Fast forward runs up to eight native updates per presented frame with one input poll. Initial/OT toss, challenge, tips, pause and disconnected controllers use native prompts at normal speed. B cancels the current CPU sequence until the next native snap without changing the saved Supersim choice. Hardware speed, audio and visual behavior remain unwitnessed.",
         "Apartment Settings adds Who calls the plays: You call every play (default), By position (QB offense, ILB defense, including one-pool LB), or Coach calls the plays. The choice lives in footer byte 82 bits 5..6. Footer byte 83 stores the creation tier. A zero-filled old footer keeps the original caller and creation behavior. Fast-forward hand-back invalidates the absent unit's CPU choice for a human caller, then opens the native play-call screen. Coach policy keeps that native choice and restores MyPlayer's execution controller. In-game outcomes remain UNWITNESSED. andrethealchemist separately confirms the beta-68 fixes: \u201cWow! Everything I asked for was fixed in beta 68!\u201d"
       ],
       "portme": [
-        "Complete the Noah witness list in ASTRA_MYCAREER_DRAFT_REPORT.md.",
+        "Complete the owner witness list in ASTRA_MYCAREER_DRAFT_REPORT.md.",
         "Complete the full Supersim witness script in ASTRA_B66_SUPERSIM_REPORT.md."
       ],
       "public_distribution": {
@@ -10490,7 +10646,7 @@
         "Two-song femusic is refused. Re-plan against the working image after all other passes; exact same-recipe replay only. Presets never choose a personal library."
       ],
       "portme": [
-        "Complete Noah's menu, jukebox, twin playback, collection, UserList, saved-playlist and next-game witness matrix.",
+        "Complete the owner's menu, jukebox, twin playback, collection, UserList, saved-playlist and next-game witness matrix.",
         "All-screen shuffle and runtime playback claims remain deferred."
       ],
       "public_distribution": {
@@ -10566,7 +10722,7 @@
         "Complete twin transactions, PCM16 at 22050 Hz with whole-block fixed lengths; verify encoded and decoded hashes and refuse changed descriptor geometry."
       ],
       "portme": [
-        "Complete Noah's menu, jukebox, twin playback, collection, UserList, saved-playlist and next-game witness matrix.",
+        "Complete the owner's menu, jukebox, twin playback, collection, UserList, saved-playlist and next-game witness matrix.",
         "All-screen shuffle and runtime playback claims remain deferred."
       ],
       "public_distribution": {
@@ -10707,7 +10863,7 @@
         "Validate all selected and unselected policy context bytes before changing any field. Retail/off preserves policies already in the source."
       ],
       "portme": [
-        "Complete Noah's menu, jukebox, twin playback, collection, UserList, saved-playlist and next-game witness matrix.",
+        "Complete the owner's menu, jukebox, twin playback, collection, UserList, saved-playlist and next-game witness matrix.",
         "All-screen shuffle and runtime playback claims remain deferred."
       ],
       "public_distribution": {
@@ -10781,7 +10937,7 @@
         "Modulo-100 birth years; stale preview refusal; years pro, contracts, ratings, calendar and statistics stay unchanged."
       ],
       "portme": [
-        "Run Noah's signed-copy reopen and 2026-franchise age witnesses."
+        "Run the owner's signed-copy reopen and 2026-franchise age witnesses."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -10927,7 +11083,7 @@
         "Historic ROSTs, STRG, commentary and existing saves keep their own names."
       ],
       "portme": [
-        "Run Noah's new-franchise, scorebug and menu name witnesses."
+        "Run the owner's new-franchise, scorebug and menu name witnesses."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -11002,7 +11158,7 @@
         "evidence": [
           "reports/gameplay_tuning/nfl2k5_star_filled_proof.json"
         ],
-        "scope": "The hollow white outline star with a thin dark under-edge was seen in the W2 lab at 1x. Near tips were clean; the distant stroke became dashes. Replays showed no added stars; Xbox appearance remains unwitnessed.",
+        "scope": "The team-colour arrowhead star was seen in the emulator in day games, near and far, with all 32 club colours. Players far away get a simpler, bolder shape. Replays show no added stars; night games and Xbox appearance remain unwitnessed.",
         "status": "partial"
       },
       "selectors": {
@@ -11280,7 +11436,7 @@
         "Export contains receipt plus roster_edits compatible with the existing Build writer; extract roster_edits before selecting it in Build."
       ],
       "portme": [
-        "Apply WIRING.md, regenerate the production manifest and complete Noah's witness list in ASTRA_ABILITIES_V2_REPORT.md."
+        "Apply WIRING.md, regenerate the production manifest and complete the owner's witness list in ASTRA_ABILITIES_V2_REPORT.md."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -11483,7 +11639,7 @@
         "default_enabled": false,
         "expose": true,
         "mode": "edit",
-        "reason": "EXPERIMENTAL / UNWITNESSED. Off in every preset. The Wide Right freeze is root-caused and repaired (the practice squad import guard met the release routine's stale pointers); lab runs only, Noah has not played it. Works with the retail or One-pool position layout."
+        "reason": "EXPERIMENTAL / UNWITNESSED. Off in every preset. The Wide Right freeze is root-caused and repaired (the practice squad import guard met the release routine's stale pointers); lab runs only, the owner has not played it. Works with the retail or One-pool position layout."
       },
       "id": "nfl2k5.rosters.espn25_real_rosters",
       "input_constraints": [
@@ -11492,7 +11648,7 @@
         "Season rosters are incomplete: named same-franchise nearby-season role fillers and retained unknown numbers are disclosed per player."
       ],
       "portme": [
-        "Keep it off in every preset until Noah plays the moments: check the teams at Controller Assign after backing out of another moment, the on-field and pause-menu names and numbers, and a finished moment."
+        "Keep it off in every preset until the moments have been played: check the teams at Controller Assign after backing out of another moment, the on-field and pause-menu names and numbers, and a finished moment."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -11695,7 +11851,7 @@
         "Export is source-specific; regenerate after changing the source disc. No automatic Build preset, disc growth or executable patch."
       ],
       "portme": [
-        "Apply the protected Rosters/allowlist/runtime/registry handoff; complete Noah's played witness list."
+        "Apply the protected Rosters/allowlist/runtime/registry handoff; complete the owner's played witness list."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -11823,18 +11979,19 @@
       "evidence": [
         "docs/mod_editor/franchise_save.md",
         "tests/mod_editor/test_b780_c4_staff_franchise_panel.py",
-        "tests/mod_editor/test_b780_c4_staff_save.py"
+        "tests/mod_editor/test_b780_c4_staff_save.py",
+        "tests/mod_editor/test_b81_finn_parity.py"
       ],
       "game": "nfl2k5_xbox",
       "gui": {
         "default_enabled": false,
         "expose": true,
         "mode": "edit",
-        "reason": "EXPERIMENTAL / UNWITNESSED. Franchise page > Coaches: Swap with another club, Fire and hire, Hire for a club. Each is one journaled edit written into a re-signed copy."
+        "reason": "EXPERIMENTAL / UNWITNESSED. Franchise page > Coaches: Swap with another club, Fire and hire, Hire for a club. Each is one journaled edit written into a re-signed copy. A roster save (no franchise) opens the same Coaches screen beside Roster (b81): coach numbers, ratings, play calling and these moves."
       },
       "id": "nfl2k5.saves.franchise_coach_moves",
       "input_constraints": [
-        "A signature-verified franchise SAVEGAME.DAT (720,044 bytes, or the grown capacity arena); the source is never changed, the copy is written to a new folder.",
+        "A signature-verified franchise SAVEGAME.DAT (720,044 bytes, or the grown capacity arena), or a roster save with coach records (FranchiseSave.roster_save: season, schedule, cap and IR refuse there); the source is never changed, the copy is written to a new folder.",
         "Only the 32 league clubs employ coaches; exhibition squads keep the coach record they borrow.",
         "A new coach's name needs the save's coach text to be one back-to-back region that nothing else points at (SOFTDRINK and Franchise1 are; Finn's 2004 save is not) and to fit the game's 5,506-byte region; swaps and hiring a coach already in the save always work.",
         "Names are 24 characters at most, biography lines 52, plain printable ASCII.",
@@ -11891,7 +12048,9 @@
         "ASTRA_CALENDAR_ENGINE_REPORT.md",
         "tests/mod_editor/test_nfl2k5_calendar_engine.py",
         "tests/mod_editor/test_nfl2k5_calendar_engine_unicorn.py",
-        "tests/mod_editor/test_nfl2k5_calendar_engine_delivery.py"
+        "tests/mod_editor/test_nfl2k5_calendar_engine_delivery.py",
+        "mod_editor/core/nfl2k5_super_bowl_booth.py",
+        "tests/mod_editor/test_nfl2k5_super_bowl_booth.py"
       ],
       "game": "nfl2k5_xbox",
       "gui": {
@@ -11905,10 +12064,11 @@
         "Pinned USA executable and a complete allocator union.",
         "Recognized complete season owners; base year 2004 or 2026. The executable-only CLI cannot install or certify external regular/preseason templates; use the combined 2026 image build for the shipped matching resources.",
         "Current dates encode year minus 2000; historical/templates retain their source context. No automatic migration of ambiguous older wrapped dates.",
-        "Extracted executable only, at most 12,300,288 bytes; output must be a new file. Full owner union must be reserved before any allocator owner is installed."
+        "Extracted executable only, at most 12,300,288 bytes; output must be a new file. Full owner union must be reserved before any allocator owner is installed.",
+        "b81 sb-booth: with the 2026 season (season_2026) the build also points the booth's franchise Super Bowl lines at the game's own lines without a city or a number: the retail welcomes of Super Bowls XXXIX to XLII (Jacksonville, Detroit, Miami, Tempe), the numbered coin-toss lead-ins and Berman's numbered sign-offs become lines 1483, 1051 and 2740, and Berman's sign-offs that celebrate ESPN's 25th year become the recorded ones without the anniversary (keys 39796 and 39798, and 39800 for the AFC wild card). 18 bytes in the in-game, pregame and halftime/postgame directors (outer entries 4, 1194 and 1195, stored uncompressed, each keeping its size), pinned retail, previous and applied; a foreign director is left alone; a line the user replaced through the commentary replacement keeps its retail key. Release gate: python3 -m mod_editor.core.nfl2k5_super_bowl_booth check <disc>. Witnessed in game: the Super Bowl welcome and coin toss; the sign-offs are unwitnessed."
       ],
       "portme": [
-        "EXPERIMENTAL / UNWITNESSED: Noah must witness natural rollovers, boot and save/reload at 2053, 2098..2101, 2104 and indices 127/128; see ASTRA_CALENDAR_ENGINE_REPORT.md.",
+        "EXPERIMENTAL / UNWITNESSED: the owner must witness natural rollovers, boot and save/reload at 2053, 2098..2101, 2104 and indices 127/128; see ASTRA_CALENDAR_ENGINE_REPORT.md.",
         "Current schedules encode year minus 2000. Historical/template paths keep their source context; ambiguous wrapped old saves and permanent century archives are not migrated.",
         "Schedule rule follows the shipped template: opening Thursday is 77 days before the fourth Thursday in November; preseason begins 35 days earlier; postseason uses fixed day offsets from that opening. This is not a future real-world NFL schedule prediction."
       ],
@@ -12053,7 +12213,7 @@
       },
       "runtime": {
         "evidence": [],
-        "scope": "Bounded kernel instructions plus composed native save/load, roster staging and complete result-resolver counterexamples. No running-game enforcement, console boot, rendered screen or Noah witness.",
+        "scope": "Bounded kernel instructions plus composed native save/load, roster staging and complete result-resolver counterexamples. No running-game enforcement, console boot, rendered screen or owner witness.",
         "status": "not-tested"
       },
       "selectors": {
@@ -12105,7 +12265,7 @@
         "Gate only; full calendar engine deferred"
       ],
       "portme": [
-        "Complete calendar/DOB engine and Noah's witness list in ASTRA_SEASON_CAP_REPORT.md"
+        "Complete calendar/DOB engine and the owner's witness list in ASTRA_SEASON_CAP_REPORT.md"
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -12877,7 +13037,7 @@
       ],
       "portme": [
         "Apply the Scorebar Studio section of WIRING.md: the Scorebar navigation row, the folder_chosen connection, allowlist lines and the runtime closure imports.",
-        "Complete Noah's witness list in FABLE_SCOREBUG_STUDIO_REPORT.md; no built disc has been watched in-game with a Studio-made bar."
+        "Complete the owner's witness list in FABLE_SCOREBUG_STUDIO_REPORT.md; no built disc has been watched in-game with a Studio-made bar."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -12950,7 +13110,7 @@
       ],
       "portme": [
         "Apply the v10 scorebug_folder and release asset handoff in WIRING.md.",
-        "Keep scorebug_runtime off and complete Noah's witness list in ASTRA_SCOREBUG_V10_REPORT.md."
+        "Keep scorebug_runtime off and complete the owner's witness list in ASTRA_SCOREBUG_V10_REPORT.md."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -13176,7 +13336,7 @@
         "Full Rip/Liz strength and #2 vertical keys, independent quarters #2 reads and Palms #2-out keys are unimplemented. The pack is an experimental native-geometry combination, not a new AI policy."
       ],
       "portme": [
-        "Noah must play the stock and authored witness matrix, including all six nonreciprocal native calls.",
+        "the owner must play the stock and authored witness matrix, including all six nonreciprocal native calls.",
         "Implement and prove missing modern receiver keys before advertising complete Rip/Liz, quarters-match or Palms.",
         "Merge this capability entry and apply the packaging/runtime-closure instructions in WIRING.md."
       ],
@@ -13250,7 +13410,7 @@
         "Project/pack exports may contain copied operands and explicit flags. Keep extracted exports local; they are not Studio release assets. No cross-book automatic bundle application."
       ],
       "portme": [
-        "Noah must capture copied coverage exchanges, blocking/slide behavior, screens and both native option paths in gameplay before any runtime-proved classification.",
+        "the owner must capture copied coverage exchanges, blocking/slide behavior, screens and both native option paths in gameplay before any runtime-proved classification.",
         "83 callback/consumer addresses lack independent Ghidra blocks; preserve raw labels for unresolved semantics."
       ],
       "public_distribution": {
@@ -13533,7 +13693,7 @@
         "Stadium imports edit the selected SCNE occurrence only. Venue/time/weather labels resolve the archive filename CRC; all other variants retain their own textures. The 18 Chicago/Cincinnati package traces and bounded native material relocations bind their own banner_corp occurrence. Retail banner writes reparse and close/reopen exactly. The reporter's played venue is unknown; in-game banner appearance remains UNWITNESSED. Build receipts identify the package, SCNE, embedded texture and linked material names."
       ],
       "portme": [
-        "MisterAlex must inspect material preview and actual Blender image export. Noah must play the witness list in ASTRA_STADIUM_EDITOR_REPORT.md."
+        "MisterAlex must inspect material preview and actual Blender image export. The owner must play the witness list in ASTRA_STADIUM_EDITOR_REPORT.md."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -13599,7 +13759,7 @@
         "Nine pinned stretches (s20 Raiders, day/afternoon/night x dry/rain/snow): the cityscape collapsed (the surroundings live in the stadium scene), the stadium SCNE written from scratch by nfl2k5_scne_builder (Allegiant Stadium: the charcoal bowl in four stacks with the heights measured on three solved photo poses, the fixed roof's dark steel ring and ETFE dome with its floodlights, the lanai's curved glass on the drum's north face with its deck, header and name and the Al Davis torch, the south primary board on the live feed between its stat panels with the game's digits and the name over it, the two north boards turned over the corner seats, the black glass drum with its white light lines and the LED mesh toward I-15 on the OpenStreetMap outline, the plazas, lots, roads and neighbours, the Strip's towers and the Luxor's pyramid, the ranges on the horizon) and the intro_cameras SCNE (five new flyover shots on s20's own channels, two of them outside); each fitted in the retail stored span; every bundle and archive entry keeps its size; the decoded scenes stay under retail.",
         "The field scene of each bundle: natural grass mown in 5-yard bands (the retail grass quad's UVs remapped in place so the colour map runs goal line to goal line), the grass outside the field of play, and the 2026 venue art folder's Raiders end zones (each end on its own retail textures) and midfield composed over clean grass when that folder is given; composed before the Modern colour grade when that option is on. The surface word stays grass.",
         "The s20 row in the main ROST: Allegiant Stadium, Las Vegas, NV, capacity 65,000; the indoor word becomes 1 (the roof is fixed: no rain or snow falls), the grass word and the climate as retail.",
-        "36 authored PNGs in data/nfl2k5_allegiant_model/art (the reviewed PNG catalog; plain type only, no logos or players) and the OpenStreetMap footprint (ODbL 1.0) in data/nfl2k5_allegiant_model/footprint.json; no retail bytes are shipped.",
+        "45 authored PNGs in data/nfl2k5_allegiant_model/art (the reviewed PNG catalog; plain type only, no logos or players) and the OpenStreetMap footprint (ODbL 1.0) in data/nfl2k5_allegiant_model/footprint.json; no retail bytes are shipped.",
         "Appearance in game is unwitnessed by the owner.",
         "When a 2026 venue-art folder is selected, its existing fan banner items are composed onto retained model materials by the shared fan helper. Only those P8 allocations change. Original base-model pins stay valid; composed stretches carry receipt pins checked against their pinned parent."
       ],
@@ -13634,9 +13794,9 @@
         "format": "In-place fixed-span SCNE resources in the nine s20 bundles of the vc_53450030 archive packs (field, cityscape, stadium and intro_cameras chunks) and the s20 row of the main ROST",
         "hash_pins": [
           "63632a745ff023a328d16ef92e41baf9bca707308a8fc0818d1c39dd37c0dbed",
-          "43168f0e16a42bb726f6819a43c2c89f5cf61c70474322ba386c077319093ee6",
+          "d5ac0d18675cd0eea5ff61086d9155058bf7633829eb0324781fbb89fd5dce59",
           "5bb67457acaba6e7865d7ba8152e31b21d29a5f3a669277172c31b86cb7ed6b9",
-          "a5a4dfecbbacb978d417108d8f2069376471351b198222092a23216f3330b7cb"
+          "3a401f4ed0dfc8d400000ce153b24d38b49257a52646bba2c2b89afaa1895597"
         ],
         "resource": "archive entries s20{d,a,n}{d,r,s}.iff: the field, cityscape, stadium and intro_cameras scenes; the main ROST stadium row s20",
         "retail_file": "the vc_53450030 archive packs holding the Raiders stadium bundles, and the main roster"
@@ -13870,33 +14030,41 @@
         "format": "In-place fixed-span SCNE resources in the one hundred and twenty-six s02, s04, s06, s08, s09, s13, s17, s21, s22, s26, s27, s29, s30 and s37 bundles of the vc_53450030 archive packs (the stadium chunk)",
         "hash_pins": [
           "a54fbdd6b319068852f0335e1b95eafc1ffd72bf1e8bd3416897ef004e3e3004",
-          "aa1c3d08317ba3176bed77f27f537615f2290d63d0bd8e0182269db3bf366823",
+          "bbf4efb5126839a0abffa07cb8e36cee6aae299b0aac82a9478dde37c12c0bbc",
           "552534d8724d47806bc6019e629220ee2828aec902773fb7e89db4581d736b1a",
-          "430edcb90ccccf2b2173a5e8cb8a05a858dd88353b9a4337fb49f13c326dc6ff",
+          "f9a85bf2be7a3eb7947108bf6b79d55882af1936ecb35cbcebf6e458a106b769",
+          "7165622593824c64a739a2024a395a1d0c70fb188c1ee51fbd794f5f64c6d0e5",
+          "6da5324ce394984766211f3c6d9a3032df15b68bcfdf550a9480db378d59a5f9",
           "0cd2a449e7154def9c4935b1413e69928459d09a4cb92edc736e1faa325c033c",
-          "208bebab7dde400074d8daf20bf50dffc1ad1f50b4e358d33bab5358fb128636",
+          "6798b826bd8f636535abfc9afdb52de1fb39a12437f8e851d4694c2f5615d773",
           "a79bb2cc67c20f1efe374c8215005781693f57f57bbce509b507c3cb1be294c5",
-          "6f653b2677f044abc17dac9be57a192abac27136d2d7f1b0fced8c6e1f709ba0",
+          "32f3cdfac2297d15404c53e22d7e6c0c57ecc93dbd94dc6cc2d58fcdac8a2d93",
           "b1e31ce5fa8f6af94ad11f6b19a15d78690c3519ab41fc1b0fb2146344591888",
-          "04b2d50031954ebdebfe2a21ea8b094fd2473dfab27b373034fdc6e884bc3448",
+          "f956fd977e07af2363043ebae818b7b958e7c2b279a955505c98eb130b665f52",
+          "6583ddbb82335ca31b60f1bc5e97d2366fc54d6054ea98edb25c39337e0d622d",
+          "d054ec5e0fa68ab299220dee4cbb6c2d76a27fc66ceb598e5829e25ad4c6182a",
           "c73fe2dd46c809df49033de6c33c062a834eea0d1cbfdcc260d99a1dfa84944c",
-          "74423e72d875b659a30681e8502d1db9ab0c3a488492e6d8d46d336296317751",
+          "60f2e7639bcf9f8c372785a89853a163babf65a98efbd3085f5b089bf78ca7a3",
+          "d13be9babe34b4ff591156e6fd89e61bc1c4e1d16092398453214b2021ad9453",
+          "d716b960fe12b2f474e57a7090ebd102183d88ff3c5a1a1c70152503e53e60e1",
           "8dd4329e44ad616882ab220af7eb8d8b108060b95246b84bfba778b6d6316e2b",
-          "c3ec34fae3d78f9fbaea1f38215dca486474243fc183dc12badd534122ab47e7",
+          "f516f51fdfc5b09cf1fb52f433f39815c00d54e59e454b9f57fe40eaa5d06147",
           "c4a88cf48f8bc0fbe7cb0d8c6edb952dd4b259cb55c4a62ab650a9e0a55fff12",
-          "a31f9560fb3861d3abb81c7f8474a999dd7220ce781c3bc074128938da69fa64",
+          "a514e2116b26f7e6eee2220050b297a2b1d725307e9ea423008fa9dfd31ffd59",
           "6edd0f5e9a25edb2c2e2f66c150f053e69995597915caf237ae185867cd07751",
-          "5f5925fe610b46e539bb60ccb6f32dd6807dfa05bd59c71e740766670876c46c",
+          "df5a6dd6bd16e32786482a4f133415ded1efa1a745e4536b396611a170ddd888",
           "b960f11fd9110e43d589914b33b5d9256f0c07e8548a4db5c8f69a302b9c1c88",
-          "f0f3b75e9ba8bb687ecd70ce047660c1a9eea508299907e4431520ae481cdb3e",
+          "d66972d13967a8d99e45c677febf2c6270ae8144f1434181c307489e6731d3d4",
           "159b0edd1bcf2c634d6879712f00c77eae30837569646044db8fee6eb58bb54a",
-          "640ba73931ec5d498d9a79ce31e6a427220115aeb4c9e4c7f9924da48fd48e79",
+          "3a14496a30777d6f54260e7d3741dfaaa83ab1b160540e41d5937e923d13f4c0",
+          "5be60e0b137ffcfa7724557edb055bb482c6baa1adb1d8a30b92f13c19d5beac",
+          "0059ac05bac35a61c08f784930d84a1d4931fa2967f8e7ca60281face6dabf36",
           "e3dfe580cef5c505f6f4dc170ff157be8d4fa4f7970137bd65e9a9b10e7f15d3",
-          "6cf5aac2ac31c78767a8b89f9494115245b34c7453009142544310895ef8a485",
+          "8727cc2cc5f80b24b503eb004d4c30bfd571b4d03796a62f124d46f1d81cf858",
           "fc7f110ffd248e6b3eb6f4caf336a702969f6be9356bbaccab1f1831135d77e1",
-          "12c8eafd6f41cdc61ac80e541e866bd231dad2136cb7e78e87101f3dc477d449",
+          "881aceab3762c5ebe3bdd9850e144d9503c00227749d3984766e0dc78ee39549",
           "3d94ac9d7d4c69c13f8541246540401a08c09b124b478a0cadebe78c795c2713",
-          "1de24319871bddb6c1ee47928b7da375262916cfacfc3f3df2013e74eb3fa297"
+          "5c2b327a591e3cdd6d94280064a468cde620c10daf8c981424dbbac8217010cf"
         ],
         "resource": "archive entries s02, s04, s06, s08, s09, s13, s17, s21, s22, s26, s27, s29, s30 and s37{d,a,n}{d,r,s}.iff: the stadium scene",
         "retail_file": "the vc_53450030 archive packs holding the Ravens, Panthers, Bengals, Broncos, Lions, Chiefs, Saints, Eagles, Steelers, Seahawks, Buccaneers, Commanders, Browns and Texans stadium bundles"
@@ -13972,11 +14140,11 @@
         "format": "In-place fixed-span SCNE resources in the nine s12 bundles of the vc_53450030 archive packs (field, cityscape, stadium and intro_cameras chunks) and the s12 row of the main ROST",
         "hash_pins": [
           "3baabdf9e98ed284216cc27445856f7f8a9060dd1356ab033ad079327f90e587",
-          "27a4a3ecd1449b20996ecbebd5008775ea5b730e5e1467d7d0af040cbb9f5278",
-          "707cf507f9b6a9eca2246b5464b979a97799b7ebf071ab1035530b309b7d1fbf",
+          "931152af278ef52d1d466ca49a5e8ee0d37737283504f132606e4ed0013d2a9d",
+          "028712876e8396b69df883004570fbde4506032e3a15ce64de2b69ff9c8aa91c",
           "e5c6be1dc68e0e1719c31e846c7c797aff0af967f75381e803a66b55c00151e5",
-          "b9bd72988defe97d5dd299e6bda06392036939af71bc214504e5607f6572e1e7",
-          "5f3a425130e51d4da4526aae7f1d8d811481a538fd74faa89da69ed5903fc12f"
+          "ad15181a414bdb2543c01948aaf51b2fbe5affd039e46f9aed7d6dd2312a8c4c",
+          "84e099942da4ef40442b7389d663792ef6e8ac5b50b78db5d40281945c629dee"
         ],
         "resource": "archive entries s12{d,a,n}{d,r,s}.iff: the field, cityscape, stadium and intro_cameras scenes; the main ROST stadium row s12",
         "retail_file": "the vc_53450030 archive packs holding the Jaguars stadium bundles, and the main roster"
@@ -14044,9 +14212,9 @@
         "format": "In-place fixed-span SCNE resources in the nine s16 bundles of the vc_53450030 archive packs (field, cityscape, stadium and intro_cameras chunks) and the s16 row of the main ROST",
         "hash_pins": [
           "9cfb084ca94003169c95a177498beb6f884495cd4625e1bd80d7bb11b9811c48",
-          "dede81802d037e3811461e3edcb2440159f513a1156191937e6dabc94bf96083",
+          "7e1633d250b802f3cb39678b35182e146729c2c54f5fc95ef418473b78c8a138",
           "1bf261ef9dc96dbcdd5530eb671ee94e16a7712f5ab304e53473678024f6a1de",
-          "0fd5318fe8f94a368d905c43f2764a96007278eabfcbac632d19831c72a8c1ba"
+          "bec746dbd3c7ab322e8c8d618790ab97399d549784f5cbc4e445d1c4fdd233e6"
         ],
         "resource": "archive entries s16{d,a,n}{d,r,s}.iff: the field, cityscape, stadium and intro_cameras scenes; the main ROST stadium row s16",
         "retail_file": "the vc_53450030 archive packs holding the Patriots stadium bundles, and the main roster"
@@ -14181,9 +14349,9 @@
         "format": "In-place fixed-span SCNE resources in the nine s14 bundles of the vc_53450030 archive packs (field, cityscape, stadium and intro_cameras chunks) and the s14 row of the main ROST",
         "hash_pins": [
           "41adaee558a90e06cbbd3a47753fea8339f09e728347dc1d0b0684e76e6f1173",
-          "97596fc8990e6250746b9d5da0922f48aef2e58f1256d380381d5482298c125f",
+          "7b5dbc735aaa549459cfae600abfcbdbb73e3efb6e21161460b9e8481eda3cd6",
           "1cc8ec3ca37e416eec9ac2d50a787e5f3a94361e2a3d227577ee167d7131b173",
-          "4d03e253ed1c5207cdd15f2c4b5b9f25bc696661c6286f85b29af509a240daa1"
+          "07eac1269d0dafd4930aa3c03f3816f97ef45f2b99247cd5accfddd0dbf303a5"
         ],
         "resource": "archive entries s14{d,a,n}{d,r,s}.iff: the field, cityscape, stadium and intro_cameras scenes; the main ROST stadium row s14",
         "retail_file": "the vc_53450030 archive packs holding the Dolphins stadium bundles, and the main roster"
@@ -14261,7 +14429,7 @@
         "resource": "archive entries s03{d,a,n}{d,r,s}.iff: the field, cityscape, stadium and intro_cameras scenes; the main ROST stadium row s03",
         "retail_file": "the vc_53450030 archive packs holding the Bills stadium bundles, and the main roster"
       },
-      "summary": "The Buffalo Bills' new Highmark Stadium (opened 2026) built as a new stadium model to the real building: the steep stacked bowl with its red-to-royal seats, the canopy over the stands, two end-zone boards carrying the live feed, the silver facade on the real footprint, the site and the old stadium's cleared lot, a new pregame flyover with exterior passes, a bluegrass field mown in bands with the Bills' 2026 end zones and midfield, and the name Highmark Stadium on the s03 row; open to rain and snow. Off in every preset; unwitnessed in game.",
+      "summary": "The Buffalo Bills' new Highmark Stadium (opened 2026) built as a new stadium model to the real building: the steep stacked bowl measured section by section from the opening season's photos, the canopy over the stands, two end-zone boards carrying the live feed, the silver facade on the real footprint, the site and the old stadium's cleared lot, a new pregame flyover with exterior passes, a bluegrass field mown in bands with the Bills' 2026 end zones and midfield, and the name Highmark Stadium on the s03 row; open to rain and snow. Off in every preset; unwitnessed in game.",
       "surface": "stadiums_fields",
       "title": "Highmark Stadium (experimental)",
       "validation_command": "python3 -m tests.mod_editor.test_nfl2k5_highmark_model"
@@ -14327,9 +14495,9 @@
         "format": "In-place fixed-span SCNE resources in the nine s10 bundles of the vc_53450030 archive packs (field, cityscape, stadium and intro_cameras chunks) and the s10 row of the main ROST",
         "hash_pins": [
           "c7bdff363dcb2957dd9b8d3aef990ea9a1b0369e3343334168daaf370f1aba6d",
-          "0b1d247e00eb654e7ff4c670bc9395008627af46869ce21585f48aa32b8488a0",
+          "89c7e51a56a781271915ab38e9047eef2a960854c9379365b9693178f72c4110",
           "13cca2066764a2909442b3066bdf37d98e4bb7df521a371f9fe4925b09f2d40b",
-          "6cd75d85bbb73af7a1bfac5d1f946b981d776ba6116b8dd3ffeb28fae4032b60"
+          "f2e5dea518a7054ed71e374cb2e8431b4948f385192699f6b39cd90fae0910f7"
         ],
         "resource": "archive entries s10{d,a,n}{d,r,s}.iff: the field, cityscape, stadium and intro_cameras scenes; the main ROST stadium row s10",
         "retail_file": "the vc_53450030 archive packs holding the Packers stadium bundles, and the main roster"
@@ -14400,9 +14568,9 @@
         "format": "In-place fixed-span SCNE resources in the nine s25 bundles of the vc_53450030 archive packs (field, cityscape, stadium and intro_cameras chunks) and the s25 row of the main ROST",
         "hash_pins": [
           "ba0e1c95200155c602eea10b8395378d4c75989f0bbef11546bae1af3f668aec",
-          "d3bc8d6dea551343b616b21f361cbbd189ee4651e88648a7eeb83e80898f3b4e",
+          "c1f882be581d7ed3f0405d402246a97147951f6b6f3724bd3796f2e302368b24",
           "dd23e78790ce5fea1dad06fc6fd6b7c8669efc684f75b33d3ef5625c15f5f96e",
-          "c596b6c5b2d51125fb7bafc5e6ac421e4c2a791cd4b2f07af0d911362052bfac"
+          "d24e015e6d3942c0720fbcd1540ec15d42e2f2fe7dd5f4ab988a2ab1bf931dd5"
         ],
         "resource": "archive entries s25{d,a,n}{d,r,s}.iff: the field, cityscape, stadium and intro_cameras scenes; the main ROST stadium row s25",
         "retail_file": "the vc_53450030 archive packs holding the 49ers stadium bundles, and the main roster"
@@ -14473,9 +14641,9 @@
         "format": "In-place fixed-span SCNE resources in the nine s11 bundles of the vc_53450030 archive packs (field, stadium and intro_cameras chunks) and the s11 row of the main ROST",
         "hash_pins": [
           "73b6108105c258909ac0f587d98eaf9f82f3f7af5931e6009b58918ecc94933d",
-          "b9dace4c5ef4ec53779c279b054fb8c24133a497e516fef644b63fd3696e2775",
+          "1e15ffcc13e32f354fe3f9e03c343bc0de16a678f532388cfa54950a87582f27",
           "9bf537ba551091dbb0d6b2798237556cd46b4fece64262b8d96e3e748bed83ca",
-          "36d902cf98ef01cf89a4e3af6299b5ce6d9746331074efc49db4f809f76091e7"
+          "4fc28cdf1318ee8d069d80bfa54968e3b95c16a7fdff0017f780cca01a06f8d4"
         ],
         "resource": "archive entries s11{d,a,n}{d,r,s}.iff: the field, stadium and intro_cameras scenes; the main ROST stadium row s11",
         "retail_file": "the vc_53450030 archive packs holding the Colts stadium bundles, and the main roster"
@@ -14511,7 +14679,7 @@
         "Nine pinned stretches (s01 Falcons, day/afternoon/night x dry/rain/snow; s01 has no cityscape): the stadium SCNE written from scratch by nfl2k5_scne_builder (Mercedes-Benz Stadium: the red bowl in four stacks with the heights measured on two solved photo poses, the Halo ring board with the live feed on six of its twelve panels at the picture's aspect and the game's digits on the two graphics panels over the sidelines, the fixed roof's steel round the opening and the eight-panel pinwheel closed, the window to the city at the east end with its bridge and name, towers, column board and the star panel, the facade's eight irregular units on the OpenStreetMap outline (silver-grey metal petals and glass of different widths, heights and leans turning over the roofline to the ring, which stands proud of them; the glass band round the concourses in large panes), the star on the big south-west petal and the south-east one and the venue's sign, the plaza, downtown and Midtown's towers of 60 m and more, the surroundings from st3's environment kit outside the plaza (lots with their cars, roads, parks, water, trees and blocks from OpenStreetMap, the far ground to the haze and the horizon band at 1,800 m) and a sky backdrop (s01's retail bundles carry none)) and the intro_cameras SCNE (five new flyover shots on s01's own channels, two of them outside); each fitted in the retail stored span; every bundle and archive entry keeps its size; the decoded scenes stay under retail.",
         "The field scene of each bundle: turf in 5-yard bands (the retail turf quad's UVs remapped in place so the colour map runs goal line to goal line), the turf outside the field of play, and the 2026 venue art folder's Falcons end zones and midfield composed over clean turf when that folder is given; composed before the Modern colour grade when that option is on. The surface word stays turf.",
         "The s01 row in the main ROST: Mercedes-Benz Stadium, Atlanta, GA, capacity 71,000; the indoor word stays 1 (the roof is modelled closed), the surface word and the climate as retail.",
-        "38 authored PNGs in data/nfl2k5_mercedes_benz_model/art (the reviewed PNG catalog: plain type, the Mercedes-Benz star rendered from the official vector and the venue's sign from its own logo's wordmark, both pinned by SHA-256 in the art tool; no club logos or players) and the OpenStreetMap footprint (ODbL 1.0) in data/nfl2k5_mercedes_benz_model/footprint.json; no retail bytes are shipped.",
+        "48 authored PNGs in data/nfl2k5_mercedes_benz_model/art (the reviewed PNG catalog: plain type, the Mercedes-Benz star rendered from the official vector and the venue's sign from its own logo's wordmark, both pinned by SHA-256 in the art tool; no club logos or players) and the OpenStreetMap footprint (ODbL 1.0) in data/nfl2k5_mercedes_benz_model/footprint.json; no retail bytes are shipped.",
         "Appearance in game is unwitnessed by the owner.",
         "When a 2026 venue-art folder is selected, its existing fan banner items are composed onto retained model materials by the shared fan helper. Only those P8 allocations change. Original base-model pins stay valid; composed stretches carry receipt pins checked against their pinned parent."
       ],
@@ -14546,9 +14714,9 @@
         "format": "In-place fixed-span SCNE resources in the nine s01 bundles of the vc_53450030 archive packs (field, stadium and intro_cameras chunks) and the s01 row of the main ROST",
         "hash_pins": [
           "63ba9409e1330aed7dca26f82b4b85ad108579f85f57e4f898b2732b43bba2a6",
-          "7119b5b2f22d788a47b33c496a717bda5dfab6f5522fb4bc96203a30e9ab1f87",
+          "67b77e11553bf316a69ed8ebc9d476013701a3044abbaee936d9ee28fdcd267d",
           "58e71859906ced218a934f61a5f36c822bad97cda028c1a40f347c04a179ed11",
-          "b12d705e4edf55d7b4d0a90a7e8bc7c03450aba2d7ed937ae166e66a4e5dd6a5"
+          "e20200c931f6fbd72426499f35f28b25feee014b8e5a55247134f5a6a02c5f8b"
         ],
         "resource": "archive entries s01{d,a,n}{d,r,s}.iff: the field, stadium and intro_cameras scenes; the main ROST stadium row s01",
         "retail_file": "the vc_53450030 archive packs holding the Falcons stadium bundles, and the main roster"
@@ -14756,7 +14924,7 @@
             "required": false
           }
         ],
-        "notes": "On rewrites the field (with its detail normal and divots), the collapsed cityscape and the stadium and intro-camera stretch of the nine s32 bundles; Off leaves the source as it is (an already-built source stays the practice facility). team_logo (modern_practice_field_team_logo) also names the practice field's midfield material teamlogo and installs the allocator owner nfl2k5_team_logo_swap in default.xbe."
+        "notes": "On rewrites the field (with its detail normal and divots), the collapsed cityscape and the stadium and intro-camera stretch of the nine s32 bundles; Off leaves the source as it is (an already-built source stays the practice facility). team_logo (modern_practice_field_team_logo) also is retired (the practice field carries no midfield mark) and still installs the allocator owner nfl2k5_team_logo_swap in default.xbe."
       },
       "source_container": {
         "format": "In-place fixed-span SCNE and TXTR resources in the nine s32 bundles of the vc_53450030 archive packs (field, detail_normal, divots, cityscape, stadium and intro_cameras chunks)",
@@ -14804,7 +14972,7 @@
         "The field scene of each bundle: one turf for both records (the dome turf, surround, numbers and detail normal map), both teams' 2026 end zones and midfield from the authored art in data/nfl2k5_sofi_model/art/field, a dry field in every weather; composed before the Modern colour grade when that option is on, the marks keeping their official colours.",
         "The three stadium rows in the main ROST (s23, s24 and s40): SoFi Stadium (the s40 row: Super Bowl LXI at SoFi Stadium), Inglewood, CA, capacity 70,240, indoor (no rain or snow on the field), turf, one climate.",
         "Four crowd outers (2555, 2850, 2556, 2851): the Rams and Chargers superfans in their 2026 colours over the user's own retail pixels, refit in their fixed spans.",
-        "Thirty-nine authored PNGs in data/nfl2k5_sofi_model/art (the reviewed PNG catalog) and the OpenStreetMap footprint (ODbL 1.0) in data/nfl2k5_sofi_model/footprint.json; no retail bytes are shipped.",
+        "40 authored PNGs in data/nfl2k5_sofi_model/art (the reviewed PNG catalog) and the OpenStreetMap footprint (ODbL 1.0) in data/nfl2k5_sofi_model/footprint.json; no retail bytes are shipped.",
         "Appearance in game is unwitnessed by the owner.",
         "When a 2026 venue-art folder is selected, its existing fan banner items are composed onto retained model materials by the shared fan helper. Only those P8 allocations change. Original base-model pins stay valid; composed stretches carry receipt pins checked against their pinned parent.",
         "When enabled, the builder keeps the first Super Bowl jump-table entry at s40, including migration from the older s44 calendar. Without SoFi, the 2026 calendar still defaults to s44. Indices 1-4 and the s45 fallback stay retail. Offline proof only."
@@ -14840,9 +15008,9 @@
         "format": "In-place fixed-span SCNE resources in the eighteen s23/s24 bundles of the vc_53450030 archive packs (field, stadium, intro_cameras and s24 cityscape chunks), the s23 and s24 rows of the main ROST and the four crowd outers",
         "hash_pins": [
           "152de2b2a9e11e6c881ae6fb40934975768cbaec303d11ea39543766bfdd9a67",
-          "da409c16ea4926db95f9ec76a77ea968102382783961299d9013fdb61a788d23",
+          "8a35234b59ecd119a8ce2cd79e76d0661cbcb588ab4857903e2c0f84b0779bbf",
           "7016f66823744c23cafb2c62a6cb3776ab3fc9f0648aaed9b62dd0aa4af8933c",
-          "5bef85ee4f3aaa1aa996e795156372a2f37e1d971819b5ce7f2f29a5688d75d0"
+          "e0b1e358db2af519703bfd0b3d65f6b1a8e97a728135219c367c9dc266518115"
         ],
         "resource": "archive entries s23, s24 and s40{d,a,n}{d,r,s}.iff: the field, stadium, intro_cameras and cityscape scenes; the main ROST stadium rows s23, s24 and s40; outers 2555, 2850, 2556 and 2851: the crowds23 and crowds24 superfan atlases",
         "retail_file": "the vc_53450030 archive packs holding the Rams and Chargers stadium bundles and crowd scenes, and the main roster"
@@ -14913,9 +15081,9 @@
         "format": "In-place fixed-span SCNE resources in the nine s00 bundles of the vc_53450030 archive packs (field, cityscape, stadium and intro_cameras chunks) and the s00 row of the main ROST",
         "hash_pins": [
           "a09d2f3c7ec3d4655b77dde36088f5cd8e01148219c91273171acfc3614a5376",
-          "c2308e5a6cff3f0725c351994459c1ffd30819272f5ed05eaef7a2b6c759a257",
+          "c3135ddf7e0ac96014e5a63a0bf74e417a7334806cccab59baffabb2aac99534",
           "5256e590b35c2c529651551efc67651785b0cb626d476b69715bed51b71da620",
-          "d788d9fce435192b3160d073878a5efefc023e2b3624b881fc842693cab93f0a"
+          "d161f25e3766ecadcc68b8fb160c71911b3e23774d3c9aef60f348e169e29381"
         ],
         "resource": "archive entries s00{d,a,n}{d,r,s}.iff: the field, cityscape, stadium and intro_cameras scenes; the main ROST stadium row s00",
         "retail_file": "the vc_53450030 archive packs holding the Cardinals stadium bundles, and the main roster"
@@ -15023,7 +15191,7 @@
         "Nine pinned stretches (s15 Vikings, day/afternoon/night x dry/rain/snow): the stadium SCNE written from scratch by nfl2k5_scne_builder (U.S. Bank Stadium: the purple bowl in four stacks with the club and suite levels, the fixed roof on its ridge truss north of the axis with the pale ETFE to the south and the dark opaque half to the north, the open queen's post trusses, the clerestory windows, the Legacy Gate glass wall and the prow's blade with its wordmark and display, the west and east end-zone boards on the live feed, the east end's banner, flag and partner panels, the plaza, roads, blocks and downtown's towers on the OpenStreetMap outline) and the intro_cameras SCNE (five new flyover shots on s15's own channels, two of them outside; camera 1's animated field of view held); each fitted in the retail stored span; every bundle and archive entry keeps its size; the decoded scenes stay under retail. s15 carries no cityscape.",
         "The field scene of each bundle: the 2026 venue art folder's Vikings end zones (both ends share the retail textures) over clean turf when that folder is given, then the turf and the apron on the Modern playing surfaces palette for s15 (that option's own painter and fit: the synthetic look, the 2026 broadcast measured at U.S. Bank Stadium, the dome light) and a new midfield quad in the field scene carrying the folder's Vikings head; composed before the Modern colour grade when that option is on. The field keeps the retail scratch word; the surface word stays turf.",
         "The s15 row in the main ROST: U.S. Bank Stadium, Minneapolis, MN, capacity 66,202; the indoor word stays 1 (the fixed roof: no rain or snow), the turf word and the flat climate as retail.",
-        "48 authored PNGs in data/nfl2k5_usbank_model/art (the reviewed PNG catalog; plain type, the U.S. Bank Stadium wordmark and the 3M and Land O'Lakes marks cut from their Wikimedia Commons public-domain files, never redrawn; no players) and the OpenStreetMap footprint (ODbL 1.0) in data/nfl2k5_usbank_model/footprint.json; no retail bytes are shipped.",
+        "47 authored PNGs in data/nfl2k5_usbank_model/art (the reviewed PNG catalog; plain type, the U.S. Bank Stadium wordmark and the 3M and Land O'Lakes marks cut from their Wikimedia Commons public-domain files, never redrawn; no players) and the OpenStreetMap footprint (ODbL 1.0) in data/nfl2k5_usbank_model/footprint.json; no retail bytes are shipped.",
         "Appearance in game is unwitnessed by the owner.",
         "When a 2026 venue-art folder is selected, its existing fan banner items are composed onto retained model materials by the shared fan helper. Only those P8 allocations change. Original base-model pins stay valid; composed stretches carry receipt pins checked against their pinned parent."
       ],
@@ -15058,9 +15226,9 @@
         "format": "In-place fixed-span SCNE resources in the nine s15 bundles of the vc_53450030 archive packs (field, stadium and intro_cameras chunks) and the s15 row of the main ROST",
         "hash_pins": [
           "e0e6744e35f064142a90a493fe306f511c1ee7855e55752076ad8caeef699376",
-          "d47374e853e723090e7081c8af39da479b0601edb2fb62fb49ccbcd239ad9d5f",
+          "14d473041c13446fdbfce5c626d06f6f6d47044a071e1d6a3e8e4605eee1f823",
           "81f415d012a8294c5aa9ee1e1705fca97bdfbed943c7ac0cadfc64f942be75ec",
-          "bb136569c5c33ac6ed00126d5d936f50603266239dc7015cc78dc6a178c57610"
+          "30e23e77bf980604683344863b5cb8ac3b9725894f54a477669674b182bbe191"
         ],
         "resource": "archive entries s15{d,a,n}{d,r,s}.iff: the field, stadium and intro_cameras scenes; the main ROST stadium row s15",
         "retail_file": "the vc_53450030 archive packs holding the Vikings stadium bundles, and the main roster"
@@ -15087,7 +15255,11 @@
         "tests/mod_editor/test_nfl2k5_stadium_shared_art.py",
         "data/nfl2k5_stadium_shared_art/event_fields.json",
         "tests/mod_editor/test_nfl2k5_event_fields.py",
-        "ev/evidence/field_proof.json"
+        "ev/evidence/field_proof.json",
+        "mod_editor/core/nfl2k5_stadium_welcome.py",
+        "tests/mod_editor/test_nfl2k5_stadium_welcome.py",
+        "mod_editor/core/nfl2k5_stale_speech.py",
+        "tests/mod_editor/test_nfl2k5_stale_speech.py"
       ],
       "game": "nfl2k5_xbox",
       "gui": {
@@ -15103,7 +15275,9 @@
         "Kansas City (s13) is written only with Modern Arrowhead off; its reviewed art fills what the Kansas City folder leaves out, except the sideline yard markers.",
         "The main ROST's stadium records of the twelve venues whose building is still the team's home (data/nfl2k5_modern_venues_2026/names.json): name and display name become the 2026 names; the asset codes (the engine's file-name keys) and every other record stay.",
         "Appearance in game is unwitnessed.",
-        "Residual sponsor items reach two home atlases and 19 special slots through the venue-art pass. Seven plain-type P8 event field logos replace the complete native textures in all nine variants: s31/s39 PRO BOWL / ALL-STARS; s41-s45 SUPER BOWL / CHAMPIONSHIP. s40 stays with the SoFi model and its existing LXI art. The ten board-kit venues have no shared items."
+        "Residual sponsor items reach two home atlases and 19 special slots through the venue-art pass. Seven plain-type P8 event field logos replace the complete native textures in all nine variants: s31/s39 PRO BOWL / ALL-STARS; s41-s45 SUPER BOWL / CHAMPIONSHIP. s40 stays with the SoFi model and its existing LXI art. The ten board-kit venues have no shared items.",
+        "b81 sb-booth: the pregame welcome (key 14039) names each stadium's 2004 building; for each of 24 stadium rows a build renames away from its recorded name (Arizona Stadium, Georgia Dome, Ralph Wilson, Chicago Field, Paul Brown, Texas Stadium, Invesco, RCA Dome, Alltel, Pro Player, Metrodome, Louisiana Superdome, Giants/Jets Stadium, Oakland Coliseum, Heinz Field, Edward Jones Dome, Qualcomm, San Francisco, Seattle Stadium, Tampa Bay Stadium, Titans Coliseum, Washington Field, Browns Stadium) the welcome is skipped (its value in the lines speech index's stadium list becomes 0xFFFF; the list belongs to 14039 alone and has no fallback line). Data-driven: rows that keep their retail name (spaces and case ignored) keep the welcome; a welcome the user re-recorded stays. Standard 2026 disc: 48 bytes; the welcome plays at 8 of the 32 home stadiums.",
+        "b81 sb-booth part 2 (nfl2k5_stale_speech): per-team and per-stadium booth lines that name a moved building, a relocated club's old city (Oakland, St. Louis, San Diego), Washington's old name, a 2004 head coach or storyline, or (with the 2026 season) a dated line are removed from their context lists. What plays instead is the game's own fallback, modelled from the context handlers and pinned in tests: the key's generic line (9453, 38506/38550, 38502, 9414, 9456), the home or visiting team line for Washington's in-game PA, booth and crowd calls (1201, 9405, 9413, 9424-9427, 9467, 9468, 38247/38248, 38853/38854; for example 'The home team has it.'), the context-99 line for 50020, or nothing (38800, 38803, 13850, 9455, 512, 9474-9476, 38851/38852, 38859/38860). With Washington renamed, the halftime/postgame recaps and the franchise news (lists 5602 and 11166) also drop the home and visiting lines, so Washington and every other club without a recording of its own get the neutral line ('the players'; b81 SB1, review option b). With the 2026 season two SportsCenter keys keep their first take only (b81 SN1/SN4: the final playoff picture's outro without 'which of these 12 teams', the sign-off after the Super Bowl without 'Don't forget the Pro Bowl next week'), one take-count byte each. With the 2026 season Berman's 2004 loading-screen spots are silent too (b81 I36: key 38816, the featured player, and key 38802, a club and its 2004 coach outlook; every context of their private lists). Each rule holds only when the built disc shows the change; a line the user re-recorded stays. 747 bytes on a standard 2026 disc."
       ],
       "portme": [
         "Witness home games at two venues by day and one at night (end zones, midfield, field walls, fan banners, boards), and one rain or snow game."
@@ -15139,8 +15313,8 @@
           "81db236bfd1a982d50ad731175c6e0bcb474fc302a2a9d51f81a291916583991",
           "705724db0c2f3416f82187265eaaff239f98e6c4d4efc01f19f9d312f375a66a",
           "3ff1c086a715022c54e264e43de30db5b6ebed042190bac5ab16bb1aa527f516",
-          "1b3d9a18b4438423e26b7c96b34b17ca1e8c6f25cd14be820fd66828822d5404",
-          "6d8c0deafff683ae482ff8acae3584aae155a2e235b9dc425379b52d4eb4fa42"
+          "0d6d3f5bfe4823a6ef053e08660c051156b022808d40cf4ca22472d3aca675f6",
+          "977c5cbd873741db5d982ab05af0fe53d938d33855707ea0dd93d3abf82dcafa"
         ],
         "resource": "archive entries <prefix>{d,a,n}{d,r,s}.iff for s00-s17, s20-s30 and s37: field scene and stadium scene; ROST outer 5 stadium records of the twelve same-building venues; shared sponsor slots plus the event field logos in s31, s39 and s41-s45",
         "retail_file": "the vc_53450030 archive packs holding the home stadium bundles"
@@ -15294,7 +15468,7 @@
         "xemu-64 is experimental and unwitnessed. Over-ceiling modeled allocations refuse with exact required and excess bytes. Under-ceiling does not prove whole-game fit and reports null headroom. xemu-128 and 4x texture output refuse."
       ],
       "portme": [
-        "Run Noah's native versus 2x artwork comparisons at xemu rendering scales 1x, 2x and 4x, including full-game memory and lifecycle checks."
+        "Run the owner's native versus 2x artwork comparisons at xemu rendering scales 1x, 2x and 4x, including full-game memory and lifecycle checks."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -15700,7 +15874,7 @@
       ],
       "portme": [
         "Apply protected BuildPlan, Gameplay/Uniforms, registry and release allowlist handoff in WIRING.md.",
-        "Run Noah's helmet comparison witness in ASTRA_REPORT.md."
+        "Run the owner's helmet comparison witness in ASTRA_REPORT.md."
       ],
       "public_distribution": {
         "game_data": "never-bundle-retail-data",
@@ -15748,6 +15922,7 @@
       "evidence": [
         "tests/mod_editor/test_nfl2k5_modern_helmets.py",
         "data/nfl2k5_modern_helmets/pins.json",
+        "data/nfl2k5_modern_helmets/reused_masks.json",
         "data/nfl2k5_modern_helmets/geometry.json",
         "docs/modern_helmets/README.md"
       ],
@@ -15782,7 +15957,7 @@
           "docs/modern_helmets/README.md",
           "tests/mod_editor/test_nfl2k5_modern_helmets.py"
         ],
-        "scope": "Offline byte receipts, decoder read-back, pinned composition with the Guardian overlay and the historic moment rosters in either order; renders of the decoded scenes; Noah has not seen it.",
+        "scope": "Offline byte receipts, decoder read-back, pinned composition with the Guardian overlay and the historic moment rosters in either order; renders of the decoded scenes; the owner has not seen it.",
         "status": "not-tested"
       },
       "selectors": {

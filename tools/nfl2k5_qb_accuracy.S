@@ -33,6 +33,13 @@
  * retail. Only EAX (reloaded at 0x2DADBB), EFLAGS (dead there) and the two target floats change; x87 stack empty on
  * entry and exit, as in retail.
  *
+ * person (b81 final; 30 bytes in the hook place itself, 0x2DAD9C..0x2DADBA, behind the jump to lead): deeper than 8 yd a
+ * BULLET (hold [ebp+0x1c] >= 0.5) by a person's passer ([[passer+0xC]] = pad number, -1 for a computer passer) gets
+ * neither this offset nor the second one (up to 0.33 yd further along his run, 0x2DADBB..0x2DAED8): the ball goes to the
+ * point the solver predicts. Lobs keep both offsets (measured: without them they were caught less and intercepted more).
+ *   mov eax, [esp+4] (the release's ESI = passer); mov eax, [eax+0xc]; cmp dword ptr [eax], -1; je cpu
+ *   cmp byte ptr [ebp+0x1f], 0x3f; jb cpu;   fstp st(0); jmp 0x2DAED8;   cpu: jmp lead_cpu
+ *
  * back (b778 qa1; jmp at 0x2DAE12, replacing "mov [esp+0x1c], 91.44; jmp 0x2DAE5C" in the solver's second placement
  * block): for a target at or behind the line of scrimmage retail adds 1 yd downfield (along the offense direction) to a
  * moving receiver's target, so a back on a swing or flat is thrown a yard upfield of his path and reaches back for it.
@@ -51,8 +58,8 @@
 .intel_syntax noprefix
 .code32
 .text
-.global place, lead, back, screen, code_end
-.extern resume, curve, rng, lead_resume, back_resume, screen_route, screen_shortcut
+.global place, lead, lead_cpu, back, screen, code_end
+.extern person_lead, resume, curve, rng, lead_resume, back_resume, screen_route, screen_shortcut
 
 place:
     fstp dword ptr [esp+0x14]                /* retail: D */
@@ -122,10 +129,11 @@ lead:                                        /* jmp at 0x2DAD97; EDI (lead flag)
     fnstsw ax
     test ah, 0x45
     jz lead_upper                            /* > 0 */
-    fstp st(0)                               /* <= 8 yd, behind the line, or unordered: w = 0 */
-    fldz
-    jmp lead_apply
+    fstp st(0)                               /* <= 8 yd, behind the line, or unordered: no offset */
+    jmp lead_end
 lead_upper:
+    jmp person_lead                          /* the hook place's spare bytes: a person's bullet leaves for 0x2DAED8 */
+lead_cpu:                                    /* a computer passer and a person's lob or touch pass come back here */
     fcom dword ptr ds:0x4e419c
     fnstsw ax
     test ah, 0x01
@@ -144,6 +152,7 @@ lead_apply:                                  /* ST0 = w */
     fadd dword ptr [esp+0x58]
     fstp dword ptr [esp+0x58]
     fstp st(0)
+lead_end:
     jmp lead_resume                          /* 0x2DADBB */
 
 back:                                        /* jmp at 0x2DAE12: target at/behind the line, ESI = offense heading */

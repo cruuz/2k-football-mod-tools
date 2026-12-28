@@ -66,6 +66,13 @@ class ChargeAbilitiesDialog(QDialog):
         root.addWidget(close)
         self.refresh_status()
 
+    def showEvent(self, event):
+        # A window does not grow for wrapped text by itself: at 640x340 the end of both texts was cut off.
+        super().showEvent(event)
+        needed = self.layout().totalHeightForWidth(self.width())
+        if self.height() < needed:
+            self.resize(self.width(), min(needed, self.screen().availableGeometry().height() - 40))
+
     def set_build_option(self, enabled):
         self.facade.build_options = replace(self.facade.build_options, charge_abilities=enabled)
 

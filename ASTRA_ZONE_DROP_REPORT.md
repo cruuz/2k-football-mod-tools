@@ -149,9 +149,9 @@ The staged capability row is `docs/mod_editor/nfl2k5_zone_drop_capability.json`.
 tuple/keyword, all four status dictionaries, settings/receipt propagation,
 exact Retail/Patch text plus NEEDS_IMAGE, the 41-character Build caption,
 allowlist, runtime imports, registry entry and manifest regeneration. Only
-Noah's explicit witness build opts in; Experimental-preset promotion must wait.
+the owner's explicit witness build opts in; Experimental-preset promotion must wait.
 
-## Noah's witness list from memo section 5
+## the owner's witness list from memo section 5
 
 Every row remains **UNWITNESSED**. Hold roster, difficulty, sliders, route,
 field position and offensive timing constant. Compare retail, data-only off

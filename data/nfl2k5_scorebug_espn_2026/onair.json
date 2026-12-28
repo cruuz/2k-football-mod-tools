@@ -1,0 +1,355 @@
+{
+ "about": "On-air colour of the bar ends (wing) and of the down-and-distance tab (tab) per team, solved by least squares with the measured light and neutral layers. Values may exceed 255 because the light layers are normalised to their own peak. games: NFL highlight video ids.",
+ "teams": {
+  "BUF": {
+   "wing": [
+    40.0,
+    102.0,
+    260.0
+   ],
+   "games": [
+    "2_ruHrqYSI4"
+   ],
+   "tab": [
+    24.3,
+    106.8,
+    263.6
+   ]
+  },
+  "MIN": {
+   "wing": [
+    164.0,
+    89.0,
+    271.0
+   ],
+   "games": [
+    "2_ruHrqYSI4"
+   ],
+   "tab": [
+    155.5,
+    84.3,
+    251.5
+   ]
+  },
+  "DAL": {
+   "wing": [
+    38.0,
+    114.5,
+    228.0
+   ],
+   "games": [
+    "6Hdk00wyWZk",
+    "Oic-NnPrJcU"
+   ],
+   "tab": [
+    22.0,
+    118.7,
+    220.3
+   ]
+  },
+  "PHI": {
+   "wing": [
+    40.0,
+    159.5,
+    181.0
+   ],
+   "games": [
+    "6Hdk00wyWZk",
+    "KScULet1ves"
+   ],
+   "tab": [
+    28.2,
+    154.7,
+    169.5
+   ]
+  },
+  "CIN": {
+   "wing": [
+    299.5,
+    105.5,
+    55.0
+   ],
+   "games": [
+    "C3ZJX7on7OE",
+    "IFMku2Sz3bA"
+   ],
+   "tab": [
+    295.3,
+    109.4,
+    50.1
+   ]
+  },
+  "WAS": {
+   "wing": [
+    214.3,
+    64.0,
+    66.0
+   ],
+   "games": [
+    "C3ZJX7on7OE",
+    "EM4Bq_uqLQ0",
+    "VSkRsq4Tlfg"
+   ],
+   "tab": [
+    214.3,
+    59.5,
+    63.6
+   ]
+  },
+  "LAC": {
+   "wing": [
+    33.0,
+    174.0,
+    266.0
+   ],
+   "games": [
+    "iXTg27Lenug"
+   ],
+   "tab": [
+    26.9,
+    170.3,
+    251.1
+   ]
+  },
+  "BAL": {
+   "wing": [
+    108.0,
+    71.0,
+    269.0
+   ],
+   "games": [
+    "iXTg27Lenug"
+   ],
+   "tab": [
+    103.9,
+    65.3,
+    255.4
+   ]
+  },
+  "PIT": {
+   "wing": [
+    290.0,
+    218.5,
+    77.0
+   ],
+   "games": [
+    "6G8pZ_RmFJI",
+    "wz6HQi6XPDc"
+   ],
+   "tab": [
+    151.9,
+    151.8,
+    152.0
+   ]
+  },
+  "JAX": {
+   "wing": [
+    40.0,
+    188.0,
+    214.0
+   ],
+   "games": [
+    "6G8pZ_RmFJI",
+    "SQT1S7J4s-o"
+   ],
+   "tab": [
+    26.9,
+    170.9,
+    192.0
+   ]
+  },
+  "ATL": {
+   "wing": [
+    263.0,
+    62.5,
+    89.0
+   ],
+   "games": [
+    "8qB8fHEgpkg",
+    "IFMku2Sz3bA"
+   ],
+   "tab": [
+    258.4,
+    55.6,
+    88.8
+   ]
+  },
+  "NO": {
+   "wing": [
+    267.5,
+    235.0,
+    164.5
+   ],
+   "games": [
+    "8qB8fHEgpkg",
+    "wz6HQi6XPDc"
+   ],
+   "tab": [
+    231.0,
+    204.3,
+    144.4
+   ]
+  },
+  "CHI": {
+   "wing": [
+    323.0,
+    103.0,
+    54.0
+   ],
+   "games": [
+    "KScULet1ves"
+   ],
+   "tab": [
+    287.4,
+    96.7,
+    33.7
+   ]
+  },
+  "HOU": {
+   "wing": [
+    302.0,
+    47.0,
+    70.0
+   ],
+   "games": [
+    "SQT1S7J4s-o"
+   ]
+  },
+  "NE": {
+   "wing": [
+    38.0,
+    118.0,
+    228.0
+   ],
+   "games": [
+    "twapPFezhe0"
+   ],
+   "tab": [
+    23.0,
+    118.4,
+    219.6
+   ]
+  },
+  "KC": {
+   "wing": [
+    324.0,
+    61.0,
+    97.0
+   ],
+   "games": [
+    "RYh8_uw45Fw",
+    "twapPFezhe0"
+   ],
+   "tab": [
+    296.2,
+    51.6,
+    93.8
+   ]
+  },
+  "DEN": {
+   "wing": [
+    51.0,
+    120.0,
+    224.0
+   ],
+   "games": [
+    "RYh8_uw45Fw"
+   ],
+   "tab": [
+    40.4,
+    121.6,
+    219.8
+   ]
+  },
+  "NYG": {
+   "wing": [
+    49.0,
+    91.0,
+    239.0
+   ],
+   "games": [
+    "qg9GZqmTRto"
+   ],
+   "tab": [
+    37.7,
+    95.3,
+    250.8
+   ]
+  },
+  "LAR": {
+   "wing": [
+    47.0,
+    110.0,
+    287.0
+   ],
+   "games": [
+    "qg9GZqmTRto"
+   ],
+   "tab": [
+    23.4,
+    108.7,
+    268.9
+   ]
+  },
+  "SF": {
+   "wing": [
+    286.0,
+    44.0,
+    52.0
+   ],
+   "games": [
+    "EM4Bq_uqLQ0"
+   ],
+   "tab": [
+    264.5,
+    24.7,
+    35.1
+   ]
+  },
+  "IND": {
+   "wing": [
+    39.0,
+    114.0,
+    230.0
+   ],
+   "games": [
+    "VSkRsq4Tlfg"
+   ],
+   "tab": [
+    14.6,
+    120.0,
+    229.9
+   ]
+  },
+  "CAR": {
+   "wing": [
+    35.0,
+    179.0,
+    272.0
+   ],
+   "games": [
+    "xKogXztzgqM"
+   ],
+   "tab": [
+    28.0,
+    173.8,
+    258.5
+   ]
+  },
+  "TB": {
+   "wing": [
+    278.0,
+    64.0,
+    95.0
+   ],
+   "games": [
+    "xKogXztzgqM"
+   ],
+   "tab": [
+    258.0,
+    54.9,
+    90.7
+   ]
+  }
+ }
+}

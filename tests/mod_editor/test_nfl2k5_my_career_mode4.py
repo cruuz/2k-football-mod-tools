@@ -212,6 +212,40 @@ class Mode4Tests(unittest.TestCase):
                 self.assertIn(0x182480, m.art)
                 self.assertEqual((m.get(0xE5FC50), m.get(0xE5FC90)), (0, 0))
 
+    def test_b81_b_without_the_ball_is_no_command_for_myplayer(self):
+        """The native "switch player" command (1) put his body into the empty state 0x58116C for one frame; when his clip
+        ended in that frame the animation step 0x31BEB0 never returned and the game stood still."""
+        with Machine(self.payload) as m:
+            body, receiver, _ = m.presentation()
+            for va in (0x77230, 0x156330):
+                m.replace_stub(va, lambda: m.ret(0))
+            for va in (0x18E310, 0x872A0, 0x87340, 0x873F0, 0x87470, 0x87540, 0x87590):
+                m.replace_stub(va, lambda: m.ret())
+            mine, other = m.get(body + 12), m.get(receiver + 12)
+            self.assertEqual(m.get(0xAD67F0 + 4), 0x58116C)
+
+            def press(entry, block, context, bits):
+                m.uc.mem_write(0xA9B954, bytes(44))
+                m.put(0xA9B960, context)
+                m.put(block + 0x1C, 0)
+                m.put(0xA9B954, bits)
+                m.put(0xA9B95C, bits)
+                if entry == 0x120A20:
+                    m.call(entry, args=(0, block))
+                else:
+                    m.call(entry, ecx=0, edx=block)
+                return m.get(block + 0x1C)
+
+            for context in (9, 11, 12, 15, 16):            # offence and defence without the ball
+                with self.subTest(context=context):
+                    self.assertEqual(press(0x120A20, mine, context, 0x200), 1)     # the retail decoder's answer
+                    self.assertEqual(press(0x1211E0, mine, context, 0x200), 0)
+                    self.assertEqual(press(0x1211E0, other, context, 0x200), 1)    # nobody else's input changes
+            for bits in (0x400, 0x800):                    # his other commands stay
+                command = press(0x120A20, mine, 9, bits)
+                self.assertGreater(command, 1)
+                self.assertEqual(press(0x1211E0, mine, 9, bits), command)
+
     def test_off_field_footer_and_completion_signal_admission(self):
         with Machine(self.payload) as m:
             body, _, _ = m.presentation()
@@ -236,15 +270,18 @@ class Mode4Tests(unittest.TestCase):
             self.assertEqual(struct.unpack('<II', image.read(0x4F0430, 8)), (0x1B, 0xA88460))
             focus = m.BODIES + 0x1D000
             original = (0x3C888889, focus, focus + 16, focus + 32, focus + 48, 0x3F800000)
-            for phase in (7, 9, 11, 14, 16):
-                m.put(0xB616C0, phase)
-                m.call('mode_camera_focus', args=original, stop=0x5F760)
-                sp = m.reg('ESP')
-                actual = tuple(m.get(sp + 4 + 4*i) for i in range(6))
-                expected = list(original)
-                if phase != 7:
-                    expected[1] = m.get(body + 0x18) + 0x30
-                self.assertEqual(actual, tuple(expected))
+            for game in (0, 11, 12, 13, 14, 15, 16, 20, 21):
+                for camera in (7, 9, 11, 14, 16, 23):
+                    with self.subTest(game=game, camera=camera):
+                        m.put(0xE602B8, game)
+                        m.put(0xB616C0, camera)
+                        m.call('mode_camera_focus', args=original, stop=0x5F760)
+                        sp = m.reg('ESP')
+                        actual = tuple(m.get(sp + 4 + 4*i) for i in range(6))
+                        expected = list(original)
+                        if game == 14 and camera != 7:
+                            expected[1] = m.get(body + 0x18) + 0x30
+                        self.assertEqual(actual, tuple(expected))
 
     def test_native_camera_choice_uses_human_branch_only_while_present(self):
         for away in (False, True):

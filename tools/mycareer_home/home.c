@@ -4,7 +4,8 @@
  * (MyCareer template data), every action except the two screen openers is an
  * existing MyCareer row action, and MyCareer's B/quit/autosave/route logic
  * still sees the same Apartment descriptor. Functions marked FC use the retail
- * ECX/EDX fastcall convention. All mutable state is on the stack.
+ * ECX/EDX fastcall convention. All mutable state is on the stack, except the
+ * trade offers and two row tables of moves.c (this section's own memory).
  *
  * Drawing (event 7, after the native list draw), in HUD text space 640x448:
  *  - text: retail 6BC30 (centre x, baseline y), as every MyCareer screen;
@@ -29,7 +30,9 @@ extern u8 state[4096];
 
 /* MyCareer (same build; resolved by name at install). */
 extern u8 apartment[], hub_rows[];
-extern u32 inline_active(void), primary(void), mode_next_fixture(void);
+extern u32 inline_active(void), primary(void), mode_next_fixture(void), mode_unit_present(void);
+extern u32 FC career_fixture(u32 week,u32 game);
+extern u32 FC mode_human(u8 *side);
 extern const u16 fixture_text[], watch_text[], m3_calendar_format[];
 /* This owner's tables (built by nfl2k5_my_career_home.code_for). */
 extern u8 home_classic[], home_options[], home_schedule[];
@@ -60,6 +63,110 @@ void FC home_options_open(u32 manager) {
 }
 void FC home_classic_open(u32 manager) {
     if(hub(manager)) CALL2(0x6e390,manager,(u32)home_classic);
+}
+
+/* b82: a backup. The second chain (bits 5..7) seats a second starter only at the positions the game lines up twice (start_player's
+ * own mask: WR, CB, OLB, ILB, G, T, DT, DE; chain 1 of the slot table 0x5140D8). The weekly order never writes it for the others
+ * (and gives the second back 0 there), so a quarterback who had started once and lost his place again still counted as a starter:
+ * the page said so, nobody asked before the game, and he sat on the bench. */
+static NI u32 bench(const u8 *p) { return (p[41]&0x1c) && ((p[41]&0xe0) || !(0x1ec18>>p[0x35]&1)); }
+/* MyPlayer when he is one and could be put first, else 0 or 1: start_player leaves a hurt man (+0x23 bit 7) where he is. His empty second
+ * place gets the number start_player writes there (his rank), so that MyCareer's own row, which asks a man who is first in neither
+ * chain, asks him too. 1: a backup who is hurt. */
+static NI u8 *waits(void) {
+    u8 *p=(u8 *)primary();
+    if(!p || !bench(p)) return 0;
+    if(p[0x23]&0x80) return (u8 *)1;
+    if(p[41]<0x20) p[41]+=(p[41]&0x1c)*8;
+    return p;
+}
+
+/* ---- practice (b81) -------------------------------------------------------- */
+/* Practice runs the starters, so a backup was never on the field: Supersim waited for his next play for ever. He goes to
+ * the top of his position for the practice only, as the Start MyPlayer row puts him there (start_player), and everything
+ * that writes is put back in the first frame that a Career Home list is on top again (home_frame, before MyCareer's own
+ * frame, which starts Auto Save): the depth byte (+41) of every man of the club, his rank lock (+82; behind it, in the same
+ * word, his depth byte during the practice) and MyCareer's three words. The match copies the club when it starts, so nothing
+ * reads the changed order but the practice. home_practice: club (0: nothing to put back), its list, career token, +82, S(180), S(184), S(2748),
+ * then 80 depth bytes from before and 80 from after. A list, career or own depth byte that is not the one left behind
+ * (a loaded save) is not touched.
+ * The same words keep the player's own Supersim setting over a game that was simulated to his snaps (home_play_open): the setting
+ * and one (1 Skip, 2 Off) in place of the club, and the career token. */
+#define PRACTICE_MEN 80
+extern u32 home_practice[7+2*PRACTICE_MEN/4];
+extern void FC mode_start(u32 manager);
+extern void FC mode_practice(u32 manager);
+extern void settings_labels(void);
+static NI u32 club_list(u8 *t) {
+    u32 i=t[0x11c],s=i;
+    while(i--) s=s*31+W(t,4*i);
+    return s;
+}
+static NI void depth_bytes(u8 *t,u8 *o) { u32 i=t[0x11c]; while(i--) o[i]=((u8 *)W(t,4*i))[41]; }
+/* The words by a register: 3 bytes less each than by their address. */
+static __attribute__((always_inline)) inline u32 *kept(void) { u32 *k=home_practice; __asm__("":"+r"(k)); return k; }
+static void practice_over(void) {
+    u32 *k=kept(),c=k[0]; u8 *t=(u8 *)c,*p,*q,*s,*was=(u8 *)(k+7); u32 i;
+    if(!c) return;
+    k[0]=0;
+    s=state+2696; __asm__("":"+r"(s));      /* the Supersim setting and its neighbours, by a register too */
+    if(S(40)!=k[2]) return;
+    if(c<3) {           /* only if it still stands on Fast: a change made during the game stays */
+        if(W(s,0)==2) { W(s,0)=c-1; settings_labels(); }
+        return;
+    }
+    if(c!=W(s,2588-2696) || !(p=(u8 *)primary()) || club_list(t)!=k[1]) return;
+    if(p[41]!=((u8 *)k)[13]) return;
+    for(i=t[0x11c];i--;) {
+        q=(u8 *)W(t,4*i);
+        if(q[41]==was[PRACTICE_MEN+i]) q[41]=was[i];
+    }
+    p[82]=(u8)k[3]; S(180)=k[4]; S(184)=k[5]; W(s,2748-2696)=k[6];
+}
+void FC home_practice_open(u32 manager) {
+    u32 *k=kept(); u8 *p,*t,*was=(u8 *)(k+7);
+    /* home_frame has put back whatever was left before a key gets here.
+     * A starter (bench) plays anyway; an injured man stays where he is (waits), and so
+     * does one without a team (S(24) is not 3: start_player changes nothing, so there is nothing to put back). */
+    if((t=(u8 *)S(2588)) && t[0x11c]<=PRACTICE_MEN && (u32)(p=waits())>1) {
+        k[1]=club_list(t); k[2]=S(40);
+        k[3]=p[82]; k[4]=S(180); k[5]=S(184); k[6]=S(2748);
+        depth_bytes(t,was);
+        mode_start(manager);
+        depth_bytes(t,was+PRACTICE_MEN);
+        ((u8 *)k)[13]=p[41];
+        k[0]=(u32)t;
+    }
+    mode_practice(manager);
+}
+/* b81: Play next game first simulates what is left of the week (or several weeks: a bye), and every simulated week begins
+ * with the game's own depth order (0x2BDCF0), which put a man who had been told to start (Start MyPlayer, or Yes in the
+ * question before the game) back on the bench without a word. MyCareer's row runs unchanged; when it has opened Team
+ * Select and he is not on his way to "his snaps" (No in the question, S(2708)), he is put first again. mode_start leaves
+ * an injured man where he is. */
+extern void FC mode_play(u32 manager);
+extern void FC mode_play_row(u32 manager);
+extern void FC mode_sim_appearance(u32 manager);
+void FC home_play_open(u32 manager) {
+    /* b82: only a backup who can be put first is asked. A hurt one was asked too, and his Yes changed nothing; he gets what No
+     * gives, or with Supersim off he would sit through a whole game. No game of his ahead (offseason, after his last one): nothing
+     * to start in. Yes there put a backup first on the depth chart until the next weekly order. */
+    u32 was=S(2696),w=(u32)waits();
+    (w && mode_next_fixture()<374?w>1?mode_play_row:mode_sim_appearance:mode_play)(manager);
+    /* Both ways to his snaps write Fast into the setting itself, which is saved. It comes back with the first frame of Career Home
+     * (practice_over), before Auto Save; the pause menu has no save. */
+    if(S(2696)!=was) { u32 *k=kept(); k[0]=was+1; k[2]=S(40); }
+    if(top(manager)==0x51b908 && !S(2708) && (u32)waits()>1) mode_start(manager);      /* which asks hub() */
+}
+/* Every frame of a Career Home list, before MyCareer's own. The old Apartment's list lies in MyCareer's memory, which
+ * writes it anew whenever a screen opens; its Play and Practice rows (the first two) get the actions above. */
+void home_frame(void) {
+    W(hub_rows,40)=(u32)home_play_open;
+    W(hub_rows,52+40)=(u32)home_practice_open;
+    /* On the Hub nobody waits for his snaps: a No taken back (B on Team Select), a game he left. With Off or Skip nothing else
+     * clears it, and he would get no play call for a whole game. */
+    S(2708)=0;
+    practice_over();
 }
 
 /* ---- text ---------------------------------------------------------------- */
@@ -115,12 +222,18 @@ static NI u32 texture(const u16 *name) {
 }
 static NI u32 alpha(u32 c,u32 a) { return (c&0xffffff)|(a<<24); }
 
+/* The club at home (0) or visiting (1) in a game of the league grid. A playoff club nobody knows yet stands there as
+ * number 0, a real club: the known flags beside the grid (0xE57954, two bytes a game) tell, as in 0xC4F90 and 0xC4FB0. */
+static NI u32 side_name(u32 slot,u32 visitor) {
+    if(!*(const u8 *)(0xE57954+2*slot+visitor)) return (u32)home_text_tbd;
+    return W(G(0xE5786C+4**(const u8 *)(0xE57C41+8*slot+visitor)),0x104);
+}
+
 static NI void classic_lines(void) {
     u16 line[160]; u32 slot=mode_next_fixture(),args[6];
     const u8 *p=(const u8 *)(0xE57C40+8*slot);
     if(slot>=374) { text(watch_text,320,432,0,0xffffffff); return; }
-    args[0]=W(G(0xE5786C+4*p[2]),0x104);
-    args[1]=W(G(0xE5786C+4*p[1]),0x104); args[2]=(u32)watch_text;
+    args[0]=side_name(slot,1); args[1]=side_name(slot,0); args[2]=(u32)watch_text;
     format(line,314,fixture_text,args);
     text(line,320,432,0,0xffffffff);
     args[0]=slot/17+1; args[1]=p[3]; args[2]=p[4];
@@ -181,7 +294,7 @@ static NI void chip(int x0,int x1,const u16 *value,const u16 *caption,u32 accent
 }
 
 void FC home_panel(u32 manager) {
-    u16 line[96],value[16],*o; u8 *p,*t; u32 slot,args[6],pos,c1,c2,primary_c,second_c,tx,x,accent,caption;
+    u16 line[96],value[16],*o; u8 *p,*t; u32 slot,args[6],pos,c1,primary_c,second_c,tx,x,accent,caption;
     (void)manager;
     if(!(p=(u8 *)primary())) return;
     t=(u8 *)S(2588);
@@ -212,16 +325,15 @@ void FC home_panel(u32 manager) {
     fit_left(line,(int)x,138,R-6-(int)x,3,8,0xffffffff);
 
     /* Three chips: overall, XP, depth chart spot. Depth: the rank in the
-     * first native chain (start_player's rule); a starter has rank 0 in
-     * either chain. */
+     * first native chain (start_player's rule); starter or not is bench(). */
     number(value,(int)CALL2(0x246d90,p,0));
     chip(L,L+105,value,home_text_overall,accent);
     number(value,(int)S(64));
     chip(L+112,L+217,value,home_text_xp,accent);
-    c1=(p[41]>>2)&7; c2=(p[41]>>5)&7;
+    c1=(p[41]>>2)&7;
     o=put(value,(const u16 *)G(0x4F26D0+4*pos),4);
     number(o,(int)c1+1);
-    chip(L+224,R,value,(!c1 || !c2)?home_text_starter:home_text_backup,accent);
+    chip(L+224,R,value,bench(p)?home_text_backup:home_text_starter,accent);
 
     /* Next game card. */
     box(L,206,R,260,0xc0101820); box(L,206,L+3,260,alpha(second_c,0xff));
@@ -229,8 +341,7 @@ void FC home_panel(u32 manager) {
     slot=mode_next_fixture();
     if(slot<374) {
         const u8 *f=(const u8 *)(0xE57C40+8*slot);
-        args[0]=W(G(0xE5786C+4*f[2]),0x104);
-        args[1]=W(G(0xE5786C+4*f[1]),0x104);
+        args[0]=side_name(slot,1); args[1]=side_name(slot,0);
         format(line,192,home_fmt_matchup,args);
         fit_left(line,L+12,240,R-L-18,0,3,0xffffffff);
         args[0]=slot/17+1; args[1]=f[3]; args[2]=f[4];
@@ -274,7 +385,7 @@ void FC home_schedule_open(u32 manager) {
 void FC home_schedule_row(u32 manager) { (void)manager; }
 
 static NI void schedule_draw(void) {
-    u16 line[64],*o; u32 args[5],row,slot,k,club=S(56),rows=schedule_rows(),now=schedule_now();
+    u16 line[64],*o; u32 args[5],row,slot,at=0,club=S(56),rows=schedule_rows(),now=schedule_now();
     u32 first=G(0xC8E1CC),won=0,lost=0,tied=0,c1=0xff0065e6,c2=0xff00a0ff,year=2000,month=0; u8 *t=(u8 *)S(2588);
     if(t) { c1=CALL1(0x68d70,t); c2=CALL1(0x68dc0,t); }
     if(first+VISIBLE>rows) first=rows>VISIBLE?rows-VISIBLE:0;
@@ -283,8 +394,8 @@ static NI void schedule_draw(void) {
         int y=72+42*(int)(row-first);
         for(slot=0;slot<17 && c[0]!=7;slot++,c+=8) {
             games++;
-            if(club<32 && (c[1]==club || c[2]==club)) {
-                f=c;
+            if(career_fixture(row,slot)) {
+                f=c; at=17*row+slot;
                 if(c[0]==3) {
                     u32 home=CALL2(0xc5110,row,slot),away=CALL2(0xc5150,row,slot);
                     played=1; mine=c[1]==club?home:away; theirs=c[1]==club?away:home;
@@ -309,8 +420,7 @@ static NI void schedule_draw(void) {
             text_left(!games?home_text_tbd:row<WEEKS?home_text_bye:home_text_nogame,L+12,y+23,0,0xffc8c8c8);
             continue;
         }
-        k=f[1]==club?f[2]:f[1];
-        args[0]=W(G(0xE5786C+4*k),0x104);
+        args[0]=side_name(at,f[1]==club);
         format(line,sizeof line,f[1]==club?home_fmt_home:home_fmt_away,args);
         fit_left(line,L+12,y+16,190,0,3,0xffffffff);
         if(played) {
@@ -338,15 +448,25 @@ static NI void schedule_draw(void) {
     text(home_text_options_note,320,432,0,0xffffffff);
 }
 
-/* Event 7 (draw) for the four Career Home descriptors. MyCareer's row tint
+#include "moves.c"
+
+/* Event 7 (draw) for the Career Home descriptors. MyCareer's row tint
  * hook (mode_row_text) tints the selected row only while the top descriptor's
  * handler is MyCareer's, so the native draw runs with that handler and this
  * one is restored before anything else can read it (home.S). */
 void FC home_draw(u32 manager) {
     u32 d=top(manager);
     if(!hub(manager)) return;
+    /* b81 (the career of a Jets player: NEW YORK GIANTS behind Career Home): the menu team is set when a career loads, but
+     * the native load clears it again afterwards and the menus fall back on the profile's club. Keep it on his. */
+    if(S(24)==3 && S(2588)) CALL1(0x69e60,S(2588));
     if(d==(u32)apartment) home_panel(manager);
     else if(d==(u32)home_classic) classic_lines();
     else if(d==(u32)home_options) text(home_text_options_note,320,404,0,0xffffffff);
     else if(d==(u32)home_schedule) schedule_draw();
+    else if(d==(u32)home_moves || d==(u32)home_offers || d==(u32)home_clubs) moves_draw(manager,d);
 }
+#include "target.c"
+#include "line.c"
+#include "first.c"
+#include "creator.c"

@@ -35,6 +35,9 @@ python3 tools/nfl2k5_intro_encode.py clip.mp4 --in 0 --out 14 -o intro.mov
   looks right on a 4:3 display. `--fit anamorphic` squeezes a 16:9 picture into
   the frame, which looks right when the display stretches the game to 16:9.
   `--fit crop` keeps the centre 4:3 of the picture.
+  A 16:9 build with "Picture fills the whole screen" shows the middle 360 rows of
+  every film over the whole screen: use `letterbox` there (a wide clip then fills
+  the screen exactly), not `anamorphic`.
 - `--loudness` sets the loudness target. The default, -14.1 LUFS, is the retail
   intro's own level, so the new intro is neither louder nor quieter than the
   game. `--loudness off` keeps the clip's level.

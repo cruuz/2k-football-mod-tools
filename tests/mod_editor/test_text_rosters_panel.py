@@ -263,9 +263,8 @@ class TextRosterPanelViewModelTests(unittest.TestCase):
             text_catalog_summary(self.catalog),
             "17 entries · 14 Editable · 3 View only",
         )
-        self.assertIn("Rosters > ESPN Anniversary", ESPN_25TH_COMING_SOON_NOTE)
-        self.assertIn("Experimental and unwitnessed", ESPN_25TH_COMING_SOON_NOTE)
-        self.assertIn("installation is unavailable", ESPN_25TH_COMING_SOON_NOTE)
+        self.assertIn("Rosters > NFL Moments", ESPN_25TH_COMING_SOON_NOTE)
+        self.assertIn("Not seen in the game yet", ESPN_25TH_COMING_SOON_NOTE)
 
     def test_universal_filter_searches_current_values_bank_and_status(self) -> None:
         changed = "text.113.team.nickname"

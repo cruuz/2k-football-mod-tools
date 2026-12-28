@@ -219,7 +219,10 @@ class RetailTests(unittest.TestCase):
         b, _ = team_column.apply(b)
         b, _ = row.apply(b)
         b, _ = returner.apply(b)
-        self.assertEqual(a, b)
+        # eba400864 (12/03): _apply_all ends with the always-on b81 text fit; nothing else may differ.
+        from mod_editor.core import nfl2k5_b81_text_fit as b81_text_fit
+        self.assertEqual(a, b81_text_fit.apply(b)[0])
+        self.assertGreater(receipt["b81_text_fit_patch"]["changed_bytes"], 0)
         self.assertEqual(kl.status(a), "applied")
         again, receipt2 = tt._apply_all(a, None, **flags)
         self.assertEqual(again, a)

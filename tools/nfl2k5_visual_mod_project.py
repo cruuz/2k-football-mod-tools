@@ -25,7 +25,6 @@ import re
 import stat
 import struct
 import sys
-import tempfile
 import time
 from typing import Any, Iterable, Mapping
 
@@ -3421,7 +3420,8 @@ def _encode_worker_count():
                         break
             except (OSError, ValueError, IndexError):
                 pass
-        return max(1, min(8, cpus, memory // (512 * 1024**2)))
+        # 2 GB stay free for the system and the build itself.
+        return max(1, min(8, max(1, cpus - 1), (memory - 2 * 1024**3) // (512 * 1024**2)))
     except (AttributeError, OSError, ValueError):
         return max(1, min(4, cpus))
 
@@ -3429,7 +3429,7 @@ def _encode_worker_count():
 def _parallel_uniform_import(arguments):
     """One independent fixed-span encode. Parent alone owns output writes."""
     order, edit, project, pins, reports, index, inventory, parent = arguments
-    with tempfile.TemporaryDirectory(prefix=".uniform-encode-", dir=parent) as folder:
+    with platform_compat.temporary_directory(prefix=".uniform-encode-", dir=parent) as folder:
         root = ownership.track_existing(Path(folder), True)
         files = []
         try:
@@ -3589,10 +3589,10 @@ def unit_worker_count() -> int:
             pass
     cpus = (len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity")
             else (os.cpu_count() or 1))
-    workers = cpus - 1
+    workers = min(8, cpus - 1)
     memory = _available_memory()
-    if memory is not None:
-        workers = min(workers, memory // (640 * 1024 ** 2))
+    if memory is not None:       # 2 GB stay free for the system and the build itself
+        workers = min(workers, (memory - 2 * 1024 ** 3) // (640 * 1024 ** 2))
     if os.name == "nt":
         # ProcessPoolExecutor's WaitForMultipleObjects limit on Windows.
         workers = min(workers, 61)
@@ -3686,7 +3686,7 @@ def _unit_worker(task):
         # printed by the loop in project order, never interleaved with the
         # NFL2K5_* lines the build service parses.
         with contextlib.redirect_stdout(console), contextlib.redirect_stderr(console), \
-                tempfile.TemporaryDirectory(prefix=".unit-compile-", dir=scratch) as folder:
+                platform_compat.temporary_directory(prefix=".unit-compile-", dir=scratch) as folder:
             root = ownership.track_existing(Path(folder), True)
             files: list[ownership.OwnedPath] = []
             try:
@@ -4217,7 +4217,7 @@ def _equipment_fit_worker(arguments):
     try:
         # Build finishes every search (no clock), then refits only what the
         # complete measurement proves cannot fit, exactly as Refit would.
-        with tempfile.TemporaryDirectory(prefix='.equipment-refit-', dir=scratch) as folder:
+        with platform_compat.temporary_directory(prefix='.equipment-refit-', dir=scratch) as folder:
             rows, substitutes, refits = writer.auto_refit_group(
                 index, [(asset_id, Path(path)) for asset_id, path in edits], Path(folder),
                 compile_cache=cache, heartbeat=_fit_heartbeat(labels, done, total))
@@ -4286,7 +4286,7 @@ def _parallel_equipment_fits(groups, project, pins, index, cache, workers, scrat
             labels = ', '.join(asset_id for asset_id, _ in edits)
             cache.used_keys.clear()
             try:
-                with tempfile.TemporaryDirectory(prefix='.equipment-refit-', dir=scratch) as folder:
+                with platform_compat.temporary_directory(prefix='.equipment-refit-', dir=scratch) as folder:
                     fits, group_substitutes, group_refits = uniform_equipment_adapter.auto_refit_group(
                         index, edits, Path(folder), compile_cache=cache,
                         heartbeat=_fit_heartbeat(labels, completed, total))
@@ -4479,7 +4479,7 @@ def prepare_project(project: ProjectFile, index_pin: ownership.PinnedLargeFile,
         return digest(canonical_json({**cache_context, "reports": reports, "order": order,
             "edits": [stage_cache.edit_shape(project.value["edits"][n]) for n in dependencies], "inputs": inputs}))
     cached_handled = set()
-    temporary = Path(tempfile.mkdtemp(
+    temporary = Path(platform_compat.temporary_folder(
         prefix=".nfl2k5-visual-mod-", dir=output_parent)).resolve(strict=True)
     temp_root = ownership.track_existing(temporary, True)
     temp_files: list[ownership.OwnedPath] = []
@@ -5094,7 +5094,7 @@ def prepare_project(project: ProjectFile, index_pin: ownership.PinnedLargeFile,
                                     raise
                                 # Not measured by the parallel pass (a single
                                 # group): finish the fit and refit here.
-                                with tempfile.TemporaryDirectory(prefix='.equipment-refit-',
+                                with platform_compat.temporary_directory(prefix='.equipment-refit-',
                                                                  dir=output_parent) as folder:
                                     fits, substitutes, group_refits = uniform_equipment_adapter.auto_refit_group(
                                         index_pin.path, list(staged_equipment), Path(folder),

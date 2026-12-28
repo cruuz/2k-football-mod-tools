@@ -36,6 +36,20 @@ class OwnershipTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "shared with paint"):
             g.paint_scene(before, rec, "synthetic")
 
+    def test_only_the_creek_may_draw_the_grass_of_the_stadium_scene(self):
+        """12/23: the creek beside Levi's Stadium is drawn with the grass picture on purpose; the build stopped there."""
+        before, rec = fixture(("env_grass", "env_water")); rec["name"] = "stadium"
+        after, receipt = g.paint_scene(before, rec, "grass")
+        self.assertNotEqual(before[256:259], after[256:259])
+        self.assertEqual(receipt["palettes"][0]["materials"], ["env_grass", "env_water"])
+        for other in ("env_tree", "center_logo"):
+            before, rec = fixture(("env_grass", "env_water", other)); rec["name"] = "stadium"
+            with self.assertRaisesRegex(ValueError, "shared with paint"):
+                g.paint_scene(before, rec, "grass")
+        before, rec = fixture(("color_premipped", "env_water"))          # and in the stadium scene only
+        with self.assertRaisesRegex(ValueError, "shared with paint"):
+            g.paint_scene(before, rec, "grass")
+
     def test_a_separate_logo_descriptor_aliasing_the_palette_is_refused(self):
         before, rec = fixture()
         rec["materials"].append(dict(name="center_logo", texture_index=1))
@@ -59,7 +73,7 @@ class OwnershipTests(unittest.TestCase):
         self.assertEqual(after[0x1B:], before[0x1B:])
 
     def test_turf_transform_is_the_ten_thirteen_turf_with_more_forest_green(self):
-        # gr4 (Noah 2026-10-18): the 10/13 MetLife targets (88, 108, 64) land on (74, 102, 60): hue 100, S 0.41 (the 10/13
+        # gr4 (2026-10-18): the 10/13 MetLife targets (88, 108, 64) land on (74, 102, 60): hue 100, S 0.41 (the 10/13
         # turf was 89 and 0.44), not gr1's (58, 102, 56) (hue 117, "artificial")
         import colorsys
         self.assertEqual(g.rgb_transform((88, 108, 64), "synthetic"), (74, 102, 60))
@@ -79,7 +93,7 @@ class OwnershipTests(unittest.TestCase):
                 self.assertAlmostEqual(y / x, 1.1, delta=.03)
 
     def test_grass_gain_is_frozen_so_the_xlii_field_does_not_move(self):
-        # the XLII moment field (retail s25 grass x this gain) is the shade Noah approved on 10/18
+        # the XLII moment field (retail s25 grass x this gain) is the shade approved on 10/18
         self.assertEqual(g.GRASS_GAIN, (102 / 111,) * 3)
         self.assertEqual(g.rgb_transform((109, 136, 75), "grass"), (100, 125, 69))
 
@@ -169,19 +183,20 @@ class OwnershipTests(unittest.TestCase):
         venues = {"s10": dict(surface="grass"), "s15": dict(surface="synthetic"), "s21": dict(surface="grass"),
                   "s25": dict(surface="grass")}
         with patch.object(g.ml, "_stadium_records", return_value=records), patch.object(g.ms, "venues", return_value=venues), \
-             patch.object(fields, "catalog", return_value=catalog):
+             patch.object(fields, "catalog", return_value=catalog), \
+             patch("mod_editor.core.nfl2k5_super_bowl_fields.keeps_retail_field", lambda row: row in (24, 25)):
             result = g.families(archive)
         self.assertEqual(result["s15"], "synthetic")               # the home surface of a turf venue is unchanged
         self.assertEqual(result["a00"], "grass")
         self.assertEqual(result["a25"], "grass")                   # a turf venue's alias draws the retail GRASS map
         self.assertEqual(result["a35"], "grass")
-        # rows 24 and 25 keep their venue's own retail field and follow its retail surface word (s25 grass, s21 turf)
+        # a row that keeps its venue's own retail field (24 and 25 here) follows its retail surface word (s25 grass, s21 turf)
         self.assertEqual(result["a23"], "grass")
         self.assertEqual(result["a24"], "synthetic")
 
     def test_b778_the_fieldturf_and_helix_home_fields_take_their_own_families(self):
-        # Davy (10/21, Gillette): "a little too light green"; Noah: darken Gillette and the venues with the same surface.
-        # Noah (10/22, Nissan at night): the Helix turf is "too vibrant ... too green". The real venue table decides:
+        # Gillette was a little too light (10/21), so Gillette and the venues with the same surface are darker.
+        # The Helix turf was too vivid (10/22, Nissan at night). The real venue table decides:
         # the ten synthetic_fieldturf venues and the six synthetic_helix venues change, natural grass keeps its family.
         from mod_editor.core import nfl2k5_espn25_fields as fields
         archive = SimpleNamespace(entries=[SimpleNamespace(virtual_offset=0, size=32)] * 6,
@@ -290,9 +305,18 @@ class OwnershipTests(unittest.TestCase):
 
     def test_build_pass_follows_anniversary_fields_and_precedes_compaction(self):
         text = (ROOT / "mod_editor/core/mod_build.py").read_text()
-        fields = text.index('receipt["steps"].append({"step": "espn25_fields"')
-        greens = text.index('receipt["steps"].append({"step": "broadcast_greens"')
-        compact = text.index('compacted = finish_private', fields)
+
+        def top_level(name):
+            start = text.index("\ndef " + name + "(")
+            return text[start:text.index("\ndef ", start + 1)]
+
+        # Beta 81 moved the disc compaction into _compact_build_disc (shared with the single-option QB and v0.9
+        # update routes). Inside _build the greens pass still follows the fields and precedes that compaction.
+        self.assertIn("compacted = finish_private(target", top_level("_compact_build_disc"))
+        body = top_level("_build")
+        fields = body.index('receipt["steps"].append({"step": "espn25_fields"')
+        greens = body.index('receipt["steps"].append({"step": "broadcast_greens"')
+        compact = body.index("compacted = _compact_build_disc(target", fields)
         self.assertLess(fields, greens)
         self.assertLess(greens, compact)
 

@@ -16,7 +16,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from nfl2k5_xiso_fixture import dir_node
-from mod_editor.core import modpack as m, modpack_files as f, xdvdfs_compact as xc
+from mod_editor.core import modpack as m, modpack_files as f, xdvdfs_compact as xc, image_use
 
 
 def image(path, files, order=None, base=0):
@@ -198,23 +198,28 @@ class FilePackTests(unittest.TestCase):
         out = self.root / "locked.iso"
         before = self.base.read_bytes()
         publish = m.platform_compat.publish_no_replace
+        locked = PermissionError(13, "sharing violation")
+        locked.winerror = 32                         # Windows: another program has it open
         attempts = []
         def transient(part, target):
-            attempts.append(target)
-            if len(attempts) < 3:
-                raise PermissionError("sharing violation")
+            attempts.append(str(target))
+            if attempts.count(str(target)) < 3:
+                raise locked
             return publish(part, target)
-        with mock.patch.object(m.platform_compat, "publish_no_replace", side_effect=transient), \
-             mock.patch.object(f.time, "sleep"):
+        with mock.patch.object(image_use, "publish_no_replace", side_effect=transient), \
+             mock.patch.object(image_use.time, "sleep"):
             m.apply(self.pack, self.base, out)
-        self.assertEqual(len(attempts), 3)
+        self.assertEqual(attempts, [str(out)] * 3)
         self.assertEqual(out.read_bytes(), self.built.read_bytes())
         out.write_bytes(b"preserved")
-        with mock.patch.object(m.os, "replace", side_effect=PermissionError("sharing violation")) as replace, \
-             mock.patch.object(m.time, "sleep"):
-            with self.assertRaisesRegex(PermissionError, "Close programs"):
-                m.apply(self.pack, self.base, out, overwrite=True)
-        self.assertEqual(replace.call_count, 20)
+        # beta 81: a finished disc is kept beside a file that stays open, and the receipt says where
+        with mock.patch.object(image_use.os, "replace", side_effect=locked) as replace, \
+             mock.patch.object(image_use.time, "sleep"):
+            receipt = m.apply(self.pack, self.base, out, overwrite=True)
+        self.assertEqual(replace.call_count, image_use.PUBLISH_HELD_ATTEMPTS)
+        kept = self.root / "locked (finished).iso"
+        self.assertEqual((receipt["target"]["path"], receipt["wanted_path"]), (str(kept), str(out)))
+        self.assertEqual(kept.read_bytes(), self.built.read_bytes())
         self.assertEqual(out.read_bytes(), b"preserved")
         self.assertEqual(self.base.read_bytes(), before)
         self.assertFalse(list(self.root.glob("*.part")))
@@ -265,8 +270,17 @@ class FilePackTests(unittest.TestCase):
 
     def test_low_space_cancel_and_readback_failure(self):
         output = self.root / "no.iso"
-        with mock.patch.object(f.shutil, "disk_usage", return_value=type("Usage", (), {"free": 0})()):
-            with self.assertRaises(m.ModpackError): m.apply(self.pack, self.base, output)
+        with mock.patch.object(f.shutil, "disk_usage", return_value=type("Usage", (), {"free": 3 * 1024**3 // 2})()), \
+                mock.patch.object(m.platform_compat,
+                                  "large_output_problem", return_value=""), \
+                mock.patch.object(f, "_validate_source", side_effect=AssertionError("the space is checked first")):
+            pack = m.load(self.pack)
+            pack.manifest.raw["result"]["size"] = 6 * 1024**3
+            with self.assertRaises(m.ModpackError) as caught: f.apply(pack, self.base, output)
+        self.assertIn("needs 6.0 GB", str(caught.exception))
+        self.assertIn("has 1.5 GB free", str(caught.exception))
+        self.assertIn(str(self.root), str(caught.exception))
+        self.assertFalse(output.exists())
         def fail(stage, done, total):
             if stage == "Installing finished files": raise RuntimeError("cancelled")
         with self.assertRaises(RuntimeError): m.apply(self.pack, self.base, output, progress=fail)
@@ -282,8 +296,9 @@ class FilePackTests(unittest.TestCase):
     def test_publish_failure_and_source_change_keep_existing_destination(self):
         out = self.root / "existing.iso"
         out.write_bytes(b"preserved")
-        with mock.patch.object(m, "_atomic_replace", side_effect=PermissionError("locked")):
-            with self.assertRaises(PermissionError): m.apply(self.pack, self.base, out, overwrite=True)
+        with mock.patch.object(image_use.os, "replace", side_effect=PermissionError("locked")):
+            receipt = m.apply(self.pack, self.base, out, overwrite=True)
+        self.assertEqual(Path(receipt["target"]["path"]).read_bytes(), self.built.read_bytes())
         self.assertEqual(out.read_bytes(), b"preserved")
         # A source whose CONTENT changes mid-install is refused by the hashes and keeps the destination.
         # (Beta 77 E1: moved file details alone are not a reason to refuse; see test_b77_e1_source_metadata_drift.py.)

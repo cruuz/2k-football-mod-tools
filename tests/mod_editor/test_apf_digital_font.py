@@ -454,7 +454,9 @@ class ApfDigitalFontTests(unittest.TestCase):
     def test_provider_pins_all_owning_modules_source_and_registry_contract(self) -> None:
         expected = {
             "tools/apf_inner.py",
+            "mod_editor/core/platform_compat.py",
             "tools/apf_outer.py",
+            "tools/apf_room.py",
             "tools/apf_texture_patch.py",
             "tools/apf_xenos_dxt5a.py",
             "tools/apf_digital_font_layout.py",

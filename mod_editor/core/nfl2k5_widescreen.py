@@ -41,7 +41,15 @@ happen to resemble screen subwindows need scene witnesses; do not assume
 that every billboard or render-to-texture target follows the world camera.
 See ASTRA_WIDESCREEN_POLISH_REPORT.md for the complete audit and open cases.
 
-The existing 832-byte reserved cave at 46EE0 holds code only; its 36-byte
+V4 (b81) makes the 3D picture's shape exact. Retail's 480i factor 55/48 (4E7F10)
+stretches the vertical rectangle of every 3D camera, so on a 4:3 display a circle
+is 1.0185 wide. V3 divided x by F alone and showed it 55/48 = 1.146 wide on 16:9
+(measured in the game: 1.144, from the yard marks and the sidelines). The world
+now has its own factor F * 55/48, and so has the world inside a pillarboxed
+window, which itself stays. The 2D layout, HUD, menus (their 3D models too) and
+the play diagrams keep F. An executable with v3 reads as applied and is upgraded in place.
+
+The existing 832-byte reserved cave at 46EE0 holds code only; its 48-byte
 constant block remains at 10254 (AlternateSignatureKeys head). No new cave
 or allocator budget is claimed. Runtime tags use the existing camera rect
 padding at +24C, including saved copies. Eleven owned sites plus surrounding
@@ -87,14 +95,14 @@ PROJECT_VA = 0x0002AB40
 PLANE_VA = 0x0002A9E0                       # projection-dependent screen-space plane at +0x1B0
 PIXEL_CAMERA_HOOK_VA = 0x00066A52
 RECT_VA = 0x0002BAD0
-POLISH_VERSION = 3
+POLISH_VERSION = 4
 EXPERIMENTAL = True
 RUNTIME_WITNESSED = False
 HELP_TEXT = (
-    "Retail uses a 4:3 picture. Patch: Shows more of the field on a 16:9 display, "
+    "Retail uses a 4:3 picture. Patch: Shows more of the field on a 16:9 display with players in their true shape, "
     "keeps the HUD at its existing size, and corrects projected markers, shadow "
     "culling, sky width and both interlaced fields. Set xemu's display aspect to 16x9. "
-    "EXPERIMENTAL / UNWITNESSED. Rebuild older widescreen discs from a clean base."
+    "EXPERIMENTAL / UNWITNESSED."
 )
 
 # --- constants: certificate AlternateSignatureKeys head (kernel-only at launch) ------------------
@@ -117,7 +125,17 @@ FRAME_VA = CAVE_VA + 20         # 720.0
 UNIT_VA = CAVE_VA + 24          # 2.0
 CENTRE_VA = CAVE_VA + 28        # 360.0
 ONE_VA = CAVE_VA + 32           # 1.0
-DATA_SIZE = 36
+STRETCH_WORLD_VA = CAVE_VA + 36     # F * 55/48, the 3D picture's own factor
+INV_STRETCH_WORLD_VA = CAVE_VA + 40
+WINDOW_WORLD_VA = CAVE_VA + 44      # F / world factor, for 3D inside a pillarboxed window
+WORLD_HEIGHT = 55.0 / 48.0          # retail's 480i factor of the 3D cameras (0x4E7F10, FUN_00066B20)
+DATA_SIZE = 48
+# --- the full picture (nfl2k5_full_picture): same sites and constants, window 1/16..720 instead of 40..680 ------------
+# The 640x448 layout then fills the 720x480 frame: 1.125 across, 1.0714 up. 2D keeps its shape with F * 1.05; the world gets
+# the display's own ratio to 4:3 (its 3D rectangle is 640x480 there), and so has the 3D of menus and play diagrams.
+FULL_X0 = 1.0 / 16.0                # tells the game's inset cameras from raw 0..720 ones; 0 after truncation
+FULL_X1 = 720.0
+FULL_2D = (720.0 / 640.0) / (480.0 / 448.0)
 
 # --- code cave: FUN_00046ee0 (dead) -------------------------------------------------------------
 CODE_VA = 0x00046EE0
@@ -213,11 +231,25 @@ def constants(aspect: str = DEFAULT_ASPECT) -> dict[str, float]:
             "x1": INSET_X1, "frame": FRAME_WIDTH, "unit": UNIT_RECT_MAX, "centre": FRAME_CENTRE_X, "one": 1.0}
 
 
-def cave_bytes(aspect: str = DEFAULT_ASPECT) -> bytes:
-    """The nine-float constant block written at the head of the certificate key block."""
+def world_stretch(aspect: str = DEFAULT_ASPECT) -> float:
+    """What the 3D picture's x is divided by: a circle in the game world is round on the display."""
+
+    return stretch(aspect) * WORLD_HEIGHT
+
+
+def cave_bytes(aspect: str = DEFAULT_ASPECT, v3: bool = False, full: bool = False) -> bytes:
+    """The twelve-float constant block written at the head of the certificate key block (nine in v3)."""
 
     c = constants(aspect)
-    return b"".join(_f32(c[k]) for k in ("stretch", "inv_stretch", "shift", "x0", "x1", "frame", "unit", "centre", "one"))
+    data = b"".join(_f32(c[k]) for k in ("stretch", "inv_stretch", "shift", "x0", "x1", "frame", "unit", "centre", "one"))
+    if v3:
+        return data
+    if full:
+        f2, f3 = stretch(aspect) * FULL_2D, ASPECTS[aspect] / (4.0 / 3.0)
+        return struct.pack("<12f", f2, 1.0 / f2, FRAME_CENTRE_X * (1.0 - 1.0 / f2), FULL_X0, FULL_X1, FRAME_WIDTH,
+                           UNIT_RECT_MAX, FRAME_CENTRE_X, 1.0, f3, 1.0 / f3, f2 / f3)
+    world = world_stretch(aspect)
+    return data + struct.pack("<3f", world, 1.0 / world, stretch(aspect) / world)
 
 
 # --- a tiny x86 emitter (only the forms the cave needs) ------------------------------------------
@@ -312,14 +344,17 @@ FDIVRP = b"\xde\xf1"         # st(1) = st(0)/st(1), pop  (verified numerically b
 FSTP_ST0 = b"\xdd\xd8"
 
 
-def code_bytes(aspect: str = DEFAULT_ASPECT, labels: dict[str, int] | None = None) -> bytes:
+def code_bytes(aspect: str = DEFAULT_ASPECT, labels: dict[str, int] | None = None, v3: bool = False,
+               full: bool = False) -> bytes:
     """The activation-hook cave (entered by ``call`` from 0x2ACA1; ecx = camera - 0xA6AFC0).
 
     The code reads every aspect-dependent number from the constant block, so it is the same for
-    every aspect; ``labels`` (optional) receives the cave's label addresses.
+    every aspect; ``labels`` (optional) receives the cave's label addresses. ``v3``: the bytes older builds carry;
+    ``full``: the full picture's form.
     """
 
     del aspect
+    world, inv_world = (STRETCH_VA, INV_STRETCH_VA) if v3 else (STRETCH_WORLD_VA, INV_STRETCH_WORLD_VA)
     a = _Asm(CODE_VA)
     A = ACTIVE_CAMERA_VA
     # prologue: keep the source camera address on the stack, 16 bytes of scratch below it
@@ -344,9 +379,13 @@ def code_bytes(aspect: str = DEFAULT_ASPECT, labels: dict[str, int] | None = Non
     a.emit(b"\x3d" + struct.pack("<I", STAMP_NONE))
     a.jcc(0x84, "done")
     a.emit(b"\x3d" + struct.pack("<I", STAMP_DIAGRAM))
-    a.jcc(0x84, "pillarbox")
+    boxed = (a.jcc, "pillarbox") if v3 else (a.jcc_short, "to_pillarbox")     # v4 needs the room
+    boxed[0](0x84, boxed[1])
     a.emit(b"\x3d" + struct.pack("<I", STAMP_PIXELS))
-    a.jcc(0x84, "pillarbox")
+    if full:                                                   # flat, unlike the 3D cameras behind to_pillarbox
+        a.jcc(0x84, "pillarbox")
+    else:
+        boxed[0](0x84, boxed[1])
     a.emit(b"\x8b\x44\x24\x10", _abs(b"\x3d", FADE_TINT_CAMERA_VA))
     a.jcc_short(0x84, "exempt")
     a.emit(_abs(b"\x3d", SKY_CAMERA_VA))
@@ -360,7 +399,8 @@ def code_bytes(aspect: str = DEFAULT_ASPECT, labels: dict[str, int] | None = Non
     a.emit(_abs(b"\x3d", DIAGRAM_CAMERA_VA))
     a.jcc_short(0x85, "not_diagram")
     a.emit(_ecx(b"\xc7\x81", STAMP_OFFSET) + struct.pack("<I", STAMP_DIAGRAM))
-    a.jmp("pillarbox")
+    a.label("to_pillarbox")
+    a.jmp("world_window" if full else "pillarbox")
     a.label("not_diagram")
     a.emit(_ecx(b"\x83\xb9", 0x220), b"\x00")                  # cmp dword [ecx+0x220],0
     a.jcc_short(0x84, "ortho")
@@ -368,8 +408,14 @@ def code_bytes(aspect: str = DEFAULT_ASPECT, labels: dict[str, int] | None = Non
     a.emit(b"\x8a\xc2", b"\x24\x07", b"\x3c\x07")               # mov al,dl ; and al,7 ; cmp al,7
     a.jcc(0x84, "horplus")
     a.emit(b"\x8a\xc2", b"\x24\x18", b"\x3c\x18")               # mov al,dl ; and al,0x18 ; cmp al,0x18
-    a.jcc_short(0x84, "pillarbox")
-    a.jmp("done")
+    if v3:
+        a.jcc_short(0x84, "pillarbox")
+        a.jmp("done")
+    else:                                                      # the world in a window (call screen, insets): round, too
+        a.jcc(0x85, "done")
+        a.label("world_window")
+        a.emit(_ecx(FLD_ECX, 0x00), _abs(FMUL_ABS, WINDOW_WORLD_VA), _ecx(FSTP_ECX, 0x00))
+        a.jmp_short("pillarbox")
     a.label("ortho")
     a.emit(_ecx(FLD_ECX, 0x240), _ecx(FSUB_ECX, 0x230), FABS, _abs(FCOMP_ABS, UNIT_VA), FNSTSW_AX)
     a.emit(b"\xf6\xc4\x41")                                     # test ah,0x41   (width <= 2 -> unit rect)
@@ -398,12 +444,12 @@ def code_bytes(aspect: str = DEFAULT_ASPECT, labels: dict[str, int] | None = Non
     # A one-pixel retail interval can round to equal endpoints. Retain one pixel.
     a.emit(b"\x8b\x04\x24", b"\x8b\x54\x24\x04", b"\x3b\xd0", b"\x7f\x03", b"\x8d\x50\x01")
     a.emit(b"\x4a", b"\xc1\xe2\x10")
-    a.emit(b"\x8b\x04\x24", b"\x25\xff\xff\x00\x00", b"\x0b\xc2", _ecx(b"\x89\x81", 0x200))   # mov eax,[esp] ; and eax,0xffff ; or eax,edx ; mov [ecx+0x200],eax
+    a.emit(b"\x8b\x04\x24" + b"\x25\xff\xff\x00\x00" if v3 else b"\x0f\xb7\x04\x24", b"\x0b\xc2", _ecx(b"\x89\x81", 0x200))   # mov eax,[esp] ; and eax,0xffff ; or eax,edx ; mov [ecx+0x200],eax
     a.jmp_short("composite")
     # ---- hor+: m00 /= F ; horizontal frustum pair for s/F
     a.label("horplus")
-    a.emit(_ecx(FLD_ECX, 0x00), _abs(FMUL_ABS, INV_STRETCH_VA), _ecx(FSTP_ECX, 0x00))
-    a.emit(_abs(FLD_ABS, STRETCH_VA), _ecx(FDIV_ECX, 0x270))    # t = F / s                        (t)
+    a.emit(_ecx(FLD_ECX, 0x00), _abs(FMUL_ABS, inv_world), _ecx(FSTP_ECX, 0x00))
+    a.emit(_abs(FLD_ABS, world), _ecx(FDIV_ECX, 0x270))    # t = F / s                        (t)
     a.emit(FLD_ST0, FMUL_ST0_ST0, FLD1, FADDP, FSQRT)            # sqrt(1 + t*t)                 (r, t)
     a.emit(FLD1, FDIVRP)                                        # c = 1 / r                        (c, t)
     a.emit(_ecx(FST_ECX, 0x274), FMULP, _ecx(FSTP_ECX, 0x278))  # cos ; sin = t * c
@@ -462,8 +508,10 @@ def code_bytes(aspect: str = DEFAULT_ASPECT, labels: dict[str, int] | None = Non
     a.jcc_short(0x85, "pixel_return")
     a.emit(b"\x83\x7e\xb0\x00")                             # source +220 perspective
     a.jcc_short(0x84, "pixel_return")
-    a.emit(b"\x8b\x46\x90", b"\x3d" + struct.pack("<I", (679 << 16) | 40))
-    a.jcc_short(0x84, "pixel_mark")
+    a.emit(b"\x8b\x46\x90")
+    if not full:                                               # with the full picture every window clips to 0..719
+        a.emit(b"\x3d" + struct.pack("<I", (679 << 16) | 40))
+        a.jcc_short(0x84, "pixel_mark")
     a.emit(b"\x3d" + struct.pack("<I", 719 << 16))
     a.jcc_short(0x85, "pixel_return")
     a.label("pixel_mark")
@@ -476,12 +524,14 @@ def code_bytes(aspect: str = DEFAULT_ASPECT, labels: dict[str, int] | None = Non
     a.emit(b"\xd9\x83\x70\x02\x00\x00")
     a.emit(b"\x81\xbb" + struct.pack("<II", STAMP_OFFSET, STAMP_WIDE))
     a.jcc_short(0x85, "sky_return")
-    a.emit(b"\x8b\x83\x00\x02\x00\x00", b"\x3d" + struct.pack("<I", (679 << 16) | 40))
-    a.jcc_short(0x84, "sky_scale")
+    a.emit(b"\x8b\x83\x00\x02\x00\x00")
+    if not full:
+        a.emit(b"\x3d" + struct.pack("<I", (679 << 16) | 40))
+        a.jcc_short(0x84, "sky_scale")
     a.emit(b"\x3d" + struct.pack("<I", 719 << 16))
     a.jcc_short(0x85, "sky_return")
     a.label("sky_scale")
-    a.emit(_abs(FMUL_ABS, INV_STRETCH_VA))
+    a.emit(_abs(FMUL_ABS, inv_world))
     a.label("sky_return")
     a.emit(b"\xc3")
     a.label("pixel_bounds")
@@ -515,12 +565,13 @@ def _offset(payload: bytes, va: int) -> int:
     raise WidescreenPatchError(f"VA 0x{va:x} is in no file-backed section")
 
 
-def _sites(payload: bytes, aspect: str) -> list[tuple[str, int, bytes, bytes]]:
+def _sites(payload: bytes, aspect: str, v3: bool = False, full: bool = False) -> list[tuple[str, int, bytes, bytes]]:
     """(label, file offset, retail bytes, patched bytes) for every site."""
 
-    data = cave_bytes(aspect)
+    data = cave_bytes(aspect, v3, full)
+    data += RETAIL_ALT_KEYS[len(data):DATA_SIZE]              # v3 left the last three words retail
     labels: dict[str, int] = {}
-    code = code_bytes(aspect, labels)
+    code = code_bytes(aspect, labels, v3, full)
     sites = [
         ("constants", _offset(payload, CAVE_VA), RETAIL_ALT_KEYS[: len(data)], data),
         ("code_cave", _offset(payload, CODE_VA), RETAIL_CODE_CAVE, code),
@@ -576,9 +627,25 @@ def status(payload: bytes, aspect: str | None = None) -> str:
         for other in aspects[1:]:
             if _site_state(payload, _sites(payload, other)) == "applied":
                 return "applied"
+        if any(full_form(payload, a) for a in aspects):
+            return "applied"
+        if any(older_form(payload, a) for a in aspects):      # works, with the too wide 3D picture; apply upgrades it
+            return "applied"
     except (WidescreenPatchError, ValueError, struct.error, IndexError):
         return "foreign"
     return "foreign"
+
+
+def older_form(payload: bytes, aspect: str) -> bool:
+    """The executable carries v3 of this step (betas up to 80)."""
+
+    return _site_state(payload, _sites(payload, aspect, True)) == "applied"
+
+
+def full_form(payload: bytes, aspect: str) -> bool:
+    """The step is in its full picture form (nfl2k5_full_picture put it there)."""
+
+    return _site_state(payload, _sites(payload, aspect, full=True)) == "applied"
 
 
 def applied_aspect(payload: bytes) -> str | None:
@@ -586,7 +653,8 @@ def applied_aspect(payload: bytes) -> str | None:
 
     for aspect in ASPECTS:
         try:
-            if _site_state(payload, _sites(payload, aspect)) == "applied":
+            if _site_state(payload, _sites(payload, aspect)) == "applied" or older_form(payload, aspect) \
+                    or full_form(payload, aspect):
                 return aspect
         except (WidescreenPatchError, ValueError, struct.error, IndexError):
             return None
@@ -649,7 +717,7 @@ def geometry(aspect: str = DEFAULT_ASPECT, lens: float = 35.0) -> dict[str, floa
 
     factor = stretch(aspect)
     s_retail = lens / 18.0
-    s_wide = s_retail / factor
+    s_wide = s_retail / world_stretch(aspect)
     return {
         "stretch": factor,
         "hud_pixel_scale": 1.0 / factor,
@@ -661,11 +729,17 @@ def geometry(aspect: str = DEFAULT_ASPECT, lens: float = 35.0) -> dict[str, floa
 
 
 def apply(payload: bytes, aspect: str = DEFAULT_ASPECT) -> tuple[bytes, Mapping[str, object]]:
-    """Install or exactly replay v3; refuse mixed, older or foreign installations."""
+    """Install or exactly replay v4, or upgrade v3 in place; refuse mixed, older or foreign installations."""
 
     sites = _sites(payload, aspect)
     state = _site_state(payload, sites)
-    _require(state in {"retail", "applied"}, f"widescreen sites are {state}; rebuild from a clean base")
+    if state == "foreign" and older_form(payload, aspect):
+        older = _sites(payload, aspect, True)                 # the hook stays whoever's it is: both forms call the same address
+        sites = [(label, off, was, now) for (label, off, _r, now), (_l, _o, _b, was) in zip(sites, older)]
+        state = "upgrade"
+    if state == "foreign" and full_form(payload, aspect):     # a source built with the full picture; that step decides
+        state = "applied"
+    _require(state in {"retail", "applied", "upgrade"}, f"widescreen sites are {state}; rebuild from a clean base")
     if state == "applied":
         return payload, {"aspect": aspect, "status": "applied", "version": POLISH_VERSION,
                          "experimental": True, "runtime_witnessed": False,
@@ -678,6 +752,8 @@ def apply(payload: bytes, aspect: str = DEFAULT_ASPECT) -> tuple[bytes, Mapping[
     changed = 0
     for label, off, before, after in sites:
         _require(len(before) == len(after), f"{label}: length mismatch")
+        if before == after:
+            continue
         buf[off: off + len(after)] = after
         changed += sum(1 for a, b in zip(before, after) if a != b)
         edits.append({"label": label, "offset": f"0x{off:x}", "file_offset": f"0x{off:x}", "length": len(after),
@@ -691,7 +767,7 @@ def apply(payload: bytes, aspect: str = DEFAULT_ASPECT) -> tuple[bytes, Mapping[
             digest_at = section.header_offset + 36
             buf[digest_at: digest_at + 20] = section_digest(bytes(buf), section)
     patched = bytes(buf)
-    _require(_site_state(patched, sites) == "applied", "post-write verification failed")
+    _require(_site_state(patched, _sites(patched, aspect)) == "applied", "post-write verification failed")
     return patched, {
         "aspect": aspect,
         "version": POLISH_VERSION,
@@ -714,5 +790,5 @@ __all__ = [
     "SKY_CAMERA_VA", "SKY_LENS_HOOK_VA", "STAMP_WIDE", "STAMP_PIXELS", "HUD_PROJECT_CALLS",
     "FADE_TINT_CAMERA_VA", "HOOK_VA", "STAMP_OFFSET", "STAMP_DIAGRAM", "STAMP_NONE", "PATCHED_HOOK", "RETAIL_ALT_KEYS", "RETAIL_CODE_CAVE", "RETAIL_HOOK",
     "REBUILD_VA", "RENDER_LIST_VA", "WidescreenPatchError", "apply", "applied_aspect", "cave_bytes", "classify",
-    "code_bytes", "constants", "geometry", "pillarbox_clip", "pillarbox_x", "read_sites", "status", "stretch",
+    "code_bytes", "constants", "geometry", "full_form", "older_form", "world_stretch", "pillarbox_clip", "pillarbox_x", "read_sites", "status", "stretch",
 ]

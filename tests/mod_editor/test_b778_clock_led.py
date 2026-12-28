@@ -63,28 +63,23 @@ class TableTests(unittest.TestCase):
     def test_fixture_pin(self):
         self.assertEqual(hashlib.sha256(FIXTURE.read_bytes()).hexdigest(), FIXTURE_SHA256)
 
-    def test_body_table_selects_the_right_digits(self):
-        pals = palettes()
-        self.assertEqual(len(cl.BODY), 42)
-        for gy in range(7):
-            for gx in range(6):
-                mask = 0
-                for digit, pattern in enumerate(PATTERNS):
-                    if pattern[gy][gx] == "1":
-                        mask |= 1 << digit
-                index = cl.BODY[gy * 6 + gx]
-                self.assertNotEqual(index, 0xAA, (gx, gy))
-                self.assertEqual(visible_mask(pals, index), mask, (gx, gy, index))
+    def test_every_digit_reads_as_a_seven_segment_number(self):
+        """The strokes each digit lights, region by region, are the strokes of a seven-segment digit."""
+        strokes = dict(top="b", upper_left="d", upper_right="e", middle="g", lower_left="i", lower_right="j", bottom="l")
+        seven = {0: "top upper_left upper_right lower_left lower_right bottom", 1: "upper_right lower_right",
+                 2: "top upper_right middle lower_left bottom", 3: "top upper_right middle lower_right bottom",
+                 4: "upper_left upper_right middle lower_right", 5: "top upper_left middle lower_right bottom",
+                 6: "top upper_left middle lower_left lower_right bottom", 7: "top upper_right lower_right",
+                 8: " ".join(strokes), 9: "top upper_left upper_right middle lower_right bottom"}
+        for digit, lit in enumerate(cl.DIGITS):
+            self.assertEqual({n for n, r in strokes.items() if r in lit}, set(seven[digit].split()), digit)
+        self.assertEqual(len(set(cl.DIGITS)), 10)
 
-    def test_centres_fit_the_atlas(self):
-        for gx, cx in enumerate(cl.CX):
-            self.assertLessEqual(abs(cx - (gx + 0.5) * 128 / 6), 1)
-        for gy, cy in enumerate(cl.CY):
-            self.assertLessEqual(abs(cy - (gy + 0.5) * 128 / 7), 1)
-        for cx in cl.CX:
-            self.assertTrue(0 <= cx - 7 and cx + 7 < 128)
-        for cy in cl.CY:
-            self.assertTrue(0 <= cy - 7 and cy + 7 < 128)
+    def test_digits_keep_a_dark_margin(self):
+        """Two digits side by side must not touch: the outer block of every side is dark."""
+        self.assertEqual({len(row) for row in cl.GRID}, {16})
+        self.assertEqual(len(cl.GRID), 16)
+        self.assertEqual(set(cl.GRID[0] + cl.GRID[-1] + "".join(r[:2] + r[-2:] for r in cl.GRID)), {"."})
 
     def test_cave_size_and_hook(self):
         code = cl.code_for(0x14DA000)
@@ -94,9 +89,6 @@ class TableTests(unittest.TestCase):
         self.assertEqual(cl.RESUME, 0x999A0)
         self.assertEqual(cl.GUARD[0], 0x99960)
         self.assertEqual(cl.GUARD[1], 80)
-        self.assertEqual(code[cl.TABLE_OFF:cl.TABLE_OFF + 42], cl.BODY)
-        self.assertEqual(code[cl.TABLE_OFF + 42:cl.TABLE_OFF + 48], cl.CX)
-        self.assertEqual(code[cl.TABLE_OFF + 48:cl.TABLE_OFF + 55], cl.CY)
         self.assertEqual(code[-1], 0xCC)
         # the hook is the five retail bytes; the resume is the instruction after the displaced nop
         site = cl.sites(0x14DA000)
@@ -150,31 +142,33 @@ class CaveTests(unittest.TestCase):
         return machine, before, after
 
     def test_cave_rewrites_the_atlas_and_palettes(self):
+        from tools import nfl_txtr as tx
         machine, before, after = self.run_cave()
         self.assertEqual(before, after)
         atlas = bytes(machine.mem_read(self.ATLAS, cl.ATLAS_SIZE))
-        expected = bytearray(b"\xaa" * cl.ATLAS_SIZE)
-        for gy in range(7):
-            for gx in range(6):
-                cx, cy, body = cl.CX[gx], cl.CY[gy], cl.BODY[gy * 6 + gx]
-                for dy in range(-7, 8):
-                    at = (cy + dy) * 128 + cx - 7
-                    expected[at:at + 15] = bytes([body]) * 15
-        # four mip levels, each nearest-sampled from the previous level
-        levels = ((0, 128), (0x4000, 64), (0x5000, 32), (0x5400, 16), (0x5500, 8))
-        for (src_off, src_size), (dst_off, size) in zip(levels, levels[1:]):
+        # The linear picture and its four mip levels, then Morton-swizzled P8 bytes (format 0x0B).
+        index = {".": 0, **{r: i + 1 for i, r in enumerate(cl.REGIONS)}}
+        linear_levels = [bytearray(index[cl.GRID[y // 8][x // 8]] for y in range(128) for x in range(128))]
+        for size in (64, 32, 16, 8):
+            prev = linear_levels[-1]
+            prev_size = size * 2
+            cur = bytearray(size * size)
             for y in range(size):
                 for x in range(size):
-                    expected[dst_off + y * size + x] = expected[src_off + (y * 2) * src_size + x * 2]
-        self.assertEqual(atlas, bytes(expected))
-        for i, pal in enumerate(palettes()):
-            got = bytes(machine.mem_read(self.PALS + i * 0x400, 1024))
-            want = bytearray(pal)
-            for j in range(256):
-                b, g, r, a = want[j * 4:j * 4 + 4]
-                want[j * 4:j * 4 + 4] = (b"\xe8\xf8\xff\xff" if a and b + g + r > 60
-                                         else b"\x00\x00\x00\xff")
-            self.assertEqual(got, bytes(want), i)
+                    cur[y * size + x] = prev[(y * 2) * prev_size + x * 2]
+            linear_levels.append(cur)
+        expected = b"".join(tx.swizzle_2d(bytes(lvl), size, size, 1)
+                            for lvl, size in zip(linear_levels, (128, 64, 32, 16, 8)))
+        self.assertEqual(atlas, expected)
+        for digit, lit in enumerate(cl.DIGITS):
+            got = bytes(machine.mem_read(self.PALS + digit * 0x400, 1024))
+            want = b"".join(b"\xe8\xf8\xff\xff" if 0 < i <= 13 and cl.REGIONS[i - 1] in lit else b"\x00\x00\x00\xff"
+                            for i in range(256))
+            self.assertEqual(got, want, digit)
+        # the smallest level the game can sample still shows different digits
+        small = linear_levels[-1]
+        shown = {bytes(0 < i and cl.REGIONS[i - 1] in lit for i in small) for lit in cl.DIGITS}
+        self.assertEqual(len(shown), 10)
 
     def test_each_palette_pass_stays_inside_its_1024_bytes(self):
         """b778 bd3: the palette pass used its loop counter for the brightness sum and wrote far past each palette.
@@ -202,6 +196,32 @@ class CaveTests(unittest.TestCase):
         for i in range(10):
             tail = bytes(machine.mem_read(self.PALS + i * 0x1000 + 1024, 0x1000 - 1024))
             self.assertEqual(tail, b"\x5c" * len(tail), f"palette {i} pass wrote past its end")
+
+    def test_high_console_stack_d0_address(self):
+        """Real console stacks sit at 0xD00xxxxx (signed negative); verify the cave handles high-bit ESP."""
+        from tools import nfl_txtr as tx
+        code = cl.code_for(self.CODE)
+        machine = uc.Uc(uc.UC_ARCH_X86, uc.UC_MODE_32)
+        machine.mem_map(0xD0000000, 0x20000)
+        machine.mem_map(0xB66000, 0x3000)
+        machine.mem_map(self.CODE, 0x1000)
+        machine.mem_map(self.ATLAS, 0x10000)
+        machine.mem_map(self.PALS, 0x10000)
+        machine.mem_map(0x99000, 0x1000)
+        machine.mem_write(self.CODE, code)
+        machine.mem_write(self.ATLAS, b"\x5a" * cl.ATLAS_SIZE)
+        for i, pal in enumerate(palettes()):
+            machine.mem_write(self.PALS + i * 0x400, pal)
+            obj = self.OBJECTS + i * 0x20
+            machine.mem_write(obj, struct.pack("<IIIIIIII", 0, self.ATLAS, self.PALS + i * 0x400,
+                                               0x07750B29, 0, 0x80000000, 0x1FFFF, 0))
+            machine.mem_write(self.ARRAY + i * 4, struct.pack("<I", obj))
+        machine.mem_write(self.RESUME, b"\xf4")
+        machine.reg_write(x86.UC_X86_REG_ESP, 0xD0018000)
+        machine.emu_start(self.CODE, self.RESUME, count=4_000_000)
+        self.assertEqual(machine.reg_read(x86.UC_X86_REG_EIP), self.RESUME)
+        unsw = tx.unswizzle_2d(bytes(machine.mem_read(self.ATLAS, 128 * 128)), 128, 128, 1)
+        self.assertEqual(unsw[12 * 128 + 20], 1)      # region "a", the top left corner
 
     def test_zero_first_pointer_is_a_no_op(self):
         machine = uc.Uc(uc.UC_ARCH_X86, uc.UC_MODE_32)
@@ -246,6 +266,16 @@ class WriterTests(unittest.TestCase):
                 y = b.read(section.start, section.raw_size)
                 changed += [section.start + i for i in range(len(x)) if x[i] != y[i]]
         self.assertEqual(changed, list(range(cl.HOOK[1], cl.HOOK[1] + 5)))
+
+    def test_discs_with_either_earlier_version_are_upgraded(self):
+        code_va = cl.allocation(self.final)["va"]
+        for old in (cl._tile_code_for(code_va), cl._legacy_linear_code_for(code_va)):
+            disc, _ = space.install_code(self.final, cl.OWNER, old, previous=cl.code_for(code_va))
+            disc = repin_edit(disc, code_va, old)          # section digests
+            self.assertEqual(cl.status(disc), "legacy")
+            again, receipt = cl.apply(disc)
+            self.assertEqual(XbeImage(again).read(code_va, cl.CODE_SIZE), cl.code_for(code_va))
+            self.assertEqual((cl.status(again), receipt["status"]), ("applied", "applied"))
 
     def test_replay_and_foreign_refusal_before_mutation(self):
         again, receipt = cl.apply(self.final)

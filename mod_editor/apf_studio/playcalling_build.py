@@ -5,14 +5,14 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import tempfile
 from types import SimpleNamespace
 import zlib
 
+from mod_editor.core import platform_compat
 from mod_editor.core import apf2k8_book_identity as identity
 from mod_editor.core import apf2k8_book_clone as clone
 from mod_editor.core.errors import ValidationError
-from . import playcalling_service as service
+from . import playcalling_service as service, unfinished_builds
 
 
 def _outside_hash(path, excluded):
@@ -58,11 +58,15 @@ def finalize(index, modification, progress=lambda *_: None, *, backend=None):
         plan = engine.backend.clone.compile_unlock(index, requests)
         if {c.name for c in plan.clones} != {r["clone_name"] for r in assignments}:
             raise ValidationError("Compiled clone names differ from the reviewed own-book table")
-        with tempfile.TemporaryDirectory(prefix=".apf-team-books-", dir=index.parent.parent) as scratch:
+        with platform_compat.temporary_directory(prefix=".apf-team-books-", dir=index.parent.parent) as scratch:
             output = Path(scratch) / "clones"
-            clone_receipt = engine.backend.clone.build_new_folder(plan, output, lambda text: progress(text, 0, 1))
-            for path in output.iterdir():
-                os.replace(path, index.parent / path.name)
+            mark = unfinished_builds.UnfinishedMark(scratch)
+            try:
+                clone_receipt = engine.backend.clone.build_new_folder(plan, output, lambda text: progress(text, 0, 1))
+                for path in output.iterdir():
+                    os.replace(path, index.parent / path.name)
+            finally:
+                mark.remove()
     # The directory may have been sorted again. Every resource is looked up by
     # filename hash after the insertion, never by a pre-insertion outer index.
     replacements = []

@@ -1,5 +1,5 @@
 {
-  "classification": "sb3: Noah's real Super Bowl event logos, network marks and team-season logos, approved for this free fan mod on 2026-10-28 (his words: real logos are what the people playing the mod want; it is a free mod). Copied byte for byte from his Desktop user_art folder; data/nfl2k5_super_bowl_logos/SOURCES.txt lists every source. These are real brand, broadcaster and club marks, not the mod's own drawn art. They are the bundled default for the Super Bowl walls; a user folder replaces them file by file.",
+  "classification": "sb3: real Super Bowl event logos, network marks and team-season logos for this free fan mod (2026-10-28). Copied byte for byte from his Desktop user_art folder; data/nfl2k5_super_bowl_logos/SOURCES.txt lists every source. These are real brand, broadcaster and club marks, not the mod's own drawn art. They are the bundled default for the Super Bowl walls; a user folder replaces them file by file.",
   "files": {
     "data/nfl2k5_super_bowl_logos/brands/abc.png": {
       "height": 1024,
@@ -31,6 +31,54 @@
       "size": 73176,
       "width": 1024
     },
+    "data/nfl2k5_super_bowl_logos/events/NFL_DRAFT.png": {
+      "height": 979,
+      "sha256": "2afc6ea3ba5bf206ac81102013bcee3ceeca2be1f1085e0bc231b157e97fd204",
+      "size": 158333,
+      "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/events/PRO_BOWL.png": {
+      "height": 995,
+      "sha256": "0a3acb9fd97cbe6b3338c559febe0bfde4857c0ebd1a5d95a55372b393866a73",
+      "size": 334977,
+      "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/events/PRO_BOWL_2005.png": {
+      "height": 921,
+      "sha256": "de50114765f78e660256571857c0c1e922fc60b75d2eebe10f233483c2796d85",
+      "size": 295786,
+      "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/league/NFLPA.png": {
+      "height": 240,
+      "sha256": "21add877e5fe1ee71ee26f8a45c69721821735511e143a518bbe7a6f5b4259c1",
+      "size": 23317,
+      "width": 222
+    },
+    "data/nfl2k5_super_bowl_logos/league/NFL_FLAG.png": {
+      "height": 330,
+      "sha256": "0489eef7714bf7de5db7b32401cfa541287a8d5dd15066837cbf46bdadb1eaa0",
+      "size": 133165,
+      "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/league/NFL_NETWORK.png": {
+      "height": 402,
+      "sha256": "787103a5dc8e5d71a3f96a35031149c1cd6976379558182081c6f95b35d78e77",
+      "size": 68833,
+      "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/league/NFL_PLUS.png": {
+      "height": 594,
+      "sha256": "a041bfa252e88eaa9a1221d669390776aeb44ed205b58183317930ca5eb5e86a",
+      "size": 30235,
+      "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/league/PLAY_60.png": {
+      "height": 313,
+      "sha256": "8dcfc189db939ece2cf5bd5b0d8369b218dca23888af8207f3e350f08dd49312",
+      "size": 122045,
+      "width": 1024
+    },
     "data/nfl2k5_super_bowl_logos/super_bowl/LI.png": {
       "height": 1024,
       "sha256": "35d9ceb588c55bcdb5b01a1e8d86e0b1c82df1d5d765299a11833b628a772cda",
@@ -60,6 +108,72 @@
       "sha256": "0e581e17c81fff5aca3d796155e6bf51ba485a9bd3806c1d33f89c1577b6f46a",
       "size": 279637,
       "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/super_bowl/LXI.png": {
+      "height": 802,
+      "sha256": "4f4e9838fd5237d4bce501485234ee6f8319760e0e4b4c6ec2eaa5e83d7b64ec",
+      "size": 438201,
+      "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/super_bowl/LXII.png": {
+      "height": 745,
+      "sha256": "7b5a95034580bbfbd5449296dc5dd6fd86c637087d42dbe3de5ef49e56a1d657",
+      "size": 317279,
+      "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/super_bowl/LXIII.png": {
+      "height": 680,
+      "sha256": "0bc0e48bf9c547becfe5ce1089d93bfc9e77700f2f00fb37a970e910bd918b50",
+      "size": 351227,
+      "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/super_bowl/LXIV.png": {
+      "height": 601,
+      "sha256": "163ec5c9e554e295e3973054ea283679aeafd37adb866e605f25e83340cac681",
+      "size": 301771,
+      "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/super_bowl/LXIX.png": {
+      "height": 638,
+      "sha256": "2dd919210ba6827fbe2d94511084911dbc5272caac7a2d904bf7711f203a9853",
+      "size": 374760,
+      "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/super_bowl/LXV.png": {
+      "height": 699,
+      "sha256": "db1f051d0b548f766701f8eacf0588cc5d16f92d128518b7e37052dac03c9022",
+      "size": 408610,
+      "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/super_bowl/LXVI.png": {
+      "height": 644,
+      "sha256": "029e8ba7ca5ba83e0a775d9a389a27290c050d188271093c1397800aef48805d",
+      "size": 337757,
+      "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/super_bowl/LXVII.png": {
+      "height": 606,
+      "sha256": "919252a74f14ffc6fabf7672b7f1d72bc8a9f98d7f5044674121d65dd4edc46a",
+      "size": 279167,
+      "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/super_bowl/LXVIII.png": {
+      "height": 614,
+      "sha256": "40ab53fea25febb9c39b242963ab9acd49500213175a5d944e33d2e27eb66549",
+      "size": 334192,
+      "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/super_bowl/LXX.png": {
+      "height": 691,
+      "sha256": "51bfae5e02fdc6c678b49559483ce37c15e1bd5d8fa8d04f200154b371237b6b",
+      "size": 363360,
+      "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/super_bowl/SUPER_BOWL.png": {
+      "height": 1024,
+      "sha256": "1bf4fcf3d05bbdf4927ae74ccba26580d3ef27de4596c5e5e4eda70ee7e8e403",
+      "size": 172420,
+      "width": 844
     },
     "data/nfl2k5_super_bowl_logos/super_bowl/XLII.png": {
       "height": 840,
@@ -110,22 +224,34 @@
       "width": 913
     },
     "data/nfl2k5_super_bowl_logos/super_bowl/XXXII.png": {
-      "height": 766,
-      "sha256": "bc42798dfc53c7373bbbe8b0dad65216fbb248c260a256782116c2e69ce939ac",
-      "size": 93775,
+      "height": 685,
+      "sha256": "586fd00562b4b45113cd222b0ae441927f067850b5ec1a88dc2ed15e37a82f93",
+      "size": 69647,
       "width": 1024
     },
     "data/nfl2k5_super_bowl_logos/super_bowl/XXXIV.png": {
-      "height": 1000,
-      "sha256": "de5bb748d5dd335625baff3bf887aeac6df85f5a31dcea19fd359d798d0ed327",
-      "size": 130644,
-      "width": 1024
+      "height": 715,
+      "sha256": "c91c8271e7df7dd5dce4d3288297ea472af6a40e67d07749f75d056fd276688c",
+      "size": 99795,
+      "width": 971
     },
     "data/nfl2k5_super_bowl_logos/super_bowl/XXXVI.png": {
-      "height": 964,
-      "sha256": "8915b4f6a5b523cea6020e47614ea969b53ca9926029b52052e24a71b7916819",
-      "size": 182758,
+      "height": 633,
+      "sha256": "093d7b1f9ebce0986bcc4a769245d4344537f02ee52bcf4fb3b59ca132763b57",
+      "size": 135470,
       "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/super_bowl/XXXVIII.png": {
+      "height": 740,
+      "sha256": "2052155591d82ec975db0e8555a1657a4fce1726a88a99c2963dbe0a714cfe2a",
+      "size": 235963,
+      "width": 1024
+    },
+    "data/nfl2k5_super_bowl_logos/teams/CAR_2003.png": {
+      "height": 500,
+      "sha256": "ef44e460818125fd1a2197c5a6779271d2a818ef53d596b254e4b3100e4f6bc1",
+      "size": 120872,
+      "width": 899
     },
     "data/nfl2k5_super_bowl_logos/teams/CIN_1988.png": {
       "height": 289,
@@ -150,6 +276,12 @@
       "sha256": "8bfd3de6c9c804ccfca5b356359e7125475b4040d0730b53da4f47e21ffad1dd",
       "size": 40180,
       "width": 512
+    },
+    "data/nfl2k5_super_bowl_logos/teams/TEN_1999.png": {
+      "height": 726,
+      "sha256": "34ce439c958ffc44f9402d48e4a4ff8f2056bda02933e946a42c634afbc6717e",
+      "size": 109142,
+      "width": 1024
     }
   },
   "schema": "nfl2k5_super_bowl_logo_pngs/v1"

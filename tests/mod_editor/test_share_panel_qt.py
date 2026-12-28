@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -17,7 +18,7 @@ for _candidate in (_REPO_ROOT, _REPO_ROOT / "tests" / "mod_editor"):
     if str(_candidate) not in sys.path:
         sys.path.insert(0, str(_candidate))
 
-from PyQt5.QtWidgets import QApplication  # noqa: E402
+from PyQt5.QtWidgets import QApplication, QLabel  # noqa: E402
 
 from mod_editor.core import modpack  # noqa: E402
 from mod_editor.gui.share_panel_qt import SharePanel  # noqa: E402
@@ -51,6 +52,14 @@ class SharePanelTests(unittest.TestCase):
     def _teardown_panel(self) -> None:
         self.panel.deleteLater()
         self.app.processEvents()
+
+    def test_installer_links_the_released_pack_for_each_memory_setting(self) -> None:
+        # Beta 81: Home downloads the pack itself, so only this tab still links the release page.
+        hint = self.panel.install_hint
+        self.assertTrue(hint.openExternalLinks())
+        self.assertIn('releases/tag/v0.10">v0.10 Full (128 MB)</a>', hint.text())
+        self.assertIn('softdrink-2k28/releases">newest LITE pack (64 MB)</a>', hint.text())
+        self.assertNotIn('v0.10-64MB', hint.text())
 
     def test_format_two_pack_loads_checks_and_applies_through_share(self) -> None:
         pack_path = self.tmp / "operations.2k5patch"

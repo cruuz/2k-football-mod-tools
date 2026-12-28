@@ -170,7 +170,7 @@ def not_covered(plan, *, stadium_models=False) -> list:
     if any(_plan_value(plan, attr) for attr, _m, _l in MODELS):
         out.append(("Stadium shadows", "cast from the stadium geometry, the same for everyone"))
     if _plan_value(plan, "espn25_named_previews"):
-        out.append(("Period Anniversary fields", "made from the retail fields, the same for everyone"))
+        out.append(("Period NFL Moments fields", "made from the retail fields, the same for everyone"))
     if _plan_value(plan, "season_2026"):
         out.append(("Super Bowl hosts for the franchise", "the Super Bowl fields are painted on copies of the finished "
                     "host bundles late in the build; not tried here yet"))
@@ -556,7 +556,8 @@ def run(plan, source, *, progress: Callable | None = None, workers: int | None =
             result.skipped_bundles[name] = "the classic teams' field goes here before the colour grade, which leaves it out"
     todo = [n for n in wanted if n in present]
     result.bundles = len(todo)
-    count = max(1, workers or min(8, max(1, (os.cpu_count() or 2) - 1)))
+    from . import nfl2k5_late_steps as late
+    count = max(1, workers or min(8, late.worker_count(1 << 30, per_worker_mb=1100)))     # free memory bounds the helpers
     result.workers = count
     refits = {}
     if settings is not None and spans:
@@ -602,7 +603,7 @@ def run(plan, source, *, progress: Callable | None = None, workers: int | None =
             elif step == "practice":
                 from . import nfl2k5_practice_field_model as pf
                 job["team_logo"] = bool(_plan_value(plan, "modern_practice_field_team_logo"))
-                job["shield"] = pf.league_shield(art_root) if art_root else None
+                job["shield"] = None                              # b81: a practice field carries no mark
             elif module_name is not None:
                 module = importlib.import_module(f"{__package__}.{module_name}")
                 if module_name == "nfl2k5_sofi_model":
@@ -633,7 +634,8 @@ def run(plan, source, *, progress: Callable | None = None, workers: int | None =
     else:
         pool = ProcessPoolExecutor(max_workers=count)
         try:
-            futures = [pool.submit(_run_chain, job) for job in jobs]
+            with late.shared_memory():      # forked workers all start at the first submit
+                futures = [pool.submit(_run_chain, job) for job in jobs]
             for future in as_completed(futures):
                 out = future.result()
                 result.rows.extend(out["rows"])

@@ -1,0 +1,839 @@
+{
+ "schema": "nfl2k5_real_surfaces/v1",
+ "checked": "2026-12-22",
+ "venues": [
+  {
+   "prefix": "s00",
+   "team": "ARI",
+   "broadcasts": 6,
+   "rgb": [
+    94.0,
+    120.0,
+    68.0
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": true,
+   "source": "colour: median of 6 home games of 2026; picture: 2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s01",
+   "team": "ATL",
+   "broadcasts": 5,
+   "rgb": [
+    94.0,
+    116.0,
+    81.0
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": true,
+   "source": "colour: median of 5 home games of 2026; picture: 2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s02",
+   "team": "BAL",
+   "broadcasts": 4,
+   "rgb": [
+    92.5,
+    116.6,
+    66.7
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": false,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s03",
+   "team": "BUF",
+   "broadcasts": 1,
+   "rgb": [
+    96.0,
+    114.0,
+    58.0
+   ],
+   "exposure": 1.0,
+   "half": 0,
+   "indoor": false,
+   "source": "night: median of 3 night home games of 2026; picture: 2026 home game broadcast, frames rectified to the field, players and paint masked",
+   "light": {
+    "night": [
+     96,
+     120,
+     61
+    ]
+   }
+  },
+  {
+   "prefix": "s04",
+   "team": "CAR",
+   "broadcasts": 3,
+   "rgb": [
+    82.0,
+    99.0,
+    71.0
+   ],
+   "exposure": 1.0,
+   "half": 0,
+   "indoor": false,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s05",
+   "team": "CHI",
+   "broadcasts": 4,
+   "rgb": [
+    90.1,
+    108.7,
+    55.1
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": false,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s06",
+   "team": "CIN",
+   "broadcasts": 1,
+   "rgb": [
+    82.0,
+    101.0,
+    69.0
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": false,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s07",
+   "team": "DAL",
+   "broadcasts": 1,
+   "rgb": [
+    91.0,
+    110.0,
+    72.0
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": true,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s08",
+   "team": "DEN",
+   "broadcasts": 2,
+   "rgb": [
+    87.9,
+    104.3,
+    53.9
+   ],
+   "exposure": 1.0,
+   "half": 0,
+   "indoor": false,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s09",
+   "team": "DET",
+   "broadcasts": 2,
+   "rgb": [
+    89.0,
+    105.0,
+    86.0
+   ],
+   "exposure": 1.0,
+   "half": 0,
+   "indoor": true,
+   "source": "2026 home game broadcasts from behind the end zone, the way the play camera looks: (91,107,88) by depth; the game draws 2 to 3 % above this row. From the sideline the same turf measures (59,77,57) to (100,111,82)"
+  },
+  {
+   "prefix": "s10",
+   "team": "GB",
+   "broadcasts": 2,
+   "rgb": [
+    93.5,
+    108.7,
+    52.8
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": false,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s11",
+   "team": "IND",
+   "broadcasts": 6,
+   "rgb": [
+    84.0,
+    119.0,
+    73.0
+   ],
+   "exposure": 1.0,
+   "half": 0,
+   "indoor": true,
+   "source": "colour: median of 6 home games of 2026; picture: 2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s12",
+   "team": "JAX",
+   "broadcasts": 5,
+   "rgb": [
+    105.0,
+    126.0,
+    81.0
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": false,
+   "source": "colour: median of the four 2026 day home games (weeks 1, 3, 8, 12), night from week 14; picture: week 12 broadcast, frames rectified to the field, players and paint masked",
+   "light": {
+    "night": [
+     100,
+     111,
+     53
+    ]
+   }
+  },
+  {
+   "prefix": "s13",
+   "team": "KC",
+   "broadcasts": 1,
+   "rgb": [
+    107.0,
+    130.0,
+    78.0
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": false,
+   "source": "night: median of 3 night home games of 2026; picture: 2026 home game broadcast, frames rectified to the field, players and paint masked",
+   "light": {
+    "night": [
+     103,
+     119,
+     54
+    ]
+   }
+  },
+  {
+   "prefix": "s14",
+   "team": "MIA",
+   "broadcasts": 4,
+   "rgb": [
+    110.4,
+    129.9,
+    76.9
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": false,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s15",
+   "team": "MIN",
+   "broadcasts": 1,
+   "rgb": [
+    104.0,
+    115.0,
+    81.0
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": true,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s16",
+   "team": "NE",
+   "broadcasts": 2,
+   "rgb": [
+    101.8,
+    118.7,
+    81.6
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": false,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s17",
+   "team": "NO",
+   "broadcasts": 2,
+   "rgb": [
+    88.2,
+    95.4,
+    66.0
+   ],
+   "exposure": 1.0,
+   "half": 0,
+   "indoor": true,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s18",
+   "team": "NYG",
+   "broadcasts": 1,
+   "rgb": [
+    90.0,
+    108.0,
+    77.0
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": false,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s19",
+   "team": "NYJ",
+   "broadcasts": 1,
+   "rgb": [
+    90.0,
+    108.0,
+    77.0
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": false,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s20",
+   "team": "LV",
+   "broadcasts": 2,
+   "rgb": [
+    95.7,
+    121.7,
+    69.9
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": true,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s21",
+   "team": "PHI",
+   "broadcasts": 2,
+   "rgb": [
+    106.0,
+    124.0,
+    75.0
+   ],
+   "exposure": 1.0,
+   "half": 0,
+   "indoor": false,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s22",
+   "team": "PIT",
+   "broadcasts": 6,
+   "rgb": [
+    98.0,
+    121.0,
+    73.0
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": false,
+   "source": "colour: median of 6 day home games of 2026; picture: 2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s23",
+   "team": "LAR",
+   "broadcasts": 2,
+   "rgb": [
+    81.0,
+    97.9,
+    64.2
+   ],
+   "exposure": 1.0,
+   "half": 0,
+   "indoor": true,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s24",
+   "team": "LAC",
+   "broadcasts": 5,
+   "rgb": [
+    95.9,
+    113.3,
+    70.6
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": true,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s25",
+   "team": "SF",
+   "broadcasts": 1,
+   "rgb": [
+    91.0,
+    109.0,
+    60.0
+   ],
+   "exposure": 1.0,
+   "half": 0,
+   "indoor": false,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s26",
+   "team": "SEA",
+   "broadcasts": 4,
+   "rgb": [
+    78.0,
+    103.0,
+    78.0
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": false,
+   "source": "colour: median of 4 day home games of 2026; night: median of 4 night home games of 2026; picture: 2026 home game broadcast, frames rectified to the field, players and paint masked; snow: as approved on 12/23",
+   "light": {
+    "night": [
+     89,
+     105,
+     76
+    ],
+    "snow": [
+     125,
+     137,
+     125
+    ]
+   }
+  },
+  {
+   "prefix": "s27",
+   "team": "TB",
+   "broadcasts": 6,
+   "rgb": [
+    100.0,
+    115.0,
+    75.0
+   ],
+   "exposure": 1.0,
+   "half": 0,
+   "indoor": false,
+   "source": "colour: median of 6 day home games of 2026; picture: 2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s28",
+   "team": "TEN",
+   "broadcasts": 1,
+   "rgb": [
+    90.0,
+    111.0,
+    61.0
+   ],
+   "exposure": 1.0,
+   "half": 0,
+   "indoor": false,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s29",
+   "team": "WAS",
+   "broadcasts": 3,
+   "rgb": [
+    109.6,
+    123.0,
+    76.0
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": false,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s30",
+   "team": "CLE",
+   "broadcasts": 1,
+   "rgb": [
+    86.0,
+    113.0,
+    60.0
+   ],
+   "exposure": 1.0,
+   "half": 0,
+   "indoor": false,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s37",
+   "team": "HOU",
+   "broadcasts": 3,
+   "rgb": [
+    98.0,
+    127.9,
+    64.0
+   ],
+   "exposure": 1.0,
+   "half": 0,
+   "indoor": true,
+   "source": "2026 home game broadcast, frames rectified to the field, players and paint masked"
+  },
+  {
+   "prefix": "s32",
+   "team": "PRACTICE",
+   "broadcasts": 1,
+   "rgb": [
+    107.0,
+    130.0,
+    78.0
+   ],
+   "exposure": 1.0,
+   "half": 1,
+   "indoor": false,
+   "source": "practice field: colour of the Kansas City grass, picture of the Pittsburgh grass (weak bands)",
+   "light": {
+    "night": [
+     100,
+     121,
+     73
+    ]
+   },
+   "surface": "grass",
+   "detail": "blade_bermuda",
+   "tile": "s22"
+  },
+  {
+   "prefix": "s40",
+   "team": "SUPER BOWL",
+   "broadcasts": 2,
+   "rgb": [
+    81.0,
+    97.9,
+    64.2
+   ],
+   "exposure": 1.0,
+   "half": 0,
+   "indoor": true,
+   "source": "the Super Bowl's SoFi Stadium: the Rams' turf",
+   "surface": "synthetic",
+   "detail": "helix",
+   "tile": "s23"
+  }
+ ],
+ "moments": [
+  {
+   "prefix": "a00",
+   "like": "s10",
+   "indoor": false,
+   "source": "The Ice Bowl (1967, Lambeau Field): natural grass, open air; the venue's own row; the white snow round the field stays",
+   "outside": "keep"
+  },
+  {
+   "prefix": "a01",
+   "like": "s25",
+   "indoor": false,
+   "source": "The Heidi Bowl (1968, Oakland-Alameda County Coliseum): natural grass, open air; the closest of the measured homes, the SF row"
+  },
+  {
+   "prefix": "a02",
+   "like": "s13",
+   "indoor": false,
+   "source": "Merry Christmas Miami (1971, Municipal Stadium, Kansas City): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a03",
+   "like": "s18",
+   "indoor": false,
+   "source": "The Immaculate Reception (1972, Three Rivers Stadium): artificial turf, open air; the closest of the measured homes, the NYG row"
+  },
+  {
+   "prefix": "a04",
+   "like": "s25",
+   "indoor": false,
+   "source": "The Sea Of Hands (1974, Oakland-Alameda County Coliseum): natural grass, open air; the closest of the measured homes, the SF row"
+  },
+  {
+   "prefix": "a05",
+   "like": "s07",
+   "indoor": false,
+   "source": "The Final Comeback (1979, Texas Stadium): artificial turf, open air; the venue's own row"
+  },
+  {
+   "prefix": "a06",
+   "like": "s25",
+   "indoor": false,
+   "source": "Montana'S Comeback (1980, Candlestick Park): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a07",
+   "like": "s14",
+   "indoor": false,
+   "source": "Epic In Miami (1982, Miami Orange Bowl): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a08",
+   "like": "s25",
+   "indoor": false,
+   "source": "The Catch (1982, Candlestick Park): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a09",
+   "like": "s29",
+   "indoor": false,
+   "source": "Washington Rallies (1983, RFK Stadium): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a10",
+   "like": "s30",
+   "indoor": false,
+   "source": "The Drive (1987, Cleveland Municipal Stadium): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a11",
+   "like": "s06",
+   "indoor": false,
+   "source": "The 2-Second Miscalculation (1987, Riverfront Stadium): artificial turf, open air; the venue's own row"
+  },
+  {
+   "prefix": "a12",
+   "like": "s18",
+   "indoor": false,
+   "source": "Same Old Bucs (1987, Busch Memorial Stadium): artificial turf, open air; the closest of the measured homes, the NYG row"
+  },
+  {
+   "prefix": "a13",
+   "like": "s14",
+   "indoor": false,
+   "source": "Super Bowl Xxiii (1989, Joe Robbie Stadium): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a14",
+   "like": "s27",
+   "indoor": false,
+   "source": "Wide Right (1991, Tampa Stadium): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a15",
+   "like": "s08",
+   "indoor": false,
+   "source": "Houston'S Hearts Ripped Out (1992, Mile High Stadium): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a16",
+   "like": "s08",
+   "indoor": false,
+   "source": "The Two Td Comeback On Kc (1992, Mile High Stadium): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a17",
+   "like": "s18",
+   "indoor": false,
+   "source": "The 32-Point Comeback (1993, Rich Stadium): artificial turf, open air; the closest of the measured homes, the NYG row"
+  },
+  {
+   "prefix": "a18",
+   "like": "s08",
+   "indoor": false,
+   "source": "The Heartbreaker (1994, Mile High Stadium): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a19",
+   "like": "s18",
+   "indoor": false,
+   "source": "The Colts' Collapse (1997, Rich Stadium): artificial turf, open air; the closest of the measured homes, the NYG row"
+  },
+  {
+   "prefix": "a20",
+   "like": "s25",
+   "indoor": false,
+   "source": "Super Bowl Xxxii (1998, Qualcomm Stadium): natural grass, open air; the closest of the measured homes, the SF row; the Packers' green end zone is paint",
+   "end_zones": "paint"
+  },
+  {
+   "prefix": "a21",
+   "like": "s01",
+   "indoor": true,
+   "source": "A Yard Too Short (2000, Georgia Dome): artificial turf under a roof; the venue's own row"
+  },
+  {
+   "prefix": "a22",
+   "like": "s17",
+   "indoor": true,
+   "source": "Vinatieri Strikes Again (2002, Louisiana Superdome): artificial turf under a roof; the venue's own row"
+  },
+  {
+   "prefix": "a23",
+   "like": "s25",
+   "indoor": false,
+   "source": "The Botched Snap (2003, 3Com Park at Candlestick Point): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a24",
+   "like": "s21",
+   "indoor": false,
+   "source": "Fourth And Twenty-Six (2004, Lincoln Financial Field): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a25",
+   "like": "s15",
+   "indoor": true,
+   "source": "The Miss (1999, Hubert H. Humphrey Metrodome): artificial turf under a roof; the venue's own row"
+  },
+  {
+   "prefix": "a26",
+   "like": "s00",
+   "indoor": true,
+   "source": "Super Bowl Xlii: Tyree (2008, University of Phoenix Stadium): natural grass under a roof; the venue's own row"
+  },
+  {
+   "prefix": "a27",
+   "like": "s27",
+   "indoor": false,
+   "source": "Super Bowl Xliii: Holmes (2009, Raymond James Stadium): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a28",
+   "like": "s11",
+   "indoor": true,
+   "source": "Super Bowl Xlvi: Sideline (2012, Lucas Oil Stadium): artificial turf under a roof; the venue's own row"
+  },
+  {
+   "prefix": "a29",
+   "like": "s37",
+   "indoor": true,
+   "source": "Super Bowl Li: 28-3 (2017, NRG Stadium): artificial turf under a roof; the venue's own row"
+  },
+  {
+   "prefix": "a30",
+   "like": "s18",
+   "indoor": false,
+   "source": "Fourth And Eighteen (2022, Highmark Stadium): artificial turf, open air; the closest of the measured homes, the NYG row"
+  },
+  {
+   "prefix": "a31",
+   "like": "s02",
+   "indoor": false,
+   "source": "Music City Miracle (2000, Adelphia Coliseum): natural grass, open air; the closest of the measured homes, the BAL row"
+  },
+  {
+   "prefix": "a32",
+   "like": "s03",
+   "indoor": false,
+   "source": "The Tuck Rule Game (2002, Foxboro Stadium): natural grass, open air; the closest of the measured homes, the BUF row; the white snow round the field stays",
+   "outside": "keep"
+  },
+  {
+   "prefix": "a33",
+   "like": "s00",
+   "indoor": true,
+   "source": "Super Bowl Xxxviii: Finale (2004, Reliant Stadium): natural grass under a roof; the closest of the measured homes, the ARI row"
+  },
+  {
+   "prefix": "a34",
+   "like": "s14",
+   "indoor": false,
+   "source": "Super Bowl Xliv: Ambush (2010, Sun Life Stadium): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a35",
+   "like": "s18",
+   "indoor": false,
+   "source": "New Meadowlands Miracle (2010, New Meadowlands Stadium): artificial turf, open air; the venue's own row"
+  },
+  {
+   "prefix": "a36",
+   "like": "s26",
+   "indoor": false,
+   "source": "Beast Quake (2011, Qwest Field): artificial turf, open air; the venue's own row"
+  },
+  {
+   "prefix": "a37",
+   "like": "s25",
+   "indoor": false,
+   "source": "The Catch Iii (2012, Candlestick Park): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a38",
+   "like": "s08",
+   "indoor": false,
+   "source": "Mile High Miracle (2013, Sports Authority Field at Mile High): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a39",
+   "like": "s17",
+   "indoor": true,
+   "source": "Super Bowl Xlvii: Hold On (2013, Mercedes-Benz Superdome): artificial turf under a roof; the venue's own row"
+  },
+  {
+   "prefix": "a40",
+   "like": "s10",
+   "indoor": false,
+   "source": "Dez Caught It? (2015, Lambeau Field): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a41",
+   "like": "s00",
+   "indoor": false,
+   "source": "Super Bowl Xlix: Butler (2015, University of Phoenix Stadium): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a42",
+   "like": "s09",
+   "indoor": true,
+   "source": "Miracle In Motown (2015, Ford Field): artificial turf under a roof; the venue's own row"
+  },
+  {
+   "prefix": "a43",
+   "like": "s15",
+   "indoor": true,
+   "source": "Minneapolis Miracle (2018, U.S. Bank Stadium): artificial turf under a roof; the venue's own row"
+  },
+  {
+   "prefix": "a44",
+   "like": "s15",
+   "indoor": true,
+   "source": "Super Bowl Lii: Philly (2018, U.S. Bank Stadium): artificial turf under a roof; the venue's own row"
+  },
+  {
+   "prefix": "a45",
+   "like": "s14",
+   "indoor": false,
+   "source": "Super Bowl Liv: Wasp (2020, Hard Rock Stadium): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a46",
+   "like": "s13",
+   "indoor": false,
+   "source": "Thirteen Seconds (2022, GEHA Field at Arrowhead Stadium): natural grass, open air; the venue's own row"
+  },
+  {
+   "prefix": "a47",
+   "like": "s23",
+   "indoor": true,
+   "source": "Super Bowl Lvi: Donald (2022, SoFi Stadium): artificial turf under a roof; the venue's own row"
+  },
+  {
+   "prefix": "a48",
+   "like": "s15",
+   "indoor": true,
+   "source": "The 33-Point Comeback (2022, U.S. Bank Stadium): artificial turf under a roof; the venue's own row"
+  },
+  {
+   "prefix": "a49",
+   "like": "s20",
+   "indoor": true,
+   "source": "Super Bowl Lviii: Overtime (2024, Allegiant Stadium): natural grass under a roof; the venue's own row"
+  },
+  {
+   "prefix": "a50",
+   "like": "s06",
+   "indoor": false,
+   "source": "The Unc Bowl (2025, Paycor Stadium): artificial turf, open air; the venue's own row"
+  }
+ ]
+}

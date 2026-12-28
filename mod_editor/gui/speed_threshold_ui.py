@@ -4,14 +4,20 @@ The row follows the look of Build's option rows (caption and number on one line,
 plain-words help under that). The number is a plan field, not a check box, so it has its own small enable/refresh rules:
 it can be changed only on a full disc image that still has the retail speed code, shows the installed strength
 (locked) when the disc already carries it, and stays off on anything else.
+
+b81: the patch has no effect in this version. 192 games at strength 35 and 100 went play for play as without it, because
+its code asks for a running state that men without the ball are rarely in. So the row is not offered: it is hidden, and
+shows only when an older project or an older disc brings a strength, saying that it has no effect.
 """
 from PyQt5.QtWidgets import QHBoxLayout, QLabel, QSpinBox, QVBoxLayout, QWidget
 
 from mod_editor.core import nfl2k5_speed_threshold as patch
 from mod_editor.gui.ux_text import WrappedLabel
 
-BADGE = "EXPERIMENTAL / UNWITNESSED"
 CAPTION = "Speed separation"
+NO_EFFECT = "No effect in this version"
+HELP = ("This was meant to let a faster receiver pull away from a slower CPU corner on deep routes. Tests showed that it "
+        "changes nothing in a game yet. Set it to 0.")
 
 
 def add_control(layout, refresh):
@@ -22,28 +28,30 @@ def add_control(layout, refresh):
     column.setSpacing(1)
     head = QHBoxLayout()
     head.setSpacing(8)
-    head.addWidget(QLabel(patch.BUILD_CAPTION + ":"))
+    head.addWidget(QLabel(CAPTION + " on deep routes:"))
     control = QSpinBox()
     control.setRange(0, 100)
     control.setSpecialValueText("0 (off)")
     control.setAccessibleName(CAPTION + " strength")
-    control.setAccessibleDescription(patch.HELP_TEXT)
-    control.setToolTip(patch.HELP_TEXT)
+    control.setAccessibleDescription(HELP)
+    control.setToolTip(HELP)
     head.addWidget(control)
     head.addStretch(1)
     column.addLayout(head)
-    badge = QLabel(BADGE)
+    badge = QLabel(NO_EFFECT)
     badge.setObjectName("optionBadge")
     badge.setWordWrap(True)
     badge.setContentsMargins(30, 0, 0, 0)
     column.addWidget(badge)
-    helper = WrappedLabel(patch.HELP_TEXT)
+    helper = WrappedLabel(HELP)
     helper.setObjectName("throwMuted")
     helper.setWordWrap(True)
     helper.setIndent(30)
     column.addWidget(helper)
     layout.addWidget(row)
     control.badge_label, control.help_label, control.row_widget = badge, helper, row
+    row.setVisible(False)
+    control.valueChanged.connect(lambda value: row.setVisible(value > 0 or not row.isHidden()))   # a loaded project's strength is never hidden
     control.valueChanged.connect(lambda _value: refresh())
     return control
 
@@ -62,21 +70,23 @@ def refresh(control, state, available=True):
             control.blockSignals(False)
         control.setEnabled(False)
         text = ("Already installed on this source" + (f" (strength {value})" if type(value) is int else "")
-                + ". To change it, build again from the original disc.")
+                + "; no effect in this version. To remove it, build again from the original disc.")
     elif not available:
         control.setEnabled(False)
         text = "Not available in this release"
     elif status == "foreign":
         control.setEnabled(False)
-        text = "Unrecognized source data"
+        from mod_editor.gui.ux_text import NOT_RECOGNIZED_BADGE   # b81 owner pass W1
+        text = NOT_RECOGNIZED_BADGE
     elif status == "retail" and not is_image:
         control.setEnabled(False)
         text = "Full disc required"
     else:
         control.setEnabled(status == "retail" and is_image)
-        text = BADGE
+        text = NO_EFFECT
     control.badge_label.setText(text)
     control.badge_label.setVisible(bool(text))
+    control.row_widget.setVisible(control.value() > 0 or status == "applied")
 
 
 def plan_value(control, state):

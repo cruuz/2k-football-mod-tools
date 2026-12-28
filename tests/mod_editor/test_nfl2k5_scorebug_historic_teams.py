@@ -35,8 +35,9 @@ GREY = 0xFF303030
 
 
 def nfl_rows():
-    """{art code: accent row} for the 32 NFL teams (category 0)."""
-    return {t['asset_code']: t for t in teams.load().values() if t['kind'] == 0}
+    """{art code: on-air bar row} for the 32 NFL teams (category 0): b81 espn colours measured on ESPN."""
+    onair = teams.load_onair()
+    return {t['asset_code']: onair[name] for name, t in teams.load().items() if t['kind'] == 0}
 
 
 class SourceTests(unittest.TestCase):
@@ -106,9 +107,8 @@ class NativeEngineTests(unittest.TestCase):
                     self.assertEqual(logos, {'hscore_buga': 'sb%sh0' % home, 'zscore_buga': 'sb%sh0' % away})
                     self.assertEqual(colours['home_wing'], 0xFF000000 | int(rows[home]['wing'][1:], 16))
                     self.assertEqual(colours['away_wing'], 0xFF000000 | int(rows[away]['wing'][1:], 16))
-                    # Possession is home: the tab wears the home team's wing/plate midpoint (b778 sb5).
-                    w, p = int(rows[home]['wing'][1:], 16), int(rows[home]['plate'][1:], 16)
-                    self.assertEqual(colours['plate'], 0xFF000000 | (((w & 0xFEFEFE) >> 1) + ((p & 0xFEFEFE) >> 1)))
+                    # Possession is home: the tab wears the home team's own tab colour (b81 espn).
+                    self.assertEqual(colours['plate'], 0xFF000000 | int(rows[home]['tab'][1:], 16))
                     self.assertNotIn(GREY, colours.values())
         finally:
             capture['machine'].close()

@@ -16,7 +16,7 @@ from .nfl2k5_cave_oracle import XbeImage
 from .nfl2k5_draft_ai import _Asm
 
 OWNER = "nfl2k5_moment_venues"
-BUILD_CAPTION = UI_LABEL = "Historical Anniversary venue names"
+BUILD_CAPTION = UI_LABEL = "Historical NFL Moments venue names"
 CODE_SIZE, TABLE = 2304, 256
 FILENAME_HOOK = ("filename", 0x62C96, bytes.fromhex("668974240c"))
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16),)
@@ -148,7 +148,7 @@ def code_for(va, spans=None, *, legacy=False, ball=None, situation=True):
         # b777-sm2: and never in the Situation mode (mode 8, situation flag 1):
         # there the alias named a00..a50 bundles that exist only for one
         # moment's time and weather, so the field and stadium failed to load
-        # (Noah 10/20, Situation at MetLife: "players playing on a void").
+        # (10/20).
         start = (len(body) + 15) & ~15
         require(address(start, 112) is not None, "filename helper crosses owned spans")
         body.extend(b"\xcc" * (start - len(body)))

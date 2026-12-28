@@ -50,7 +50,8 @@ EXTENDED_CAP = 102
 MAGIC = 0x5249
 W_MAGIC, W_SUM, W_RETURNS, W_COUNTS, W_STATES, W_EXT = 0, 1, 2, 10, 18, 58
 MIN_GAMES = 4
-RETURNS = 8
+RETURNS = 8                     # the regular season; the postseason adds POST_RETURNS (the 2026 rule for playoff clubs)
+POST_RETURNS = 2
 LONG_WEEKS = 4
 ACTIVE = 53
 SEASON = 8
@@ -66,8 +67,7 @@ REASONS = {
     "full": "Your injured reserve list is full.",
     "too_soon": "This player must miss at least 4 games on injured reserve before he can return.",
     "still_injured": "This player is still injured. He can return once he is healthy.",
-    "season": ("Your club has used all 8 returns from injured reserve this season. This player stays on injured "
-               "reserve until the season ends."),
+    "season": "Your team has no returns from injured reserve left. This player stays on injured reserve.",
     "roster_full": "Your roster is full. Release a player before bringing this player back from injured reserve.",
     "not_on_team": "This player is not on that club's roster.",
     "not_on_ir": "This player is not on that club's injured reserve.",
@@ -175,8 +175,8 @@ def encode(clubs: list[list[tuple[int, int, bool]]], returns: list[int], *, exte
     for c, entries in enumerate(clubs):
         if len(entries) > (CAP if extension else LEGACY_SLOTS):
             raise InjuredReserveError(REASONS["full"] if extension else REASONS["legacy_full"])
-        if not 0 <= returns[c] <= RETURNS:
-            raise InjuredReserveError(f"club {c}: returns used must be 0..{RETURNS}")
+        if not 0 <= returns[c] <= RETURNS + POST_RETURNS:
+            raise InjuredReserveError(f"club {c}: returns used must be 0..{RETURNS + POST_RETURNS}")
         for i, (index, games, season) in enumerate(entries):
             if not 0 <= index < (0xFFFF if i < LEGACY_SLOTS else 0x1000):
                 raise InjuredReserveError(f"club {c}: player index {index} cannot be stored")
@@ -226,7 +226,7 @@ def _why(save, games: int, season: bool, returns: int, index: int) -> str | None
         return REASONS["too_soon"]
     if injury(save, index)[0]:
         return REASONS["still_injured"]
-    if returns >= RETURNS:
+    if returns >= RETURNS + (POST_RETURNS if save.header.stage == 9 else 0):
         return REASONS["season"]
     return None
 
@@ -235,14 +235,16 @@ def read_state(save) -> IrState:
     """Every club's IR list, returns used and each player's standing (games missed, can he return now and why not)."""
     save = _save(save)
     off = _block_offset(save)
-    try:
-        players = save.roster.tables["primary"].count
-    except (AttributeError, KeyError):
-        players = None
+    # b81: ``save.roster`` is a Rosters document, which has no codec ``tables``, so this count was always None; asking
+    # for it parsed all 4,164 records of a SOFTDRINK save (0.6 s) on every read, three reads an edit
+    players = None
     extension, returns, clubs = decode(bytes(save.buffer[off:off + CELLS * 4]), players=players)
     entries = []
+    preseason = save.header.stage < 8
     for c, rows in enumerate(clubs):
         for slot, (index, games, season) in enumerate(rows):
+            if preseason and games < 7:
+                games = 0  # As the game's own reader: beta 80's preseason credits do not count; 7 is a man kept over the rollover.
             hurt, weeks = injury(save, index)
             reason = _why(save, games, season, returns[c], index) if extension else REASONS["legacy_full"]
             name = save.player_name(index) if c < save.league_team_count else ""

@@ -42,7 +42,7 @@ Body (``BODY_SIZE`` bytes, little endian)
              +0 u16 block id (0 = slot unused), +2 u8 block version, +3 u8 flags (bit 0 present),
              +4 u32 offset (from the body start), +8 u32 size, +12 u32 Adler-32 of the block bytes
     +0x0140  host info (192 B, not checksummed; diagnostics the host writes at load/save, see INFO_FIELDS)
-    +0x0200  blocks (BLOCKS below), each at a fixed offset; 0x114B0..BODY_SIZE (27,456 B) is free for later blocks
+    +0x0200  blocks (BLOCKS below), each at a fixed offset; 0x15D30..BODY_SIZE (8,896 B) is free for later blocks
 
 The envelope (header, directory, slot meaning, sizes) never changes; blocks evolve by id and version. Readers keep a
 block whose (id, version, offset, size, checksum) all match what they know and rebuild only that block otherwise; a
@@ -78,6 +78,7 @@ id      name        offset   size    content
 6       boxscores   0xC490   12,304  this season's games of the user's club (24 x 512 B)
 7       (reserved)                   coaching history, later (r2 / c6; not used in b780)
 8       playoffs    0xF4A0   8,208   per player: Super Bowls lost and playoff wins (the Hall of Fame rule reads them)
+12      (reserved)                   fantasy points, the whole free room at 0x15D30; next update
 ======  ==========  =======  ======  =================================================================================
 
 Studio API (stable; j4-history, j5-seed, j6-hof, c1-coachdata build on it)
@@ -169,12 +170,16 @@ BLOCKS: tuple[Block, ...] = (
     Block(5, "hall", 1, 0xB280, 4624, "Hall of Fame inductees and pending candidates"),
     Block(6, "boxscores", 1, 0xC490, 12304, "this season's games of the user's club"),
     Block(8, "playoffs", 1, 0xF4A0, 8208, "per player: Super Bowls lost and playoff wins"),
+    Block(9, "names", 1, 0x114B0, 3152, "the letters after the ninth of long stored names"),
+    Block(10, "live", 1, 0x12100, 15408, "records while the season is played, playoff records, second best seasons"),
 )
 BLOCK_BY_ID = {block.id: block for block in BLOCKS}
 BLOCK_BY_NAME = {block.name: block for block in BLOCKS}
-FREE_OFFSET = max(block.offset + block.size for block in BLOCKS)          # 0x114B0
-FREE_BYTES = BODY_SIZE - FREE_OFFSET                                     # 27,456
-RESERVED_IDS = {7: "coaching (r2 carousel history, later)"}
+FREE_OFFSET = max(block.offset + block.size for block in BLOCKS)          # 0x15D30
+FREE_BYTES = BODY_SIZE - FREE_OFFSET                                     # 8,896
+# 12 has the whole free room behind the blocks (FREE_BYTES), planned: fantasy points of 18 weeks (40 men, 8 bytes each, 5,760) and
+# the best 30 of each of six played seasons (16 bytes each, 2,880). Nothing else goes in there.
+RESERVED_IDS = {7: "coaching (r2 carousel history, later)", 12: "fantasy points: weeks and played seasons (next update)"}
 
 
 def _check_static_layout() -> None:
@@ -183,7 +188,7 @@ def _check_static_layout() -> None:
         assert block.offset == at and block.offset % 16 == 0 and block.size % 16 == 0, block
         assert 1 <= block.id <= DIRECTORY_SLOTS
         at += block.size
-    assert FREE_OFFSET == 0x114B0 and FREE_BYTES == 27456 and BODY_SIZE == 98288
+    assert FREE_OFFSET == 0x15D30 and FREE_BYTES == 8896 and BODY_SIZE == 98288
     assert not set(RESERVED_IDS) & set(BLOCK_BY_ID)
     for arena_a in NATIVE_SIZES:
         for arena_b in NATIVE_SIZES:
@@ -619,7 +624,8 @@ RECORDS_LAYOUT = """
 records block (9,520 B): +0 u8 categories (12), +1 u8 clubs (32), +2..+15 reserved;
   +16 club records: entry ((club*12 + category)*2 + kind) of 12 B (kind 0 single game, 1 single season);
   +9232 league records: entry (category*2 + kind);
-  entry: person (7), u8 club+1, u16 value, u8 year - 1900 (0 = empty), u8 week row + 1 (game records; 0 season)
+  entry: person (7), u8 club+1, u16 value, u8 year - 1900 (0 = empty), u8 week row + 1 (game records; 0 season) in
+  bits 0-4, bits 5-7 how many equal games came later (ties, up to 7); regular season only, playoffs are in block 10
   categories: passing yards, passing TD, completions, rushing yards, rushing TD, receptions, receiving yards,
   receiving TD, sacks (half sacks), interceptions, tackles, forced fumbles
 """
@@ -637,7 +643,7 @@ def _record_view(raw: bytes) -> dict | None:
     if not year:
         return None
     return {"person": unpack_person(raw[:7]), "club": club - 1 if club else None, "value": value,
-            "year": 1900 + year, "week_row": week - 1 if week else None}
+            "year": 1900 + year, "week_row": (week & 31) - 1 if week & 31 else None, "ties": week >> 5}
 
 
 def encode_records(club_records: Mapping[tuple[int, str, str], bytes] | None = None,
@@ -756,7 +762,8 @@ HALL_VALID, HALL_REAL, HALL_NEW = 1, 2, 4
 HALL_LAYOUT = """
 hall block (4,624 B): +0 u8 inductees (0..192), +1 u8 candidate slots in use (the high-water mark, 0..64), +2 u16 the
   last class (its year), +4 u8 flags (1 = the build's real-retiree seeds have joined; a 2026-season build admits job
-  j6-hof's seeds at its first season close), +5..+15 reserved;
+  j6-hof's seeds at its first season close), +5..+7 reserved, +8 u32 the two clubs of the last Hall of Fame Game drawn
+  from a class (bit = club index; 0 = none drawn yet), +12..+15 reserved;
   +16 inductees 192 x 16 B in induction order: person (7), u8 main club+1, u16 class year (the season closed + 1:
       "Class of 2027" after the 2026 season, job j6-hof's convention), u16 retirement year,
       u8 flags (1 valid, 2 real history, 4 franchise era), u8 seasons, u16 score
@@ -835,7 +842,8 @@ BOXSCORES_LAYOUT = """
 boxscores block (12,304 B): +0 u16 year, +2 u8 games (0..24), +3 u8 user club+1, +4..+15 reserved;
   +16 + game*512: +0 u8 week row, +1 u8 slot, +2 u8 home club, +3 u8 away club, +4 u8 home points, +5 u8 away
   points, +6 u8 user side (0 home, 1 away), +7 u8 flags (1 valid, 2 played by the user, 4 simulated),
-  +8 u8 user lines, +9..+15 reserved,
+  +8 u8 user lines, +9 u8 1 = MyPlayer took part (a career), +10 u16 his player record index, +12 i16 his full PPR
+  points in fiftieths, +14..+15 reserved,
   +16 team stats: home then away, 16 x u16 each (TEAM_STATS),
   +80 opponent leaders 4 x 16 B: person (7), u8 kind (1 passing, 2 rushing, 3 receiving, 4 defense), 4 x i16,
   +144 user club lines 23 x 16 B: u16 player record index, u8 position code, u8 kind (LINE_KINDS), 6 x i16
@@ -847,7 +855,7 @@ def decode_boxscores(block: bytes) -> dict:
     rows = []
     for g in range(min(games, BOX_GAMES)):
         at = 16 + g * BOX_ENTRY
-        row, slot, home, away, hp, ap, side, flags, lines = struct.unpack_from("<BBBBBBBBB", block, at)
+        row, slot, home, away, hp, ap, side, flags, lines, kept, who, points = struct.unpack_from("<10BHh", block, at)
         if not flags & 1:
             continue
         stats = [dict(zip(TEAM_STATS, struct.unpack_from("<16H", block, at + 16 + 32 * side_index)))
@@ -868,7 +876,8 @@ def decode_boxscores(block: bytes) -> dict:
         rows.append({"week_row": row, "slot": slot, "home": home, "away": away, "home_points": hp,
                      "away_points": ap, "user_side": side, "played": bool(flags & BOX_PLAYED),
                      "simulated": bool(flags & BOX_SIMULATED), "team_stats": stats, "opponent_leaders": leaders,
-                     "lines": user_lines})
+                     "lines": user_lines,
+                     "my_player": {"player": who, "points": points / 50} if kept == 1 else None})
     return {"year": year, "user_club": user - 1 if user else None, "games": rows}
 
 
@@ -922,6 +931,62 @@ def decode_playoffs(block: bytes) -> dict:
     return {"games_year": games_year, "loss_year": loss_year, "counted_games": games, "players": players}
 
 
+# ------------------------------------------------------------------------------------ blocks 9 and 10: names, live
+NAME_TAILS, NAME_TAIL = 224, 14
+LIVE_PLAYOFF_AT, LIVE_SECOND_AT, LIVE_CLUBS_AT, LIVE_MOVERS_AT = 16, 4768, 9520, 13616
+LIVE_LEAGUE = 32 * len(RECORD_CATEGORIES) * RECORD_ENTRY                      # 4,608
+LIVE_MOVERS, LIVE_MOVER = 64, 28
+NAMES_LAYOUT = """
+names block (3,152 B): +0 u16 season index + 1 in which a full table had nothing to give back; +16 224 x 14 B: person (7,
+  the packed name an entry stores), then letters 10..18 of the last name, 5 bits each
+"""
+LIVE_LAYOUT = """
+live block (15,408 B): +0 u16 the season the leaders are counted up to game by game, +2 u8 flags (1 = the seasons before
+  this block existed were read from the players' lines);
+  +16 playoff single-game records and +4768 the second best regular season: entry club*12 + category, then the league's
+  twelve at +4608 (record entries of block 3);
+  +9520 4,096 x u8 club + 1 per player record index, this season; +13616 64 x 28 B players who changed clubs this season:
+  u16 index + 1, u8 club + 1, u8 identity, 12 x u16 the season totals made with the earlier clubs
+"""
+
+
+def decode_names(block: bytes) -> dict[bytes, str]:
+    """{packed person: the letters of the last name after the ninth}"""
+    from . import nfl2k5_champions_history as champions
+    alphabet, names = " ABCDEFGHIJKLMNOPQRSTUVWXYZ-.' ?", {}
+    for k in range(NAME_TAILS):
+        raw = block[16 + k * NAME_TAIL:16 + (k + 1) * NAME_TAIL]
+        if any(raw[:7]):
+            codes = [champions._get_bits(raw, 56 + 5 * i, 5) for i in range(9)]
+            names[raw[:7]] = "".join(alphabet[c] for c in codes if c)
+    return names
+
+
+def _record_table(block: bytes, at: int) -> dict:
+    rows = {"clubs": {}, "league": {}}
+    for k in range(33 * len(RECORD_CATEGORIES)):
+        view = _record_view(block[at + k * RECORD_ENTRY:at + (k + 1) * RECORD_ENTRY])
+        club, category = divmod(k, len(RECORD_CATEGORIES))
+        if view and club < 32:
+            rows["clubs"][(club, RECORD_CATEGORIES[category])] = view
+        elif view:
+            rows["league"][RECORD_CATEGORIES[category]] = view
+    return rows
+
+
+def decode_live(block: bytes) -> dict:
+    year, flags = struct.unpack_from("<HB", block, 0)
+    movers = {}
+    for k in range(LIVE_MOVERS):
+        index, club, identity, *before = struct.unpack_from("<HBB12H", block, LIVE_MOVERS_AT + k * LIVE_MOVER)
+        if index:
+            movers[index - 1] = {"club": club - 1, "identity": identity,
+                                 "before": dict(zip(RECORD_CATEGORIES, before))}
+    return {"year": year, "earlier_seasons_read": bool(flags & 1), "movers": movers,
+            "playoffs": _record_table(block, LIVE_PLAYOFF_AT), "second": _record_table(block, LIVE_SECOND_AT),
+            "clubs": {i: c - 1 for i, c in enumerate(block[LIVE_CLUBS_AT:LIVE_MOVERS_AT]) if c}}
+
+
 def playoff_counts(block: bytes, index: int, person: bytes) -> tuple[int, int]:
     """(Super Bowls lost, playoff wins) of the player at record ``index`` named ``person`` (0, 0 for another name)."""
 
@@ -960,7 +1025,7 @@ __all__ = ["BLOCKS", "BLOCK_BY_ID", "BLOCK_BY_NAME", "BODY_SIZE", "Block", "CARE
            "ExtensionError", "FOOTER_SIZES", "FREE_BYTES", "FREE_OFFSET", "Layout", "MAGIC", "PP_SIZE", "SCHEMA",
            "admitted_sizes", "block_of", "body_of", "candidate_entry", "decode_boxscores", "decode_hall",
            "decode_playoffs", "encode_playoffs", "playoff_counts", "playoff_identity",
-           "decode_leaders", "decode_records", "decode_seasons", "decode_totals", "describe", "empty_body",
+           "decode_leaders", "decode_live", "decode_names", "decode_records", "decode_seasons", "decode_totals", "describe", "empty_body",
            "encode_hall", "encode_leaders", "encode_records", "encode_seasons", "encode_totals", "franchise_sizes",
            "inductee_entry", "layout", "leader_entry", "native_length", "pack_person", "pp_footer_of", "read_body",
            "record_entry", "repair", "season_club_line", "season_record", "seal", "unpack_person", "with_block",

@@ -17,19 +17,19 @@ from mod_editor.gui.ux_text import failure_body
 
 from dataclasses import dataclass
 from pathlib import Path
-import tempfile
 from typing import Callable, Iterable, Protocol, runtime_checkable
 from uuid import uuid4
 
 from mod_editor.core.errors import ValidationError
 from mod_editor.core.nfl2k5_crib import CribAsset, CribAssetStatus
 from mod_editor.core.nfl2k5_crib_trophy_room import BUILD_CAPTION as _TROPHY_ROOM_CUT_CAPTION
-from mod_editor.gui.task_delivery import bound
+from mod_editor.gui.session_folders import session_folder
+from mod_editor.gui.task_delivery import bound, set_bar
 
 
 ProgressSink = Callable[[str, int, int], None]
 
-# b780-b13 (Noah 10/28: "Crib stays trophy room, toggle later"): a person who opens this page to find out why the Crib shops are
+# b780-b13 (10/28): a person who opens this page to find out why the Crib shops are
 # gone is told which check box turns the cut off. The caption comes from the owner module, so the note cannot drift from the box.
 CUT_NOTE = ("A disc built with any SOFTDRINK preset, or the SOFTDRINK 2K28 pack, keeps only the Trophy Room in the Crib: its "
             f"shops are removed. To keep the whole Crib, untick \"{_TROPHY_ROOM_CUT_CAPTION}\" under Build & Share, Build, "
@@ -392,7 +392,7 @@ CRIB_IMAGE_FILTER = (
 class _TaskSignals(QObject):
     result = pyqtSignal(object)
     error = pyqtSignal(str)
-    progress = pyqtSignal(str, int, int)
+    progress = pyqtSignal(str, object, object)  # disc byte counts exceed signed 32-bit Qt ints
     finished = pyqtSignal()
 
 
@@ -564,7 +564,6 @@ class CribPanel(QWidget):
         self._search_timer.timeout.connect(self._filters_changed)
         self.setObjectName("cribPanel")
         self._build_ui()
-        self._apply_style()
         self._connect()
         self.refresh(keep_selection=False)
 
@@ -743,74 +742,6 @@ class CribPanel(QWidget):
         progress_row.addStretch(1)
         progress_row.addWidget(self.progress_bar)
         root.addLayout(progress_row)
-
-    def _apply_style(self) -> None:
-        self.setStyleSheet(
-            """
-            QWidget#cribPanel {
-                background: #111823; color: #eaf0f8;
-                font-family: Inter, "Noto Sans", sans-serif; font-size: 13px;
-            }
-            QLabel#cribTitle { color: #fff; font-size: 27px; font-weight: 750; }
-            QLabel#cribDetailTitle { color: #fff; font-size: 20px; font-weight: 700; }
-            QLabel#cribMuted { color: #91a0b5; }
-            QLabel#cribCountPill, QLabel#cribStatus {
-                color: #7ce8b2; background: #16352c; border: 1px solid #2a6751;
-                border-radius: 10px; padding: 5px 10px; font-weight: 650;
-            }
-            QLabel#cribNote {
-                color: #cbd6e4; background: #172130; border: 1px solid #28384d;
-                border-radius: 8px; padding: 10px;
-            }
-            QFrame#cribCard, QFrame#cribPreviewFrame {
-                background: #151f2c; border: 1px solid #28384d; border-radius: 10px;
-            }
-            QFrame#cribPreviewFrame { border-style: dashed; }
-            QLabel#cribPreviewImage { color: #75859b; font-size: 14px; }
-            QLineEdit, QComboBox {
-                color: #eaf0f8; background: #151f2c; border: 1px solid #34475e;
-                border-radius: 7px; padding: 8px 10px; min-height: 20px;
-            }
-            QLineEdit:focus, QComboBox:focus { border-color: #4f9cf9; }
-            QTableWidget {
-                color: #dce5f1; background: transparent;
-                alternate-background-color: #182433; border: none;
-                gridline-color: #26364a; selection-background-color: #244f76;
-                selection-color: #fff;
-            }
-            QHeaderView::section {
-                color: #91a0b5; background: #121b27; border: none;
-                border-bottom: 1px solid #304158; padding: 8px; font-weight: 650;
-            }
-            QTabWidget::pane {
-                background: #151f2c; border: 1px solid #28384d; border-radius: 8px;
-            }
-            QTabBar::tab {
-                color: #9dabc0; background: #121b27; border: 1px solid #28384d;
-                padding: 8px 14px;
-            }
-            QTabBar::tab:selected { color: #fff; background: #1b2b3e; }
-            QTextBrowser#cribFindings {
-                color: #d9e3ef; background: #151f2c; border: none; padding: 14px;
-            }
-            QPushButton {
-                color: #dce8f7; background: #233247; border: 1px solid #3a506b;
-                border-radius: 7px; padding: 8px 13px; font-weight: 600;
-            }
-            QPushButton:hover { background: #2a3d56; }
-            QPushButton:pressed { background: #1c293a; }
-            QPushButton:disabled { color: #68778b; background: #192330; }
-            QPushButton#cribPrimaryButton {
-                color: #07150e; background: #43d590; border-color: #43d590;
-            }
-            QPushButton#cribPrimaryButton:hover { background: #58e3a2; }
-            QProgressBar {
-                background: #172130; border: 1px solid #304158;
-                border-radius: 4px; height: 7px;
-            }
-            QProgressBar::chunk { background: #43d590; border-radius: 3px; }
-            """
-        )
 
     def _connect(self) -> None:
         self.search.textChanged.connect(lambda _text: self._search_timer.start())
@@ -1206,7 +1137,7 @@ class CribPanel(QWidget):
             chosen_mode = "contain"  # exact size; PNG conversion only
 
         if self._fit_dir is None:
-            self._fit_dir = Path(tempfile.mkdtemp(prefix="2k5-crib-fitted-"))
+            self._fit_dir, self._fit_cleanup = session_folder(self, "2k5-crib-fitted-")
         staged = self._fit_dir / f"crib-{uuid4().hex}.png"
         try:
             result = fit_to_png(
@@ -1226,12 +1157,9 @@ class CribPanel(QWidget):
         return staged
 
     def _cleanup_fitted_images(self, *_args: object) -> None:
-        import shutil
-
-        root = self._fit_dir
-        self._fit_dir = None
-        if root is not None and root.name.startswith("2k5-crib-fitted-"):
-            shutil.rmtree(root, ignore_errors=True)
+        if self._fit_dir is not None:
+            self._fit_dir = None
+            self._fit_cleanup()
 
     def _replace_with_path(self, supplied: Path) -> None:
         asset = self._selected_asset()
@@ -1419,11 +1347,7 @@ class CribPanel(QWidget):
 
     def _progress(self, stage: str, completed: int, total: int) -> None:
         self.progress_label.setText(stage)
-        if total > 0:
-            self.progress_bar.setRange(0, total)
-            self.progress_bar.setValue(max(0, min(total, completed)))
-        else:
-            self.progress_bar.setRange(0, 0)
+        set_bar(self.progress_bar, completed, total)
 
 
 __all__ = [

@@ -1,4 +1,8 @@
-"""N27: the scorebar's upper-right corner is rounded like ESPN's; the other three stay nearly square."""
+"""N27: the scorebar's upper-right corner is rounded like ESPN's; the other three stay nearly square.
+
+b81 espn (2026-12-22): these check corner_shape.py on the b778 design it shaped, kept as the new author's base folder. The
+shipped bar's four corners are checked in test_nfl2k5_scorebug_espn2026.
+"""
 from pathlib import Path
 import json
 import math
@@ -12,7 +16,7 @@ import corner_shape as cs
 from mod_editor.core import nfl2k5_scorebug_exact as exact
 from mod_editor.core import nfl2k5_scorebug_resources as resources
 
-FOLDER = ROOT/'data/nfl2k5_scorebug_sprite'
+FOLDER = ROOT/'data/nfl2k5_scorebug_espn_2026/base'
 
 
 def load():
@@ -62,7 +66,7 @@ class CornerShapeTests(unittest.TestCase):
         record = self.spec['provenance'][cs.RECORD]
         self.assertEqual(record['radius'], cs.RADIUS)
         self.assertEqual(record['layers'], ['body', 'body_right', 'home_wing'])
-        out = subprocess.run([sys.executable, str(ROOT/'tools/scorebug_sprite/corner_shape.py'), '--check'],
+        out = subprocess.run([sys.executable, str(ROOT/'tools/scorebug_sprite/corner_shape.py'), '--folder', str(FOLDER), '--check'],
                              capture_output=True, text=True, check=True).stdout
         self.assertTrue(out.startswith('already shaped'), out)
 

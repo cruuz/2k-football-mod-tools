@@ -14,6 +14,7 @@ import struct
 from . import nfl2k5_espn25_more_moments as mm
 from . import nfl2k5_resource_growth as growth
 from . import nfl2k5_music_archive as archive
+from .nfl2k5_moments_name import retail_title
 
 HEADER = 156
 sha = lambda raw: hashlib.sha256(raw).hexdigest()
@@ -199,7 +200,7 @@ def apply_fields_to_image(path, retail_source, *, progress=None, user_art=None, 
 
     ``user_art`` is the logo folder (:func:`nfl2k5_super_bowl_walls.effective_user_art` passes the bundled real
     logos when the plan field is empty); ``log(line)`` receives the build-log lines that say which Super Bowl wall
-    slots were filled from it and which kept the authored marks."""
+    slots were filled from it."""
     from . import nfl2k5_espn25_fields as fields
     from . import nfl2k5_historic_styles as styles
     with styles.Source(path) as built, styles.Source(retail_source) as retail:
@@ -232,7 +233,9 @@ def verify_fields_on_image(path, receipt):
     mm.require(len(assets) == 51 and len({row['alias'] for row in assets}) == 51,
                'incomplete Anniversary field receipt')
     with styles.Source(path) as built:
-        mm.require(sha(built.get(identity=mm.SITU_ID)) == receipt['situation_after_sha256'],
+        # b81: the mode's new name is written into this file after the fields; anything else that changed is a fault
+        situ = built.get(identity=mm.SITU_ID)
+        mm.require(receipt['situation_after_sha256'] in (sha(situ), sha(retail_title(situ))),
                    'Anniversary SITU changed after field compilation')
         for row in assets:
             raw = built.get(row['alias'])

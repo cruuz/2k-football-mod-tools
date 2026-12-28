@@ -252,7 +252,7 @@
     "mod_editor/core/nfl2k5_my_career_mode_code.py": "f0d1c0ff7f09fdec74511f3c409ef12a6b720a599a331b398da4c2c1838b8e19",
     "tests/nfl2k5_my_career_fixture.py": "8acb64b7586d8431b427705bc5e56e531abf318e8070d7cb93cb7f498c99aac5",
     "tests/nfl2k5_my_career_mode_fixture.py": "0bdea330cbc0d66c7b9211994ed2cf19fbbd1fab19654bbeb31f8cbc9060e5f6",
-    "tests/nfl2k5_my_career_played_fixture.py": "0999dfe25ab7e0da7272819842d5ec66924144a1038454c959fc1f1121afd452"
+    "tests/nfl2k5_my_career_played_fixture.py": "cf516cad5a361e1357e4132d245a6e85c7eda8d1e38223e01efbcac6ff5d8915"
   },
   "max_rss_kib": 155580,
   "raw_receipt": ".scratch/m3-delivery-bootstrap.json",

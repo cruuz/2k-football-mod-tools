@@ -72,6 +72,7 @@ except ImportError as exc:  # pragma: no cover - exercised by the CLI error path
 
 import apf_inner  # noqa: E402
 import apf_outer  # noqa: E402
+import apf_room  # noqa: E402
 
 # Reuse the proven, non-duplicated machinery from the package logo writer.
 from apf_logo_patch import (  # noqa: E402
@@ -495,7 +496,7 @@ def _repack_payload(
 ) -> tuple[bytes, dict[int, tuple[int, int, int, int]]]:
     """Rebuild the payload in stream order, substituting edited VRAM sub-blocks.
 
-    Returns the new fixed-size payload and the new auxiliary values keyed by
+    Returns the new payload (larger only while ``apf_room.moving`` is on) and the new auxiliary values keyed by
     entry index.  Fails closed if the repacked contiguous stream would exceed the
     fixed ``0x9E0800`` outer allocation.
     """
@@ -517,6 +518,9 @@ def _repack_payload(
         new_aux[entry.index] = (stream_a, entry.len_a, stream_b, len(part_b))
     total = len(new_payload)
     if total > PAYLOAD_SIZE:
+        if apf_room.allowed():
+            # Same stream order, same directory record; the caller moves the payload.
+            return bytes(new_payload) + b"\0" * (-total % 2048), new_aux
         raise PatchError(
             "repacked logo cache payload is 0x{:x}, exceeds the fixed 0x{:x} outer "
             "allocation by {} bytes; refusing output".format(
@@ -764,10 +768,10 @@ def build_cache_patch_many(
         "source": common_source,
         "layers": layers_report,
         "payload": {
-            "allocation_size": PAYLOAD_SIZE,
+            "allocation_size": len(new_payload),
             "stream_length_before": directory.total_stream_length,
             "stream_length_after": _stream_length(new_directory),
-            "allocation_slack_after": PAYLOAD_SIZE - _stream_length(new_directory),
+            "allocation_slack_after": len(new_payload) - _stream_length(new_directory),
             "sha256_before": sha256_bytes(pay_raw),
             "sha256_after": sha256_bytes(new_payload),
         },
@@ -792,7 +796,7 @@ def build_cache_patch_many(
                 {
                     "label": "uniform_logocache.cdf (payload)",
                     "physical_offset": PAYLOAD_PACK_OFFSET,
-                    "replacement_length": PAYLOAD_SIZE,
+                    "replacement_length": len(new_payload),
                     "original_sha256": sha256_bytes(pay_raw),
                     "replacement_sha256": sha256_bytes(new_payload),
                     **_changed_extents(pay_raw, new_payload),
@@ -809,7 +813,7 @@ def build_cache_patch_many(
             "edited_mip_tails_preserved": False,
             "edited_mip_tails_regenerated": True,
             "descriptors_aggregate_footer_preserved": True,
-            "fixed_outer_allocation": True,
+            "fixed_outer_allocation": len(new_payload) == PAYLOAD_SIZE,
             "changed_cache_entries": sorted(edited_indices),
             "source_opened_read_only": True,
         },
@@ -874,8 +878,9 @@ def _assert_directory_only_aux_changed(
 
 
 def _changed_extents(before: bytes, after: bytes) -> dict[str, object]:
-    if len(before) != len(after):
+    if len(before) != len(after) and not (apf_room.allowed() and len(after) > len(before)):
         raise PatchError("changed-extent inputs differ in length")
+    # A payload that is about to be moved is longer; compare the shared part.
     changed = [index for index in range(len(before)) if before[index] != after[index]]
     return {
         "changed_byte_count": len(changed),

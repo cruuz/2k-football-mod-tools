@@ -1,6 +1,6 @@
 """Franchise practice: injured players sit out, USA retail (b778 pi1).
 
-Report (Noah's 10/21 stream, Titans franchise MyNFL3, v0.6.1): Carnell Tate is out for three more weeks, yet he lines up
+Report (a game of 10/21, Titans franchise MyNFL3, v0.6.1): Carnell Tate is out for three more weeks, yet he lines up
 in Free Practice started from the Coach's Desk.
 
 How retail treats injuries (static disassembly of the USA executable plus a headless run of the released disc, b778 pi1):

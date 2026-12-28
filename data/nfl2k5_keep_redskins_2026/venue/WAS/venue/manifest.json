@@ -1,0 +1,192 @@
+{
+ "schema": "metlife_team_art/v1",
+ "team": "WAS",
+ "venue_prefix": "s29",
+ "colours": {
+  "burgundy": "#5A1414",
+  "gold": "#FFB612",
+  "white": "#FFFFFF",
+  "black": "#000000"
+ },
+ "paint": {
+  "endzone": "retail_turf"
+ },
+ "endzone_turf_from_field": true,
+ "items": [
+  {
+   "scene": "field",
+   "material": "endzone_N_L",
+   "size": [
+    256,
+    128
+   ],
+   "file": "field/endzone_N_L.png",
+   "master": "field/endzone_N_L_master.png",
+   "layer": "overlay",
+   "sha256": "259126d012af4474478d66f23611e5dab4e6451003e8c3079c578acd625fab7b",
+   "master_sha256": "3134953a7fa5dbad81c4290bfca8ac1e685296ad40015646bc3a917b4ec5db80",
+   "native_from_master": true
+  },
+  {
+   "scene": "field",
+   "material": "endzone_N_M",
+   "size": [
+    256,
+    128
+   ],
+   "file": "field/endzone_N_M.png",
+   "master": "field/endzone_N_M_master.png",
+   "layer": "overlay",
+   "sha256": "63a21b8fc1b71b49d48a306cbab7ecc932dd08d72cb6132ae7e2299f91bd882f",
+   "master_sha256": "ad91f827df6109f3e89518dca93b5a1d3a1a9e8f5b9ce9800759a666e4a57205",
+   "native_from_master": true
+  },
+  {
+   "scene": "field",
+   "material": "endzone_N_R",
+   "size": [
+    256,
+    128
+   ],
+   "file": "field/endzone_N_R.png",
+   "master": "field/endzone_N_R_master.png",
+   "layer": "overlay",
+   "sha256": "b3c9eb88d0598f1f9d91cb04bc995dd90874221d57d29b6682a4051e0c96e4a6",
+   "master_sha256": "e251be75b60faec29ba5539f6b14eb901fb7f676a57414cb76dc3c4740c07147",
+   "native_from_master": true
+  },
+  {
+   "scene": "field",
+   "material": "center_logo",
+   "size": [
+    256,
+    256
+   ],
+   "file": "field/center_logo.png",
+   "master": "field/center_logo_master.png",
+   "layer": "overlay",
+   "sha256": "ec420daf33888dd988cfdaad9ccaef94c2153ce292b5cc758077e56250a97e22",
+   "master_sha256": "4ad6f6c3e57685b467b34ef54fec119cd6e77cf46ec17e280a25feb041ccf47b"
+  },
+  {
+   "scene": "stadium",
+   "material": "banner_home_team",
+   "size": [
+    128,
+    128
+   ],
+   "file": "stadium/banner_home_team.png",
+   "master": "stadium/banner_home_team_master.png",
+   "layer": "full",
+   "sha256": "85e4c24ee6219740ac8227ddc6db7b28db6fef495d481ffee66dd80ac78d55bb",
+   "master_sha256": "a0e814419fc0f9dad52aa7e09bb4eeb6bbd54f8cc6014b4f67666e90ce8b8760",
+   "rects": [
+    [
+     0,
+     64,
+     128,
+     128
+    ]
+   ]
+  },
+  {
+   "scene": "stadium",
+   "material": "banner_away_team",
+   "size": [
+    128,
+    128
+   ],
+   "file": "stadium/banner_away_team.png",
+   "master": "stadium/banner_away_team_master.png",
+   "layer": "full",
+   "sha256": "3c7dd497550561746f1fa59455b491a29f7a22c383562710d2014c62b3d65194",
+   "master_sha256": "f4e62b065642d8aa938b625d6eaec9f9cf20cfbb142f2e5328825d9d7afbea37",
+   "rects": [
+    [
+     0,
+     64,
+     128,
+     128
+    ]
+   ]
+  },
+  {
+   "scene": "stadium",
+   "material": "wall01",
+   "size": [
+    128,
+    128
+   ],
+   "file": "stadium/wall01.png",
+   "master": "stadium/wall01_master.png",
+   "layer": "full",
+   "sha256": "b44d70868b632c714b9969fc81e361d62f356b89bb1e900cd2e3af94fb3a85d4",
+   "master_sha256": "fc4a9d3706fd3d90a2a90a36fce8def868932c0f8aecde50d07c816239bb5eec",
+   "rects": [
+    [
+     0,
+     0,
+     128,
+     128
+    ]
+   ]
+  },
+  {
+   "scene": "stadium",
+   "material": "banner_home_player",
+   "size": [
+    256,
+    128
+   ],
+   "file": "stadium/banner_home_player.png",
+   "master": "stadium/banner_home_player_master.png",
+   "layer": "full",
+   "sha256": "34ded5132bbdd73cb2aa464cebe48289983d6f708087ac4fa72cd869a70aeb10",
+   "master_sha256": "4b6d94c3ad05b3d55b67ab25f385bdc95aa9ad654dcf765e5b171c27e044d311",
+   "rects": [
+    [
+     0,
+     0,
+     128,
+     64
+    ],
+    [
+     128,
+     0,
+     256,
+     64
+    ],
+    [
+     0,
+     64,
+     128,
+     128
+    ],
+    [
+     128,
+     64,
+     256,
+     128
+    ]
+   ]
+  },
+  {
+   "scene": "stadium",
+   "material": "banner04",
+   "size": [
+    256,
+    256
+   ],
+   "file": "stadium/banner04.png",
+   "master": "stadium/banner04_master.png",
+   "layer": "full",
+   "sha256": "07b5c7f79c5603c21ba4cbe56df3d92f40d39a597ec2e2a8029decc6e8234127",
+   "master_sha256": "8d3af6a2b33e394151b995f5dc9b2dcc05daa7d0f1832edc2228ff00b887a3cd"
+  }
+ ],
+ "sources": [
+  "Logo 1983 to 2019 and helmet 1978 to 2019: sportslogos.net team 168; wordmark: Wikimedia Commons, Washington Redskins wordmark.svg",
+  "Sizes and places: NFL highlights PHI at WAS 12/15/2019 (VxxfeSm4BjE) and SF at WAS 10/20/2019 (Ay_42hl38qA)"
+ ],
+ "notes": "Keep Washington Redskins: the 2026 venue with the club's marks of its last Redskins season. Paint tones are those of the 2026 field. banner04, the 2004 outlined letters in front of the end walls, is empty: the wall picture of the boards carries the lettering, as in photos of 2018 and 2019. banner01, banner03 and ad_bb01 are drawn by the boards' own pictures."
+}

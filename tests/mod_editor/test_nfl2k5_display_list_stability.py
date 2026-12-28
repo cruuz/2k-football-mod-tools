@@ -68,10 +68,10 @@ def _disasm(code: bytes, va: int) -> list[str]:
 
 
 class ShapeTests(unittest.TestCase):
-    def test_the_two_spans_are_the_documented_sites_and_keep_their_lengths(self) -> None:
+    def test_the_three_spans_are_the_documented_sites_and_keep_their_lengths(self) -> None:
         sites = dls.sites()
         self.assertEqual([(label, va) for label, va, _r, _p in sites],
-                         [("chain_end_release_nop", 0x3352A), ("list_runner", 0x34130)])
+                         [("chain_end_release_nop", 0x3352A), ("list_runner", 0x34130), ("overfull_frame", 0x33582)])
         for _label, _va, retail, patched in sites:
             self.assertEqual(len(retail), len(patched))
         self.assertEqual(dls.RUNNER_SIZE, 0x50)
@@ -93,6 +93,10 @@ class ShapeTests(unittest.TestCase):
         self.assertEqual(set(patched[1:]), {"nop"})
 
     @unittest.skipUnless(capstone is not None, "capstone is required to disassemble the spans")
+    def test_the_page_reload_uses_ecx_only_and_ends_where_the_jump_did(self) -> None:
+        self.assertEqual(_disasm(dls.RELOAD_CHAIN, dls.CHAIN_SITE_VA)[:3], ["mov ecx, cr3", "mov cr3, ecx", "jmp 0x3353c"])
+        self.assertEqual(set(dls.RELOAD_CHAIN[8:]), {0x90})
+
     def test_the_runner_disassembles_to_the_documented_code(self) -> None:
         self.assertEqual(_disasm(dls.PATCHED_RUNNER, dls.RUNNER_VA), [
             "push esi", "push edi", "push 1", "mov edi, edx", "mov esi, ecx",
@@ -198,6 +202,56 @@ class NativeRunnerTests(unittest.TestCase):
         head = [dls.CALLBACK_METHOD, dls.CALLBACK_VA, self.CB_CONTEXT, dls.WAIT_FOR_IDLE, 0]
         self.assertEqual(retail, head + [dls.NOP_HEADER, dls.LIST_RELEASE_METHOD])
         self.assertEqual(patched, head)
+        self.assertEqual(self._chain_end(dls.RELOAD_CHAIN), head)            # the page reload writes nothing into the list
+
+    def _overfull_chain_end(self, left: int, patched: bool, garbage: int = 0x246) -> dict:
+        """The whole 0x334E0 of the executable on a chain of two pieces, the first with ``left`` bytes of room."""
+
+        payload = XBE.read_bytes()
+        if patched:
+            payload, _ = dls.apply(payload)
+        off = rdata.offset_of(payload, 0x333C0)
+        uc = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_32)
+        for base, size in ((self.CODE, 0x6000), (self.LIST, 0x4000), (self.STACK - 0x1000, 0x2000), (0xA6A000, 0x1000)):
+            uc.mem_map(base, size)
+        uc.mem_write(0x333C0, payload[off: off + 0x300])
+        opaque, last = self.LIST + 0x3000, self.LIST + 0x3800
+        for at, following, start, used, size in ((opaque, last, self.LIST, 0x1000 - left, 0x1000),
+                                                 (last, 0, self.LIST + 0x2000, 0x40, 0x800)):
+            uc.mem_write(at, struct.pack("<8I", following, 0, 0, start + used, start + size, start, start + size, 0))
+        uc.mem_write(self.CB_CONTEXT, struct.pack("<3I", opaque, 0, 0))
+        out = self.STACK - 0x200                                 # [out] = list start, [out+4] = list end, both unset
+        uc.mem_write(out, struct.pack("<2I", garbage, garbage))
+        caller = self.CODE + 0x5000                              # push out+4 ; call 0x334e0 ; hlt
+        uc.mem_write(caller, b"\x68" + struct.pack("<I", out + 4) + b"\xe8"
+                     + struct.pack("<i", dls.CHAIN_END_VA - (caller + 10)) + b"\xf4")
+        for reg, value in ((x86_const.UC_X86_REG_ECX, self.CB_CONTEXT), (x86_const.UC_X86_REG_EDX, out),
+                           (x86_const.UC_X86_REG_ESP, self.STACK - 0x100), (x86_const.UC_X86_REG_ESI, 0x11111111)):
+            uc.reg_write(reg, value)
+        uc.emu_start(caller, caller + 10, count=400)
+        self.assertEqual(uc.reg_read(x86_const.UC_X86_REG_ESP), self.STACK - 0x100)
+        self.assertEqual(uc.reg_read(x86_const.UC_X86_REG_ESI), 0x11111111)
+        start, end = struct.unpack("<2I", bytes(uc.mem_read(out, 8)))
+        words = list(struct.unpack("<5I", bytes(uc.mem_read(end - 20, 20)))) if end > self.LIST else []
+        busy = struct.unpack("<I", bytes(uc.mem_read(self.CB_CONTEXT + 8, 4)))[0]
+        return {"start": start, "end": end, "tail": words, "busy": busy}
+
+    @unittest.skipUnless(XBE.is_file(), "the private USA default.xbe is not on this machine")
+    def test_an_overfull_frame_is_submitted_as_its_closing_tail(self) -> None:
+        tail = [dls.CALLBACK_METHOD, dls.CALLBACK_VA, self.CB_CONTEXT, dls.WAIT_FOR_IDLE, 0]
+        for left in (8, 0, -0xD90):                              # one dword after the jump, full, 3,472 bytes over
+            retail = self._overfull_chain_end(left, False)
+            self.assertEqual((retail["start"], retail["end"]), (0x246, 0x246))   # the crash: an address nobody wrote
+            fixed = self._overfull_chain_end(left, True)
+            self.assertEqual(fixed["end"] - fixed["start"], dls.LIST_TAIL_BYTES)
+            self.assertEqual((fixed["tail"], fixed["busy"]), (tail, 1))
+
+    @unittest.skipUnless(XBE.is_file(), "the private USA default.xbe is not on this machine")
+    def test_a_frame_that_fits_starts_at_the_first_piece_as_before(self) -> None:
+        for patched in (False, True):
+            out = self._overfull_chain_end(12, patched)       # 4 of them take the jump to the next piece
+            self.assertEqual((out["start"], out["busy"]), (self.LIST, 1))
+            self.assertEqual(out["end"], self.LIST + 0x2000 + 0x40 + (20 if patched else 28))
 
     @staticmethod
     def _methods(memory: dict[int, int], start: int, stop: int) -> list[tuple[int, int]]:
@@ -247,7 +301,7 @@ class SyntheticPatchTests(unittest.TestCase):
         self.assertEqual(dls.status(patched), "applied")
         self.assertEqual(receipt["label"], dls.UI_LABEL)
         self.assertFalse(receipt["witnessed_on_console"])
-        self.assertEqual([edit["label"] for edit in receipt["edits"]], ["chain_end_release_nop", "list_runner"])
+        self.assertEqual([edit["label"] for edit in receipt["edits"]], ["chain_end_release_nop", "list_runner", "overfull_frame"])
         self.assertEqual(receipt["sections_repinned"], [0])
         reverted, _ = dls.revert(patched)
         self.assertEqual(reverted, self.payload)
@@ -269,7 +323,29 @@ class SyntheticPatchTests(unittest.TestCase):
         with self.assertRaises(dls.DisplayListStabilityError):
             dls.apply(bytes(payload))
 
-    def test_nothing_outside_the_two_spans_and_the_section_digest_moves(self) -> None:
+    def test_the_page_reload_is_its_own_step_on_top_of_the_fix(self) -> None:
+        self.assertEqual(dls.page_reload_status(self.payload), "absent")
+        with self.assertRaises(dls.DisplayListStabilityError):
+            dls.apply_page_reload(self.payload)
+        fixed, _ = dls.apply(self.payload)                                   # what LITE gets: no reload in it
+        self.assertEqual((dls.status(fixed), dls.page_reload_status(fixed)), ("applied", "retail"))
+        cured, receipt = dls.apply_page_reload(fixed)
+        self.assertEqual([edit["label"] for edit in receipt["edits"]], ["page_reload"])
+        self.assertEqual((dls.status(cured), dls.page_reload_status(cured)), ("applied", "applied"))
+        self.assertEqual(dls.apply(cured)[0], cured)                         # the fix leaves it in place
+        self.assertEqual(dls.apply_page_reload(cured)[0], cured)
+        self.assertEqual(dls.revert(cured)[0], self.payload)
+        self.assertLessEqual(sum(a != b for a, b in zip(fixed, cured)), 8 + 20)   # eight bytes and the section's digest
+
+    def test_a_build_from_before_beta_81_gets_the_third_span_only(self) -> None:
+        older, _ = rdata.apply(self.payload, dls.sites()[:2], "older build")
+        self.assertEqual(dls.status(older), "retail")            # there is work to do
+        patched, receipt = dls.apply(older)
+        self.assertEqual([edit["label"] for edit in receipt["edits"]], ["overfull_frame"])
+        self.assertEqual(patched, dls.apply(self.payload)[0])
+        self.assertEqual(dls.revert(older)[0], self.payload)
+
+    def test_nothing_outside_the_three_spans_and_the_section_digest_moves(self) -> None:
         patched, _ = dls.apply(self.payload)
         spans = []
         for _label, va, retail, _p in dls.sites():
@@ -391,7 +467,7 @@ class RetailTests(unittest.TestCase):
         self.assertEqual(dls.status(patched), "applied")
         self.assertEqual(len(patched), len(self.payload))
         self.assertEqual(receipt["sections_repinned"], [0])
-        self.assertEqual(receipt["changed_bytes"], 94)
+        self.assertEqual(receipt["changed_bytes"], 122)
         reverted, _ = dls.revert(patched)
         self.assertEqual(reverted, self.payload)
 

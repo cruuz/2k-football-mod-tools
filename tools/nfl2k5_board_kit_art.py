@@ -47,17 +47,9 @@ def _stripe_row(width=128, height=32):
     return row
 
 
-def cle_ribbons():
-    """Cleveland's atlas: BROWNS, DAWG POUND, the stripes, CLEVELAND."""
-    atlas = Image.new("RGB", (128, 128), BROWN)
-    rows = [_text_row("BROWNS", ORANGE, BROWN, 26), _text_row("DAWG POUND", WHITE, BROWN, 21), _stripe_row(),
-            _text_row("CLEVELAND", WHITE, ORANGE, 22)]
-    for k, row in enumerate(rows):
-        atlas.paste(row, (0, 32 * k))
-    return atlas.convert("RGBA")
-
-
-IMAGES = {"s30_ribbons.png": cle_ribbons}
+#: images this tool still draws. Cleveland's drawn ribbon atlas was replaced in beta 81: s30_ribbons.png now carries the
+#: club's official artwork, like every other image in the folder, and comes from those files, not from a drawing here
+IMAGES = {}
 
 
 def main(argv=None):

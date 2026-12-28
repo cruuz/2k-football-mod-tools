@@ -14,7 +14,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 
 from mod_editor.core import nfl2k5_cpu_qb_reads as reads
 from tests.mod_editor.test_nfl2k5_cpu_qb_reads_unicorn import CASES, score
-from tests.mod_editor.test_nfl2k5_owner_pairwise_composition import retail_xbe
+from tests.mod_editor.test_nfl2k5_owner_pairwise_composition import retail_xbe, repin_edit
 from tests.nfl2k5_cpu_ai_native import OpenMachine, ReadsMachine, uc
 
 # Pass Read Coverage of the QB classes in the SOFTDRINK roster (rt1 report, v0.6.1 ratings): rookie / low reader,
@@ -89,6 +89,30 @@ class SkillTierTests(unittest.TestCase):
         self.assertGreaterEqual(len(avg), len(elite))    # the elite reader is the most selective
         self.assertIn("man 2 yd behind", elite)          # ... but a clear window (two yards of separation) is taken
         self.assertTrue(elite <= strong <= avg <= weak)
+
+    def test_b81_i37_elite_commits_at_one_and_a_half_yards_and_no_covered_window_is_adopted(self):
+        # fail-first: with the earlier tier curve (0.92 / 1.00 at the top) the elite reader's bar was 0.988, above what a
+        # man 1.5 yd behind scores (0.946), so he held the ball until two yards of separation; the retune lowers the bar
+        # to 0.934 and keeps every covered window (zone defender in or near the catch point, man 1 yd behind or less,
+        # at most 0.84) below the bar of every reader above a rookie.
+        rows = {label: self.accepted(self.tiers, self.scores, self.threshold, label) for label in TIERS}
+        covered = {"zone defender in the window", "zone defender 3 yd off", "zone defender 6 yd off", "man step for step",
+                   "man 1 yd behind", "man undercutting 1 yd in front", "bracket"}
+        self.assertIn("man 1.5 yd behind", rows["elite"])
+        self.assertIn("man 1.5 yd behind", rows["strong starter"])
+        for label in ("average starter", "strong starter", "elite"):
+            self.assertFalse(rows[label] & covered, (label, rows[label] & covered))
+        for name in covered:                                     # the covered-window curve itself still keeps them down
+            self.assertLessEqual(self.scores[name], 0.84, name)
+        earlier = repin_edit(self.tiers, reads.THRESHOLD_CURVE_VA, reads.LEGACY_TIER_THRESHOLD_CURVE)
+        machine = OpenMachine(earlier)
+        earlier_threshold = {label: machine.curve(0x50C394, prc) for label, prc in TIERS.items()}
+        earlier_rows = {label: self.accepted(self.tiers, self.scores, earlier_threshold, label) for label in TIERS}
+        self.assertNotIn("man 1.5 yd behind", earlier_rows["elite"])        # the earlier curve: he waited for two yards
+        self.assertGreater(self.scores["man 1.5 yd behind"], self.threshold["elite"])
+        self.assertLess(self.scores["man 1.5 yd behind"], earlier_threshold["elite"])
+        self.assertTrue(earlier_rows["elite"] < rows["elite"])              # strictly fewer commits than now
+        self.assertTrue(all(earlier_rows[label] <= rows[label] for label in TIERS))
 
     def test_the_threshold_curve_is_the_only_new_difference_from_zone_windows(self):
         for name in CASES:

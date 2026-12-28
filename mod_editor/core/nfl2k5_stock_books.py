@@ -73,12 +73,12 @@ def aliases():
     return rows
 
 
-# b776-int2 (Noah, 10/18: "<= 2009 = retail era"): moments dated 2010 on take the franchise's current book; 2005-2009 now keep the
+# b776-int2 (10/18): moments dated 2010 on take the franchise's current book; 2005-2009 now keep the
 # preserved retail bank. Every body before b776 was built with 2005 (LEGACY_FIRST_SEASON) and no classic-team check.
 MODERN_FIRST_SEASON, MODERN_LAST_SEASON = 2010, 2030
 LEGACY_FIRST_SEASON = 2005
 MOMENT_COUNT = 51
-# b776-int2 (Noah, 10/18: "at least give classic teams the 2020+ playbooks"): outside Anniversary mode a category 4 side whose
+# b776-int2 (10/18): outside Anniversary mode a category 4 side whose
 # team identity (+0x118, low byte, as the game's own readers take it) is one of the classic teams of 2010 or later
 # (nfl2k5_classic_teams: identity FIRST_ID + list position, list sorted by season) takes the franchise's current book instead
 # of the preserved bank. Retail historic teams (<= 170), the Anniversary team-seasons (176..225) and the classic teams of

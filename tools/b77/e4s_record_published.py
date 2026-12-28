@@ -17,6 +17,10 @@ kit now knows every stadium scene any published SOFTDRINK 2K28 pack ever carried
 Every stadium span is read as carrying the boards by structure (the kit's own ``_renovated``) before its hash is kept;
 a span that does not is reported and left out. Without ``--write`` nothing changes. The result is deterministic:
 sorted JSON, LF endings, and running it twice changes nothing.
+
+``record-pins`` writes the pins anew without these rows. ``--from-pins REV`` puts them back: it takes every published
+scene the pins of git revision REV list, and REV's own model scenes under the label given with ``--as`` (a stadium whose
+boards changed must still know the scene the last editor wrote).
 """
 from __future__ import annotations
 
@@ -25,6 +29,7 @@ import bisect
 import hashlib
 import json
 import struct
+import subprocess
 import sys
 import time
 import zipfile
@@ -167,6 +172,26 @@ def collect(args, wanted):
     return labels, sources
 
 
+def from_pins(rev, as_label=None):
+    """What the committed pins of one git revision know, in the shape ``collect`` returns."""
+    git = lambda *a: subprocess.run(["git", "-C", str(ROOT), *a], check=True, capture_output=True, text=True).stdout
+    commit = git("rev-parse", rev).strip()
+    folder = bk.PINS_DIR.relative_to(ROOT).as_posix()
+    labels, sources = {}, {}
+    for path in git("ls-tree", "--name-only", commit, folder + "/").split():
+        doc = json.loads(git("show", f"{commit}:{path}"))
+        for label, source in (doc.get("published_from") or {}).items():
+            sources[label] = {"pack": source}
+        for row in doc["bundles"]:
+            for digest, names in (row.get("published") or {}).items():
+                for label in names:
+                    labels.setdefault(label, {})[row["name"]] = (digest, True)
+            if as_label:
+                labels.setdefault(as_label, {})[row["name"]] = (row["model_sha256"], True)
+                sources[as_label] = {"pack": dict(commit=commit)}
+    return labels, sources
+
+
 def write_pins(labels, sources, pins_dir=None):
     """Merge what was read into the pins (``published`` per bundle, ``published_from`` per venue)."""
     pins_dir = Path(pins_dir or bk.PINS_DIR)
@@ -185,11 +210,15 @@ def write_pins(labels, sources, pins_dir=None):
             if merged:
                 row["published"] = merged
         provenance = dict(doc.get("published_from") or {})
+        names_here = {row["name"] for row in doc["bundles"]}
         for label, sourced in sources.items():
+            if not names_here & {name for name, (_digest, ok) in labels.get(label, {}).items() if ok}:
+                continue                                     # a stadium that joined the kit after this pack
             # the published pack is the identity; a disc is kept only when no pack was given for its label
             kind = "pack" if "pack" in sourced else "disc"
             provenance[label] = {k: v for k, v in sourced[kind].items() if k != "kind"}
-        doc["published_from"] = provenance
+        if provenance:
+            doc["published_from"] = provenance
         path.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
 
 
@@ -201,12 +230,16 @@ def main(argv=None):
     ap.add_argument("--write", action="store_true", help="update data/nfl2k5_board_kit/pins/*.json")
     ap.add_argument("--report", help="write a JSON report here")
     ap.add_argument("--from-report", help="skip the reading: use a report an earlier run wrote")
+    ap.add_argument("--from-pins", metavar="REV", help="skip the reading: carry over what the pins of a git revision know")
+    ap.add_argument("--as", dest="as_label", metavar="LABEL", help="with --from-pins: the label of REV's own scenes")
     args = ap.parse_args(argv)
     if args.from_report:
         doc = json.loads(Path(args.from_report).read_text(encoding="utf-8"))
         labels = {label: {n: (row["span_sha256"], row["carries_boards"]) for n, row in rows.items()}
                   for label, rows in doc["labels"].items()}
         sources = doc["sources"]
+    elif args.from_pins:
+        labels, sources = from_pins(args.from_pins, args.as_label)
     else:
         if not args.retail or not (args.pack or args.disc):
             ap.error("--retail and at least one --pack or --disc are required (or --from-report)")

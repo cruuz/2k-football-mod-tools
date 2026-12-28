@@ -41,7 +41,11 @@ class ManifestTests(unittest.TestCase):
         # Generic engines receive an owner as an argument. Observe their
         # public owning modules, as the production recorder does, rather than
         # falsely reserving the same edit for the generic engine's filename.
-        engines={"mod_editor.core.nfl2k5_gameplay_lever", "mod_editor.core.nfl2k5_rdata_sites"}
+        # nfl2k5_rules_patch is the shared transaction of coin_defer, decided_clock and cpu_scrambles: wrapping it
+        # recorded their bytes under a second owner, which the declared-site guard of 43f11088a (12/11) refuses at the
+        # era rules' coin_choose site 0x25E7B5. The release generator never wraps it (playbook-pair test: a helper).
+        engines={"mod_editor.core.nfl2k5_gameplay_lever", "mod_editor.core.nfl2k5_rdata_sites",
+                 "mod_editor.core.nfl2k5_rules_patch"}
         modules=[m for name,m in tuple(sys.modules.items()) if name.startswith("mod_editor.core.nfl2k5_")
                  and name not in engines and hasattr(m,"__file__")]
         from mod_editor.core import nfl2k5_espn25_rosters as espn25

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "evidence": "EXPERIMENTAL / UNWITNESSED: sourced data and a documented ratings model; no lab run, not played by Noah",
+  "evidence": "EXPERIMENTAL / UNWITNESSED: sourced data and a documented ratings model; no lab run, not played by the owner",
   "moments": [
     {
       "id": "the_miss",
@@ -840,7 +840,7 @@
       "title": "SUPER BOWL LII: PHILLY",
       "date": "February 4, 2018",
       "history": "Super Bowl LII: Philadelphia faced fourth-and-goal at New England's one with 38 seconds left in the first half. Nick Foles moved out of the shotgun, Corey Clement took the snap and handed to Trey Burton, and Burton threw a touchdown to Foles. The Philly Special helped the Eagles beat Tom Brady's Patriots 41-33 at U.S. Bank Stadium for their first Super Bowl title.",
-      "goal": "Throw Trey Burton's pass to Nick Foles and win Super Bowl LII.",
+      "goal": "Score on fourth down with Nick Foles, then win Super Bowl LII.",
       "stadium": "U.S. Bank Stadium",
       "stadium_index": 15,
       "stadium_note": "U.S. Bank Stadium was built on the Metrodome site; the retail 'H. H. H. Metrodome' stands in.",

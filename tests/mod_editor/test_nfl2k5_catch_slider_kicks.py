@@ -53,7 +53,8 @@ def decision(payload: bytes, phase: int, rand: float, interception: float,
     put(BALL_KIND, ball_kind)
     f32(0xAAB8C0 + 4 * 4, 0.5)    # CPU Catching 50
     f32(0xAAB8C0 + 14 * 4, 0.5)   # Human Catching 50
-    f32(cs.INT_SLIDER_GLOBAL, interception)
+    # an interception argument of 0.5 gives the supplied probability (just under: no tie at 0.5)
+    f32(cs.INT_SLIDER_GLOBAL, interception * 1.998 / cs.INT_ODDS)
     sp = STACK_TOP - 0x100
     f32(sp + 0x14, 1.0)           # supplied probability, not a produced one
     put(sp + 0x30, 0)             # no veto
@@ -203,8 +204,7 @@ class CatchSliderKickPatchTests(unittest.TestCase):
         code = cs.cave_bytes()
         self.assertEqual(len(code), 48)
         self.assertEqual(code[:5], previous_cave[:5])                   # call rand
-        self.assertEqual(cs.kick_gate_bytes()[:11], bytes.fromhex("d9050c02e600d8c0def9c3"))  # rand / (2 * Interception)
-        self.assertEqual(len(cs.kick_gate_bytes()), 22)
+        self.assertEqual(cs.kick_gate_bytes()[:12], bytes.fromhex("d9050c02e600d80dfc964e00"))  # rand / (Interception * 0.8)
         self.assertEqual(len(cs.kick_gate_bytes()), 22)
         self.assertEqual(len(self.patched), len(self.retail))
         self.assertEqual(self.patched[0xA40:0xCAC], self.retail[0xA40:0xCAC])
@@ -221,17 +221,20 @@ class CatchSliderKickPatchTests(unittest.TestCase):
             cs.apply(bytes(old))
 
     def test_beta79_revision_is_recognised_and_moved_to_the_current_scale(self) -> None:
-        # b780 b5-sim: beta-79 / v0.8 shipped K = 2.0 (0x4E6084); only the tail's constant address differs.
-        old = bytearray(self.patched)
-        off = cs._offset(self.retail, cs.KICK_GATE_VA)
-        old[off:off + cs.KICK_GATE_SIZE] = cs.kick_gate_bytes(cs.PREVIOUS_ODDS_SCALE_VA)
-        old = bytes(old)
+        # b780 b5-sim: beta-79 / v0.8 shipped K = 2.0 (0x4E6084); beta 80 K = 1.25. Both rolled an interception every
+        # frame with the retail 10 % floor (the cave's kick branch jumped into the tail).
+        previous = bytearray(self.patched)
+        for va, code in ((cs.CAVE_VA, cs._legacy_cave_bytes()), (cs.FLOOR_VA, cs.RETAIL_FLOOR),
+                         (cs.KICK_GATE_VA, cs._legacy_kick_gate_bytes(cs.PREVIOUS_ODDS_SCALE_VA))):
+            off = cs._offset(self.retail, va)
+            previous[off:off + len(code)] = code
+        old = bytes(previous)
         self.assertNotEqual(cs.PREVIOUS_ODDS_SCALE_VA, cs.ODDS_SCALE_VA)
         self.assertEqual(cs.status(old), "previous")
         upgraded, receipt = cs.apply(old)
         self.assertEqual(upgraded, self.patched)
         self.assertEqual(receipt["upgraded_from"], "previous")
-        self.assertLessEqual(receipt["changed_bytes"], 4)
+        self.assertLessEqual(receipt["changed_bytes"], 48 + 22 + 4)
         self.assertEqual(cs.status(upgraded), "applied")
         partly = bytearray(old)                       # the old tail with a retail site elsewhere is still foreign
         hook = cs._offset(self.retail, cs.HOOK_VA)

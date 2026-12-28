@@ -30,10 +30,15 @@ enabled:
  jb disabled
  cmp DWORD PTR [state+24], 6
  ja disabled
+.ifdef MYCAREER_INLINE
+ /* Yes: the zero flag clear, all that any caller asks. */
+ test esp, esp
+.else
  push eax
  mov eax, 1
  test eax, eax
  pop eax
+.endif
  ret
 disabled:
  push eax
@@ -125,13 +130,22 @@ primary_done:
  * presents CPU ownership to front-office consumers. */
 resolve_team:
  pushad
+.ifdef MYCAREER_INLINE
+ or eax, -1
+ mov DWORD PTR [state+56], eax
+ inc eax
+ mov DWORD PTR [state+2588], eax
+ mov DWORD PTR [state+80], eax
+.else
  mov DWORD PTR [state+56], -1
  mov DWORD PTR [state+2588], 0
  mov DWORD PTR [state+80], 0
+.endif
  call primary
  test eax, eax
  jz resolve_done
  mov ebp, eax
+resolve_again:
  xor edi, edi
 resolve_club:
  mov ebx, DWORD PTR [0xe5786c+edi*4]
@@ -201,12 +215,32 @@ resolve_next:
  jnz resolve_prospect
  mov DWORD PTR [state+24], 4
  cmp DWORD PTR [state+56], -1
+.ifdef MYCAREER_INLINE
+ jne resolve_owned
+ /* b82: nowhere: a career saved while he was on injured reserve. 247110 (tools/injured_reserve ir_find) brings MyPlayer back
+  * to his club and says 2; the 2004 routine says 1, or 0 for a man who is a free agent. */
+ mov ecx, ebp
+ xor edx, edx
+ mov eax, 0x247110
+ call eax
+ cmp al, 2
+ je resolve_again
+ jmp resolve_done
+resolve_owned:
+ /* 3 on the 53, 5 on the practice squad (state+80 is 0 or 1) */
+ mov eax, DWORD PTR [state+80]
+ lea eax, [eax+eax+3]
+ mov DWORD PTR [state+24], eax
+ cmp al, 3
+ jne resolve_done
+.else
  je resolve_done
  mov DWORD PTR [state+24], 3
  cmp DWORD PTR [state+80], 0
  je resolve_starter
  mov DWORD PTR [state+24], 5
  jmp resolve_done
+.endif
 resolve_starter:
  /* Once, on the first active club: depth row 1 at MyPlayer's own position
   * plus the rank lock bit that nfl2k5_depth_locks keeps through the weekly
@@ -614,6 +648,9 @@ transfer_retail:
  ret
 
 /* ECX row, EDX slot. Return 1 for the current MyPlayer club's fixture. */
+.ifdef MYCAREER_INLINE
+.global career_fixture
+.endif
 career_fixture:
  push ebx
  push ecx
@@ -628,6 +665,16 @@ career_fixture:
  jae fixture_done
  imul ecx, ecx, 17
  add ecx, edx
+.ifdef MYCAREER_INLINE
+ /* A playoff club nobody knows yet is stored as number 0, a real club: ask as 0xC4F90 and 0xC4FB0 do. */
+ cmp BYTE PTR [0xe57c41+ecx*8], bl
+ jne fixture_away
+ or al, BYTE PTR [0xe57954+ecx*2]
+fixture_away:
+ cmp BYTE PTR [0xe57c42+ecx*8], bl
+ jne fixture_done
+ or al, BYTE PTR [0xe57955+ecx*2]
+.else
  movzx edx, BYTE PTR [0xe57c41+ecx*8]
  cmp edx, ebx
  je fixture_yes
@@ -636,6 +683,7 @@ career_fixture:
  jne fixture_done
 fixture_yes:
  mov eax, 1
+.endif
 fixture_done:
  pop edx
  pop ecx
@@ -775,6 +823,12 @@ camera:
  je camera_retail
  call enabled
  jz camera_retail
+ /* b82: First Person Football (camera 6) stays, as in the retail code. Only 0xA5B20 may leave it: it puts the
+    game options back that it cleared on the way in. */
+.ifdef MYCAREER_INLINE
+ cmp DWORD PTR [0xb665f0], 6
+ je camera_left
+.endif
  push eax
  mov eax, DWORD PTR [state+36]
  cmp eax, 1
@@ -785,16 +839,25 @@ camera:
  mov DWORD PTR [0xb665f4], 1
 camera_done:
  pop eax
+.ifdef MYCAREER_INLINE
+camera_left:
+.endif
  ret
 camera_retail:
  push ebx
  push esi
  push edi
  xor edi, edi
+.ifdef MYCAREER_INLINE
+ jmp 0xa5495
+.else
  push 0xa5495
  ret
+.endif
 camera_focus:
+.ifndef MYCAREER_INLINE
  pushfd
+.endif
  push eax
  call enabled
  jz focus_done
@@ -805,6 +868,14 @@ camera_focus:
  test eax, eax
  jz focus_done
  add eax, 0x30
+.ifdef MYCAREER_INLINE
+ /* The flags are free here: 0x5F760 sets its own before it reads any.
+  * One saved word + return + time: first focus-vector argument at +12. */
+ mov DWORD PTR [esp+12], eax
+focus_done:
+ pop eax
+ jmp 0x5f760
+.else
  /* Two saved words + return + time: first focus-vector argument at +16. */
  mov DWORD PTR [esp+16], eax
 focus_done:
@@ -812,6 +883,7 @@ focus_done:
  popfd
  push 0x5f760
  ret
+.endif
 
 /* Monotonic key uses actual year/stage/row/fixture, not a week increment. */
 fixture_key:

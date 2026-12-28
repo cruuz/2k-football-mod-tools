@@ -28,7 +28,7 @@
     "Export contains receipt plus roster_edits compatible with the existing Build writer; extract roster_edits before selecting it in Build."
   ],
   "portme": [
-    "Apply WIRING.md, regenerate the production manifest and complete Noah's witness list in ASTRA_ABILITIES_V2_REPORT.md."
+    "Apply WIRING.md, regenerate the production manifest and complete the owner's witness list in ASTRA_ABILITIES_V2_REPORT.md."
   ],
   "public_distribution": {
     "game_data": "never-bundle-retail-data",

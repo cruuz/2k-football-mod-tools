@@ -172,17 +172,24 @@ class SongsPageTests(unittest.TestCase):
 
     def test_playlist_capacity_keeps_new_songs_checked_and_all_library_songs(self):
         tiny = self.root/'Tiny.wav'; tiny.write_bytes(wav_bytes())
-        self.add([tiny]*35)
         page = self.panel.playlist_page
+        page.outtakes.setChecked(True)      # off by default; only with the 12 outtakes do 35 new songs pass the limit
+        self.add([tiny]*35)
         self.assertEqual(self.panel.songs_table.rowCount(), 101)
         self.assertEqual(len(page.selected().records), 100)
         self.assertTrue(all(page.list.item(i).checkState() == Qt.Checked for i in range(66, 101)))
         self.assertIn('newest songs', page.summary.text())
         self.assertEqual(len(self.service.library_songs()), 35)
 
+    def test_new_songs_join_the_default_playlist_without_the_outtakes(self):
+        tiny = self.root/'Tiny.wav'; tiny.write_bytes(wav_bytes())
+        self.add([tiny]*35)
+        records = self.panel.playlist_page.selected().records
+        self.assertEqual(len(records), 54 + 35)
+        self.assertFalse([r for r in records if r[0] == 'cribmusic' and 20 <= r[1] <= 31])
+
     def test_music_project_ui_roundtrip_includes_playlist_and_owned_audio(self):
         self.add()
-        self.panel.playlist_page.enabled.setChecked(True)
         self.panel.playlist_page.list.item(0).setCheckState(Qt.Unchecked)
         chosen = self.panel.playlist_options()
         destination = self.root/'saved.2k5music'

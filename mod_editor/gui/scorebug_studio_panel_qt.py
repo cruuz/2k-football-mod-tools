@@ -20,8 +20,7 @@ from mod_editor.core import nfl2k5_scorebug_author as author
 GAME_NOTE = ("What the game draws itself: team names, scores, the down and distance, quarter, clock and play "
              "clock come from the game's own fonts at fixed positions, and the team with the ball turns yellow. "
              "This page paints the bar behind them. It cannot add cells or fonts, and every team sees the same bar.")
-INTRO = ("Pick a preset, recolour each part or use your own pictures, then hand the folder to Build. "
-         "Experimental and not yet tested in-game.")
+INTRO = ("Pick a preset, recolour each part or use your own pictures, then hand the folder to Build.")
 TEAM_NOTE = "Preview only; the game draws one bar for every team."
 PREVIEW_DELAY_MS = 80
 
@@ -173,7 +172,7 @@ class ScorebugStudioPanel(QWidget):
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
         title = QLabel("Scorebar Studio")
-        title.setStyleSheet("font-size: 22px; font-weight: bold;")
+        title.setObjectName("bigTitle")
         title.setAccessibleName("Scorebar Studio page title")
         root.addWidget(title)
         intro = QLabel(INTRO)
@@ -207,7 +206,7 @@ class ScorebugStudioPanel(QWidget):
     def _build_left(self) -> QVBoxLayout:
         column = QVBoxLayout()
         heading = QLabel("Parts of the bar")
-        heading.setStyleSheet("font-weight: bold;")
+        heading.setObjectName("sectionTitle")
         column.addWidget(heading)
         self.layer_list = QListWidget()
         self.layer_list.setAccessibleName("Scorebar parts")
@@ -426,7 +425,7 @@ class ScorebugStudioPanel(QWidget):
     def _build_right(self) -> QVBoxLayout:
         column = QVBoxLayout()
         heading = QLabel("Presets")
-        heading.setStyleSheet("font-weight: bold;")
+        heading.setObjectName("sectionTitle")
         column.addWidget(heading)
         self.preset_list = QListWidget()
         self.preset_list.setAccessibleName("Scorebar presets")
@@ -469,13 +468,13 @@ class ScorebugStudioPanel(QWidget):
         self.save_button.setToolTip("Writes layout.json, the 1x and 2x PNGs, your pictures and the Studio settings")
         self.save_button.clicked.connect(lambda: self.save_folder())
         folder_layout.addWidget(self.save_button)
-        self.save_as_button = QPushButton("Save to another folder...")
+        self.save_as_button = QPushButton("Save copy to...")
         self.save_as_button.setAccessibleName("Save this scorebar to another folder")
         self.save_as_button.clicked.connect(lambda: self.save_folder(ask=True))
         folder_layout.addWidget(self.save_as_button)
         self.build_button = QPushButton("Use in Build")
         self.build_button.setAccessibleName("Use this scorebar folder in Build")
-        self.build_button.setToolTip("Saves the folder and fills in the scorebar folder on the Build tab")
+        self.build_button.setToolTip("Save this design and enable the ESPN scorebar in Build")
         self.build_button.clicked.connect(self.use_in_build)
         folder_layout.addWidget(self.build_button)
         self.dirty_label = QLabel()
@@ -920,8 +919,7 @@ class ScorebugStudioPanel(QWidget):
             self._report(str(exc), error=True)
             return
         self.folder_chosen.emit(str(self.folder))
-        self._report(f"Handed to Build: {self.folder}. On the Build tab, tick Experimental ESPN scorebar; "
-                     "the scorebar folder is filled in.")
+        self._report(f"ESPN scorebar is enabled in Build with {self.folder}.")
 
     # ------------------------------------------------------------- preview
     def _show_sprite_preview(self):
@@ -959,9 +957,9 @@ class ScorebugStudioPanel(QWidget):
         self.preview_label.setMinimumSize(pixmap.size())
         slot = self.analysis["slot"]
         fits = "fits" if slot["fits"] else "does not fit"
+        size = ("none" if slot["fits"] is None else f"{slot['estimated_bytes']} of {slot['budget_bytes']} bytes, {fits}")
         text = (f"Colours: {self.analysis['colours']} of {self.analysis['colour_limit']} chosen (game limit "
-                f"{self.analysis['max_colours']}). Game slot estimate: {slot['estimated_bytes']} of "
-                f"{slot['budget_bytes']} bytes, {fits}. The build's exact check is final.")
+                f"{self.analysis['max_colours']}). Game slot estimate: {size}. The build's exact check is final.")
         if self.analysis["warnings"]:
             text += " " + " ".join(self.analysis["warnings"])
             self.status_label.setStyleSheet("color: #ffb347;")

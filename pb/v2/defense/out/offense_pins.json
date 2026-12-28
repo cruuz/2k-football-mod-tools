@@ -1,136 +1,136 @@
 {
  "schema": "b77.p48d.offense-pins.v1",
- "league_manifest_sha256": "fd5ede1ab0da7d64e8baa6322c872a986f24e2ab5b822e6fbf7edbc43adbc665",
- "offense_digest": "4d039b3eb5f785cacb74bfb5c183a796e09a73ac3f447f11a3311db9f87d86b0",
+ "league_manifest_sha256": "c4ffe0aa55b373c593765ea88432edcca57d48dced31c3b79eada61ab80ad4ec",
+ "offense_digest": "0939c4f1841ea1fb4c4c1b2257072c37b67691c364cdd53ff694f6d3ed80c242",
  "teams": {
   "ARZ": {
    "pack": "data/playbooks/softdrink_arz_modern.2k5book",
-   "sha256": "7fcde0bede95064574d0542a3e7d603171930883425621578335d852471f1a41"
+   "sha256": "0745e6a52f2afb915201dd94fccb527cba07bb6825b50ff6721302c0e31a2d37"
   },
   "ATL": {
    "pack": "data/playbooks/softdrink_atl_modern.2k5book",
-   "sha256": "483f4df1609b45309208ff3f9354871ffa5bc9c9521693e8254accb00e8ff203"
+   "sha256": "5bc6104262ae70e679cc3c66623dcce0f722e6ba53a5e87065ff4eda83d33e78"
   },
   "BAL": {
    "pack": "data/playbooks/softdrink_bal_modern.2k5book",
-   "sha256": "f287405737f6ff8d48037a6a5209ced84af19249fef9eee39a8f04452925c70f"
+   "sha256": "06e85414101ac9f05ebc4f18e82f4f110cc2f91b330a721809190a0a877cfc5e"
   },
   "BUF": {
    "pack": "data/playbooks/softdrink_buf_modern.2k5book",
-   "sha256": "5715507b0f810e369a91056ac0a0050953b8532c30db3948b9586f243fb5dae4"
+   "sha256": "bf3f9eb1cd0af33db8492e570412453626fd05b26cdaa7665cac47fcb1f89540"
   },
   "CAR": {
    "pack": "data/playbooks/softdrink_car_modern.2k5book",
-   "sha256": "7c94fe06f4f6d3598f163dfce8821a8bb3b634251bbbbc6479ff153288274cda"
+   "sha256": "58a3b9d8d9ef4004ab2a2decfd65d1d30ec4e52e52f85c3628d2dab22328b888"
   },
   "CHI": {
    "pack": "data/playbooks/softdrink_chi_modern.2k5book",
-   "sha256": "ed65ec2441a2422a6948ab272511736d29a7f48cff99793af3f4e4039eaa06a0"
+   "sha256": "00d9c105f835d7ace3d2dbc2fcb30fd5e1496e9ee0bdf4e037640635cbf6a896"
   },
   "CIN": {
    "pack": "data/playbooks/softdrink_cin_modern.2k5book",
-   "sha256": "0b0aa3ce33f11e7c0d046f83fb519734d7fc66a8d7157e7e26f0612718a28000"
+   "sha256": "6bf3281d12db590bde1298427a29640e50f62e905d172558385cd37fb0bbde55"
   },
   "CLE": {
    "pack": "data/playbooks/softdrink_cle_modern.2k5book",
-   "sha256": "2e542859074856661df11aa065bd5b3df18bac6187770f014c4f708a96e74351"
+   "sha256": "ce5ecdc8950443cfdfd1dd4cc54714851118f9aaf121eb02ba8381b735fc96e5"
   },
   "DAL": {
    "pack": "data/playbooks/softdrink_dal_modern.2k5book",
-   "sha256": "2ee7708cc5fb7c28f0c545cae638c0ffc9c0c9e0e828fb7417055b04d78a9532"
+   "sha256": "8667d52f443ecd3a4d008c792546b5a111d4f75165b4df246fd1013b6e4c2fea"
   },
   "DEN": {
    "pack": "data/playbooks/softdrink_den_modern.2k5book",
-   "sha256": "2d66ec8f7bed99f08ce7237e14d05a8c7d7944e5c17dab2954ebbfbe685c31a5"
+   "sha256": "e1dece9884677bfce5c5fd552f6792d8535aa0dd46caaa45ce8f75a51248d299"
   },
   "DET": {
    "pack": "data/playbooks/softdrink_det_modern.2k5book",
-   "sha256": "c6fb9bb730b6f6870b0f83160b8e9c314c436414f808bbd1ad17968db7abdab8"
+   "sha256": "14ec23d85a3257e1da0c187cc6bda19ac59c26c27455ebb9984537baa3916d6d"
   },
   "GB": {
    "pack": "data/playbooks/softdrink_gb_modern.2k5book",
-   "sha256": "942ac4fc8730ae3c90123b3c6a78df935dfa3c7211c841bbe7dc225e7c6d61a3"
+   "sha256": "f3a62a5cc8061f76d40758083a24c5ae7083a1141079de654f36542c1d0a533a"
   },
   "HOU": {
    "pack": "data/playbooks/softdrink_hou_modern.2k5book",
-   "sha256": "eadec85530233678bd86b68d69f4ab059c43059cd7cdadab20aac6c0353902b9"
+   "sha256": "0e14e5384d7d100ae52b22aee18a6d502f309e245a54b7537aef0ae6f65f3ced"
   },
   "IND": {
    "pack": "data/playbooks/softdrink_ind_modern.2k5book",
-   "sha256": "8db7799183324e094940215501cee91b36038af8f64f21bbf525d084d6f6be57"
+   "sha256": "719e7e7d6ddb43bc01c6afef66dabf4b703ca8d3d8da333fd11b700d6eab5107"
   },
   "JAX": {
    "pack": "data/playbooks/softdrink_jax_modern.2k5book",
-   "sha256": "38dc9d4dc0678c74d8384030759791683474c43ffe057e5a227eaa747022f122"
+   "sha256": "82ee7db9c17e18b2df3b2bbac160160020dfe76d03fc57fac69eab7205930054"
   },
   "KC": {
    "pack": "data/playbooks/softdrink_kc_modern.2k5book",
-   "sha256": "73a68bfcea705bebab163689c25fbac9654ae165864d2e03c880b58f07ef895c"
+   "sha256": "8a04dfbc9b5a4808dd54d01f747d4861ef42fbdbcfbecb545c9f6d6efceff008"
   },
   "MIA": {
    "pack": "data/playbooks/softdrink_mia_modern.2k5book",
-   "sha256": "7f0d6979385e092b989b2778a8948c4bce1951ad627162fb1e8f2dd344fa1252"
+   "sha256": "020b587a3402122f28c8266baf7885a66932fd3b9da59ee973adebbfa7834435"
   },
   "MIN": {
    "pack": "data/playbooks/softdrink_min_modern.2k5book",
-   "sha256": "e43a6a2dded05abb98531611126ca271fec3f6d89bb3d824d85eb9eefb9d7ba9"
+   "sha256": "b63c36ca10ee2ae729b5d4aba6bf850a9ee9a1f67d8175109aff62fa5d816335"
   },
   "NE": {
    "pack": "data/playbooks/softdrink_ne_modern.2k5book",
-   "sha256": "f1ecc7b0194f8bf46f2b051749db63c64c40a5002f71b554cf1130c4f8ebf3de"
+   "sha256": "2fb38c1504f3d7d798a00ea67ce59d94c1cdf1ece22eb190283a69124f18a8da"
   },
   "NO": {
    "pack": "data/playbooks/softdrink_no_modern.2k5book",
-   "sha256": "88491a93b143c3f7e5a00dd953754651606800c0deef5d3f85340cb9befb92e0"
+   "sha256": "0bd188a5ea7182ed2afcc81915130e4719163bd3c1504eeb224c208e053e6d7f"
   },
   "NYG": {
    "pack": "data/playbooks/softdrink_giants_modern.2k5book",
-   "sha256": "f1eb221c536724ce9fc6cecb13110f968760f5d6562a913648f90f58852d7910"
+   "sha256": "50e9b7c3f39bcf130188892e3e24cf3f6d1b639d657a9210778035586b298059"
   },
   "NYJ": {
    "pack": "data/playbooks/softdrink_nyj_modern.2k5book",
-   "sha256": "0a132df48ccea3d083776358cfbf8f2f0db89c8174cdf98c7fc7adc65e582a83"
+   "sha256": "981bb92c32aedee69055b8d411c1f579239c00d01f8beb154f771a28299f9646"
   },
   "OAK": {
    "pack": "data/playbooks/softdrink_oak_modern.2k5book",
-   "sha256": "5d9734db906aaceb9da8f31461f8d1a9bafffd37ce357d39646bd37461a3e8b8"
+   "sha256": "348dd53b9dcbeb6e5c5602ea7706832dce6d00947833f1951b442d1be4f93f3b"
   },
   "PHI": {
    "pack": "data/playbooks/softdrink_phi_modern.2k5book",
-   "sha256": "e1dbc31b487aae8fda4fac862c89513a068878476727d1a921057a7c304b1602"
+   "sha256": "9d29374f702b0d0f185a7023a137d8816298136faf3c2b9e7972e7f3e636328b"
   },
   "PIT": {
    "pack": "data/playbooks/softdrink_pit_modern.2k5book",
-   "sha256": "2506e3808d827a2aafd3bb5c2d46bd862c60ad5994eb1f8480e8adf26fceaeba"
+   "sha256": "ddc37b19fe797be26265236747b7c500364d95707affaaa47ef283c5c06f53d7"
   },
   "SD": {
    "pack": "data/playbooks/softdrink_sd_modern.2k5book",
-   "sha256": "fe6b5290103578407954a6e4d77c020eae91e09dccb06af4aad7a2132940502e"
+   "sha256": "a36e9d7dfd55bfb111917412a27a29d5b30d4e01d444c66a072b91253831f872"
   },
   "SEA": {
    "pack": "data/playbooks/softdrink_sea_modern.2k5book",
-   "sha256": "9e9b4745bef4b996f394e217d2e5ec32daf9f58227bda4ee56d95303b17f7f59"
+   "sha256": "6786940fb8d2af52803bef6ffa098cb195199ce0ce26af0dc12094b6f6e093f2"
   },
   "SF": {
    "pack": "data/playbooks/softdrink_sf_modern.2k5book",
-   "sha256": "7d78726dabc8c76c1dfc807ae3ea86ebc364551357b1c9d2f160fe94c9743212"
+   "sha256": "2a87abec4360e09f2413674c857ca2977597b29e6e91a4d18c493394713970f4"
   },
   "STL": {
    "pack": "data/playbooks/softdrink_stl_modern.2k5book",
-   "sha256": "9e31f8fbfb650f00ec0bdabb62bef37fcb536c535cf2a09041c4c13ee0483c27"
+   "sha256": "989899a606c11dd17d3cbc85872bb3ad01bc13b4290efa8a2837373f8d206356"
   },
   "TB": {
    "pack": "data/playbooks/softdrink_tb_modern.2k5book",
-   "sha256": "4ec44c12a7000d9d632f36ed433b2b59fc00b5a70867eafb6b0ea66b13c8074c"
+   "sha256": "3ce8cc0a9cd73bfd31ccc8814583c1d52dde014559bd28c179a343b27f2c4608"
   },
   "TEN": {
    "pack": "data/playbooks/softdrink_ten_modern.2k5book",
-   "sha256": "c7d34d1b24a68d61cbbc1ffda1d9c7911070ec65f3f525ccbd78b22f06b5b71c"
+   "sha256": "4aa8173b39a693e3aae61a2b243d053db540b2ebae8b783f45b40686667f5496"
   },
   "WAS": {
    "pack": "data/playbooks/softdrink_was_modern.2k5book",
-   "sha256": "9685fb207521df0f6a209c92b66f6e107f7497a6ae588fd2496ea4ee10d26008"
+   "sha256": "ae07f30c5fb98f779a2a29e080724e05181eea2719b44985c059dc1c9ffc36b5"
   }
  },
- "generated_at_head": "03f2b7d2e6d73ff3277e7af75aff57e30b7bcefd"
+ "generated_at_head": "0f7b89557014bb2d5dffac72497d461f67447253"
 }

@@ -27,7 +27,7 @@ Measured (m1, v7 lab run): the main heap has 16 MB free at the Anniversary list 
 nothing here stays resident during a game: situation.iff is released at selection and the imported teams use the
 retail spare slots.
 
-Beta 77 (job a1; Noah 10/7: "click one and another wrong one opens"). The chronological menu keeps the physical SITU rows
+Beta 77 (job a1; 10/7). The chronological menu keeps the physical SITU rows
 and maps only the list's display ordinal. Beta 76.5 mapped it in the select handler (20CB45), the completed-moment test
 (20C390), the restored highlight (20C2F5) and the caption function 20C350, which retail never calls (no caller, no table
 entry). The rows the player actually sees are drawn by the callbacks in the list descriptor (.rdata 5293CC, 52947C,
@@ -56,6 +56,7 @@ from . import nfl2k5_roster_records as rr
 from . import nfl2k5_xbe_space as space
 from .nfl2k5_bump_strength import _sections, section_digest
 from .nfl2k5_cave_oracle import XbeImage
+from .nfl2k5_moments_name import retail_title
 
 ROOT = Path(__file__).resolve().parents[2]
 MOMENTS_JSON = ROOT / "data/nfl2k5_espn25_more_moments.json"
@@ -71,16 +72,16 @@ def scan_slots():
     return nfl2k5_moment_scans.slots()
 
 
-# beta 76.3 (25th Anniversary QC, Noah 10/2: "Player faces on stats after plays are totally wrong and random",
-# "you made Chris hogan black", "not seeing star player icons"). A team file's photo id keys the post-play portrait
+# beta 76.3 (25th Anniversary QC; 10/2).
+# A team file's photo id keys the post-play portrait
 # and the live head; a template slot's own id showed another real person. A player now gets his own art or retail's
 # historic no-photo range (no portrait, no live face: the generic head for his skin tone).
 NOPHOTO_BASE = 7100
 STAR_MIN_OVERALL = 90          # the main roster's star rule (nfl2k5_player_tags.STAR_MIN_OVERALL)
-UI_LABEL = "25th Anniversary: more moments"
-BUILD_CAPTION = "Chronological ESPN 25th Anniversary moments with their own team-seasons"
+UI_LABEL = "NFL Moments: more moments"
+BUILD_CAPTION = "Chronological NFL Moments with their own team-seasons"
 HELP_TEXT = (
-    "EXPERIMENTAL / UNWITNESSED. Retail: the ESPN 25th Anniversary mode has 25 moments. Patch: up to 26 more "
+    "EXPERIMENTAL / UNWITNESSED. Retail: NFL Moments has 25 moments. Patch: up to 26 more "
     "(physical rows 26 to 51), each with its own real team-seasons, situation, stadium and uniforms. The menu lists all moments by date; physical identities "
     "and existing completion marks stay stable. Every retail historic team stays as it is. The details screen shows each new moment's real venue name; the "
     "game plays it in the closest stadium on the disc. The original moments and seven added moments save their "
@@ -157,9 +158,13 @@ COUNT_VA, COUNT_RETAIL = 0x20C340, "b819000000c3"
 # from whatever player last owned the spare record (the importer takes the first record with flags & 5 == 1, BFF50).
 # The import now completes the record: the 11-byte site copies the dword +0x0C..+0x0F (the clone already wrote +0x0C
 # from the file, so only +0x0D..+0x0F change) and jumps to the owned code, which copies the whole +0x52 word, replays
-# the two retail instructions and resumes. Nothing else changes: +0x09 and +0x30..+0x33 are zero in every shipped moment
+# the two retail instructions and resumes. Nothing else changes: +0x30..+0x33 are zero in every shipped moment
 # team record and every spare record of the released roster (no Studio module writes them), and +0x2C (the season
 # history pointer) stays the record's own, as in retail.
+#
+# Beta 81: +0x09 now holds hair and headband choices, so it is copied too. The owned code has no room to grow, so the
+# word +0x52 is copied as the dword +0x50..+0x53; +0x50 and +0x51 are two ratings the clone just wrote from the same
+# file record, only limited to 0..100, which every rating of a team file already keeps.
 STAR_VA, STAR_RETAIL, STAR_RESUME = 0xC1D6A, "8b4424100fb68e1c010000", 0xC1D75
 IMPORT_SITE_HEAD = bytes.fromhex("8b4d0c" "894f0c")     # mov ecx,[ebp+0x0C] ; mov [edi+0x0C],ecx
 TEST_VA = 0x20C390
@@ -521,6 +526,16 @@ def compile_records(data, main_rost):
     return out
 
 
+# A goal text of beta 80 and before: it asked for a throw no play in the book makes. Discs that hold it stay recognized.
+PREVIOUS_GOALS = {"Throw Trey Burton's pass to Nick Foles and win Super Bowl LII.":
+                  "Score on fourth down with Nick Foles, then win Super Bowl LII."}
+
+
+def _row_text(body, at):
+    text = sc.utf16(body, sc.rel(body, at))
+    return PREVIOUS_GOALS.get(text, text)
+
+
 def named_previews():
     """The explicit E2 text profile, never arbitrary edits accepted by the recognizer."""
     rows = _read_json(ROOT / "data/espn25_previews_2026.json")["moments"]
@@ -621,7 +636,7 @@ def _related(a, b):
 
 class People(dict):
     """{(first, last, birth year % 100): (pbp_id, photo_id)} of the finished main roster's rostered players, plus
-    ``find``: the same person when the spelling differs (fs1, Noah 10/18: Gregory / Greg Rousseau, Joey Porter Jr.).
+    ``find``: the same person when the spelling differs (fs1, 10/18: Gregory / Greg Rousseau, Joey Porter Jr.).
     A second tier takes the last name, birth date and a related first name; a third the first name, birth date and a
     related last name. The dict keys alone are the strict tier."""
 
@@ -755,7 +770,7 @@ def compile_team(template_raw, team, rows, colleges, identity, people=None, *, a
         if hit:
             v["pbp_id"], v["photo_id"] = hit
         elif retail:
-            # fs1 (Noah 10/18): the scan the 2026 league overwrote lives in an unused id (nfl2k5_moment_scans).
+            # fs1 (10/18): the scan the 2026 league overwrote lives in an unused id (nfl2k5_moment_scans).
             if scans is None:
                 scans = scan_slots()
             if photo_taken(main_photos, retail["photo"], row["first"], row["last"]):
@@ -806,7 +821,8 @@ def compile_team(template_raw, team, rows, colleges, identity, people=None, *, a
     # them again from this roster (PROVED IN GAME, m1c: the template's kick returner slot held the punter).
     row_at = {slot.offset: row for slot, row in zip(players, rows)}
     template_roles = {at: _slot_role(doc, template_raw[32 + t + at]) for at in SPECIAL_TEAMS}
-    for at, index in special_teams(doc.teams[0].slots, row_at, template_roles).items():
+    for at, index in special_teams(doc.teams[0].slots, row_at, template_roles,
+                                   NAMED_RETURNERS.get(team.get("team_key"), {})).items():
         body[t + at] = index
     short = f"{season % 100:02d}"
     for field, text in ((rr.TEAM_NICKNAME, f"{team['nickname']} '{short}"),
@@ -932,6 +948,10 @@ HOLDER, KR1, KR2, KICKER, SNAPPER, PR = 0x194, 0x195, 0x196, 0x197, 0x198, 0x199
 SPECIAL_TEAMS = (HOLDER, KR1, KR2, KICKER, SNAPPER, PR)
 KR_POSITIONS = ("WR", "CB", "FS", "SS", "HB", "FB")      # the returner fix's eligible sets (nfl2k5_returner_fix)
 PR_POSITIONS = ("WR", "CB", "FS", "SS", "HB")
+# The men who returned kicks that season where the best backup is someone else: the punt that ends New Meadowlands
+# Miracle is DeSean Jackson's. A starter may stand here.
+NAMED_RETURNERS = {"eagles_2010": {PR: "DeSean Jackson"},
+                   "patriots_2016": {KR1: "Dion Lewis", PR: "Julian Edelman"}}
 
 
 def returner_score(row):
@@ -966,8 +986,8 @@ def _slot_role(doc, slot):
     return pos, v["depth_rank"] + 1
 
 
-def special_teams(slots, row_at, template_roles):
-    """{team-record offset: roster-slot index} for the six special-teams bytes, chosen from this roster."""
+def special_teams(slots, row_at, template_roles, named=None):
+    """{team-record offset: roster-slot index} for the six special-teams bytes, chosen from this roster; named: {offset: player}."""
     by_slot = [(i, row_at.get(offset)) for i, offset in enumerate(slots)]
     by_slot = [(i, row) for i, row in by_slot if row is not None]
 
@@ -981,10 +1001,18 @@ def special_teams(slots, row_at, template_roles):
                 return max(group, key=lambda x: (returner_score(x[1]), -x[0]))[0]
         return None
 
+    def person(at):
+        name = (named or {}).get(at)
+        if name is None:
+            return None
+        hits = [i for i, row in by_slot if f"{row['first']} {row['last']}" == name]
+        require(len(hits) == 1, f"special teams: {name} is not exactly once in the roster")
+        return hits[0]
+
     out = {}
-    out[KR1] = best(KR_POSITIONS)
+    out[KR1] = best(KR_POSITIONS) if person(KR1) is None else person(KR1)
     out[KR2] = best(KR_POSITIONS, exclude=(out[KR1],))
-    out[PR] = best(PR_POSITIONS)
+    out[PR] = best(PR_POSITIONS) if person(PR) is None else person(PR)
     out[KICKER] = find("K", 1)
     holder = template_roles.get(HOLDER) or ("QB", 2)
     out[HOLDER] = find(*holder) if holder[0] in ("QB", "P") else None
@@ -1086,9 +1114,18 @@ def code_for(code_va, data_va, entries, venue_texts=(), *, order=None, legacy=Fa
 
 
 def star_code(va):
-    """28 bytes (b780): dest word +0x52 = file word +0x52 (depth locks, ability flags, star tag, ability tier, Guardian
-    flag); mov eax,[esp+0x10]; movzx ecx,byte [esi+0x11c]; jmp back; int3 padding. The site (``import_site``) has
-    already copied the dword +0x0C (hair style +0x0D, +0x0E, +0x0F)."""
+    """28 bytes (beta 81): dest dword +0x50 = file dword +0x50 (two ratings the clone wrote from the same bytes, then
+    depth locks, ability flags, star tag, ability tier, Guardian flag); dest byte +0x09 = file byte +0x09 (hair and
+    headband); mov eax,[esp+0x10]; movzx ecx,byte [esi+0x11c]; jmp back. The site (``import_site``) has already copied
+    the dword +0x0C (hair style +0x0D, arm sleeves +0x0E, gear and helmet +0x0F)."""
+    code = bytes.fromhex("8b4d50" "894f50" "8a4d09" "884f09") + bytes.fromhex(STAR_RETAIL)
+    code += b"\xe9" + struct.pack("<i", STAR_RESUME - (va + len(code) + 5))
+    require(len(code) == TABLE_OFFSET - STAR_OFFSET, "star copy size drift")
+    return code
+
+
+def beta80_star_code(va):
+    """The beta 80 body at the same place and behind the same site: the word +0x52 without +0x09."""
     code = bytes.fromhex("668b4d52" "66894f52") + bytes.fromhex(STAR_RETAIL)
     code += b"\xe9" + struct.pack("<i", STAR_RESUME - (va + len(code) + 5))
     code = code.ljust(TABLE_OFFSET - STAR_OFFSET, b"\xcc")
@@ -1195,7 +1232,7 @@ def _recognize(payload, data, *, legacy=False):
     owned = allocations(payload) if any(a["owner"] == OWNER for a in layout["allocations"]) else None
     edits = sites(owned[0]["va"], owned[1]["va"], total, legacy=legacy) if owned else sites(0, 0, total, legacy=legacy)
     states = set()
-    expected = earlier = previous = None
+    expected = earlier = previous = beta80 = None
     if owned and data is not None:
         code, dat = owned
         body = image.read(code["va"], CODE_SIZE)
@@ -1206,6 +1243,8 @@ def _recognize(payload, data, *, legacy=False):
         # beta 76.3 .. beta 79 copied the star bit only, from a plain jump at the site (b780 completes the import)
         previous = (expected[:STAR_OFFSET] + previous_star_code(code["va"] + STAR_OFFSET)
                     + expected[TABLE_OFFSET:])
+        # beta 80 copied everything but +0x09, through the site used today
+        beta80 = expected[:STAR_OFFSET] + beta80_star_code(code["va"] + STAR_OFFSET) + expected[TABLE_OFFSET:]
     row_states = set()
     for label, va, before, after in edits:
         actual = image.read(va, len(before))
@@ -1223,7 +1262,7 @@ def _recognize(payload, data, *, legacy=False):
         (row_states if label in ROW_LABELS else states).add(state)
     if owned:
         states.add("retail" if body == b"\xcc" * CODE_SIZE else
-                   "applied" if expected is not None and body in (expected, earlier, previous) else "foreign")
+                   "applied" if expected is not None and body in (expected, earlier, previous, beta80) else "foreign")
     require(states in ({"retail"}, {"applied"}), "foreign/mixed 25 more moments hooks or owned code")
     # beta 77: the four row-draw hooks are all retail or all installed. A beta 76.5 install is applied without them;
     # apply() completes exactly those call sites (row_hooks_status tells the two apart).
@@ -1303,8 +1342,8 @@ def _complete_row_hooks(payload, data, common):
 
 
 def import_status(payload, data=None):
-    """Which import tail an installed copy carries: 'current' (b780: the whole record, +0x0C..+0x0F and the +0x52
-    word), 'previous' (beta 76.3 .. beta 79: the star bit only), 'earlier' (beta 76.0-76.2: none), 'retail' (no moments
+    """Which import tail an installed copy carries: 'current' (beta 81: the whole record with +0x09), 'beta80' (the
+    same without +0x09), 'previous' (beta 76.3 .. beta 79: the star bit only), 'earlier' (beta 76.0-76.2: none), 'retail' (no moments
     install) or 'foreign'."""
     try:
         data = Data.load() if data is None else data
@@ -1317,6 +1356,8 @@ def import_status(payload, data=None):
         site = image.read(STAR_VA, len(STAR_RETAIL) // 2)
         if body == star_code(code["va"] + STAR_OFFSET) and site == import_site(code["va"]):
             return "current"
+        if body == beta80_star_code(code["va"] + STAR_OFFSET) and site == import_site(code["va"]):
+            return "beta80"
         if body == previous_star_code(code["va"] + STAR_OFFSET) and site == previous_import_site(code["va"]):
             return "previous"
         if body == b"\xcc" * len(body) and site == bytes.fromhex(STAR_RETAIL):
@@ -1327,18 +1368,20 @@ def import_status(payload, data=None):
 
 
 def _complete_import(payload, data, common):
-    """A beta 76.3 .. beta 79 install: rewrite the owned import tail (28 bytes) and its 11-byte site, reseal the
+    """A beta 76.3 .. beta 80 install: rewrite the owned import tail (28 bytes) and its 11-byte site, reseal the
     allocator directory and the sections. Every other owned byte, hook and allocation stays as it is."""
     code, _dat = allocations(payload)
     image = XbeImage(payload)
     buffer = bytearray(payload)
     at_body = code["raw"] + STAR_OFFSET
-    require(bytes(buffer[at_body:at_body + TABLE_OFFSET - STAR_OFFSET]) == previous_star_code(code["va"] + STAR_OFFSET),
-            "the import tail is not the star-only body")
+    old = bytes(buffer[at_body:at_body + TABLE_OFFSET - STAR_OFFSET])
+    beta80 = old == beta80_star_code(code["va"] + STAR_OFFSET)
+    require(beta80 or old == previous_star_code(code["va"] + STAR_OFFSET), "the import tail is not an earlier body")
     buffer[at_body:at_body + TABLE_OFFSET - STAR_OFFSET] = star_code(code["va"] + STAR_OFFSET)
     at_site = image.offset(STAR_VA, len(STAR_RETAIL) // 2)
     before_site = bytes(buffer[at_site:at_site + len(STAR_RETAIL) // 2])
-    require(before_site == previous_import_site(code["va"]), "the import site is not the star-only jump")
+    require(before_site == (import_site if beta80 else previous_import_site)(code["va"]),
+            "the import site does not belong to the import tail")
     buffer[at_site:at_site + len(before_site)] = import_site(code["va"])
     if space.is_scaleout(payload):
         space._seal_scaleout(buffer, space._read_scale_directory(payload))
@@ -1351,7 +1394,8 @@ def _complete_import(payload, data, common):
     result = bytes(buffer)
     require(_recognize(result, data) == "applied" and import_status(result, data) == "current"
             and space.status(result) == "applied", "import tail postcondition failed")
-    return result, dict(common, status="upgraded", upgraded_from="beta-76.3 star-only import tail",
+    return result, dict(common, status="upgraded", upgraded_from="beta-80 import tail without +0x09" if beta80
+                        else "beta-76.3 star-only import tail",
                         changed_bytes=sum(a != b for a, b in zip(payload, result)), file_growth=0,
                         before_sha256=sha(payload), after_sha256=sha(result),
                         edits=[dict(label="star_copy", va=hex(STAR_VA), size=len(before_site), before=before_site.hex(),
@@ -1362,7 +1406,7 @@ def _complete_import(payload, data, common):
 
 def apply(payload, data=None, *, legacy_data=None):
     """Install on a clean base, replay an installed copy unchanged, complete the beta 77 row-draw hooks on a beta
-    76.5 install (four call sites; nothing else moves), or complete the import tail on a beta 76.3 .. 79 install."""
+    76.5 install (four call sites; nothing else moves), or complete the import tail on a beta 76.3 .. 80 install."""
     data = Data.load() if data is None else data
     try:
         state = _recognize(payload, data)
@@ -1379,13 +1423,13 @@ def apply(payload, data=None, *, legacy_data=None):
         if row_hooks_status(payload, data) == "previous":
             original = payload
             payload, receipt = _complete_row_hooks(payload, data, common)
-            if import_status(payload, data) == "previous":     # a real beta 76.5 disc also has the star-only tail
+            if import_status(payload, data) in ("previous", "beta80"):     # a real beta 76.5 disc also has the star-only tail
                 payload, more = _complete_import(payload, data, common)
                 receipt = dict(receipt, upgraded_from=receipt["upgraded_from"] + " + " + more["upgraded_from"],
                                edits=receipt["edits"] + more["edits"], after_sha256=more["after_sha256"],
                                changed_bytes=sum(a != b for a, b in zip(original, payload)))
             return payload, receipt
-        if import_status(payload, data) == "previous":
+        if import_status(payload, data) in ("previous", "beta80"):
             return _complete_import(payload, data, common)
         return payload, dict(common, status="already_applied", changed_bytes=0, edits=[])
     if space.status(payload) == "retail":
@@ -1538,7 +1582,7 @@ def plan_image(disc, data, *, one_pool=False, named=False):
     from . import nfl2k5_resource_growth as growth
     from dataclasses import replace
     main, situ, templates = _disc_inputs(disc, data)
-    require(sha(situ) == RETAIL_SITU_SHA256, "situation.iff is not the retail 25-moment collection")
+    require(sha(retail_title(situ)) == RETAIL_SITU_SHA256, "situation.iff is not the retail 25-moment collection")
     collection = compile_situ(situ, data, main, named=named)
     require(len(collection) % 16 == 0, "the grown collection must stay 16-byte aligned")
     files = compile_files(main, templates, data, one_pool=one_pool)
@@ -1668,11 +1712,11 @@ def _historical_stadiums(data, *, previous=False):
         return {}
     doc = _read_json(path)
     require(isinstance(doc, dict) and doc.get("schema") == "nfl2k5_espn25_fields/v1",
-            "foreign Anniversary field catalog")
+            "foreign NFL Moments field catalog")
     rows = doc.get("moments")
     require(isinstance(rows, list) and all(isinstance(r, dict) for r in rows)
             and [r.get("row") for r in rows] == list(range(1, 52)),
-            "foreign Anniversary field physical order")
+            "foreign NFL Moments field physical order")
     result = {}
     for i, row in enumerate(rows[:RETAIL_COUNT + len(data.moments)]):
         value = row.get("native_stadium_index")
@@ -1689,6 +1733,7 @@ def _historical_stadiums(data, *, previous=False):
 def situ_rows(collection, data):
     """'applied' when a grown situation.iff holds the retail 25 rows (values and texts) and exactly the data's rows."""
     count = RETAIL_COUNT + len(data.moments)
+    collection = retail_title(collection)
     first_len = 32 + sc.u32(collection, 4)
     if sc.u32(collection, 8) != count or len(collection) <= first_len:
         return "foreign"
@@ -1700,7 +1745,7 @@ def situ_rows(collection, data):
     previous_historical = _historical_stadiums(data, previous=True)
     for i in range(count):
         record = body[sc.RECORDS + i * sc.STRIDE:sc.RECORDS + (i + 1) * sc.STRIDE]
-        rows.append([sc.utf16(body, sc.rel(body, sc.RECORDS + i * sc.STRIDE + p)) for p in sc.POINTERS])
+        rows.append([_row_text(body, sc.RECORDS + i * sc.STRIDE + p) for p in sc.POINTERS])
         masked = bytearray(record)
         original = RETAIL_STADIUMS[i] if i < RETAIL_COUNT else data.moments[i - RETAIL_COUNT]["stadium_index"]
         stadium = sc.u32(record, 0x10)
@@ -1736,7 +1781,7 @@ def named_image_status(path):
             return "retail"
         for i, row in enumerate(named_previews()):
             for field, offset in sc.TEXT.items():
-                if sc.utf16(body, sc.rel(body, sc.RECORDS + i * sc.STRIDE + offset)) != row["text"][field]:
+                if _row_text(body, sc.RECORDS + i * sc.STRIDE + offset) != row["text"][field]:
                     return "foreign"
         return "applied"
     except (ValueError, KeyError, IndexError, struct.error, OSError):
@@ -1757,7 +1802,7 @@ def image_status(path, data=None):
             by_id = {e.name_id: e for e in entries}
             names = [f for _k, f, _e, _s, _i in table_entries(data)]
             present = [name_id(f) in by_id for f in names]
-            if sha(situ) == RETAIL_SITU_SHA256 and not any(present):
+            if sha(retail_title(situ)) == RETAIL_SITU_SHA256 and not any(present):
                 return "retail"
             if not all(present):
                 return "foreign"

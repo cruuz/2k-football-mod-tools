@@ -24,7 +24,7 @@
     "default_enabled": false,
     "expose": true,
     "mode": "edit",
-    "reason": "EXPERIMENTAL / UNWITNESSED. All presets off. Noah witnessed the bo v4 snap hook and READ miss 48. V5 follows the loaded team book and adds cancelable native give, keep, pitch and RPO pass. Protected integration is in WIRING.md."
+    "reason": "EXPERIMENTAL / UNWITNESSED. All presets off. The owner witnessed the bo v4 snap hook and READ miss 48. V5 follows the loaded team book and adds cancelable native give, keep, pitch and RPO pass. Protected integration is in WIRING.md."
   },
   "id": "nfl2k5.gameplay.read_option_runtime",
   "input_constraints": [
@@ -45,7 +45,7 @@
   },
   "runtime": {
     "status": "not-tested",
-    "scope": "Noah witnessed the v4 snap hook and HUD on bo. V5 is unwitnessed. Bounded native replays execute the gameplay PLAY loader, menu accessor, assignment prefix, frame dispatcher, delayed snap reception, handoff initialization and ownership event, both animation destructors, carry/pitch/pass initialization and FONT4 glyph renderer. Controller samples, receive-snap entry and ball arrival, post-snap poses, collision-free approach positions, exchange events, task storage and font residency are supplied. Neutral clip initialization, CPU downfield running AI, aiming and GPU/asset leaves are named boundaries. They do not prove natural animation timing, pass release/catch, lateral catch, contact behavior or live engagement.",
+    "scope": "the owner witnessed the v4 snap hook and HUD on bo. V5 is unwitnessed. Bounded native replays execute the gameplay PLAY loader, menu accessor, assignment prefix, frame dispatcher, delayed snap reception, handoff initialization and ownership event, both animation destructors, carry/pitch/pass initialization and FONT4 glyph renderer. Controller samples, receive-snap entry and ball arrival, post-snap poses, collision-free approach positions, exchange events, task storage and font residency are supplied. Neutral clip initialization, CPU downfield running AI, aiming and GPU/asset leaves are named boundaries. They do not prove natural animation timing, pass release/catch, lateral catch, contact behavior or live engagement.",
     "evidence": [
       "ASTRA_READ_OPTION_CONTROLS_REPORT.md",
       "ASTRA_READ_OPTION_V3_REPORT.md",
@@ -61,7 +61,7 @@
         "allowed": "false in Basic, Advanced and Experimental; explicit opt-in"
       }
     ],
-    "notes": "EXPERIMENTAL / UNWITNESSED. Retail: original option controls. Patch: paired reads begin a native handoff after the snap. Do nothing to give. Before the ball leaves the QB, press Black to pull and pitch, or release A after snapping and press A again to pull and keep. On an RPO, press X or the named receiver button to pull and pass. These are Xbox button names; use your controller mapping. The stick waits until the decision. The CPU reads the unblocked edge. Noah witnessed the v4 snap hook and READ line, but these new controls and the animated exchange are unwitnessed. All presets are off. The READ diagnostic lasts until native reset."
+    "notes": "EXPERIMENTAL / UNWITNESSED. Retail: original option controls. Patch: paired reads begin a native handoff after the snap. Do nothing to give. Before the ball leaves the QB, press Black to pull and pitch, or release A after snapping and press A again to pull and keep. On an RPO, press X or the named receiver button to pull and pass. These are Xbox button names; use your controller mapping. The stick waits until the decision. The CPU reads the unblocked edge. The owner witnessed the v4 snap hook and READ line, but these new controls and the animated exchange are unwitnessed. All presets are off. The READ diagnostic lasts until native reset."
   },
   "source_container": {
     "format": "XBE in XDVDFS",

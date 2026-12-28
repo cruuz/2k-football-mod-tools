@@ -23,7 +23,9 @@ import struct
 import sys
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -33,13 +35,13 @@ from mod_editor.core import nfl2k5_history_screen as hist  # noqa: E402
 from mod_editor.core import nfl2k5_history_screen_code as runtime  # noqa: E402
 from mod_editor.core import nfl2k5_xbe_space as space  # noqa: E402
 from mod_editor.core.nfl2k5_cave_oracle import XbeImage  # noqa: E402
-from tests.mod_editor.test_nfl2k5_honors import HAVE_UC, LEAGUE_MODE, SCORES, SEASONS, Machine, _retail  # noqa: E402
+from tests.mod_editor.test_nfl2k5_honors import HAVE_UC, LEAGUE_MODE, SCORES, SEASONS, XBE, Machine, _retail  # noqa: E402
 
 from mod_editor.core import nfl2k5_champions_history as champions_history  # noqa: E402
 
 # ---- the j23-footer body (nfl2k5_franchise_extension, envelope 1), as the History screen reads it ---------------------
 J23_BLOCKS = {1: (0x0200, 18960), 2: (0x4C10, 528), 3: (0x4E20, 9520), 4: (0x7350, 16176), 5: (0xB280, 4624),
-              6: (0xC490, 12304)}
+              6: (0xC490, 12304), 8: (0xF4A0, 8208), 9: (0x114B0, 3152), 10: (0x12100, 15408)}
 J23_BODY_SIZE = 0x18000 - 16
 POSITIONS = ("QB", "K", "P", "WR", "CB", "FS", "SS", "HB", "FB", "TE", "OLB", "ILB", "C", "G", "T", "DT", "DE")
 
@@ -52,7 +54,7 @@ def adler(data: bytes, a: int = 1, b: int = 0) -> int:
 
 
 def j23_body(blocks: dict) -> bytes:
-    """A sealed body: header, the 16-slot directory (blocks 1..6 present, version 1), the blocks at their offsets."""
+    """A sealed body: header, the 16-slot directory (blocks 1..6, 8, 9 and 10 present, version 1), the blocks at their offsets."""
     body = bytearray(J23_BODY_SIZE)
     body[0:8] = b"2K5XTND1"
     struct.pack_into("<HHIHHHH", body, 8, 1, 64, J23_BODY_SIZE, 0x40, 16, 16, 0)
@@ -131,9 +133,9 @@ class StaticTests(unittest.TestCase):
 
     def test_template_fits_and_links_only_to_known_symbols(self):
         self.assertLessEqual(len(runtime.CODE), hist.CODE_SIZE)
-        self.assertEqual(hist.REQUESTS, (("nfl2k5_history_screen", "code", 0x4800, 16),
+        self.assertEqual(hist.REQUESTS, (("nfl2k5_history_screen", "code", 0x5800, 16),
                                          ("nfl2k5_history_screen", "data", 64, 16),
-                                         ("nfl2k5_history_screen", "read_only", 0x9000, 16)))
+                                         ("nfl2k5_history_screen", "read_only", 0xB000, 16)))
         for offset, kind, symbol, _value in runtime.RELOCATIONS:
             self.assertIn(kind, (1, 2))
             self.assertIn(symbol, ("code", "state", "ro", "xtnd_ptr"))
@@ -159,14 +161,21 @@ class StaticTests(unittest.TestCase):
 
     def test_sites(self):
         rows = hist.sites(0x1600000, 0x1800000, 0x400)
-        self.assertEqual([r[0] for r in rows], ["espn_rows", "schedule_input"])
-        espn, schedule = rows
+        self.assertEqual([r[0] for r in rows], ["espn_rows", "schedule_input", "cpoy_vote", "sa_getter_tbl",
+                                                "sa_title_card", "sa_trophy_tbl", "sa_next_max", "sa_prev_max",
+                                                "sa_title_sub"])
+        espn, schedule = rows[:2]
         self.assertEqual((espn[1], espn[2], espn[3]), (0x525674, struct.pack("<I", 0x5253C0), struct.pack("<I", 0x1800400)))
         self.assertEqual((schedule[1], schedule[2]), (0x24D2E5, bytes.fromhex("f7c320020000")))
         self.assertEqual(schedule[3][0], 0xE8)
         self.assertEqual(schedule[3][5], 0x90)
         self.assertEqual(0x24D2E5 + 5 + struct.unpack_from("<i", schedule[3], 1)[0],
                          hist.labels(0x1600000)["hist_schedule_hook"])
+        cpoy = rows[2]
+        self.assertEqual((cpoy[1], cpoy[2]), (0x115A30, bytes.fromhex("83ec685733")))
+        self.assertEqual(cpoy[3][0], 0xE9)
+        self.assertEqual(0x115A30 + 5 + struct.unpack_from("<i", cpoy[3], 1)[0],
+                         hist.labels(0x1600000)["cpoy_vote_entry"])
 
     def test_the_owner_is_late(self):
         self.assertIn("nfl2k5_history_screen", space.LATE_OWNERS)
@@ -229,18 +238,17 @@ class StaticTests(unittest.TestCase):
         names = hist.ro_field(content, "names")
 
         def name(offset):
-            end = content.index(b"\0", names + offset)
-            return content[names + offset:end].decode()
+            return hist.pool_name(content[names:], offset)
 
         k = hist.CLUBS_2026.index("NYG")
         aliases = content[clubs + 16 * k:clubs + 16 * k + 12]
         first, count = struct.unpack_from("<HH", content, clubs + 16 * k + 12)
         self.assertEqual(aliases[:4], b"NYG\0")
         self.assertEqual(count, 5)
-        years = [struct.unpack_from("<H", content, seasons + 10 * (first + i))[0] for i in range(count)]
+        years = [1900 + content[seasons + 7 * (first + i)] for i in range(count)]
         self.assertEqual(years, [2025, 2024, 2023, 2022, 2011])
-        line = seasons + 10 * (first + 4)
-        year, w, l, t, place_playoff, coach = struct.unpack_from("<HBBBBH", content, line)
+        line = seasons + 7 * (first + 4)
+        year, w, l, t, place_playoff, coach = struct.unpack_from("<BBBBBH", content, line)
         self.assertEqual((w, l, t, place_playoff & 15, place_playoff >> 4, name(coach)), (9, 7, 0, 1, 5, "C. THREE"))
         rams = hist.CLUBS_2026.index("LA")
         self.assertEqual(content[clubs + 16 * rams:clubs + 16 * rams + 12], b"LAR\0LA\0\0STL\0")
@@ -250,7 +258,7 @@ class StaticTests(unittest.TestCase):
     def test_a_seed_that_does_not_fit_leaves_out_club_leaders_then_club_records(self):
         doc = seed_document()
         doc["club_leaders"] = [{"club": "NYG", "category": "passing_yards", "rank": 1, "value": i,
-                                "name": f"Leader Number{i:05d}", "position": "QB"} for i in range(2000)]
+                                "name": f"Leader Number{i:05d}", "position": "QB"} for i in range(3000)]
         content, dropped = hist.build_ro_fitting(0x1800000, 0x1600000, bytes(624), doc)
         self.assertEqual(dropped, ["club_leaders"])
         self.assertEqual(hist.ro_field(content, "leaders"), 0)
@@ -260,7 +268,8 @@ class StaticTests(unittest.TestCase):
 
     def test_footer_blocks_and_the_encoder(self):
         self.assertEqual(hist.FOOTER_MAGIC, b"2K5XTND1")
-        self.assertEqual({k: v[1] for k, v in hist.FOOTER_BLOCKS.items()}, {k: v[1] for k, v in J23_BLOCKS.items()})
+        read = {k: v for k, v in J23_BLOCKS.items() if k != 8}          # 8 (playoffs) is the capture's own
+        self.assertEqual({k: v[1] for k, v in hist.FOOTER_BLOCKS.items()}, {k: v[1] for k, v in read.items()})
         body = j23_body({})
         self.assertEqual(len(body), J23_BODY_SIZE)
         try:
@@ -269,14 +278,11 @@ class StaticTests(unittest.TestCase):
             return                                     # the footer branch is not in this tree yet
         view = ext.read_body(body)
         self.assertTrue(view["header_ok"], view)
-        self.assertEqual(sorted(view["blocks"]), [1, 2, 3, 4, 5, 6])
+        self.assertEqual(sorted(view["blocks"]), sorted(J23_BLOCKS))
         for block in ext.BLOCKS:
-            if block.id not in J23_BLOCKS:
-                # b780-int: j23's later blocks (8: playoffs, the Hall of Fame counters) are not read by the screen; they
-                # must sit after every block it reads, so the screen's offsets stay the footer's
-                self.assertGreaterEqual(block.offset, max(off + size for off, size in J23_BLOCKS.values()), block.name)
-                continue
             self.assertEqual((block.offset, block.size), J23_BLOCKS[block.id])
+            if block.id not in read:
+                continue
             self.assertEqual(hist.FOOTER_BLOCKS[block.id], (block.name, block.size))
         self.assertEqual(ext.pack_person("T", "BRADY", "QB"), person("T", "BRADY", "QB"))
 
@@ -284,7 +290,7 @@ class StaticTests(unittest.TestCase):
         source = (ROOT / "tools/nfl2k5_history_screen/runtime.c").read_text(encoding="utf-8")
         for fragment in ("#define X_SEASONS 1", "#define X_TOTALS 2", "#define X_RECORDS 3", "#define X_LEADERS 4",
                          "#define X_HALL 5", "#define X_BOX 6", "#define SEASON_RECORD 592u", "#define BOX_ENTRY 512u",
-                         "#define LEAGUE_RECORDS_AT 9232u", "#define LEAGUE_LEADERS_AT 15376u"):
+                         "#define LEAGUE_LEADERS_AT 15376u"):
             self.assertIn(fragment, source)
 
     def test_seed_schema_shapes_of_j5(self):
@@ -300,13 +306,40 @@ class StaticTests(unittest.TestCase):
                                {"category": "points", "scope": "career", "value": 2673, "holders": [{"name": "X"}]}],
                "hall_of_fame": {"through_class": 2026, "members": [{"name": "Drew Brees", "class": 2026,
                                                                     "position": "QB", "club": "NO"}]}}
-        seasons, awards, book, hof, _records, _leaders = hist._seed_tables(doc)
+        seasons, awards, book, hof, _records, _leaders, _nfl = hist._seed_tables(doc)
         self.assertEqual(seasons["SEA"][0]["playoff"], 5)
         self.assertEqual(awards["sbmvp"][0]["name"], "Kenneth Walker")
-        self.assertEqual(len(book), 1)                   # points have no footer category
+        self.assertEqual([(r["name"], r["coholder"]) for r in book],
+                         [("Michael Strahan", False), ("T. J. Watt", True), ("X", False)])
+        self.assertEqual(book[-1]["category"], hist.BOOK_CATEGORIES.index("points"))
         self.assertEqual((book[0]["value"], book[0]["year"], book[0]["name"], book[0]["club"]),
                          (45, 2001, "Michael Strahan", "NYG"))
         self.assertEqual((hof[0]["year"], hof[0]["name"], hof[0]["pos"]), (2026, "Drew Brees", 0))
+
+    def test_full_seed_keeps_all_record_holders_and_award_winners_within_allocation(self):
+        seed = hist.load_seed()
+        if seed is None:
+            self.skipTest("real-history seed is unavailable")
+        _s, awards, book, _h, _r, _l, _n = hist._seed_tables(seed)
+        self.assertEqual(len({(r["category"], r["kind"]) for r in book}), 52)
+        self.assertEqual(len(book), sum(len(r["holders"]) for r in seed["nfl_records"]))
+        self.assertEqual(sum(map(len, awards.values())), sum(len(r["winners"]) for r in seed["awards"]["winners"]))
+        ro, dropped = hist.build_ro_fitting(0x1800000, 0x1600000, bytes(624), seed)
+        self.assertEqual(dropped, [])
+        self.assertEqual(hist.ro_field(ro, "book_count"), 68)
+
+    def test_real_seed_record_book_sacks_are_not_doubled(self):
+        """I11: data/nfl2k5_history_2026.json stores nfl_records sacks_half in half sacks ('unit': 'half sacks').
+        _seed_tables must keep 14 / 46 / 400 half-sacks (displayed as 7 / 23 / 200), not double them to 28 / 92 / 800."""
+        seed = hist.load_seed()
+        if seed is None:
+            self.skipTest("real-history seed is unavailable")
+        _s, _a, book, _h, _r, _l, _n = hist._seed_tables(seed)
+        sacks_cat = hist.BOOK_CATEGORIES.index("sacks_half")
+        sack_rows = {(r["kind"], r["name"]): r["value"] for r in book if r["category"] == sacks_cat}
+        self.assertEqual(sack_rows[(0, "Derrick Thomas")], 14)
+        self.assertEqual(sack_rows[(1, "Myles Garrett")], 46)
+        self.assertEqual(sack_rows[(2, "Bruce Smith")], 400)
 
     def test_j5b_leaders_document(self):
         """j5b-leaders' document (nfl2k5_franchise_leaders/v1): career top three, the season and game record holders,
@@ -323,7 +356,7 @@ class StaticTests(unittest.TestCase):
             "LAR": {"career": {"receptions": [{"rank": 1, "name": "Rams Catcher", "position": "WR", "value": 942}]},
                     "season": {}, "game": {}}}}
         merged = hist.with_leaders(seed_document(), doc)
-        _s, _a, _b, _h, records, leaders = hist._seed_tables(merged)
+        _s, _a, _b, _h, records, leaders, _n = hist._seed_tables(merged)
         sacks = hist.LEADER_CATEGORIES.index("sacks_half")
         self.assertIn(dict(category=sacks, rank=0, name="Pass Rusher", value=283, pos=16), leaders["NYG"])
         self.assertEqual([r["value"] for r in leaders["NYG"] if r["category"] == 0], [8999, 8998, 8997])
@@ -387,8 +420,20 @@ class NativeTests(unittest.TestCase):
             sp = mm.reg("ESP")
             mm.rects.append(tuple(mm.float_at(sp + 4 + 4 * i) for i in range(5)))
         m.hook(0x6BBE0, rect, 20)
+        m.subbars = []
+
+        def subbar(mm):
+            sp = mm.reg("ESP")
+            text = mm.wide(mm.reg("ECX"))
+            style = mm.reg("EDX")
+            x, y, z, min_w = (mm.float_at(sp + 4 + 4 * i) for i in range(4))
+            font, color = mm.get(sp + 28), mm.get(sp + 32)
+            mm.subbars.append((text, style, x, y, z, min_w, font, color))
+            mm.text.append((text, font, 3, color, (x, y, z)))
+        m.hook(0x6BC30, subbar, 32)
         m.sounds = []
-        m.hook(0x14D390, lambda mm: mm.sounds.append(1))
+        m.put(0xAA26B4, 1)       # sound enabled: the real player hashes the UTF-16 cue passed in ECX
+        m.uc.hook_add(m.u.UC_HOOK_CODE, lambda *_: m.sounds.append(m.reg("ECX")), begin=0x89DA0, end=0x89DA0)
         m.uc.mem_map(self.WORDS, 0x1000)
         m.uc.mem_map(self.FOOTER, 0x20000)
         if footer is not None:
@@ -434,10 +479,17 @@ class NativeTests(unittest.TestCase):
         m.uc.emu_start(va, m.STOP, count=budget)
         assert m.reg("EIP") == m.STOP, hex(m.reg("EIP"))
 
-    def draw(self, m, page=0, club=0, scroll=0, award=0, filt=0):
+    S_SELECT, S_VIEW, S_GROUP, S_BOOK = 9, 10, 11, 12       # the state words of the list and of the pages' tabs
+
+    def draw(self, m, page=0, club=0, scroll=0, award=0, filt=0, tab=0):
+        """``scroll``: the first line shown (the chosen line is the last one in sight, so the list may stay there);
+        ``tab``: the list of RECORDS, LEADERS and NFL RECORDS, left to right."""
         m.call(self.at["hist_enter"], ecx=m.manager)
         for i, v in enumerate((page, club, scroll, award, filt)):
             m.put(self.state + 4 * i, v)
+        m.put(self.state + 4 * self.S_SELECT, scroll and scroll + 6)
+        for word in (self.S_VIEW, self.S_GROUP, self.S_BOOK):
+            m.put(self.state + 4 * word, tab)
         m.text.clear()
         m.rects.clear()
         m.call(self.at["hist_draw"], ecx=m.manager)
@@ -463,9 +515,9 @@ class NativeTests(unittest.TestCase):
         texts = self.draw(m, page=0, club=0)
         self.assertIn("NEW YORK GIANTS".upper(), [t.upper() for t in texts])
         rows = self.rows(m)
-        self.assertEqual(rows[0], ["SINCE 2026: NO SEASONS PLAYED YET"])   # the franchise's first season
+        self.assertEqual(rows[0], ["SINCE 2026: FIRST SEASON IS BEING PLAYED"])   # the franchise's first season
         self.assertEqual(rows[1], ["YEAR", "W-L-T", "DIV", "PLAYOFFS", "HEAD COACH"])
-        self.assertEqual(rows[2], ["2025", "4-13", "4TH", "C. ONE"])
+        self.assertEqual(rows[2], ["2025", "4-13", "4TH", "MISSED", "C. ONE"])
         self.assertEqual(rows[5], ["2022", "9-7-1", "3RD", "LOST DIVISIONAL", "C. ONE"])
         self.assertEqual(rows[6], ["2011", "9-7", "1ST", "WON SUPER BOWL", "C. THREE"])
         self.assertEqual(len(m.rects), 10)
@@ -473,6 +525,84 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(m.rects[9][:2], (40.0, 358.0))
         self.assertIn("SEASONS", texts)
         self.assertIn("HALL OF FAME", texts)
+
+    def test_a_beta80_install_is_recognized_and_a_mixed_install_is_foreign(self):
+        from mod_editor.core import nfl2k5_history_screen_code_b780 as old
+        from mod_editor.core import nfl2k5_rdata_sites as rdata
+        payload = self.retail
+        if space.status(payload) != "applied":
+            payload, _ = space.apply(payload, hist.REQUESTS, scaleout=True)
+        alloc = hist.allocations(payload)
+        cv, rv, dv = [alloc[k]["va"] for k in ("code", "read_only", "data")]
+        item_rows = XbeImage(payload).read(hist.ESPN_ROWS, hist.ESPN_ROW_SIZE * hist.ESPN_RETAIL_ROWS)
+        with mock.patch.object(hist, "labels", return_value=hist.labels(cv, template=old)):
+            ro = hist.build_ro(rv, cv, item_rows, seed_document())
+        payload, _ = space.install_read_only(payload, hist.OWNER, ro)
+        payload, _ = space.install_code(payload, hist.OWNER, hist.code_for(cv, dv, rv, template=old))
+        payload, _ = rdata.apply(payload, hist.sites(cv, rv, hist.ro_rows_offset(ro), template=old), hist.OWNER)
+        self.assertEqual(hist.status(payload), "previous")
+        with self.assertRaisesRegex(ValueError, "beta 80"):
+            hist.install(payload)
+        damaged = bytearray(payload)
+        damaged[XbeImage(payload).offset(cv)+256] ^= 1
+        self.assertEqual(hist.status(bytes(damaged)), "foreign")
+
+    def test_elapsed_seasons_without_saved_club_totals(self):
+        for elapsed, expected in ((1, "1 SEASON COMPLETED"), (5, "5 SEASONS COMPLETED")):
+            with self.subTest(elapsed=elapsed):
+                m = self.machine(seasons=elapsed)
+                self.assertEqual(self.draw_rows(m)[0], ["SINCE 2026: " + expected])
+
+    def test_headers_fit_with_the_retail_menu_fonts(self):
+        pack = XBE.parent / "vc_53450030/0"
+        if not pack.is_file():
+            self.skipTest("retail FONT archive is unavailable")
+        from tools.nfl2k5_scorebug_projection import read_fonts
+        m = self.machine()
+        # Load the screen's three real fonts and leave selection, measurement, alignment and positioning native.
+        m._hooks.clear()
+        arena = 0x3200000
+        m.uc.mem_map(arena, 0x40000)
+        fonts = {}
+        for font in read_fonts(pack):
+            if font.slot not in (3, 4, 8):
+                continue
+            obj = arena + font.object_offset
+            m.uc.mem_write(arena, font.decoded)
+            m.put(obj + 8, arena + font.range_offset)
+            for row in font.ranges:
+                m.put(arena + row["record_offset"] + 4, arena + row["glyph_records_offset"])
+            m.put(0xA90ECC + 4 * font.slot, obj)
+            fonts[obj] = font, {g.codepoint: g for g in font.glyphs}
+            arena += (len(font.decoded) + 4095) & -4096
+        m.hook(0x6BBE0, lambda mm: None, 20)
+        extents = {}
+        def capture(mm):
+            ctx = mm.reg("ECX")
+            label = mm.wide(mm.reg("EDX"))
+            font, glyphs = fonts[mm.get(ctx)]
+            x = mm.float_at(ctx + 16)
+            pen, left, right = 0, 0, 0
+            for char in label:
+                glyph = glyphs.get(ord(char))
+                if char == " " or glyph is None:
+                    pen += font.space_advance
+                else:
+                    left, right = min(left, pen + glyph.left), max(right, pen + glyph.right)
+                    pen += glyph.advance
+            if mm.get(ctx + 0x64) == 2:
+                x -= pen
+            extents[label] = (x + left, x + right)
+        m.hook(0xF1C70, capture)
+        for page, labels in ((0, ("YEAR", "W-L-T", "DIV", "PLAYOFFS", "HEAD COACH")),
+                             (1, ("CATEGORY", "RECORD", "PLAYER", "POS", "YEAR")),
+                             (2, ("CATEGORY", "TOTAL", "PLAYER", "POS")),
+                             (3, ("CATEGORY", "RECORD", "PLAYER", "CLUB", "YEAR")),
+                             (5, ("CLASS", "MEMBER", "POS", "CLUB"))):
+            extents.clear()
+            self.draw(m, page=page)
+            for left, right in zip(labels, labels[1:]):
+                self.assertLess(extents[left][1], extents[right][0], (page, left, right, extents))
 
     def test_rams_seed_found_by_a_retail_label(self):
         m = self.machine()
@@ -509,8 +639,9 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(rows[0], ["SINCE 2026: 24-10   PLAYOFFS 2   DIVISION TITLES 2   SUPER BOWLS 1"])
         self.assertEqual(rows[2], ["2027", "13-4", "1ST", "WON SUPER BOWL", "C. NEWMAN"])
         self.assertEqual(rows[3], ["2026", "11-6", "1ST", "LOST DIVISIONAL", "C. NEWMAN"])
-        self.assertEqual(rows[4], ["2025", "4-13", "4TH", "C. ONE"])
-        # scrolled: 7 lines, 8 rows: the scroll clamps to 0
+        self.assertEqual(rows[4], ["2025", "4-13", "4TH", "MISSED", "C. ONE"])
+        self.assertEqual(rows[9], ["SCORED 400, ALLOWED 300.  CHAMPIONS: NEW YORK GIANTS"])    # the chosen line's note
+        # scrolled: 7 lines, 7 rows: the scroll clamps to 0
         self.draw(m, page=0, club=0, scroll=5)
         self.assertEqual(m.get(self.state + 8), 0)
         # another club has no line in those seasons: the year shows alone
@@ -521,22 +652,78 @@ class NativeTests(unittest.TestCase):
         m = self.machine()
         self.draw(m, page=4, award=0)
         rows = self.rows(m)
-        self.assertEqual(rows[0], ["YEAR", "PLAYER", "POS", "CLUB"])
-        self.assertEqual(rows[1], ["2025", "T. PASSER", "QB", "STL"])   # the Rams under the game's label
-        self.assertEqual(rows[2], ["2024", "O. PASSER", "QB", "BUF"])
+        self.assertEqual(rows[0], ["2 WINNERS"])
+        self.assertEqual(rows[1], ["YEAR", "PLAYER", "POS", "CLUB"])
+        self.assertEqual(rows[2], ["2025", "T. PASSER", "QB", "STL"])   # the Rams under this game's label
+        self.assertEqual(rows[3], ["2024", "O. PASSER", "QB", "BUF"])
         texts = self.draw(m, page=4, award=6)
         self.assertIn("COACH OF THE YEAR", texts)
-        self.assertEqual(self.rows(m)[1], ["2025", "C. FOUR", "NE"])
+        self.assertEqual(list(self.rows(m).values())[1:3], [["YEAR", "COACH", "CLUB"], ["2025", "C. FOUR", "NE"]])
         self.draw(m, page=4, award=2)
-        self.assertEqual(self.rows(m)[1], ["2025", "E. RUSHER", "DE", "CLE"])
+        self.assertEqual(self.rows(m)[2], ["2025", "E. RUSHER", "DE", "CLE"])
 
     def test_awards_with_franchise_winners(self):
         m = self.machine(j23_body(self.season_footer()))
         self.draw(m, page=4, award=0)
         rows = self.rows(m)
-        self.assertEqual(rows[1], ["2027", "J. SMITH", "HB", "ARI"])
-        self.assertEqual(rows[2], ["2026", "-"])                 # a season with no MVP kept
-        self.assertEqual(rows[3], ["2025", "T. PASSER", "QB", "STL"])
+        self.assertEqual(rows[0], ["4 WINNERS, 2 SINCE 2026"])
+        self.assertEqual(rows[2], ["2027", "J. SMITH", "HB", "ARI"])
+        self.assertEqual(rows[3], ["2026", "-"])                 # a season with no MVP kept
+        self.assertEqual(rows[4], ["2025", "T. PASSER", "QB", "STL"])
+
+    ARENA = 0x7C00000
+
+    def bowls(self, block, base=2026):
+        """The SUPER BOWLS list with this champions block at the end of the arena, behind the reserve block."""
+        m = self.machine(base=base)
+        m.uc.mem_map(self.ARENA, 0x3000)
+        m.put(ROSTER, self.ARENA)
+        m.put(0xB72808, 0x3000)
+        m.uc.mem_write(self.ARENA + 0x2C00, b"2K5RSV2\0" + bytes(344) + block)
+        self.draw(m, page=4, award=8)
+        return m
+
+    def test_super_bowls_list(self):
+        """b82: the last 22 Super Bowls, the real ones of the disc: every line equals the stored block, the newest first."""
+        block = champions_history.seeded_block()
+        stored = champions_history.read_block(block)
+        self.assertEqual(len(stored), 22)
+        names = [CLUBS[k][2].upper() for k in GAME_ORDER]
+        for first in range(0, 22, 5):
+            m = self.bowls(block)
+            self.draw(m, page=4, award=8, scroll=first)
+            rows = self.rows(m)
+            self.assertEqual(rows[0], ["22 SUPER BOWLS"])
+            self.assertEqual(rows[1], ["YEAR", "WINNER", "SCORE", "LOSER", "MVP"])
+            top = min(first, 15)
+            for r in range(7):
+                e = stored[top + r]
+                line = [x.upper() for x in rows[2 + r]]
+                self.assertEqual(line[:4], [str(e["super_bowl"] + 1965), names[e["champion"]],
+                                            f"{e['champion_points']}-{e['runner_up_points']}", names[e["runner_up"]]])
+                self.assertTrue(e["super_bowl_mvp"]["position"] in line[4], (line, e))
+        m = self.bowls(block)
+        note, = self.rows(m)[9]
+        self.assertTrue(note.startswith("SUPER BOWL LX: "), note)
+        self.assertIn("SUPER BOWLS", [t[0] for t in m.subbars])
+
+    def test_super_bowls_high_score_empty_and_damaged(self):
+        big = bytearray(champions_history.seeded_block().ljust(292, b"\0"))           # the runtime's version 3 entry: 70-1023
+        big[8] = 3
+        slot = 61 % 22
+        entry = (3 | 7 << 5 | (70 & 127) << 10 | (1023 & 127) << 17).to_bytes(3, "little")
+        big[28 + 11 * slot:28 + 11 * slot + 11] = bytes([61]) + entry + bytes(6) + b"\x80"
+        big[270 + slot] = 70 >> 7 | (1023 >> 7) << 4
+        big[12:16] = zlib.adler32(bytes(big[16:]), zlib.adler32(bytes(big[:12]))).to_bytes(4, "little")
+        line = self.rows(self.bowls(bytes(big)))[2]
+        self.assertEqual(line[0], "2026")
+        self.assertEqual(line[2], "70-1023")
+        self.assertEqual(len(line), 4)                                          # no MVP kept
+        damaged = bytearray(champions_history.seeded_block())
+        damaged[40] ^= 1
+        for block in (bytes(270), bytes(damaged)):
+            m = self.bowls(block)
+            self.assertEqual(self.rows(m)[2], ["NO SUPER BOWLS YET"])
 
     def test_hall_of_fame_page_and_filter(self):
         hall = bytearray(4624)
@@ -548,30 +735,33 @@ class NativeTests(unittest.TestCase):
         m = self.machine(j23_body({5: bytes(hall)}))
         self.draw(m, page=5, filt=0)
         rows = self.rows(m)
-        self.assertEqual(rows[0], ["CLASS", "MEMBER", "POS", "CLUB"])
-        self.assertEqual(rows[1], ["2031", "A. NEWMAN", "WR", "NYG"])
+        self.assertEqual(rows[1], ["CLASS", "MEMBER", "POS", "CLUB"])
+        self.assertEqual(rows[2], ["2031", "A. NEWMAN", "WR", "NYG"])
         # the footer's 2026 inductee belongs to a class the seed lists (its newest is 2026): listed once, by the seed
-        self.assertEqual(rows[2], ["2026", "M. TWO", "QB", "NO"])
-        self.assertEqual(rows[3], ["2025", "M. ONE", "CB", "PHI"])
-        self.assertEqual(rows[4], ["2025", "M. THREE", "OLB", "NYG"])
+        self.assertEqual(rows[3], ["2026", "M. TWO", "QB", "NO"])
+        self.assertEqual(rows[4], ["2025", "M. ONE", "CB", "PHI"])
+        self.assertEqual(rows[5], ["2025", "M. THREE", "LB", "NYG"])    # "LB" in the source: the side is not known
         texts = self.draw(m, page=5, filt=1)             # the Giants only
         self.assertIn("NEW YORK GIANTS", [t.upper() for t in texts])
         rows = self.rows(m)
-        self.assertEqual(rows[1], ["2031", "A. NEWMAN", "WR", "NYG"])
-        self.assertEqual(rows[2], ["2025", "M. THREE", "OLB", "NYG"])
-        self.assertNotIn(3, rows)
+        self.assertEqual(rows[2], ["2031", "A. NEWMAN", "WR", "NYG"])
+        self.assertEqual(rows[3], ["2025", "M. THREE", "LB", "NYG"])
+        self.assertNotIn(4, rows)
 
     def test_record_book_and_club_records(self):
         m = self.machine()
         texts = self.draw(m, page=3)
         self.assertIn("NATIONAL FOOTBALL LEAGUE", texts)
         rows = self.rows(m)
-        self.assertEqual(rows[1], ["PASS YARDS", "SEASON", "5,477", "R. PASSER (DEN)", "2013"])
-        self.assertEqual(rows[2], ["RUSH YARDS", "GAME", "296", "R. RUNNER (MIN)", "2007"])
-        self.draw(m, page=1, club=0)
-        rows = self.rows(m)
-        self.assertEqual(rows[1], ["PASS YARDS", "SEASON", "4,933", "G. PASSER", "2011"])
-        # a franchise league record that beats the real NFL record replaces it, marked NEW (records block, league part)
+        self.assertEqual(rows[0], ["SEASON", "GAME", "CAREER", "PLAYOFF GAME"])
+        self.assertEqual(rows[1], ["CATEGORY", "RECORD", "PLAYER", "CLUB", "YEAR"])
+        self.assertEqual(rows[2], ["PASS YARDS", "5,477", "R. PASSER", "DEN", "2013"])
+        # a category whose real record this seed does not know is left out
+        self.assertEqual(self.draw_rows(m, page=3, tab=1)[2], ["RUSH YARDS", "296", "R. RUNNER", "MIN", "2007"])
+        self.assertNotIn(3, self.draw_rows(m, page=3, tab=1))
+        self.assertNotIn(2, self.draw_rows(m, page=3, tab=3))                # no playoff records in this seed
+        self.assertEqual(self.draw_rows(m, page=1)[2], ["PASS YARDS", "4,933", "G. PASSER", "QB", "2011"])
+        # a franchise record that beats the real one replaces it; the old holder stays in the line below
         records = bytearray(9520)
         e = 9232 + 12 * (0 * 2 + 1)                      # passing yards, season
         records[e:e + 7] = person("Z", "ARM", "QB")
@@ -579,32 +769,44 @@ class NativeTests(unittest.TestCase):
         e = 16 + 12 * ((0 * 12 + 0) * 2 + 1)             # the Giants' club record, passing yards, season
         records[e:e + 7] = person("Z", "ARM", "QB")
         struct.pack_into("<BHBB", records, e + 7, 1, 5600, 2028 - 1900, 0)
-        m = self.machine(j23_body({3: bytes(records)}))
-        self.draw(m, page=3)
-        self.assertEqual(self.rows(m)[1], ["PASS YARDS", "SEASON", "5,600", "Z. ARM (BUF)", "NEW 2028"])
-        self.draw(m, page=1, club=0)
-        self.assertEqual(self.rows(m)[1], ["PASS YARDS", "SEASON", "5,600", "Z. ARM", "NEW 2028"])
+        for played, mark in ((2, ["NEW"]), (3, [])):     # "NEW" only in the season it was set (2028)
+            with self.subTest(played=played):
+                m = self.machine(j23_body({3: bytes(records)}), seasons=played)
+                rows = self.draw_rows(m, page=3)
+                self.assertEqual(rows[0][-1], "1 NEW SINCE 2026")
+                self.assertEqual(rows[2], ["PASS YARDS", "5,600", "Z. ARM", "BUF", "2028"] + mark)
+                self.assertEqual(rows[9], ["NEW IN 2028.  BEFORE: R. PASSER, 5,477 (2013)"])
+                rows = self.draw_rows(m, page=1)
+                self.assertEqual(rows[2], ["PASS YARDS", "5,600", "Z. ARM", "QB", "2028"] + mark)
+                self.assertEqual(rows[9], ["NEW IN 2028.  BEFORE: G. PASSER, 4,933 (2011)"])
+        # below the real record it does not count; without a real record to compare it is not shown at all
+        struct.pack_into("<H", records, 16 + 12 + 8, 4000)
+        e = 16 + 12 * (0 * 24 + 3)                       # the Giants' passing touchdowns: no real record in this seed
+        records[e:e + 7] = person("Z", "ARM", "QB")
+        struct.pack_into("<BHBB", records, e + 7, 1, 20, 2028 - 1900, 0)
+        rows = self.draw_rows(self.machine(j23_body({3: bytes(records)}), seasons=2), page=1)
+        self.assertEqual(rows[0], ["SEASON", "GAME"])
+        self.assertEqual(rows[2], ["PASS YARDS", "4,933", "G. PASSER", "QB", "2011"])
+        self.assertNotIn("Z. ARM", [cell for row in rows.values() for cell in row])
 
     def test_leaders_page(self):
         m = self.machine()
-        self.draw(m, page=2, club=0)
-        rows = self.rows(m)
-        self.assertEqual(rows[1], ["PASS YARDS", "1.", "57,023", "G. PASSER"])
-        self.assertEqual(rows[2], ["2.", "33,462", "O. PASSER"])
-        self.draw(m, page=2, club=3)
-        self.assertEqual(self.rows(m)[1], ["NO ALL-TIME LEADERS IN THIS BUILD YET"])
-        # the footer's table (seeded at the franchise start, counted since) is the live one; NEW marks franchise entries
+        rows = self.draw_rows(m, page=2, club=0)
+        self.assertEqual(rows[0], ["PASSING", "RUSHING", "RECEIVING", "DEFENSE"])
+        self.assertEqual(rows[2], ["PASS YARDS", "57,023", "1. G. PASSER", "QB"])
+        self.assertEqual(rows[3], ["33,462", "2. O. PASSER", "QB"])
+        self.assertEqual(rows[9], ["23,561 AHEAD OF O. PASSER"])
+        self.assertEqual(self.draw_rows(m, page=2, club=3)[2], ["NO LEADERS YET"])
+        # the footer's table (seeded at the franchise start, counted since) is the live one; ACTIVE marks its players
         leaders = bytearray(16176)
         for rank, (who, value, flags) in enumerate(((person("G", "PASSER", "QB"), 57400, 1 | 2 | 4),
                                                     (person("N", "ROOKIE", "QB"), 41000, 1 | 8))):
             e = 16 + 16 * ((0 * 10 + 0) * 3 + rank)
             leaders[e:e + 7] = who
             struct.pack_into("<BIHH", leaders, e + 7, flags, value, 0xFFFF, 0)
-        m = self.machine(j23_body({4: bytes(leaders)}))
-        self.draw(m, page=2, club=0)
-        rows = self.rows(m)
-        self.assertEqual(rows[1], ["PASS YARDS", "1.", "57,400", "G. PASSER"])
-        self.assertEqual(rows[2], ["2.", "41,000", "N. ROOKIE", "NEW"])
+        rows = self.draw_rows(self.machine(j23_body({4: bytes(leaders)})), page=2, club=0)
+        self.assertEqual(rows[2], ["PASS YARDS", "57,400", "1. G. PASSER", "QB"])
+        self.assertEqual(rows[3], ["41,000", "2. N. ROOKIE", "QB", "ACTIVE"])
 
     def test_leaders_merge_a_footer_that_was_never_seeded(self):
         """A footer table without real (seeded) entries keeps franchise-era players only: merged with the seed's by
@@ -619,23 +821,20 @@ class NativeTests(unittest.TestCase):
         put(0, 1, person("G", "PASSER", "QB"), 20000, 1 | 8)          # the seed's leader, counted since the start only
         put(1, 0, person("T", "THROWER", "QB"), 30, 1 | 8)            # a category the seed has no lines for
         m = self.machine(j23_body({4: bytes(leaders)}))
-        self.draw(m, page=2, club=0)
-        rows = self.rows(m)
-        self.assertEqual(rows[1], ["PASS YARDS", "1.", "57,023", "G. PASSER"])
-        self.assertEqual(rows[2], ["2.", "41,000", "N. ROOKIE", "NEW"])
-        self.assertEqual(rows[3], ["3.", "33,462", "O. PASSER"])
-        self.assertEqual(rows[4], ["PASS TD", "1.", "30", "T. THROWER", "NEW"])
+        rows = self.draw_rows(m, page=2, club=0)
+        self.assertEqual(rows[2], ["PASS YARDS", "57,023", "1. G. PASSER", "QB"])
+        self.assertEqual(rows[3], ["41,000", "2. N. ROOKIE", "QB", "ACTIVE"])
+        self.assertEqual(rows[4], ["33,462", "3. O. PASSER", "QB"])
+        self.assertNotIn(5, rows)                                     # the best since 2026 is no all-time leader
         # the same player ahead of his seeded total in the footer: his footer line, once
         put(0, 1, person("G", "PASSER", "QB"), 60000, 1 | 8)
         m = self.machine(j23_body({4: bytes(leaders)}))
-        self.draw(m, page=2, club=0)
-        rows = self.rows(m)
-        self.assertEqual(rows[1], ["PASS YARDS", "1.", "60,000", "G. PASSER", "NEW"])
-        self.assertEqual(rows[2], ["2.", "41,000", "N. ROOKIE", "NEW"])
-        self.assertEqual(rows[3], ["3.", "33,462", "O. PASSER"])
+        rows = self.draw_rows(m, page=2, club=0)
+        self.assertEqual(rows[2], ["PASS YARDS", "60,000", "1. G. PASSER", "QB", "ACTIVE"])
+        self.assertEqual(rows[3], ["41,000", "2. N. ROOKIE", "QB", "ACTIVE"])
+        self.assertEqual(rows[4], ["33,462", "3. O. PASSER", "QB"])
         # another club's table stays its own
-        self.draw(m, page=2, club=3)
-        self.assertEqual(self.rows(m)[1], ["NO ALL-TIME LEADERS IN THIS BUILD YET"])
+        self.assertEqual(self.draw_rows(m, page=2, club=3)[2], ["NO LEADERS YET"])
 
     def test_real_leaders_spot_checks(self):
         """j5b-leaders' pinned data (data/nfl2k5_franchise_leaders_2026.json) when this tree carries it."""
@@ -648,15 +847,42 @@ class NativeTests(unittest.TestCase):
         try:
             type(self).payload = payload
             m = self.machine()
-            self.draw(m, page=2, club=0)                  # the Giants
-            lines = list(self.rows(m).values())
-            self.assertIn(["PASS YARDS", "1.", "57,023", "E. MANNING"], lines)
-            self.draw(m, page=2, club=0, scroll=40)
-            self.assertIn(["SACKS", "1.", "141.5", "M. STRAHAN"], list(self.rows(m).values()))
-            self.draw(m, page=1, club=0)
-            self.assertIn(["PASS YARDS", "SEASON", "4,933", "E. MANNING", "2011"], list(self.rows(m).values()))
+            lines = [row for tab in range(4) for scroll in (0, 3, 6)          # the Giants
+                     for row in self.draw_rows(m, page=2, club=0, tab=tab, scroll=scroll).values()]
+            self.assertIn(["PASS YARDS", "57,023", "1. E. MANNING", "QB"], lines)
+            self.assertIn(["SACKS", "141.5", "1. M. STRAHAN", "DE"], lines)
+            self.assertIn(["PASS YARDS", "4,933", "E. MANNING", "QB", "2011"],
+                          list(self.draw_rows(m, page=1, club=0).values()))
+            # filled from the club's guide and named sources (tools/b81_club_records_fill.py)
+            self.assertIn(["33,462", "2. P. SIMMS", "QB"], lines)
+            self.assertIn(["COMPLETIONS", "387", "E. MANNING", "QB", "2015"],
+                          list(self.draw_rows(m, page=1, club=0).values()))
+            playoffs = [row for scroll in (0, 5) for row in self.draw_rows(m, page=3, tab=3, scroll=scroll).values()]
+            self.assertIn(["RUSH YARDS", "248", "E. DICKERSON", "LAR", "1985"], playoffs)
+            self.assertIn(["SACKS", "4.5", "W. MCGINEST", "NE", "2005"], playoffs)
+            self.assertNotIn("TACKLES", [row[0] for row in playoffs])
         finally:
             type(self).payload = saved
+
+    def test_every_shown_club_category_has_a_real_holder(self):
+        """Project rule, 12/22: a category without a source is not shown instead of putting a 2026 man there."""
+        seed = hist.load_seed()
+        if seed is None or not hist.GUIDES_PATH.is_file():
+            self.skipTest("no club record data in this tree")
+        records, leaders = hist._seed_tables(seed)[4:6]
+        unofficial = {hist.CATEGORIES.index(c) for c in ("completions", "tackles", "forced_fumbles")}
+        gaps = []
+        for club in hist.CLUBS_2026:
+            for kind in (0, 1):
+                have = {r["category"] for r in records[club] if r["kind"] == kind}
+                gaps += [(club, kind, hist.CATEGORIES[c]) for c in range(12) if c not in have | unofficial]
+            ranks = {c: [r["rank"] for r in leaders[club] if r["category"] == c] for c in range(10)}
+            for c, found in ranks.items():
+                self.assertIn(sorted(found), ([0, 1, 2],) if c != 9 else ([0, 1, 2], []), (club, hist.LEADER_CATEGORIES[c]))
+                values = [r["value"] for r in sorted(leaders[club], key=lambda r: r["rank"]) if r["category"] == c]
+                self.assertEqual(values, sorted(values, reverse=True), (club, hist.LEADER_CATEGORIES[c]))
+        self.assertEqual(gaps, [("BAL", 0, "interceptions"), ("LA", 0, "sacks_half"), ("LA", 0, "interceptions")])
+        self.assertTrue(all({r["category"] for r in records[c] if r["kind"] == 1} >= {2} for c in hist.CLUBS_2026))
 
     def test_a_franchise_older_than_the_seed_shows_only_the_history_before_it(self):
         """A franchise that starts in 2004 (the retail calendar) against a seed through 2025: only the seed's seasons,
@@ -682,20 +908,20 @@ class NativeTests(unittest.TestCase):
             type(self).payload = payload
             m = self.machine(j23_body({5: bytes(hall)}), base=2004)
             rows = list(self.draw_rows(m, page=0).values())
-            self.assertEqual(rows[2:], [["2003", "4-12", "4TH", "C. OLD"]])
+            self.assertEqual(rows[2:], [["2003", "4-12", "4TH", "MISSED", "C. OLD"]])
             rows = list(self.draw_rows(m, page=4).values())
-            self.assertEqual(rows[1:], [["2003", "O. PASSER", "QB", "IND"]])
+            self.assertEqual(rows[2:], [["2003", "O. PASSER", "QB", "IND"], ["O. PASSER: 2003"]])
             rows = list(self.draw_rows(m, page=5).values())
-            self.assertEqual(rows[1:], [["2005", "A. NEWMAN", "WR", "NYG"], ["2004", "M. FOUR", "QB", "NYG"]])
-            rows = list(self.draw_rows(m, page=1).values())
-            self.assertEqual(rows[1:], [["RUSH YARDS", "GAME", "218", "O. BACK", "1950"]])
-            self.assertEqual(self.draw_rows(m, page=2)[1], ["NO ALL-TIME LEADERS IN THIS BUILD YET"])
-            rows = list(self.draw_rows(m, page=3).values())
-            self.assertEqual(rows[1:], [["RUSH YARDS", "SEASON", "2,105", "O. RUNNER (STL)", "1984"]])
+            self.assertEqual(rows[2:4], [["2005", "A. NEWMAN", "WR", "NYG"], ["2004", "M. FOUR", "QB", "NYG"]])
+            self.assertEqual(self.draw_rows(m, page=1, tab=1)[2], ["RUSH YARDS", "218", "O. BACK", "HB", "1950"])
+            self.assertNotIn(2, self.draw_rows(m, page=1))                              # 2011 is still to come
+            self.assertEqual(self.draw_rows(m, page=2)[2], ["NO LEADERS YET"])
+            rows = self.draw_rows(m, page=3)
+            self.assertEqual(rows[2], ["RUSH YARDS", "2,105", "O. RUNNER", "LAR", "1984"])
             # the same image in a 2026 franchise shows the whole seed
             m = self.machine(j23_body({5: bytes(hall)}))
-            self.assertEqual(len(self.draw_rows(m, page=0)), 8)
-            self.assertEqual(self.draw_rows(m, page=2)[1], ["PASS YARDS", "1.", "57,023", "G. PASSER"])
+            self.assertEqual(len([row for row in self.draw_rows(m, page=0).values() if len(row) == 5]), 7)
+            self.assertEqual(self.draw_rows(m, page=2)[2], ["PASS YARDS", "57,023", "1. G. PASSER", "QB"])
         finally:
             type(self).payload = saved
 
@@ -727,15 +953,34 @@ class NativeTests(unittest.TestCase):
         m.put(self.state, 0)
         self.press(m, pressed=0x4000)                    # L on SEASONS: the club, wrapping
         self.assertEqual(m.get(self.state + 4), 31)
+        self.press(m, repeat=0x2000000)                  # Down, Down, Up: the chosen line
         self.press(m, repeat=0x2000000)
-        self.press(m, repeat=0x2000000)
-        self.assertEqual(m.get(self.state + 8), 2)
+        self.assertEqual(m.get(self.state + 4 * self.S_SELECT), 2)
         self.press(m, repeat=0x1000000)
-        self.assertEqual(m.get(self.state + 8), 1)
+        self.assertEqual(m.get(self.state + 4 * self.S_SELECT), 1)
         self.assertEqual(len(m.sounds), 10)
         m.put(self.state, 4)
         self.press(m, pressed=0x8000)
         self.assertEqual(m.get(self.state + 12), 1)
+
+    def test_left_and_right_change_the_list_and_a_new_club_keeps_the_line(self):
+        m = self.machine()
+        m.call(self.at["hist_enter"], ecx=m.manager)
+        for page, word, lists in ((1, self.S_VIEW, 2), (2, self.S_GROUP, 4), (3, self.S_BOOK, 4)):
+            m.put(self.state, page)
+            m.put(self.state + 4 * self.S_SELECT, 5)
+            self.press(m, pressed=0x8000000)                 # Right
+            self.assertEqual((m.get(self.state + 4 * word), m.get(self.state + 4 * self.S_SELECT)), (1, 0))
+            self.press(m, pressed=0x4000000)                 # Left, Left: around
+            self.press(m, pressed=0x4000000)
+            self.assertEqual(m.get(self.state + 4 * word), lists - 1)
+        m.put(self.state, 1)
+        m.put(self.state + 4 * self.S_SELECT, 5)
+        self.press(m, pressed=0x8000)                        # R on RECORDS: the next club, the same line
+        self.assertEqual((m.get(self.state + 4), m.get(self.state + 4 * self.S_SELECT)), (1, 5))
+        m.put(self.state, 0)
+        self.press(m, pressed=0x8000000)                     # SEASONS has one list
+        self.assertEqual(m.get(self.state), 0)
 
     # ---- box scores and the Schedule ---------------------------------------------------------------------------
     def game(self, m, row=2, slot=3, home=0, away=25, quarters=((7, 3, 7, 7, 0), (0, 10, 0, 7, 0))):
@@ -802,6 +1047,18 @@ class NativeTests(unittest.TestCase):
         m.uc.mem_write(GRID + 8 * (17 * 2 + 3), bytes((1,)))
         self.assertEqual(self.box(m), [])
 
+    def test_scoreless_overtime_is_shown_only_for_a_finished_regular_season_tie(self):
+        m = self.machine()
+        self.game(m, quarters=((7, 3, 7, 7, 0), (0, 10, 0, 14, 0)))
+        m.put(0xE576A4, 8)                              # regular season
+        self.box(m)
+        self.assertEqual(self.rows(m)[0][-2:], ["OT", "T"])
+        self.assertEqual(self.rows(m)[1][-2:], ["0", "24"])
+        self.assertEqual(self.rows(m)[2][-2:], ["0", "24"])
+        m.put(0xE576A4, 7)                              # preseason may end after regulation
+        self.box(m)
+        self.assertNotIn("OT", self.rows(m)[0])
+
     def test_box_score_with_kept_stats(self):
         m = self.machine(self.box_footer())
         self.roster_players(m)
@@ -854,6 +1111,47 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(m.call(self.at["hist_schedule_x"], ecx=m.manager, edx=0), 0)
         self.assertEqual(legends[-1], (1, 0))
         self.assertEqual(len(pushes), 1)
+
+    def test_no_box_score_line_on_a_page_that_start_opened_in_the_same_pass(self):
+        """GameCast Live from the Schedule's START list: the line "for Box Score" stood over its play list."""
+        m = self.machine()
+        del m._hooks[0xEF850]                            # the game's own push refreshes the menu context
+        self.game(m)
+        pushes, legends = [], []
+        m.hook(0xF35A0, lambda mm: legends.append((mm.reg("EDX"), mm.get(mm.reg("ESP") + 4))), 4)
+        m.hook(0x24B680, lambda mm: 2)
+        m.hook(0x24B6C0, lambda mm: 3)
+        m.put(PADS, 1)
+        m.put(PADS + 8, 0)
+        m.put(m.manager + 0x108, 0)
+        self.assertEqual(m.call(self.at["hist_schedule_x"], ecx=m.manager), 0)
+        self.assertNotEqual(legends[-1], (1, 0))         # a played game is chosen: the Schedule offers its box score
+        m.call(0x6E390, ecx=m.manager, edx=self.ro + hist.ro_field(self.content, "box_descriptor"))
+        self.assertEqual(m.get(m.manager + 0x108), 1)    # the game's own push sets the mark
+        m.hook(0x6E390, lambda mm: pushes.append(mm.reg("EDX")))
+        m.put(PADS + 8, 0x400)
+        self.assertEqual(m.call(self.at["hist_schedule_x"], ecx=m.manager), 0)
+        self.assertEqual(legends[-1], (1, 0))            # cleared before the new page draws its first picture
+        self.assertEqual(pushes, [])
+
+    def test_real_menu_push_and_cursor_sound_for_history_and_box_score(self):
+        m = self.machine()
+        del m._hooks[0xEF850]                            # real font slot lookup while the menu context refreshes
+        self.game(m)
+        m.hook(0x24B680, lambda mm: 2)
+        m.hook(0x24B6C0, lambda mm: 3)
+        self.assertEqual(m.wide(0xEB3C54), "Ambient: Menu Move Cursor")
+        cursor = m.call(0x38650, ecx=0xEB3C54)
+        m.call(self.at["hist_enter"], ecx=m.manager)
+        self.press(m, pressed=0x1000)
+        self.press(m, repeat=0x2000000)
+        m.put(PADS + 8, 0x400)
+        self.assertEqual(m.call(self.at["hist_schedule_x"], ecx=m.manager), 1)
+        self.assertEqual(m.get(m.manager + 0x100), 1)
+        self.assertEqual(m.get(m.manager + 8), self.ro + hist.ro_field(self.content, "box_descriptor"))
+        m.put(PADS + 12, 0x2000000)
+        m.call(self.at["box_input"], ecx=m.manager)
+        self.assertEqual(m.sounds, [cursor] * 4)
 
     def test_schedule_hook_keeps_the_retail_back_test(self):
         m = self.machine()
@@ -913,7 +1211,7 @@ class NativeTests(unittest.TestCase):
                 m.put(self.WORDS, 0x3)
             self.draw(m, page=0, club=0)
             rows = self.rows(m)
-            self.assertEqual(rows[2], ["2025", "4-13", "4TH", "C. ONE"], damage)
+            self.assertEqual(rows[2], ["2025", "4-13", "4TH", "MISSED", "C. ONE"], damage)
 
     def test_no_page_reads_past_the_footer(self):
         # a body with every block full of 0xFF (counts, offsets and lines at their limits) at the end of the mapped region:
@@ -948,13 +1246,68 @@ class NativeTests(unittest.TestCase):
             rows = self.rows(m)
             self.assertEqual(rows[2], ["2011", "9-7", "1ST", "WON SUPER BOWL", "T. COUGHLIN"])
             self.assertEqual(rows[6], ["2007", "10-6", "2ND", "WON SUPER BOWL", "T. COUGHLIN"])
-            self.draw(m, page=3)
-            book = self.rows(m)
-            self.assertIn(["PASS YARDS", "SEASON", "5,477", "P. MANNING (DEN)", "2013"], list(book.values()))
+            book = [row for scroll in (0, 7) for row in self.draw_rows(m, page=3, scroll=scroll).values()]
+            self.assertIn(["PASS YARDS", "5,477", "P. MANNING", "DEN", "2013"], book)
+            self.assertTrue(any(row[:2] == ["FIELD GOALS", "44"] for row in book), book)
+            career = [row for scroll in range(0, 60, 5) for row in self.draw_rows(m, page=3, tab=2, scroll=scroll).values()]
+            self.assertTrue(any("2,673" in row and "1. A. VINATIERI" in row for row in career), career)
+            self.draw(m, page=4, award=0, scroll=22)
+            self.assertTrue({"P. MANNING", "S. MCNAIR"}.issubset({r[1] for r in self.rows(m).values() if r[0] == "2003" and len(r) > 1}))
+            self.draw(m, page=4, award=5, scroll=20)
+            self.assertTrue({"T. BRUSCHI", "S. SMITH SR."}.issubset({r[1] for r in self.rows(m).values() if r[0] == "2005" and len(r) > 1}))
             self.draw(m, page=5)
             self.assertTrue(any(r[:2] == ["2026", "D. BREES"] for r in self.rows(m).values()))
         finally:
             type(self).payload = saved
+
+    def test_tied_record_replaced_once_and_records_after_row_64_are_accessible(self):
+        # More than a screen and more than the old 64-row index. Imported ties out of order span the franchise start.
+        seed = dict(nfl_records=[dict(category="passing_td", scope="game", value=7,
+                                      holders=[dict(name=f"QB Holder{i}", season=2000-i) for i in range(70)]),
+                                 dict(category="points", scope="game", value=40, name="Last Holder", year=1929)])
+        payload, _ = hist.install(self.retail, seed=seed, xtnd_ptr_va=self.WORDS)
+        self.payload = payload
+        m = self.machine()
+        def book(m, chosen):
+            self.draw(m, page=3, tab=1)
+            m.put(self.state + 4 * self.S_SELECT, chosen)
+            m.text.clear()
+            m.call(self.at["hist_draw"], ecx=m.manager)
+            return self.rows(m)
+        rows = book(m, 0)                               # only the two categories with a real record are listed
+        self.assertEqual(rows[2], ["PASS TD", "7", "Q. HOLDER0", "2000"])
+        self.assertEqual(rows[9], ["SHARED WITH 69 OTHERS.  STANDING SINCE 1931."])
+        rows = book(m, 1)
+        self.assertIn(["POINTS", "40", "L. HOLDER", "1929"], list(rows.values()))
+        rows = book(self.machine(base=1990), 0)          # only the holders before this franchise began
+        self.assertEqual(rows[2], ["PASS TD", "7", "Q. HOLDER11", "1989"])
+        self.assertEqual(rows[9], ["SHARED WITH 58 OTHERS.  STANDING SINCE 1931."])
+
+        records = bytearray(9520)
+        e = 9232 + 12 * (1 * 2)                         # league single-game passing TD
+        records[e:e + 7] = person("A", "NEW")
+        struct.pack_into("<BHBB", records, e + 7, 1, 8, 2028 - 1900, 3)
+        rows = book(self.machine(j23_body({3: bytes(records)}), seasons=2, at_end=True), 0)
+        self.assertEqual(rows[2], ["PASS TD", "8", "A. NEW", "NYG", "2028", "NEW"])
+        self.assertEqual(rows[9], ["NEW IN 2028, WEEK 3.  BEFORE: Q. HOLDER0, 7 (2000)"])
+
+    def test_a_shared_playoff_record_does_not_borrow_the_line_above(self):
+        # one real holder in yards, three in touchdowns; this franchise has a playoff game with yards and no touchdown
+        seed = dict(nfl_records=[dict(category="passing_yards", scope="playoff_game", value=505, name="Tom Real", year=2017),
+                                 dict(category="passing_td", scope="playoff_game", value=6,
+                                      holders=[dict(name=f"Td Holder{i}", season=y) for i, y in enumerate((2021, 2011, 1989))])])
+        self.payload, _ = hist.install(self.retail, seed=seed, xtnd_ptr_va=self.WORDS)
+        live = bytearray(15408)
+        e = 16 + 12 * (32 * 12)                          # the league's best playoff game, passing yards
+        live[e:e + 7] = person("Z", "ARM", "QB")
+        struct.pack_into("<BHBB", live, e + 7, 6, 402, 2026 - 1900, 19)
+        m = self.machine(j23_body({10: bytes(live)}), seasons=1)
+        for chosen, note in ((0, "BEST SINCE 2026: Z. ARM, 402 (2026)"), (1, "SHARED WITH 2 OTHERS.  STANDING SINCE 1989.")):
+            self.draw(m, page=3, tab=3)
+            m.put(self.state + 4 * self.S_SELECT, chosen)
+            m.text.clear()
+            m.call(self.at["hist_draw"], ecx=m.manager)
+            self.assertEqual(self.rows(m)[9], [note])
 
     def test_card_cycle_through_the_champions_owner(self):
         """Honors (with champions) and this owner on one image: the card cycles card, honors, champions, game log

@@ -32,8 +32,7 @@ writer, to the disposable copy of the disc.
 
 The curve form (b778 rt1)
 -------------------------
-Noah, 2026-10-22: "a lot of quarterbacks need higher throw power ratings. I updated Cam Ward's in my franchise, but I
-feel like it should be scaled across the league."  A flat ``add`` cannot do that: the best arms are already at the cap.
+Many quarterbacks need more throw power, scaled across the league (2026-10-22). A flat ``add`` cannot do that: the best arms are already at the cap.
 The directive may instead carry a curve,
 
     "qb_throw_power": {"curve": [[0, 20], [40, 60], ..., [99, 99]], "cap": 99, "scope": "all"}
@@ -41,7 +40,7 @@ The directive may instead carry a curve,
 a piecewise-linear map of the old rating (knots at whole ratings, first x 0, last x 99, linear between, rounded half
 up), never below the old value, never above the cap, and with a slope from 0 to 1 between knots: it lifts weak arms
 most and strong arms least, so no two QBs swap places and no gap widens.  ``B778_CURVE`` is the shipped one.  Why those
-knots: Noah raised Cam Ward from 82 (his franchise was started before the +4 directive) to 93, so the curve sends 82 to
+knots: the owner raised Cam Ward from 82 (his franchise was started before the +4 directive) to 93, so the curve sends 82 to
 93; the shipped deep-ball curve (``nfl2k5_throw_tuning``, the presets' 80-yard ceiling) turns arm into yards: 0.86
 reaches 53 yd, 0.90 59 yd, 0.93 63 yd, 0.96 69 yd, 0.98 74 yd, while real NFL starters' longest tracked throws travel
 55-68 yd in the air (nflverse NGS max air distance, 2021-2025) and a backup at 60 (37 yd) could not reach a deep post.

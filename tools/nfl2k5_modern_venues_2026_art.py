@@ -141,16 +141,14 @@ CELLS = {
 RECTS = [list(CELLS[k]) for k in ("espn", "nfl_plus", "play60", "nfl_flag", "super_bowl", "nflpa_1", "nfl_network",
                                    "nflpa_2")]
 DESIGN = {  # cell: (cloth colour, [(text, colour, font)] lines)
-    "espn": (CLOTH, [("ESPN", ESPN_RED, FONT_BLACK)]),
-    "nfl_plus": (NAVY, [("NFL+", WHITE, FONT_BLACK)]),
-    "play60": (CLOTH, [("PLAY", NAVY, FONT_BLACK), ("60", RED, FONT_BLACK)]),
-    "nfl_flag": (CLOTH, [("NFL", NAVY, FONT_BLACK), ("FLAG", RED, FONT_BLACK)]),
-    "super_bowl": (NAVY, [("SUPER BOWL", WHITE, FONT_COND), ("LXI", WHITE, FONT_BLACK)]),
-    "nflpa_1": (CLOTH, [("NFLPA", NAVY, FONT_BLACK)]),
-    "nfl_network": (NAVY, [("NFL", WHITE, FONT_BLACK), ("NETWORK", WHITE, FONT_COND)]),
-    "nflpa_2": (CLOTH, [("NFLPA", NAVY, FONT_BLACK)]),
     "tb_ship_banner": (CLOTH, [("RAYMOND JAMES", NAVY, FONT_COND), ("STADIUM", NAVY, FONT_COND)]),
 }
+
+#: the league sheet's cells carry the real logo files (data/nfl2k5_super_bowl_logos), never type
+LOGOS = ROOT / "data" / "nfl2k5_super_bowl_logos"
+LOGO_CELLS = {"espn": "brands/espn.png", "nfl_plus": "league/NFL_PLUS.png", "play60": "league/PLAY_60.png",
+              "nfl_flag": "league/NFL_FLAG.png", "super_bowl": "super_bowl/LXI.png", "nflpa_1": "league/NFLPA.png",
+              "nfl_network": "league/NFL_NETWORK.png", "nflpa_2": "league/NFLPA.png"}
 
 
 def _fit(draw, text, font_path, box_w, box_h):
@@ -166,7 +164,16 @@ def _fit(draw, text, font_path, box_w, box_h):
 
 
 def draw_cloth(cell, width, height):
-    """One cloth at 4x: its colour and its centred lines of type (padding 12% across, 18% down)."""
+    """One cloth at 4x: its colour and the cell's real logo, or its centred lines of type (padding 12% across, 18% down)."""
+    if cell in LOGO_CELLS:
+        im = Image.new("RGBA", (width * S, height * S), CLOTH + (255,))
+        with Image.open(LOGOS / LOGO_CELLS[cell]) as file:
+            logo = file.convert("RGBA")
+        logo = logo.crop(logo.getchannel("A").point(lambda v: 255 * (v > 4)).getbbox()).convert("RGBa")
+        k = min(im.width * 0.88 / logo.width, im.height * 0.80 / logo.height)
+        logo = logo.resize((round(logo.width * k), round(logo.height * k)), Image.Resampling.LANCZOS).convert("RGBA")
+        im.alpha_composite(logo, ((im.width - logo.width) // 2, (im.height - logo.height) // 2))
+        return im
     colour, lines = DESIGN[cell]
     im = Image.new("RGBA", (width * S, height * S), colour + (255,))
     d = ImageDraw.Draw(im)

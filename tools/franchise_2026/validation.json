@@ -10,7 +10,7 @@
   "decision": "Neither landed save owner owns or transports the rules ledger. Retain runtime refusal.",
   "tested_source_sha256": {
     "mod_editor/core/nfl2k5_franchise_2026.py": "ce242e8cb9842868b91425cf0de6dc3352f9f4fdf95202e8f220fc64c89d4b49",
-    "docs/mod_editor/nfl2k5_franchise_2026_capability.json": "80d217a48cac828f9c011781049e7ce7a2ed2b03a015a5028ca82f68f05d938a",
+    "docs/mod_editor/nfl2k5_franchise_2026_capability.json": "8df8d9f74a191ad58a26bae4c33977582871f0cf481d26e9d1fa27405b753eaf",
     "tests/mod_editor/test_nfl2k5_franchise_2026_runtime.py": "daf5719359e98f12ef4ef3c3b37f0ea4935a5ea079d7e24d9ea8423cc9e4e541",
     "tests/mod_editor/test_nfl2k5_guardian_manifest.py": "f17521788f7b9debc323d2dc7827c69b909b50bef7b6d8e3386414696f1a9ce0",
     "tools/franchise_2026/refresh_gate_manifest.py": "abb5f01a5f93f2e9ff7e57b4c5139193976f0aded1bcb87fdcf61affb7ed890c"

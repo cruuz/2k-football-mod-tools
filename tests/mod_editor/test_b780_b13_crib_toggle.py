@@ -78,7 +78,11 @@ class CribToggleInTheBuildTab(unittest.TestCase):
                 self.assertTrue(self.panel.plan().crib_trophy_room)
                 self.assertIn(crib.BUILD_CAPTION, self.panel.selected_labels())
         note = self.panel.preset_crib_note
-        self.assertIs(note.parentWidget().__class__.__name__ == "QGroupBox", True)
+        from PyQt5.QtWidgets import QGroupBox
+        box = note.parentWidget()                            # beta 81: under Details in the Starting point box
+        while not isinstance(box, QGroupBox):
+            box = box.parentWidget()
+        self.assertEqual(box.title(), "Starting point")
         self.assertTrue(note.wordWrap())
         self.assertEqual(note.text(), build_panel_qt.PRESET_CRIB_NOTE)
         self.assertIn(crib.BUILD_CAPTION, note.text())      # the exact words of the box that undoes it
@@ -195,8 +199,8 @@ class UntickingReallyKeepsTheCrib(unittest.TestCase):
         self.assertNotEqual(on, self.retail)
 
     def test_the_cut_keeps_the_unlockables_check_and_the_size_of_the_executable(self):
-        # What the cut changes byte by byte is pinned in test_nfl2k5_crib_trophy_room; the help text promises that
-        # teams, stadiums and cheats bought earlier stay unlocked, which is the one call this option never touches.
+        # What the cut changes byte by byte is pinned in test_nfl2k5_crib_trophy_room; what a profile
+        # bought for use outside the room stays unlocked, which is the one call this option never touches.
         on, _receipt = self._build(True)
         from mod_editor.core.nfl2k5_cave_oracle import XbeImage
         retail, cut = XbeImage(self.retail), XbeImage(on)

@@ -35,28 +35,62 @@ class Geometry(unittest.TestCase):
         self.assertGreaterEqual(min(lp.x for lp in side if lp.x > 0), 37.1)
         self.assertLessEqual(max(lp.x for lp in side if lp.x < 0), -37.1)
         end = [lp for lp in loop if abs(lp.x) < 12]
-        self.assertGreaterEqual(min(lp.z for lp in end if lp.z > 0), 62.9)
+        self.assertGreaterEqual(min(lp.z for lp in end if lp.z > 0), 59.3 + 1.0)        # the tray end, measured on the solved photographs
         self.assertLessEqual(max(lp.z for lp in end if lp.z < 0), -62.9)
 
-    def test_the_stacks_fit_inside_the_drum(self):
+    def test_the_stands_fit_inside_the_drum(self):
+        """Every seat and every fan stands inside the silver shells (the tray's end south of the bowl is a wall of its own)."""
         from mod_editor.core import nfl2k5_sofi_model as sm
-        ring = [tuple(p) for p in sf.footprint()["facade"]]
-        for lp, sec in zip(self.model.loop, self.model.secs):
-            x, _y, z = self.model.at(lp, sec["rim"][3], 0.0)
-            self.assertTrue(sm._point_in_poly(x, z, ring), (round(x, 1), round(z, 1)))
+        ring = [(float(q[0]), float(q[1])) for i in range(len(sf.DRUM)) for q in
+                (self.model.drum_at(i, t)[0] for t in (0.0, 0.25, 0.5, 0.75))]
+        seen = 0
+        for m in self.model.meshes.values():
+            for mat in ("crowd", "sf_seat_front", "sf_seat_mid", "sf_seat_back"):
+                for i in {i for st in m.groups.get(mat, ()) for i in st}:
+                    x, _y, z = m.P[i]
+                    seen += 1
+                    self.assertTrue(sm._point_in_poly(x, z, ring), (m.name, mat, round(x, 1), round(z, 1)))
+        self.assertGreater(seen, 2000)
+
+    def test_the_club_ribbon_has_no_bare_piece(self):
+        """The LED line of 2024: every bare piece of the club level's edge carries its picture, 10 cm before it, at the place where
+        the neighbours leave it; the shape stands behind all others, so their baked light stays valid."""
+        m = self.model
+        self.assertEqual(list(m.meshes)[-1], "late_sign_ribbon")
+        late = m.meshes["late_sign_ribbon"]
+        self.assertEqual(len(m.ribbon_gaps), 4)
+        lit = {}
+        for name, mesh in m.meshes.items():
+            if name.startswith("sf_club"):
+                for strip in mesh.groups.get("LIGHT_sf_ribbon", ()):
+                    for i in strip:
+                        lit.setdefault(tuple(round(c, 2) for c in mesh.P[i]), mesh.UV[i])
+        for k, (a, b, y0, _y1, _per) in enumerate(m.ribbon_gaps):
+            for j, lp in enumerate((a, b)):
+                near = lit[tuple(round(c, 2) for c in (lp.x, y0, lp.z))]
+                self.assertAlmostEqual(late.UV[4 * k + j][0], near[0], places=6)
+                self.assertLess(np.hypot(late.P[4 * k + j][0], late.P[4 * k + j][2]), np.hypot(lp.x, lp.z))
 
     def test_the_roof_is_open_over_the_field_and_covers_the_stands(self):
         """The opening covers the whole field of play (the sidelines at 24.4 m, the end lines at 54.9 m); every rim lies
-        under the fixed roof with 3 m or more over it; the crown is the rails' tangent point, 206 ft over grade."""
+        under the fixed roof with 3 m or more over it; the crown is the rails' tangent point, 206 ft over the field (the solved
+        photographs put the top chords 60 to 65 m over the field, so the published height counts from there, not the street)."""
         m = self.model
         for x in (-24.4, 24.4):
             for z in (-54.8, 54.8):
                 self.assertTrue(m.in_opening(x, z))
-        for lp, sec in zip(m.loop, m.secs):
-            x, _y, z = m.at(lp, sec["rim"][0], 0.0)
-            self.assertFalse(m.in_opening(x, z))
-            self.assertGreater(m.roof_under(x, z), sec["rim"][2] + 3.0, (round(x, 1), round(z, 1)))
-        self.assertAlmostEqual(sf.PARAMS["roof"]["crown"] - sf.GRADE, 206 * 0.3048, delta=0.1)
+        seen = 0
+        for mesh in m.meshes.values():
+            for mat in ("sf_seat_front", "sf_seat_mid", "sf_seat_back"):
+                for i in {i for st in mesh.groups.get(mat, ()) for i in st}:
+                    x, y, z = mesh.P[i]
+                    if y < 20.0:                                  # the 400 level; the front rows of the lower bowl lie under the sky
+                        continue
+                    seen += 1
+                    self.assertFalse(m.in_opening(x, z), (mesh.name, round(x, 1), round(z, 1)))
+                    self.assertGreater(m.roof_under(x, z), y + 3.0, (mesh.name, round(x, 1), round(y, 1), round(z, 1)))
+        self.assertGreater(seen, 100)
+        self.assertAlmostEqual(sf.PARAMS["roof"]["crown"], 206 * 0.3048, delta=0.1)
 
     def test_the_panels_are_parked_open_over_the_ends(self):
         """Each retractable panel (78.6 x 83.8 m) sits over the fixed roof beyond the opening's end, above the fabric
@@ -69,71 +103,64 @@ class Geometry(unittest.TestCase):
             half = P[np.sign(P[:, 2]) == sgn]
             self.assertTrue(len(half))
             self.assertGreaterEqual(float(np.min(np.abs(half[:, 2]))), q["oz"] - 1e-6)
-            for x, y, z in half:
+            top = {}
+            for x, y, z in half:                    # the panels' sides hang from their top down to the fixed roof
+                top[round(x, 2), round(z, 2)] = max(y, top.get((round(x, 2), round(z, 2)), -1e9))
+            for (x, z), y in top.items():
                 self.assertGreater(y, m.roof_top(x, z) + 0.5)
-        self.assertIn("sf_truss", m.meshes["sf_truss"].groups)
+        for side in "ew":
+            self.assertIn("sf_brunel", m.meshes[f"sf_truss_{side}"].groups)
 
     def test_the_boards_stand_at_the_ends_facing_the_field(self):
-        """The north board 30 x 117 ft (Daktronics 2022) and the south board, each at its end facing the field, with a
+        """The north board 30 x 117 ft (Daktronics 2022) and the wider south board, each at its end facing the field, with a
         crop of the feed picture at its own aspect."""
         q = sf.PARAMS["boards"]
-        self.assertAlmostEqual(q["w"], 117 * 0.3048, delta=0.1)
-        self.assertAlmostEqual(q["h"], 30 * 0.3048, delta=0.1)
-        (u0, u1), (v0, v1) = self.model.board_crop(q["w"] / q["h"])
-        self.assertLessEqual(u1, 0.625 + 1e-9)
-        self.assertLessEqual(v1, 0.875 + 1e-9)
-        self.assertAlmostEqual((u1 - u0) * 1024 / ((v1 - v0) * 512), q["w"] / q["h"], places=3)
+        self.assertAlmostEqual(q["north"]["w"], 117 * 0.3048, delta=0.1)
+        self.assertAlmostEqual(q["north"]["h"], 30 * 0.3048, delta=0.1)
+        self.assertGreater(q["south"]["w"], q["north"]["w"])
         north, south = self.model.board_frames
+        for b, side in ((north, "north"), (south, "south")):
+            w, h = q[side]["w"], q[side]["h"]
+            self.assertEqual((b["width"], b["height"]), (w, h))
+            (u0, u1), (v0, v1) = self.model.board_crop(w / h)
+            self.assertLessEqual(u1, 0.625 + 1e-9)
+            self.assertLessEqual(v1, 0.875 + 1e-9)
+            self.assertAlmostEqual((u1 - u0) * 1024 / ((v1 - v0) * 512), w / h, places=3)
+            self.assertLess(float(np.dot(b["face"], b["centre"])), 0.0)
         self.assertLess(float(north["centre"][2]), 0.0)
         self.assertGreater(float(south["centre"][2]), 0.0)
-        for b in (north, south):
-            self.assertLess(float(np.dot(b["face"], b["centre"])), 0.0)
 
-    def test_the_drum_wordmark_sits_on_silver_between_two_slots(self):
-        """Each drum wordmark centres on the silver middle of a petal (the drum texture's glass slot is the first tenth
-        of every 40 m petal), fits between the two slots, faces out and stands 0.4 m proud of the drum wherever it spans
-        it (a sign across a slot lost its dark letters to the dark glass behind its transparent ground: pass 2's flyover
-        sheet, shot 1)."""
-        q, lq = sf.PARAMS["facade"], sf.PARAMS["logo"]
-        self.assertLessEqual(lq["w"], (1.0 - sf.StateFarm.SLOT_U) * q["petal"])
-        outline = [np.array(p, float) for p in self.model.outline()]
-        segs, s = [], 0.0
-        for i, a in enumerate(outline):
-            b = outline[(i + 1) % len(outline)]
-            n = float(np.hypot(*(b - a)))
-            if n >= 0.05:
-                segs.append((a, b, s, n))
-                s += n
-        f = self.model.meshes["sf_facade"]
-        P = np.array(f.P)
-        L = P[sorted({i for st in f.groups["sf_logo"] for i in st})]
-        D = P[sorted({i for st in f.groups["sf_drum"] for i in st})]
+    def test_the_drum_wordmarks_stand_proud_of_one_shell(self):
+        """The State Farm mark on both long sides: at its real shape, upright, readable from outside, in front of the silver
+        everywhere and clear of the dark slots on either side of its shell."""
+        m = self.model
+        g = m.meshes["sf_facade_logo"]
+        P, U = np.array(g.P, float), np.array(g.UV, float)
+        slots = [np.array(d[:2], float) for d in sf.DRUM]
+        faces = {n: x for n, x in m.meshes.items() if n.startswith("sf_facade") and n != "sf_facade_logo"}
+        D = np.concatenate([np.array([x.P[i] for i in sorted({i for st in x.groups["sf_drum"] for i in st})]) for x in faces.values()])
         for side in (-1, 1):
-            sign = L[np.sign(L[:, 0]) == side]
-            c = sign.mean(0)
-            a, b = sign[np.argmin(sign[:, 2])], sign[np.argmax(sign[:, 2])]
-            right = (b - a) * np.array([1.0, 0.0, 1.0])
-            right /= np.linalg.norm(right)
-            face = np.array([right[2], 0.0, -right[0]]) * (1.0 if right[2] * side > 0 else -1.0)
-            self.assertGreater(face[0] * side, 0.95)
-            rel = D - c
-            near = (np.abs(rel @ right) <= lq["w"] / 2 + 0.5) & (np.abs(rel[:, 1]) <= lq["h"])
-            self.assertTrue(near.any())
-            self.assertLessEqual(float((rel @ face)[near].max()), -0.4 + 1e-6, side)
-            # the arc length of the sign's foot on the outline, in petals: the silver middle of its petal
-            best = None
-            for a2, b2, s0, n in segs:
-                t_ = float(np.clip(np.dot(c[[0, 2]] - a2, b2 - a2) / n ** 2, 0.0, 1.0))
-                d = float(np.hypot(*(a2 + (b2 - a2) * t_ - c[[0, 2]])))
-                if best is None or d < best[0]:
-                    best = (d, s0 + n * t_)
-            frac = (best[1] / q["petal"]) % 1.0
-            self.assertAlmostEqual(frac, (sf.StateFarm.SLOT_U + 1.0) / 2.0, delta=0.02, msg=side)
+            k = [i for i in range(len(P)) if P[i, 0] * side > 0]
+            self.assertEqual(len(k), 4)
+            corner = {tuple(np.round(U[i]).astype(int)): P[i] for i in k}
+            right, rise = corner[1, 1] - corner[0, 1], corner[0, 0] - corner[0, 1]
+            w, h = float(np.linalg.norm(right)), float(np.linalg.norm(rise))
+            face = np.cross(right / w, rise / h)
+            self.assertGreater(face[0] * side, 0.9)                     # reads from outside
+            self.assertGreater(rise[1] / h, 0.9)
+            c = (corner[1, 1] + corner[0, 0]) / 2
+            near = (np.abs((D - c) @ (right / w)) <= w / 2) & (np.abs(D[:, 1] - c[1]) <= h / 2)
+            if near.any():
+                self.assertLess(float(((D - c) @ face)[near].max()), 0.0, side)
+            for q in slots:
+                along = float((np.array([q[0], c[1], q[1]]) - c) @ (right / w))
+                if abs(float((np.array([q[0], c[1], q[1]]) - c) @ face)) < 25.0:
+                    self.assertGreater(abs(along), w / 2, (side, tuple(q)))
 
     def test_materials(self):
         mats = {mat for m in self.model.meshes.values() for mat in m.groups}
         self.assertTrue({"sf_seat_front", "sf_seat_mid", "sf_seat_back", "crowd", "sf_fabric_under", "sf_fabric_top",
-                         "sf_panel_top", "sf_truss", "sf_drum", "sf_logo", "LIGHT_sf_board_wing", "env_band", "env_lot", "env_far"} <= mats)
+                         "sf_panel_top", "sf_truss", "sf_drum", "sf_logo", "LIGHT_sf_board_sign", "sf_redzone", "sf_north_wall", "env_band", "env_lot", "env_far"} <= mats)
         self.assertTrue(mats <= set(sf.MATERIALS) | {"crowd", "jumbo_tron"}, mats - set(sf.MATERIALS))
         self.assertFalse({mat for mat in mats if "usb" in mat})
 
@@ -233,7 +260,11 @@ class Field(unittest.TestCase):
     def test_the_bundle_keeps_its_size_and_decodes_under_retail(self):
         self.assertEqual(len(self.ours), len(self.retail))
         self.assertEqual(len(self.field), self.span_size)
-        self.assertLess(self.minfo["system"] + self.minfo["video"], self.minfo["retail_system"] + self.minfo["retail_video"])
+        # b81: rebuilt from photographs, up to 50,176 decoded bytes over the 2004 scene (the last 1,152: the club ribbon without a
+        # gap). Measured in a running game (12/22, 128 MB, Buffalo
+        # with 399,488 bytes over): 15.6 MB of main memory free. At 64 MB test_nfl2k5_memory_budget checks the whole sum with this row.
+        self.assertLessEqual(self.minfo["system"] + self.minfo["video"],
+                             self.minfo["retail_system"] + self.minfo["retail_video"] + 50 * 1024)
 
     def test_the_field_is_on_tfs_palette_in_the_rain_light(self):
         from mod_editor.core import nfl2k5_modern_surfaces as ms
@@ -336,7 +367,11 @@ class Pins(unittest.TestCase):
             self.assertEqual(sf.sha(model[start:end]), pin["model_sha256"], name)
             self.assertEqual(sf.sha(retail[name][start:end]), pin["retail_sha256"])
             # the environment kit spends most of pass 2's margin; 4 KB stays spare (8.6 KB at the kit's first pass)
-            self.assertLess(info["system"] + info["video"], info["retail_system"] + info["retail_video"] - 4096)
+            # b81: rebuilt from photographs, up to 50,176 decoded bytes over the 2004 scene (the last 1,152: the club ribbon without a
+            # gap). Measured in a running game (12/22, 128 MB, Buffalo
+            # with 399,488 bytes over): 15.6 MB of main memory free. At 64 MB test_nfl2k5_memory_budget checks the whole sum with this row.
+            self.assertLessEqual(info["system"] + info["video"],
+                                 info["retail_system"] + info["retail_video"] + 50 * 1024)
 
     def test_every_bundle_is_pinned_and_the_registry_pins_the_ends(self):
         import json

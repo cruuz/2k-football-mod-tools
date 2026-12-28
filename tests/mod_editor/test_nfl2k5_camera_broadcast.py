@@ -43,7 +43,7 @@ class IntegrityTests(unittest.TestCase):
         self.assertEqual(c.decode_descriptor(descriptor)['type'], 2)
         self.assertEqual(c.decode_descriptor(descriptor)['flag'], 0)
         self.assertEqual(self.receipt['version'], c.VERSION)
-        self.assertEqual(c.VERSION, 8)   # b780-b9: the punt snap eye distance (D5) is a new camera revision
+        self.assertEqual(c.VERSION, 9)   # b82: games without a person read the 2004 television records of row 7
         self.assertFalse(self.receipt['coach_mode_changed'])
         self.assertFalse(self.receipt['exact_coach_director_proved'])
 
@@ -228,6 +228,8 @@ class NativeTests(unittest.TestCase):
                 m.replace_stub(0xA5620, lambda: m.ret(pop=4))
                 m.replace_stub(0x2C6800, lambda: m.ret())
                 m.put(0xB665F0, 7)
+                # The schedule's launcher (0xC74C8) gives the pad MyPlayer's club: MyCareer's answer at 0xC4D50 sees to it.
+                m.put(0xE5FE88, 2 if away else 1)
                 m.call(0xA55EB)
                 self.assertEqual(m.get(0xB665F0), 0)
                 controls = m.get(body + 12)
@@ -241,9 +243,16 @@ class NativeTests(unittest.TestCase):
                     self.assertEqual(bytes(m.uc.mem_read(controls, 36)), control_before)
                     focus = m.BODIES + 0x1D000
                     args = (0x3C888889, focus, focus+16, focus+32, focus+48, 0x3F800000)
-                    m.call('mode_camera_focus', args=args, stop=0x5F760)
-                    self.assertEqual(m.get(m.reg('ESP') + 8), m.get(body + 0x18) + 0x30)
-                    self.assertEqual(m.get(0xB665F0), choice)
+                    # The broadcast camera keeps the pre-snap and dead-ball subjects. Live play follows MyPlayer.
+                    for phase, subject in ((0xB, focus), (0xE, m.get(body + 0x18) + 0x30),
+                                           (0x10, focus), (0x12, focus)):
+                        with self.subTest(choice=choice, phase=phase):
+                            m.put(0xE602B8, phase)
+                            m.call('mode_camera_focus', args=args, stop=0x5F760)
+                            sp = m.reg('ESP')
+                            actual = tuple(m.get(sp + 4 + 4*i) for i in range(len(args)))
+                            self.assertEqual(actual, (args[0], subject, *args[2:]))
+                            self.assertEqual(m.get(0xB665F0), choice)
 
     @classmethod
     def evidence(cls):

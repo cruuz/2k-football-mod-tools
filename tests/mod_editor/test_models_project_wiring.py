@@ -49,7 +49,7 @@ class WiringTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
         cls.studio = wired('mod_editor/gui/studio_qt.py','def _models_project_changed(')
         cls.builder = wired('mod_editor/core/mod_build.py','receipt["project_models"]')
-        cls.build_panel_module = wired('mod_editor/gui/build_panel_qt.py','saved checked bytes; in-game UNWITNESSED')
+        cls.build_panel_module = wired('mod_editor/gui/build_panel_qt.py','(checked; not seen in the game yet)')
 
     def setUp(self):
         fixtures.RetailProjectTests.setUp(self)
@@ -74,7 +74,7 @@ class WiringTests(unittest.TestCase):
             try:
                 text = build_panel.confirmation_text(build_panel.plan())
                 self.assertIn('Model: ',text)
-                self.assertIn('saved checked bytes',text)
+                self.assertIn('not seen in the game yet',text)
             finally:
                 build_panel.deleteLater()
             self.facade.build_service = BS.Nfl2k5BuildService(runner=fixtures.InlineBackend())

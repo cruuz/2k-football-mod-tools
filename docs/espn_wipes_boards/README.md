@@ -2,11 +2,11 @@
 
 The official presentation PNGs are now supplied through the [separate marks pack](../official_marks_pack.md). Without it, leave this option off to retain retail art; an explicitly selected build refuses cleanly. Historical art notes below describe the pack inputs.
 
-Beta 76. Option `espn_wipes_boards_2026` (Build tab, "ESPN 2026 wipes and boards"), off in every preset, needs a
+Beta 76. Option `espn_wipes_boards_2026` (Build tab, "ESPN 2026 wipes and boards"), on in Experimental since beta 81, off in Basic and Advanced, needs a
 disc image. Owner `mod_editor/core/nfl2k5_espn_wipes_boards.py`; backend `mod_editor/core/nfl2k5_presentation_scenes.py`
 (the raw MRKS transport adapter and the fixed-span SCNE refit); art `data/nfl2k5_espn_wipes_boards/`; pins
 `data/nfl2k5_espn_wipes_boards_pins.json`; the art is rebuilt byte for byte by `reports/b76_p2/author_wipes_boards.py`.
-EXPERIMENTAL and UNWITNESSED in game: every claim below is an offline byte receipt or a decoder read-back.
+Seen in many running games since. Every claim below is an offline byte receipt or a decoder read-back.
 
 Review images are retained in private development evidence.
 
@@ -118,7 +118,7 @@ sits over which sign.
 | fullscreen_PlayerOfTheGame_transition | its only descriptor is unbound |
 | fullscreen_WipeRedName | a complete restyle (text, rings, a logo coin, team colours set at runtime) |
 | enf_logo_wipe, snf_logo_wipe, overlay_wipe | no embedded texture |
-| replay_wipe ESPN01/ESPN02 3D letters | untextured geometry coloured by material +0x18 (orange front, gold sides) |
+| (replay_wipe ESPN01/ESPN02 3D letters: since beta 81 their material colours, and the corner colours of the flashes behind them, are changed too, orange and gold to ESPN red) | |
 | propsgamecoin (eight occurrences) | no coin toss in the 2026 frames (the unbound coin descriptors stay refused) |
 | sc_studio, coach_desk, commish01 | no studio, desk or commissioner in the 2026 frames |
 | bermanintro | read-only in this wave (the pregame intro freeze investigation) |

@@ -9,6 +9,7 @@ private copy exists.
 from __future__ import annotations
 
 import hashlib
+import os
 import importlib.util
 from pathlib import Path
 import struct
@@ -31,6 +32,29 @@ TEXT_SIZE = 0x320000
 RDATA_VA = 0x4E3AE0          # the retail .rdata VA, so the curve tables land at their real VAs
 RDATA_RAW = TEXT_RAW + TEXT_SIZE
 RDATA_SIZE = 0x30000
+# the spot routine as the releases before beta 81's last build carry it
+EARLIER_CODE = bytes.fromhex(
+    "6830071900eb2068c0f40900eb196890f90900eb12e80d00000083c40483ec245355e9ceed010060803db402e60003757c8b"
+    "0d8002e60085c974728b490c83f9fc746a85c974668b490885c9745f8b4904c1e90883e13fa1ec02e6008b501883f90c750e"
+    "8b0d3ca550008b1dccfc1a00eb0c8b0dccfc1a008b1d3ca550003bd1740c0fbaf91f3bd175230fbafb1f8958188958388b0d"
+    "00fce50085c9740f833900750a8b491485c9740389590861c3803db402e600027507d80dc8fc1a00c3d80d980f4f00c3cccc"
+)
+
+
+def apply_as_released(payload: bytes) -> bytes:
+    """The rule pack with the spot routine of the releases before beta 81's last build.
+
+    The committed kickoff receipts (docs/nfl2k5_kickoff_*_receipts.json) are checksums of whole old programs, and those
+    held the old routine.  A test that replays such a receipt has to start from that program, not from today's."""
+    result = bytearray(kick.apply(payload)[0])
+    at = kick._offset(result, kick.CAVE_VA) + 4 * kick.FLOAT_COUNT
+    result[at:at + len(EARLIER_CODE)] = EARLIER_CODE
+    for section in kick._sections(result):
+        result[section.header_offset + 36:section.header_offset + 56] = kick.section_digest(result, section)
+    assert len(result) == len(payload) and kick.status(bytes(result)) == "applied"
+    return bytes(result)
+
+
 RETAIL_XBE = Path("/media/noah/Storage/for codex 1.0/extracted/ESPN NFL 2K5 (USA)/default.xbe")
 
 
@@ -168,7 +192,8 @@ class CaveShapeTests(unittest.TestCase):
         # the fixer starts with pushad and ends with popad / ret
         fix = labels["fix_pat"] - kick.CAVE_VA
         self.assertEqual(cave[fix], 0x60)
-        self.assertEqual(cave[labels["touchback"] - kick.CAVE_VA - 2:labels["touchback"] - kick.CAVE_VA], b"\x61\xc3")
+        self.assertEqual(cave[fix:tb].rstrip(b"\xcc")[-2:], b"\x61\xc3")
+        self.assertEqual(labels["touchback"], 0x1AFD7F, "the touchback routine and its hook stay where the released discs have them")
         self.assertEqual(code_off, 16)
         self.assertEqual(labels["stub_store"], kick.CODE_VA)
 
@@ -501,6 +526,10 @@ class CaveDecodeTests(unittest.TestCase):
         self.assertEqual(outside, {kick.LINEUP_RESUME_VA}, "the only branch out of the cave resumes FUN_001ceac0")
         self.assertIn(labels["fix_pat"], starts)
         self.assertIn(labels["touchback"], starts)
+
+
+def spot_of(yard: float) -> float:
+    return struct.unpack("<f", struct.pack("<f", kick.spot_cm(yard)))[0]
 
 
 @unittest.skipUnless(RETAIL_XBE.is_file() and HAVE_UNICORN and HAVE_CAPSTONE, "retail default.xbe, unicorn and capstone needed")
@@ -838,6 +867,123 @@ class UnicornTests(unittest.TestCase):
         uc.emu_start(labels["fix_pat"], SENTINEL, count=1000)
         self.assertEqual(self._f(uc, CTX + 0x18), F_2YD)
         self.assertEqual(self._f(uc, TRANSFORM + 8), F_15YD, "a held ball is not moved")
+
+    def test_last_play_counts_a_two_point_try_from_the_2(self) -> None:
+        """LAST PLAY said "RAN UP MIDDLE FOR 15 YARDS. 2 PTS!": the log entry of the try is opened with the kick spot,
+        before the pick.  Its start spot must follow the pick, both ways, and nothing else may be touched."""
+        entry, goal = SCRATCH + 0x18000, 4572.0
+        from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_ESP
+
+        def fix(formation_type, los, start, *, phase=3, logged=3, sign=1.0, pointer=entry):
+            uc = self._machine()
+            self._state(uc, formation_type=formation_type, los_z=los, phase=phase, sign=sign)
+            uc.mem_write(entry, bytes(range(256)))
+            uc.mem_write(entry + 0x10, struct.pack("<I", logged))
+            uc.mem_write(entry + 0x28, struct.pack("<f", sign * start))
+            uc.mem_write(0x00B6FF68, struct.pack("<I", pointer))
+            before = bytes(uc.mem_read(entry, 256))
+            uc.mem_write(STACK_TOP - 4, struct.pack("<I", SENTINEL))
+            uc.reg_write(UC_X86_REG_ESP, STACK_TOP - 4)
+            uc.emu_start(self.labels["fix_pat"], SENTINEL, count=1000)
+            after = bytes(uc.mem_read(entry, 256))
+            self.assertEqual(before[:0x28] + before[0x2C:], after[:0x28] + after[0x2C:], "only the start spot")
+            return uc, sign * self._f(uc, entry + 0x28), sign * self._f(uc, CTX + 0x18)
+
+        for sign in (1.0, -1.0):
+            uc, start, los = fix(1, F_15YD, F_15YD, sign=sign)
+            self.assertEqual((start, los), (F_2YD, F_2YD))
+            # retail's own yard count (FUN_000cb7b0) from that spot over the goal line
+            uc.mem_write(STACK_TOP - 16, struct.pack("<Ifff", SENTINEL, sign * start, sign * goal, sign))
+            uc.reg_write(UC_X86_REG_ESP, STACK_TOP - 16)
+            uc.emu_start(0x000CB7B0, SENTINEL, count=1000)
+            self.assertEqual(uc.reg_read(UC_X86_REG_EAX), 2)
+            self.assertEqual(fix(12, F_2YD, F_2YD, sign=sign)[1:], (F_15YD, F_15YD), "back to the kick")
+            self.assertEqual(fix(12, F_15YD, F_15YD, sign=sign)[1:], (F_15YD, F_15YD), "the kick itself")
+        self.assertEqual(fix(1, F_15YD, F_15YD, logged=4)[1:], (F_15YD, F_2YD), "the entry of the touchdown before it")
+        self.assertEqual(fix(1, F_15YD, 1000.0)[1:], (1000.0, F_2YD), "an entry opened elsewhere")
+        self.assertEqual(fix(1, F_15YD, F_15YD, phase=4, logged=4)[1:], (F_15YD, F_15YD), "a play from scrimmage")
+        self.assertEqual(fix(1, F_15YD, F_15YD, pointer=0)[2], F_2YD, "no entry yet")
+        # The original always has both at one spot (it opens the try at the 2).  Whatever happens between the touchdown and
+        # the snap (another pick, a timeout, a penalty that puts the ball on the 1 or the 7), they stay together.
+        for formation_type in (1, 12):
+            for spot in (F_15YD, F_2YD, spot_of(1), spot_of(7), spot_of(20)):
+                _uc, start, los = fix(formation_type, spot, spot)
+                self.assertEqual(start, los, (formation_type, spot))
+
+    def test_the_old_extra_point_from_the_2_moves_nothing(self) -> None:
+        patched, _receipt = kick.apply(RETAIL_XBE.read_bytes(), pat_yard=2)
+        mine, type(self).patched = self.patched, patched
+        try:
+            for formation_type in (1, 12):
+                uc = self._machine()
+                self._state(uc, formation_type=formation_type, los_z=F_2YD)
+                entry = SCRATCH + 0x18000
+                uc.mem_write(entry + 0x10, struct.pack("<I", 3))
+                uc.mem_write(entry + 0x28, struct.pack("<f", F_2YD))
+                uc.mem_write(0x00B6FF68, struct.pack("<I", entry))
+                self._run(uc, self.labels["fix_pat"], SENTINEL)
+                self.assertEqual((self._f(uc, entry + 0x28), self._f(uc, CTX + 0x18)), (F_2YD, F_2YD))
+        finally:
+            type(self).patched = mine
+
+    def test_a_disc_with_the_earlier_routine_is_still_recognised(self) -> None:
+        at = kick._offset(self.patched, kick.CAVE_VA)
+        size = 4 * kick.FLOAT_COUNT + len(kick._code(kick.CODE_VA)[0]) + 2
+        earlier = bytearray(self.patched)
+        earlier[at + 16:at + size] = EARLIER_CODE
+        self.assertEqual(kick.status(bytes(earlier)), "applied")
+        earlier[at + 0x60] ^= 1
+        self.assertEqual(kick.status(bytes(earlier)), "foreign")
+
+    def _check_refresh(self, old: bytes) -> None:
+        new, receipt = kick.refresh_try_spot(old)
+        self.assertEqual(receipt["status"], "refreshed")
+        self.assertEqual((len(new), kick.status(new)), (len(old), "applied"))
+        self.assertEqual(kick.read_settings(new), kick.read_settings(old))
+        at = kick._offset(old, kick.CAVE_VA) + 4 * kick.FLOAT_COUNT
+        self.assertEqual(new[at:at + len(EARLIER_CODE)], self.patched[self.at:self.at + len(EARLIER_CODE)])
+        # nothing but the routine and its section's checksum
+        header = kick._section_for_offset(kick._sections(old), at).header_offset + 36
+        outside = [i for i in range(len(old)) if old[i] != new[i]
+                   and not at <= i < at + len(EARLIER_CODE) and not header <= i < header + 20]
+        self.assertEqual(outside, [])
+        for section in kick._sections(new):
+            self.assertEqual(new[section.header_offset + 36:section.header_offset + 56], kick.section_digest(new, section))
+        self.assertEqual(kick.refresh_try_spot(new), (new, {"status": "unchanged", "changed_bytes": 0}))
+
+    def test_an_update_gives_an_earlier_disc_todays_routine_and_nothing_else(self) -> None:
+        type(self).at = kick._offset(self.patched, kick.CAVE_VA) + 4 * kick.FLOAT_COUNT
+        retail = RETAIL_XBE.read_bytes()
+        self._check_refresh(apply_as_released(retail))
+        for other in (retail, self.patched, kick.apply(retail, spots=False)[0]):
+            self.assertEqual(kick.refresh_try_spot(other)[0], other)
+        foreign = bytearray(apply_as_released(retail))
+        foreign[self.at + 0x60] ^= 1
+        self.assertEqual(kick.refresh_try_spot(bytes(foreign))[0], bytes(foreign))
+
+    def test_a_release_recognised_by_its_whole_checksum_stays_as_it_is(self) -> None:
+        from unittest import mock
+        from mod_editor.core import nfl2k5_player_progress_screen as progress, nfl2k5_practice_squad as squad
+        old = apply_as_released(RETAIL_XBE.read_bytes())
+        for patch in (mock.patch.object(squad, "is_v04_retirement", side_effect=lambda payload: payload == old),
+                      mock.patch.object(progress, "_V061_XBE_SHA256", hashlib.sha256(old).hexdigest())):
+            with patch:
+                new, receipt = kick.refresh_try_spot(old)
+            self.assertEqual((new, receipt["status"], receipt["changed_bytes"]), (old, "unchanged", 0))
+        self.assertEqual(kick.refresh_try_spot(old)[1]["status"], "refreshed")
+
+    def test_the_released_discs_get_todays_routine(self) -> None:
+        """NFL2K5_RELEASED_XBES: programs of released discs, separated by a colon (private, so skipped without them)."""
+        paths = [p for p in os.environ.get("NFL2K5_RELEASED_XBES", "").split(":") if p]
+        if not paths:
+            self.skipTest("NFL2K5_RELEASED_XBES is not set")
+        type(self).at = kick._offset(self.patched, kick.CAVE_VA) + 4 * kick.FLOAT_COUNT
+        from mod_editor.core import nfl2k5_xbe_space as space
+        for path in paths:
+            with self.subTest(path=Path(path).name):
+                old = Path(path).read_bytes()
+                self._check_refresh(old)
+                self.assertEqual(space.status(kick.refresh_try_spot(old)[0]), space.status(old))
 
     def test_touchback_cave_uses_the_35_after_a_kickoff_and_the_retail_20_otherwise(self) -> None:
         from unicorn.x86_const import UC_X86_REG_ESP

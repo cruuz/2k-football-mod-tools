@@ -8,6 +8,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from mod_editor.core import mod_build
 from mod_editor.core import nfl2k5_cave_manifest as builder
 from mod_editor.core import nfl2k5_seven_on_seven as seven
 from mod_editor.core.nfl2k5_cave_oracle import DEFAULT_MANIFEST, ReservationManifest, XbeImage
@@ -28,7 +29,13 @@ class OwnershipTests(unittest.TestCase):
                 self.assertEqual(self.image.read(va, len(before)), before)
                 owned = self.manifest.overlaps(va, va + len(before))
                 self.assertTrue(any(r.start <= va and va + len(before) <= r.end for r in owned))
-                self.assertFalse(self.manifest.overlaps(va, va + len(before), exclude_owner=seven.OWNER))
+                others = self.manifest.overlaps(va, va + len(before), exclude_owner=seven.OWNER)
+                if label == "practice_type_max":
+                    # b81: the 2-Minute Drill puts its own row behind this line. No build can carry both: 7-on-7 is locked.
+                    self.assertFalse(mod_build.SEVEN_ON_SEVEN_RELEASED)
+                    self.assertEqual({row.detail.split(":")[0] for row in others}, {"nfl2k5_two_minute_drill"})
+                else:
+                    self.assertFalse(others)
         self.assertTrue(self.manifest.overlaps(seven.FLAG_VA, seven.FLAG_VA + 1))
         self.assertFalse(self.manifest.overlaps(seven.FLAG_VA, seven.FLAG_VA + 1, exclude_owner=seven.OWNER))
 

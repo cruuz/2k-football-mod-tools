@@ -83,6 +83,11 @@ class MusicFreshRipGuiTests(unittest.TestCase):
                 )[1],
             ))
             stack.enter_context(patch.object(sys, "excepthook", hook))
+            # The ESPN Scorebug & Ticker panel draws its preview into default_cache_root()/<pinned retail SHA>/derived
+            # whatever disc is open; unpatched, this run created that folder in the real ~/.cache with no index in it
+            # (12/11 16:10, 12/12 03:27), and every later index of the retail disc was refused (triage-1211 S #2).
+            from mod_editor.core import nfl2k5_scorebug_source_art
+            stack.enter_context(patch.object(nfl2k5_scorebug_source_art, "cache_root", lambda: root / "derived-cache"))
             registry = CapabilityRegistryLoader().load(allow_sample_fallback=False, check_files=False)
             uniforms = load_nfl2k5_uniform_catalog()
             visuals = load_nfl2k5_product_visual_catalog()
@@ -98,7 +103,9 @@ class MusicFreshRipGuiTests(unittest.TestCase):
             )
             window._show_error = captured["errors"].append
 
-            def pump(label, timeout=900):
+            # The drain budget measures this machine's disk queue, not the product: a first open of a 6.3 GB rip is one
+            # full-image hash, 16 pack extractions and one scan, which took 2010-2047 s at idle I/O on the busy 12/11 battery.
+            def pump(label, timeout=3600):
                 started = time.monotonic()
                 last_report = started
                 while time.monotonic() - started < timeout:

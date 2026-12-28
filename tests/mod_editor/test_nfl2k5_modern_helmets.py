@@ -56,12 +56,12 @@ def modes():
 
 
 def detail_block(document):
-    """(records, local strip, retail strip) of the Revolution details, or None."""
+    """(records, local strip, SHA-256 of the game's own strip) of the Revolution details, or None."""
     detail = document["resources"][mh.HI].get("shell_detail")
     if detail is None:
         return None
     unpack = lambda text: list(struct.unpack(f"<{len(base64.b64decode(text)) // 2}H", base64.b64decode(text)))  # noqa: E731
-    return base64.b64decode(detail["records"]), unpack(detail["strip"]), unpack(detail["retail_strip"])
+    return base64.b64decode(detail["records"]), unpack(detail["strip"]), detail["host_strip_sha256"]
 
 
 class PackerTests(unittest.TestCase):
@@ -81,7 +81,7 @@ class PackerTests(unittest.TestCase):
 class GeometryDataTests(unittest.TestCase):
     def test_geometry_and_pins_agree(self):
         masks = {f"FACEMASK{slot:02d}" for slot in mh.MODERN_MASKS}
-        expect = {"speedflex": {k: set(mh.OWNED[k]) for k in mh.KEYS}, "revolution": {mh.HI: masks, mh.LO: set()}}
+        expect = {"speedflex": {k: set(mh.OWNED[k]) for k in mh.KEYS}, "revolution": {mh.HI: masks | {"HI_faceshield_C"}, mh.LO: set()}}
         self.assertEqual(mh.mode_paths("revolution"), (mh.GEOMETRY_PATH, mh.PINS_PATH))
         for mode in modes():
             geometry, _pins_path = mh.mode_paths(mode)
@@ -144,7 +144,7 @@ class GeometryDataTests(unittest.TestCase):
         parts = mh.load_geometry()["resources"][mh.HI]["parts"]
         styles = [parts[f"FACEMASK{slot:02d}"]["style"] for slot in mh.MODERN_MASKS]
         self.assertEqual(len(set(styles)), 15)
-        self.assertTrue(all(s.startswith(("SF-", "AXIOM W-")) for s in styles))
+        self.assertTrue(all(s.startswith(("SF-", "AXIOM W-", "ARCHED-", "FAN-")) for s in styles))
 
 
 @unittest.skipUnless(HAVE_DISC, "needs the private retail extraction")
@@ -183,8 +183,8 @@ class RetailSceneTests(unittest.TestCase):
                 self.assertLessEqual(run["vertices"], run["vertex_budget"])
                 self.assertLessEqual(run["words"], run["word_budget"])
             if mode == "revolution":
-                # only the mask run and the decal submesh's command pointer are written: the retail shell C, its
-                # visor, decals and accessories keep every vertex, and lo_body stays retail
+                # only the mask run, the visor's positions and the decal submesh's command pointer are written: the
+                # retail shell C, its decals and accessories keep every vertex, and lo_body stays retail
                 changed = {k for k in range(len(decoded)) if authored[k] != decoded[k]}
                 allowed = set()
                 if key == mh.HI:
@@ -193,6 +193,10 @@ class RetailSceneTests(unittest.TestCase):
                         base, stride = layout.streams[s_]
                         allowed |= set(range(base + run.first_vertex * stride,
                                              base + (run.first_vertex + run.vertex_count) * stride))
+                    visor = layout.by_name()["HI_faceshield_C"]
+                    base, stride = layout.streams[min(layout.streams)]
+                    allowed |= {base + v * stride + k for v in range(visor.vertices[0], visor.vertices[1] + 1)
+                                for k in range(stride)}
                     allowed |= set(range(run.command, run.command + 4 * run.words))
                     for sub in run.submeshes + [layout.by_name()[mh.DETAIL_SUBMESH[key]]]:
                         allowed |= set(range(sub.record + 0x78, sub.record + 0x80))
@@ -253,13 +257,54 @@ class RetailSceneTests(unittest.TestCase):
                     beyond.append((round(hit - math.dist(q, centre), 2), q))
             self.assertEqual(beyond, [], f"{mode} {key}")
 
+    def test_the_data_file_quotes_no_strip_of_the_game(self):
+        """The decal strip comes from the user's disc; the file holds its SHA-256 and none of its bytes."""
+        _r, decoded, _s = source().parse(mh.HI)
+        document = mh.load_geometry()
+        detail = document["resources"][mh.HI]["shell_detail"]
+        self.assertNotIn("retail_strip", detail)
+        strip = mh.host_strip(mh.parse_layout(mh.HI, decoded), decoded, detail)
+        raw = struct.pack(f"<{len(strip)}H", *strip)
+        for item in (detail["records"], detail["strip"]):
+            self.assertNotIn(raw, base64.b64decode(item))
+
+    def test_finished_helmets_on_a_retail_disc_are_the_ones_shipped_before(self):
+        """Outer 3 byte for byte as built while the file still quoted the strip, with the visors and masks of the 2026 set."""
+        new, _receipt = mh.compile_collection(outer(3))
+        self.assertEqual(sha(new), "0281d181c24e21e93c035e54b1bd1ab961a0a3b5c673c4846a1071390f8e3d7c")
+
+    def test_a_disc_that_already_has_the_helmets(self):
+        """The strip is recovered from our own scene: building again changes nothing, and so does writing the parts."""
+        done, _receipt = mh.compile_collection(outer(3))
+        again, _receipt = mh.compile_collection(done)
+        self.assertEqual(sha(again), sha(done))
+        document, (_o, index) = mh.load_geometry(), models.parse_model_key(mh.HI)
+        span = mh._chunk_span(done, mh._chunks(done)[index])
+        scene = mh.decode_span_bytes(span, span)
+        _r, retail, _s = source().parse(mh.HI)
+        detail = document["resources"][mh.HI]["shell_detail"]
+        self.assertEqual(mh.host_strip(mh.parse_layout(mh.HI, scene), scene, detail),
+                         mh.host_strip(mh.parse_layout(mh.HI, retail), retail, detail))
+        self.assertEqual(sha(mh.author(mh.HI, scene, document)[0]), sha(scene))
+
+    def test_a_changed_decal_strip_stops_with_a_sentence(self):
+        _r, retail, _s = source().parse(mh.HI)
+        sub = mh.parse_layout(mh.HI, retail).by_name()[mh.DETAIL_SUBMESH[mh.HI]]
+        ((_primitive, strip),) = models._tools_module("nfl_scne_gltf").decode_batches(retail, sub.command, sub.words)
+        words = mh.encode_strip([strip[2], strip[1], strip[0], *strip[3:]])
+        self.assertEqual(len(words), sub.words)
+        changed = bytearray(retail)
+        struct.pack_into(f"<{len(words)}I", changed, sub.command, *words)
+        with self.assertRaisesRegex(mh.ModernHelmetsError, "Build from an original USA disc"):
+            mh.author(mh.HI, bytes(changed), mh.load_geometry())
+
     def test_revolution_details_ride_on_the_retail_shell(self):
         """The shipped mode: the retail shell C keeps its triangles; the decal submesh draws its own retail triangles
         and then the details, whose vertices all sample the dark texel and sit just above the retail shell."""
         gen = importlib.import_module("nfl2k5_modern_helmets_generate")
         gen.PACK0, gen.INVENTORY = PACK0, INVENTORY
         document = mh.load_geometry()
-        records, local, retail_strip = detail_block(document)
+        records, local, strip_sha = detail_block(document)
         _r, decoded, _s = source().parse(mh.HI)
         authored, receipt = mh.author(mh.HI, decoded, document)
         self.assertEqual(receipt["shell_detail"]["submesh"], mh.DETAIL_SUBMESH[mh.HI])
@@ -269,7 +314,9 @@ class RetailSceneTests(unittest.TestCase):
             self.assertEqual(new.by_material(name)[0]["tris"], old.by_material(name)[0]["tris"], name)
         decal_old = old.by_material(mh.DETAIL_SUBMESH[mh.HI])[0]
         decal_new = new.by_material(mh.DETAIL_SUBMESH[mh.HI])[0]
-        self.assertEqual(decal_old["batches"], [(mh.TRIANGLE_STRIP, retail_strip)])
+        ((primitive, strip),) = decal_old["batches"]
+        self.assertEqual(primitive, mh.TRIANGLE_STRIP)
+        self.assertEqual(sha(struct.pack(f"<{len(strip)}H", *strip)), strip_sha)
         self.assertEqual(decal_new["tris"][:len(decal_old["tris"])], decal_old["tris"])
         first = min(i for t in decal_new["tris"][len(decal_old["tris"]):] for i in t)
         count = len(records) // 16
@@ -288,7 +335,7 @@ class RetailSceneTests(unittest.TestCase):
         self.assertLess(max(heights), 0.4)
 
     def test_revolution_masks_have_their_photos_proportions_and_sit_outside_the_shell(self):
-        """Pass 5 (Noah 9/25: the pass-4 masks were "too tall and skinny"): every modern mask is as wide as the
+        """Pass 5 (9/25): every modern mask is as wide as the
         helmet at the top and shorter than it is wide, like its product photo (width over height 1.25-1.45 on the
         riddell.com photos), its top bar's middle sits under the front bumper, and no vertex is inside the shell or the
         face."""
@@ -314,6 +361,39 @@ class RetailSceneTests(unittest.TestCase):
                 for surf in (shell, face):
                     z = surf.front_z(p_[0], p_[1])
                     self.assertTrue(z is None or p_[2] >= z - 0.05, f"mask {slot}: vertex {p_} inside at z {z}")
+
+    def test_the_visor_sits_behind_the_bars(self):
+        """Beta 81: the retail visor stood up to 1.4 cm in front of the modern bars. Seen from the front, no mask
+        vertex over the visor lies behind it."""
+        gen = importlib.import_module("nfl2k5_modern_helmets_generate")
+        document = mh.load_geometry()
+        res = document["resources"][mh.HI]
+        shape = res["shape"]
+
+        def read(part):
+            records = base64.b64decode(part["records"])
+            return [tuple(models.normshort(q[a]) * shape["scale"] + shape["offset"][a] for a in range(3))
+                    for q in struct.iter_unpack("<3hI6x", records)]
+
+        part = res["parts"]["HI_faceshield_C"]
+        pos, raw = read(part), base64.b64decode(part["strip"])
+        strip = struct.unpack(f"<{len(raw) // 2}H", raw)
+        tris = [tuple(pos[v] for v in strip[i:i + 3]) for i in range(len(strip) - 2) if len(set(strip[i:i + 3])) == 3]
+        behind = []
+        for slot in mh.MODERN_MASKS:
+            for p in read(res["parts"][f"FACEMASK{slot:02d}"]):
+                for a, b, c in tris:
+                    det = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+                    if abs(det) < 1e-6:
+                        continue
+                    u = ((b[1] - c[1]) * (p[0] - c[0]) + (c[0] - b[0]) * (p[1] - c[1])) / det
+                    v = ((c[1] - a[1]) * (p[0] - c[0]) + (a[0] - c[0]) * (p[1] - c[1])) / det
+                    if u < 0 or v < 0 or u + v > 1:
+                        continue
+                    z = u * a[2] + v * b[2] + (1 - u - v) * c[2]
+                    if p[2] < z - 0.02 and p[2] > 12.0:
+                        behind.append((slot, round(z - p[2], 2)))
+        self.assertEqual(behind, [])
 
     def test_mask_textures_carry_the_drawn_alpha(self):
         tx = models._tools_module("nfl_txtr")
@@ -365,6 +445,64 @@ class CompositionTests(unittest.TestCase):
             for p in rr.RosterDocument(payload[32:]).players:
                 self.assertEqual(p.record.values["helmet"], 0)
                 self.assertIn(p.record.values["face_mask"], mh.CLASSIC_MASKS)
+
+
+class ReusedMaskTests(unittest.TestCase):
+    """A mask value that carries a new shape may only be worn by the players a photo confirmed."""
+
+    @staticmethod
+    def roster(rows):
+        """A stand-in roster: [(pool, index, last, mask)] on zeroed records."""
+        from types import SimpleNamespace
+        return SimpleNamespace(players=[SimpleNamespace(pool=a, index=b, last=c, offset=0x54 * i, record={"face_mask": d})
+                                        for i, (a, b, c, d) in enumerate(rows)])
+
+    def test_the_list_and_the_shapes_agree(self):
+        reused = mh.load_reused()
+        self.assertEqual(reused["slots"], [13, 16, 18, 20, 21])         # every value whose shape is not the old one
+        self.assertFalse(set(reused["slots"]) & set(mh.CLASSIC_MASKS))
+        self.assertEqual({r[3] for r in reused["confirmed"]}, set(reused["slots"]))
+        self.assertEqual(len({tuple(r[:3]) for r in reused["confirmed"]}), len(reused["confirmed"]))    # 64 MB numbers some men differently
+        self.assertEqual({r[3] for r in reused["typical"]}, {18})       # no photo: only the common one, never a rare mask
+        photographed = {tuple(r[:3]) for r in reused["confirmed"]}
+        self.assertFalse(photographed & {tuple(r[:3]) for r in reused["typical"]})
+        self.assertIn("retail", [s["name"] for s in reused["stock"]])
+
+    def test_a_stock_roster_moves_and_a_newer_or_edited_one_is_left_alone(self):
+        reused = {"slots": [13, 21], "confirmed": [["primary", 0, "Sample", 13]],
+                  "stock": [{"name": "old", "rows": [["primary", i, mh._name_key("Name%d" % i), 21, 14] for i in range(1, 21)]}]}
+        old = [("primary", 0, "Sample", 13)] + [("primary", i, "Name%d" % i, 21) for i in range(1, 21)]
+        plan = mh.plan_reused(self.roster(old), reused)
+        self.assertEqual((plan["stock"], len(plan["writes"])), ("old", 20))
+        self.assertEqual(len(mh.reused_strangers(self.roster(old), reused)), 20)
+        edited = old[:3] + [("primary", 3, "Name3", 24)] + old[4:]              # one mask changed by the user: it stays
+        self.assertEqual(len(mh.plan_reused(self.roster(edited), reused)["writes"]), 19)
+        newer = old[:1] + [("primary", 1, "Name1", 21)] + [("primary", i, "Name%d" % i, 12) for i in range(2, 21)]
+        self.assertEqual(mh.plan_reused(self.roster(newer), reused)["writes"], [])     # his own choice in a new roster
+        other = [(a, b, "Other", d) for a, b, _c, d in old]
+        self.assertEqual(mh.plan_reused(self.roster(other), reused)["writes"], [])
+
+    @unittest.skipUnless(HAVE_DISC, "needs the user's own extracted disc")
+    def test_the_retail_roster_keeps_its_look(self):
+        from mod_editor.core import nfl2k5_roster_records as rr
+        before = outer(rr.ROST_OUTER_INDEX)
+        after, receipt = mh.compile_reused(before)
+        self.assertEqual(receipt["stock"], "retail")
+        document = rr.RosterDocument(after[rr.RESOURCE_HEADER_SIZE:])
+        self.assertEqual(mh.reused_strangers(document), [])                        # clubs, free agents, class templates
+        self.assertEqual(mh.compile_reused(after)[0], after)
+        was = rr.RosterDocument(before[rr.RESOURCE_HEADER_SIZE:])
+        for a, b in zip(was.players, document.players):
+            self.assertEqual({k: v for k, v in a.record.values.items() if k != "face_mask"},
+                             {k: v for k, v in b.record.values.items() if k != "face_mask"})
+
+    @unittest.skipUnless(os.environ.get("NFL2K5_ROSTER_BODIES"), "set NFL2K5_ROSTER_BODIES to the rosters to be shipped")
+    def test_no_shipped_roster_gives_an_unconfirmed_player_a_reused_mask(self):
+        from mod_editor.core import nfl2k5_roster_records as rr
+        for path in os.environ["NFL2K5_ROSTER_BODIES"].split(os.pathsep):
+            document = rr.RosterDocument(Path(path).read_bytes())
+            self.assertGreater(len(document.players), 2000)
+            self.assertEqual(mh.reused_strangers(document), [], Path(path).name)
 
 
 class BuildPlanTests(unittest.TestCase):

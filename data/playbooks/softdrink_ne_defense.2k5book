@@ -9,10 +9,10 @@
   "notes": "DESIGN: Zak Kuhr (Vrabel / Bowen multiple); 2025 baseline NE. Clean technique fronts (pb/v2/defense/design.py), retail 2K5 coverage scripts with native pre-snap alignment, situational formation ratings and CPU score bands fitted to the sourced 2025 coverage and blitz rates. Exact offense source required. Gameplay unwitnessed."
  },
  "base": {
-  "book_fingerprint": "a605289cdab22ef2215a8e2d66417b62bcbc42dc6415c947e0a054a8d7f0920f",
+  "book_fingerprint": "fe4ea3f55c97c639336c4131c97ed4e223847537e4fa9fbf996a393695a9afe3",
   "donor_formation_count": 50,
   "donor_play_count": 250,
-  "donor_node_count": 2216
+  "donor_node_count": 2206
  },
  "budget": {
   "formations": 50,

@@ -36,7 +36,9 @@ class OwnerCodeTests(unittest.TestCase):
         content, labels = runtime.code_for(code_va, data_va)
         self.assertEqual(len(content), runtime.CODE_SIZE)
         used = len(content.rstrip(b"\xcc"))
-        self.assertLess(used, runtime.CODE_SIZE - 8)
+        # b81 stream-ui-text I17a filled the allocation exactly; b81 espn gave 45 bytes back, its exact TIMEOUT rule 7 more;
+        # b82 took 8 (the letters before the blanks, the 1 at the goal line).
+        self.assertEqual(runtime.CODE_SIZE - used, 44)
         for side in (0, 1):
             at = labels[f"dash_callback{side}"] - code_va
             self.assertEqual(content[at:at + 2], b"\xc7\x05")

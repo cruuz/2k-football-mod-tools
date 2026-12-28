@@ -124,11 +124,14 @@ def _build_synthetic_xbe(curves: dict[str, tuple[tuple[float, float], ...]] | No
     buf[TEXT_RAW + (returner.SITE_VA - TEXT_VA): TEXT_RAW + (returner.SITE_VA - TEXT_VA) + returner.SITE_SIZE] = returner.RETAIL_SITE
     # b780 st1: the returner fix's second site, the KR/PR getter FUN_00242a60
     buf[TEXT_RAW + (returner.GETTER_VA - TEXT_VA): TEXT_RAW + (returner.GETTER_VA - TEXT_VA) + returner.GETTER_SIZE] = returner.RETAIL_GETTER
-    for va, retail in ((returner.LINEUP_HOOK_VA, returner.RETAIL_LINEUP_HOOK), (returner.EXCHANGE_VA, returner.RETAIL_EXCHANGE),
+    for va, retail in ((returner.ROW_LABEL_VA, returner.RETAIL_ROW_LABEL), (returner.FN_NTH_RETURNER, returner.RETAIL_NTH),
+                       (returner.SUMMARY_TAIL_VA, returner.RETAIL_SUMMARY_TAIL),
+                       (returner.LINEUP_HOOK_VA, returner.RETAIL_LINEUP_HOOK), (returner.EXCHANGE_VA, returner.RETAIL_EXCHANGE),
                        (returner.ALL_STAR_CALL_VA, returner.RETAIL_ALL_STAR_CALL)):
         buf[TEXT_RAW + (va - TEXT_VA): TEXT_RAW + (va - TEXT_VA) + len(retail)] = retail
     buf[TEXT_RAW + (accel.HOOK_VA - TEXT_VA): TEXT_RAW + (accel.HOOK_VA - TEXT_VA) + len(accel.RETAIL_HOOK)] = accel.RETAIL_HOOK
-    for va, retail in ((catch.HOOK_VA, catch.RETAIL_HOOK), (catch.CEIL_SITES[0], catch.RETAIL_CEIL), (catch.CEIL_SITES[1], catch.RETAIL_CEIL)):
+    for va, retail in ((catch.HOOK_VA, catch.RETAIL_HOOK), (catch.CEIL_SITES[0], catch.RETAIL_CEIL), (catch.CEIL_SITES[1], catch.RETAIL_CEIL),
+                       (catch.FLOOR_VA, catch.RETAIL_FLOOR)):
         off = TEXT_RAW + (va - TEXT_VA)
         buf[off: off + len(retail)] = retail
     for _label, va, retail, _patched in seven.sites():      # the 7-on-7 practice sites (all in .text)
@@ -467,6 +470,19 @@ class AccelRampTests(unittest.TestCase):
 PROG_SECTIONS = ((4, 0x004F2000, 0x00003000), (5, 0x00521000, 0x00001000))   # .rdata windows: profiles + curves, weights
 
 
+def _invented_tables() -> tuple[bytes, bytes]:
+    """Curves and weights of the right form with values of our own; the original ones are read from a disc only."""
+    curves = bytearray(progression.CURVES_SIZE)
+    for number, (_family, va, count) in enumerate(progression.TABLES):
+        for k in range(count):
+            at = va - progression.CURVES_VA + k * progression.CURVE_LEN
+            curves[at: at + 21] = struct.pack("<21b", *((k % 9) - 4 + (min(year, 6) * ((k + number) % 4)) // 2 - max(0, year - 10)
+                                                        for year in range(21)))
+    weights = b"".join(struct.pack("<IBBBB", k * 17 // 162, k % 2, k % 9 // 2, 5 + k * 7 % 11, 0)
+                       for k in range(progression.WEIGHT_ROWS))
+    return bytes(curves), weights
+
+
 def _build_progression_xbe() -> bytes:
     """The throw fixture plus two .rdata windows seeded with the retail aging curves and archetype weights
     and a synthetic archetype-profile table (row k -> curve index k mod 14 in every family)."""
@@ -491,8 +507,8 @@ def _build_progression_xbe() -> bytes:
                 return raw + (target_va - va)
         raise AssertionError(f"VA 0x{target_va:x} outside the synthetic windows")
 
-    buf[off(progression.CURVES_VA): off(progression.CURVES_VA) + progression.CURVES_SIZE] = progression.retail_curves()
-    weights = progression.retail_weights()
+    buf[off(progression.CURVES_VA): off(progression.CURVES_VA) + progression.CURVES_SIZE] = _invented_tables()[0]
+    weights = _invented_tables()[1]
     buf[off(progression.WEIGHTS_VA): off(progression.WEIGHTS_VA) + progression.WEIGHTS_SIZE] = weights
     for k, row in enumerate(progression.decode_weights(weights)):
         p = off(progression.PROFILES_VA) + k * 16
@@ -518,7 +534,8 @@ class ReturnerFixTests(unittest.TestCase):
         getter = TEXT_RAW + (returner.GETTER_VA - TEXT_VA)                     # b780 st1
         self.assertEqual(patched[getter: getter + returner.GETTER_SIZE], returner.getter_bytes())
         self.assertEqual([e["label"] for e in receipt["edits"]],
-                         ["returner_loop", "returner_getter", "lineup_slot_check", "exchange_store", "all_star_skip"])
+                         ["returner_loop", "returner_chart", "returner_summary", "returner_lookup", "returner_getter",
+                          "lineup_slot_check", "exchange_store", "all_star_skip"])
         self.assertEqual(len(returner.site_bytes()), returner.SITE_SIZE)
         # the loop still hands off to the retail re-rank call and continues the team loop
         body = returner.site_bytes()
@@ -554,40 +571,32 @@ class ProgressionTests(unittest.TestCase):
     def setUp(self) -> None:
         self.payload = _build_progression_xbe()
 
-    def test_embedded_retail_tables_decode(self) -> None:
-        curves = progression.decode_curves(progression.retail_curves())
-        for family, _va, count in progression.TABLES:
-            self.assertEqual(len(curves[family]), count)
-            for curve in curves[family]:
-                self.assertEqual(len(curve), 21)
-        self.assertEqual(curves["speed_agility"][5][:6], [4, 4, 5, 5, 6, 6])
-        rows = progression.decode_weights(progression.retail_weights())
-        self.assertEqual(len(rows), 162)
-        self.assertEqual(sum(r["weight"] for r in rows if r["position"] == 0), 100)   # QB: two profiles x 50
-        self.assertEqual(sum(r["weight"] for r in rows if r["position"] == 1), 50)    # K: one profile
-
     def test_reshape_keeps_rookies_and_bends_the_curve(self) -> None:
         curve = [0] * 21
         out = progression.reshape_curve(curve, "routes_passrush_coverage")
         self.assertEqual(out[0], 0)
-        # b779 rf3 re-tuned routes_passrush_coverage to (growth 5.4, decline 1.0/yr after year 10): 5.4 rounds to 5
-        # (b778's 6.0 gave 6), and five extra years of decline at 1/yr leave 5.4 - 5 = 0.4, which rounds to 0 (b778: 1).
+        # b779 rf3 re-tuned routes_passrush_coverage to (growth 5.4, decline 1.0/yr after year 10); b81 league-aging
+        # halves the growth ramps (2.7, the cut that slows ordinary young players): 2.7 rounds to 3, and five extra years
+        # of decline at 1/yr leave 2.7 - 5 = -2.3, which rounds to -2.
         growth, decline, after = progression.SHAPE["routes_passrush_coverage"][:3]
-        self.assertEqual((growth, decline, after), (5.4, 1.0, 10))
-        self.assertEqual(out[5], 5)                      # full growth by year 5 (round(5.4))
-        self.assertEqual(out[10], 5)                     # the plateau
-        self.assertEqual(out[15], 0)                     # 5 extra years of decline at 1/yr (round(5.4 - 5))
+        self.assertEqual((growth, decline, after), (2.7, 1.0, 10))
+        self.assertEqual(progression.PREVIOUS_SHAPE["routes_passrush_coverage"][:3], (5.4, 1.0, 10))
+        self.assertEqual(out[5], 3)                      # full growth by year 5 (round(2.7))
+        self.assertEqual(out[10], 3)                     # the plateau
+        self.assertEqual(out[15], -2)                    # 5 extra years of decline at 1/yr (round(2.7 - 5))
+        prev = progression.reshape_curve(curve, "routes_passrush_coverage", shape=progression.PREVIOUS_SHAPE)
+        self.assertEqual((prev[5], prev[10], prev[15]), (5, 5, 0))   # the b779-rf3 bytes, still read as legacy
         self.assertTrue(all(-127 <= v <= 127 for v in progression.reshape_curve([120] * 21, "consistency")))
         self.assertEqual(progression.reshape_curve([3] * 21, "hidden_4f"), [3] * 21)
 
     def test_spread_preserves_position_totals(self) -> None:
-        retail = progression.retail_weights()
+        curves, retail = _invented_tables()
         rows = progression.decode_weights(retail)
         profiles = bytearray(162 * 16)
         for k, row in enumerate(rows):
             struct.pack_into("<IBB", profiles, k * 16, row["position"], row["profile"], row["sub"])
             profiles[k * 16 + 6: k * 16 + 16] = bytes([k % 14] * 10)
-        tables = progression.reshape_curves(progression.decode_curves(progression.retail_curves()))
+        tables = progression.reshape_curves(progression.decode_curves(curves))
         out = progression.spread_weights(rows, bytes(profiles), tables)
         for pos in range(17):
             before = sum(r["weight"] for r in rows if r["position"] == pos)
@@ -601,8 +610,8 @@ class ProgressionTests(unittest.TestCase):
         # neither retail nor applied; the full round trip runs on the retail executable below.
         self.assertEqual(progression.status(self.payload), "foreign")
         self.assertEqual(progression.status(_build_synthetic_xbe()), "foreign")   # no .rdata windows
-        curves, weights = progression.patched_tables(progression._profiles(self.payload))
-        before = progression.decode_curves(progression.retail_curves())
+        curves, weights = progression.patched_tables(_invented_tables(), progression._profiles(self.payload))
+        before = progression.decode_curves(_invented_tables()[0])
         after = progression.decode_curves(curves)
         for family in before:               # year-0 bytes (draft-day ratings) are untouched in every curve
             for a, b in zip(before[family], after[family]):
@@ -621,15 +630,29 @@ class ProgressionRetailTests(unittest.TestCase):
         self.assertEqual([e["label"] for e in receipt["edits"]],
                          ["retirement_base_years", "form_routine_and_aging_tables", "aging_curve_hook",
                           "form_mini_curve_hook", "retirement_decision",   # b780 b4-economy: the rewritten decision
+                          "retirement_chances",                            # b81 league-aging: its chance table
                           "aging_curves", "archetype_weights"])
         with self.assertRaises(progression.ProgressionError):
             progression.apply(patched)
-        before = progression.decode_curves(progression.retail_curves())
+        before = progression.decode_curves(progression.original_tables(patched)[0])
         off = progression._offset(patched, progression.CURVES_VA)
         after = progression.decode_curves(patched[off: off + progression.CURVES_SIZE])
         for family in before:
             for a, b in zip(before[family], after[family]):
                 self.assertEqual(a[0], b[0])
+
+    def test_the_original_tables_decode(self) -> None:
+        original = progression.original_tables(self.payload)
+        curves = progression.decode_curves(original[0])
+        for family, _va, count in progression.TABLES:
+            self.assertEqual(len(curves[family]), count)
+            for curve in curves[family]:
+                self.assertEqual(len(curve), 21)
+        self.assertEqual(curves["speed_agility"][5][:6], [4, 4, 5, 5, 6, 6])
+        rows = progression.decode_weights(original[1])
+        self.assertEqual(len(rows), 162)
+        self.assertEqual(sum(r["weight"] for r in rows if r["position"] == 0), 100)   # QB: two profiles x 50
+        self.assertEqual(sum(r["weight"] for r in rows if r["position"] == 1), 50)    # K: one profile
 
     def test_foreign_tables_are_refused(self) -> None:
         payload = bytearray(self.payload)

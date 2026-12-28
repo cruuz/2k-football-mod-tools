@@ -17,10 +17,70 @@ from mod_editor.core import nfl2k5_everbank_model as jx  # noqa: E402
 EXTRACTED = ROOT / "extracted" / "ESPN NFL 2K5 (USA)"
 
 
+def inside(ring, x, z):
+    """Is the point (x, z) inside the closed outline?"""
+    hit = False
+    for (ax, az), (bx, bz) in zip(ring, ring[1:] + ring[:1]):
+        if (az > z) != (bz > z) and x < ax + (z - az) * (bx - ax) / (bz - az):
+            hit = not hit
+    return hit
+
+
 class Geometry(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.model = jx.build()
+
+    def test_the_canopy_legs_and_braces_stay_outside_the_wall(self):
+        """The canopy's legs and long braces outside the wall never pass through it: seen on the frame's points below the wall's
+        top whose tube starts outside, each tube's middle is outside as well."""
+        m = self.model
+        for sx in (1, -1):
+            for i, (_b, _c, low) in enumerate(m.frame_nodes()):
+                foot = m.leg_foot(sx, np.array(low, float) * np.array([sx, 1.0, 1.0]))
+                if 3 <= i <= 13:
+                    self.assertGreater(abs(foot[0]), abs(low[0]) + 1.5, (sx, i))
+            wall = [(float(p[0]), float(p[1])) for p in m.facade_ring(192)[0]]
+            mesh = m.meshes["jx_frame_e" if sx > 0 else "jx_frame_w"]
+            strips = [st for st in mesh.groups["jx_pipe"]]
+            for st in strips:
+                P = np.array([mesh.P[k] for k in st])
+                low, high = P[P[:, 1] < jx.GRADE + 1.0], P[P[:, 1] > 40.0]
+                if not len(low) or not len(high) or abs(low[:, 0]).max() < 95.0:
+                    continue
+                a, b = low.mean(0), high.mean(0)
+                for t in (0.15, 0.3, 0.5, 0.7, 0.85):
+                    q = a + (b - a) * t
+                    self.assertFalse(inside(wall, q[0], q[2]), (sx, np.round(q, 1).tolist()))
+
+    def test_the_late_floor_stays_inside_the_outer_wall(self):
+        """Seen in the game on 12/24: the floor behind the stands lay black on the plaza round the four corners."""
+        ring = [(float(p[0]), float(p[1])) for p in self.model.facade_ring(192)[0]]
+        floor = self.model.meshes["late_sign_floor"]
+        corners = 0
+        for strip in floor.groups["jx_dark"]:
+            for a, b in zip(strip, strip[2:]):
+                a, b = np.array(floor.P[a]), np.array(floor.P[b])
+                if a[1] == b[1] == 3.05:
+                    corners += 1
+                    for t in np.linspace(0.0, 1.0, 11):
+                        x, _y, z = a + (b - a) * t
+                        self.assertTrue(inside(ring, x, z), (x, z))
+        self.assertGreater(corners, 100)
+
+    def test_the_ribbon_runs_on_without_a_cut_word(self):
+        """Where one run of the upper fascia's ribbon ends and the next begins, the picture stands at the same place."""
+        ends = {}
+        for mesh in self.model.meshes.values():
+            for strip in mesh.groups.get("LIGHT_jx_ribbon", ()):
+                if len(strip) > 4:
+                    for i in (strip[0], strip[-2]):
+                        ends.setdefault(tuple(round(c, 2) for c in mesh.P[i]), []).append(mesh.UV[i][0] % 1.0)
+        joints = [u for u in ends.values() if len(u) > 1]
+        self.assertGreaterEqual(len(joints), 6)
+        for us in joints:
+            turn = abs(us[0] - us[1]) % 1.0
+            self.assertLess(min(turn, 1.0 - turn), 1e-6)
 
     def test_budget(self):
         total = sum(m.count() for m in self.model.meshes.values())
@@ -28,16 +88,43 @@ class Geometry(unittest.TestCase):
         for m in self.model.meshes.values():
             self.assertLess(m.count(), 0xFFFF, m.name)
 
-    def test_field_wall_clears_the_sideline_props(self):
-        """The wall stays outside the retail s12 sideline props (x -40.6 to 40.0) and on or behind the banners' line
-        (x +-43.0, z -60.6 to 61.5, projected onto the wall), PROVED OFFLINE from the retail scene."""
-        loop = self.model.loop
-        side = [lp for lp in loop if abs(lp.z) < 40]
-        self.assertGreaterEqual(min(lp.x for lp in side if lp.x > 0), 43.0)
-        self.assertLessEqual(max(lp.x for lp in side if lp.x < 0), -43.0)
-        end = [lp for lp in loop if abs(lp.x) < 12]
-        self.assertGreaterEqual(min(lp.z for lp in end if lp.z > 0), 61.5)
-        self.assertLessEqual(max(lp.z for lp in end if lp.z < 0), -60.6)
+    def test_the_field_wall_is_the_measured_one(self):
+        """The wall runs where the solved 2026 broadcast picture and the 2004 scene have it: 43 m from the middle at midfield,
+        coming in toward the corners, 62.5 m behind the end zones."""
+        side = sorted((abs(lp.z), abs(lp.x)) for lp in self.model.loop if lp.zone == "side")
+        zs, xs = [z for z, _x in side], [x for _z, x in side]
+        for z, x in ((0.0, 43.3), (43.0, 38.6), (51.7, 33.1)):
+            self.assertAlmostEqual(float(np.interp(z, zs, xs)), x, delta=1.2)
+        end = [abs(lp.z) for lp in self.model.loop if abs(lp.x) < 12]
+        self.assertGreaterEqual(min(end), 61.5)
+
+    def test_the_stands_match_the_solved_pictures(self):
+        """The last lower row, the upper fascia and the frame's beam where two solved 2026 pictures have them; the open corners."""
+        m = self.model
+        mid = next(sec for lp, sec in zip(m.loop, m.secs) if lp.k == 0.0 and lp.x > 0)
+        self.assertAlmostEqual(mid["t2"][-1][1], 20.0, delta=1.5)
+        self.assertAlmostEqual(mid["up_fascia"][1], 25.0, delta=1.5)
+        self.assertTrue(all("upper" not in sec for lp, sec in zip(m.loop, m.secs) if lp.k > 7.0))
+        beam = max(p[1] for p in m.meshes["jx_frame_e"].P)
+        self.assertAlmostEqual(beam, 56.6, delta=1.0)
+
+    def test_signs_read_left_to_right(self):
+        """Every ribbon, wall name and board panel runs left to right for the eye it faces."""
+        eye = np.array([0.0, 1.8, 0.0])
+        seen = {}
+        for m in self.model.meshes.values():
+            for mat in ("LIGHT_jx_ribbon", "jx_wall_names", "LIGHT_jx_board_panel", "jx_letters"):
+                for st in m.groups.get(mat, ()):
+                    P = np.array([m.P[i] for i in st]); U = np.array([m.UV[i] for i in st])
+                    c = P.mean(axis=0)
+                    n = np.mean([m.N[i] for i in st], axis=0)
+                    f = c - eye if float(np.dot(n, c - eye)) < 0 else eye - c      # looked at from its own front
+                    right = np.cross(f, (0.0, 1.0, 0.0)); right /= np.linalg.norm(right)
+                    x = (P - c) @ right
+                    slope = float(np.dot(x - x.mean(), U[:, 0] - U[:, 0].mean()))
+                    self.assertGreater(slope, 0.0, (m.name, mat, c.round(1)))
+                    seen[mat] = seen.get(mat, 0) + 1
+        self.assertEqual(set(seen), {"LIGHT_jx_ribbon", "jx_wall_names", "LIGHT_jx_board_panel", "jx_letters"})
 
     def test_the_stacks_fit_inside_the_facade(self):
         """Every rim walk ends inside the facade outline."""
@@ -67,6 +154,22 @@ class Geometry(unittest.TestCase):
         self.assertLess(zn, -m.p["loop"]["zn"]); self.assertGreater(fn, 0.9)
         self.assertGreater(zs, m.p["loop"]["zs"]); self.assertLess(fs, -0.9)
 
+    def test_the_players_tunnels_are_cut_into_the_stand(self):
+        """The solved 2026 broadcast picture: in both north corners the wall opens for the ramp and the first rows are cut
+        away behind it: nothing stands in the gap, no seat or fan over the recess, the sign's beam over the opening."""
+        m = self.model
+        for sx in (1, -1):
+            lps = [next(p for p in m.loop if p.half == "N" and p.k == k and p.x * sx > 0) for k in m.TUNNEL_K]
+            z0, z1 = sorted((lps[1].z, lps[2].z))
+            for mesh in m.meshes.values():
+                for mat in ("jx_wall", "jx_seat_front", "crowd"):
+                    for strip in mesh.groups.get(mat, ()):
+                        P = np.array([mesh.P[i] for i in strip])
+                        c = P.mean(0)
+                        if c[0] * sx > 0 and z0 + 0.3 < c[2] < z1 - 0.3 and abs(c[0]) < abs(lps[1].x) + 4.0:
+                            self.assertGreater(P[:, 1].min(), 4.0, (mat, tuple(np.round(c, 1))))
+        self.assertIn("jx_portal", m.meshes["jx_tunnels"].groups)
+
     def test_crowd_uv_convention(self):
         for m in self.model.meshes.values():
             for strip in m.groups.get("crowd", ()):
@@ -79,7 +182,7 @@ class Geometry(unittest.TestCase):
         mats = {mat for m in self.model.meshes.values() for mat in m.groups}
         self.assertTrue({"jx_seat_front", "jx_seat_mid", "jx_seat_back", "crowd", "LIGHT_jx_lights", "jumbo_tron",
                          "LIGHT_jx_board_panel", "jx_facade", "jx_board_back", "jx_roof", "jx_letters", "jx_riser",
-                         "jx_truss", "jx_crane", "jx_netting", "jx_fence", "jx_drained", "jx_fabric",
+                         "jx_truss", "jx_crane", "jx_pipe", "jx_beam", "jx_cloth", "jx_wall_names", "jx_fence", "jx_drained", "jx_fabric",
                          "env_far", "env_band"} <= mats)
         self.assertTrue(mats <= set(jx.MATERIALS) | {"crowd", "jumbo_tron"}, mats - set(jx.MATERIALS))
 
@@ -169,23 +272,23 @@ class Construction(unittest.TestCase):
         # the crowd stops at the club rows with the 400 level stripped, and fills it without
         self.assertLess(crowd_top["on"], 30.0)
         self.assertGreater(crowd_top["off"], 40.0)
-        self.assertGreater(max(tops), 40.0)
+        self.assertGreater(max(tops), 38.0)              # measured on two solved 2026 pictures: about 40 m
         self.assertLess(floor, max(tops))
 
     def test_the_site_reads_as_construction(self):
-        """On: the canopy's trusses round the outside (standing off the facade), three tower cranes just outside, the
-        netting along the stripped decks, the pools drained behind fencing, the lights lowered; off: none of it, the
+        """On: the canopy's first steel over the side stands, three tower cranes just outside, the big cloths over the
+        stripped decks, the pools drained behind fencing, the lights lowered; off: none of it, the
         pools full and the lights on their masts."""
         on, off = self.on, self.off
         q = jx.PARAMS["construction"]
-        for mat in ("jx_crane", "jx_netting", "jx_fence", "jx_drained"):
+        for mat in ("jx_crane", "jx_cloth", "jx_beam", "jx_fence", "jx_drained"):
             self.assertIn(mat, self._mats(on), mat)
             self.assertNotIn(mat, self._mats(off), mat)
-        # the site (the canopy's trusses, the cranes, the netting) is the construction's alone; the 2025 stadium's own
-        # lattices are the light towers and the boards' frames
+        # the frame, the cranes and the cloths are the construction's alone
+        self.assertIn("jx_frame_e", on.meshes)
+        self.assertNotIn("jx_frame_e", off.meshes)
         self.assertIn("jx_site", on.meshes)
         self.assertNotIn("jx_site", off.meshes)
-        self.assertIn("jx_truss", on.meshes["jx_site"].groups)
         self.assertIn("jx_water", self._mats(off))
         site = on.meshes["jx_site"]
         P = np.array(site.P)
@@ -203,9 +306,9 @@ class Construction(unittest.TestCase):
         self.assertLess(y_on, y_off - 10.0)
 
     def test_the_thin_parts_show_from_both_sides(self):
-        """The game culls back faces: the netting, fencing and the cranes' jibs carry both windings."""
-        site = self.on.meshes["jx_site"]
-        for mat in ("jx_netting",):
+        """The game culls back faces: the fencing and the cranes' jibs carry both windings."""
+        for name, mat in (("jx_pools", "jx_fence"), ("jx_site", "jx_crane")):
+            site = self.on.meshes[name]
             strips = site.groups[mat]
             normals = []
             for st in strips:
@@ -284,6 +387,27 @@ class SceneMarkers(unittest.TestCase):
             sc = jx.build_scene(retail[name], name, jx.build())
             self.assertFalse([m.name for m in sc.markers if "light" in m.name], name)
             self.assertTrue([m.name for m in sc.markers if m.name.startswith("marker_lamp")], name)
+
+    def test_both_boards_show_the_score_and_the_clock(self):
+        """Seen in the game on 12/24: the south end's board had two empty black windows; every digit now stands on both panels of
+        both boards."""
+        retail = jx.read_retail(EXTRACTED)
+        model = jx.build()
+        sc = jx.build_scene(retail["s12dd.iff"], "s12dd.iff", model)
+        shape = next(s for s in sc.shapes if s.name == "jx_digits")
+        points = [np.array(p) / 100.0 for p in jx.sb.shape_positions(shape)]
+        panels = [pc for board in model.board_frames for pc in board["panels"]]
+        self.assertEqual(len(panels), 4)
+        seen = {}
+        for sub in shape.submeshes:
+            name = sc.materials[sub.material].name
+            if name in jx.sm.DIGIT_SLOTS:
+                for _mode, ix in jx.sb.decode_words(sub.words):
+                    for k in range(0, len(ix) - 3, 4):
+                        mid = np.mean([points[i] for i in ix[k:k + 4]], axis=0)
+                        seen.setdefault(name, set()).add(min(range(4), key=lambda j: np.hypot(*(mid - panels[j])[[0, 2]])))
+        self.assertEqual(set(seen), set(jx.sm.DIGIT_SLOTS))
+        self.assertTrue(all(v == {0, 1, 2, 3} for v in seen.values()), seen)
 
 
 @unittest.skipUnless(EXTRACTED.is_dir(), "needs the hydrated retail archive")
@@ -429,16 +553,19 @@ class Composition(unittest.TestCase):
         self.assertEqual(steps, sorted(steps))
 
     def test_the_4x_pack_names_a_master_for_every_material(self):
+        from mod_editor.core import nfl2k5_espn_marks, nfl2k5_official_marks as official
+        if not nfl2k5_espn_marks.available():
+            self.skipTest("official marks pack absent")
         import nfl2k5_everbank_model_pack as pack
         from mod_editor.core import nfl2k5_stadium_environment as env
         for tod in "dan":
             for material in jx.MATERIALS:
                 rel = pack.master_for(material, "d", None, tod)
                 art = env.ART_DIR if material.startswith("env_") else jx.ART_DIR
-                self.assertTrue((art / rel).is_file(), (tod, material, rel))
+                self.assertTrue(official.resolve_path(art / rel).is_file(), (tod, material, rel))
         for material in (jx.GRASS_MATERIAL, jx.OUTSIDE_MATERIAL):
             rel = pack.master_for(material, "d", None)
-            self.assertTrue((jx.ART_DIR / rel).is_file(), (material, rel))
+            self.assertTrue(official.resolve_path(jx.ART_DIR / rel).is_file(), (material, rel))
             self.assertIsNone(pack.master_for(material, "s", None))
 
 
@@ -459,7 +586,10 @@ class Pins(unittest.TestCase):
             self.assertEqual(jx.sha(classic[start:end]), pin["classic_sha256"], name)
             self.assertNotEqual(pin["classic_sha256"], pin["model_sha256"])
             self.assertEqual(jx.sha(retail[name][start:end]), pin["retail_sha256"])
-            self.assertLess(info["system"] + info["video"], info["retail_system"] + info["retail_video"])
+            # b81: rebuilt from photographs, up to 2,432 decoded bytes over the 2004 scene. Measured in a running game (12/22, 128 MB, Buffalo
+            # with 399,488 bytes over): 15.6 MB of main memory free. At 64 MB test_nfl2k5_memory_budget checks the whole sum with this row.
+            self.assertLessEqual(info["system"] + info["video"],
+                                 info["retail_system"] + info["retail_video"] + 8 * 1024)
 
     def test_every_bundle_is_pinned_and_the_registry_pins_the_ends(self):
         import json
@@ -472,9 +602,9 @@ class Pins(unittest.TestCase):
         registry = json.loads((ROOT / "mod_editor" / "capabilities" / "registry.v1.json").read_text(encoding="utf-8"))
         row = next(c for c in registry["capabilities"] if c["id"] == "nfl2k5.stadiums_fields.modern_everbank")
         first, last = jx._pin("s12dd.iff"), jx._pin("s12ns.iff")
-        self.assertEqual(row["source_container"]["hash_pins"], [first["retail_sha256"], first["model_sha256"],
-                                                                 first["classic_sha256"], last["retail_sha256"],
-                                                                 last["model_sha256"], last["classic_sha256"]])
+        self.assertEqual(row["source_container"]["hash_pins"], list(dict.fromkeys([   # each hash once: both forms can be the same file
+            first["retail_sha256"], first["model_sha256"], first["classic_sha256"],
+            last["retail_sha256"], last["model_sha256"], last["classic_sha256"]])))
 
 
 class ReleaseCatalog(unittest.TestCase):
@@ -488,7 +618,9 @@ class ReleaseCatalog(unittest.TestCase):
         allow = set((ROOT / "packaging" / "release-allowlist.txt").read_text(encoding="utf-8").split())
         pngs = sorted(jx.ART_DIR.rglob("*.png"))
         manifest = json.loads((jx.ART_DIR / "art.json").read_text(encoding="utf-8"))["art"]
-        self.assertEqual(len(pngs), len(manifest))
+        from mod_editor.core import nfl2k5_official_marks as official
+        external = [p for p in official.CATALOG if p.startswith("data/nfl2k5_everbank_model/art/")]
+        self.assertEqual(len(pngs) + len(external), len(manifest))
         for png in pngs:
             rel = png.relative_to(ROOT).as_posix()
             row = catalog[rel]

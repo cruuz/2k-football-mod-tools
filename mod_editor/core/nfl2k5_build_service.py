@@ -859,9 +859,12 @@ def _write_private_snapshot(path: Path, payload: bytes) -> Path:
             cursor += written
         os.fsync(descriptor)
         opened = os.fstat(descriptor)
+        # exFAT, FAT and most NTFS mounts on Linux show one fixed mode for every file. The recipe holds only file names
+        # and settings, so a drive that cannot make it private is no reason to stop; a changed mode elsewhere still is.
         if (
             not stat.S_ISREG(opened.st_mode)
-            or stat.S_IMODE(opened.st_mode) != platform_compat.private_file_mode()
+            or (stat.S_IMODE(opened.st_mode) != platform_compat.private_file_mode()
+                and not platform_compat.drive_ignores_file_modes(descriptor, 0o600))
             or opened.st_nlink != 1
             or opened.st_size != len(payload)
         ):
@@ -1483,6 +1486,8 @@ class Nfl2k5BuildService:
         project: Path | str | CanonicalProjectWriter,
         output_xiso: Path,
         progress: BuildProgress | None = None,
+        *,
+        edit_filter=None,
     ) -> BuildResult:
         """Publish one verified output, or leave the destination untouched.
 
@@ -1497,15 +1502,20 @@ class Nfl2k5BuildService:
         _require_local_output_folder(output.parent)
         source = self._validate_cache(cache)
         _require_build_space(output.parent, source)
+        problem = platform_compat.large_output_problem(output.parent, source.stat().st_size)
+        if problem:
+            raise ValidationError(problem)
         backend, _ = _regular_file(self.backend, "2K5 ISO builder")
         stage = Path(tempfile.mkdtemp(
             prefix=f".{output.name}.2k5mod-", dir=output.parent))
         stage_kept: Path | None = None
+        held: int | None = None
         try:
-            os.chmod(stage, 0o700)
+            platform_compat.restrict_new_directory(stage)
             started = time.monotonic()
             timings = {}
-            project_path, needs_audio_safety = self._project_path(project, stage)
+            project_path, needs_audio_safety = self._project_path(
+                project, stage, edit_filter=edit_filter)
             audio_safety = (
                 _private_audio_inputs(cache) if needs_audio_safety else None
             )
@@ -1538,6 +1548,13 @@ class Nfl2k5BuildService:
                 raise Nfl2k5BuildError(
                     "Could not make the disc copy. " + _last_message(built)
                 )
+            if not platform_compat.IS_WINDOWS:
+                # exFAT and FAT number a file anew once nothing has it open. Keep the staged disc open, so the number in
+                # the receipt still names it after the long check.
+                try:
+                    held = os.open(staged_xiso, os.O_RDONLY | getattr(os, "O_CLOEXEC", 0))
+                except OSError:
+                    held = None     # the checks below name what is wrong with it
             # Beta 74: read the texture receipts now, while the builder has
             # only just closed them, and hold them for the final summary.
             # The verifier runs next: it checks this folder first and then
@@ -1613,6 +1630,10 @@ class Nfl2k5BuildService:
                 )
                 publish_attempted = True
                 _rename_noreplace(staged_xiso, output)
+                if platform_compat.renumbers_moved_files(output):
+                    # The held file is the verified one; only its number on this drive changed with the move.
+                    moved = os.fstat(descriptor)
+                    staged_identity = (moved.st_dev, moved.st_ino)
                 published = output.lstat()
                 if not stat.S_ISREG(published.st_mode) or \
                         (published.st_dev, published.st_ino) != staged_identity:
@@ -1675,6 +1696,8 @@ class Nfl2k5BuildService:
                 f"The build could not be completed safely: {exc}{note}"
             ) from exc
         finally:
+            if held is not None:
+                os.close(held)
             # The stage name is returned by mkdtemp inside the already-resolved
             # output parent.  It contains no user-selected descendants.  A failed
             # build's stage has already been renamed aside by the except clauses
@@ -1861,7 +1884,8 @@ class Nfl2k5BuildService:
 
     @staticmethod
     def _project_path(
-        project: Path | str | CanonicalProjectWriter, stage: Path,
+        project: Path | str | CanonicalProjectWriter, stage: Path, *,
+        edit_filter=None,
     ) -> tuple[Path, bool]:
         if isinstance(project, (str, os.PathLike)):
             source_path = Path(project)
@@ -1900,6 +1924,8 @@ class Nfl2k5BuildService:
                 supplied = Path(supplied_text)
                 if not supplied.is_absolute():
                     edit[field] = os.fspath((path.parent / supplied).absolute())
+        if edit_filter is not None:
+            value["edits"] = [edit for edit in value["edits"] if not edit_filter(edit)]
         staged_payload = (
             json.dumps(value, indent=2, sort_keys=True) + "\n"
         ).encode("utf-8")

@@ -26,7 +26,7 @@
       "No new topology, UV, transform, material or collision write-back."
     ],
     "portme": [
-      "MisterAlex must inspect material preview and actual Blender image export. Noah must play the witness list in ASTRA_STADIUM_EDITOR_REPORT.md."
+      "MisterAlex must inspect material preview and actual Blender image export. The owner must play the witness list in ASTRA_STADIUM_EDITOR_REPORT.md."
     ],
     "public_distribution": {
       "game_data": "never-bundle-retail-data",

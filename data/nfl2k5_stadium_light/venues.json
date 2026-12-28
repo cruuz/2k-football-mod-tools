@@ -1,0 +1,466 @@
+{
+ "schema": "nfl2k5_stadium_light_venues/v1",
+ "note": "field_bearing: compass bearing of the scene +z axis (the scene +x axis points to field_bearing - 90). Bearings of the field axis from OpenStreetMap pitches (ODbL); which end is +z comes from the scoreboards, skylines and open ends of each scene. utc: standard time offset. late_hour: this stadium's own late kickoff light, about an hour and a half into a 1:25 pm local game, when the 2026 broadcasts show sun on part of the field. kickoff_hours: local clock time lit, by standard time offset: about 45 minutes into an early game (1 pm Eastern, noon Central) or a late one (4:25 pm Eastern, 3:25 pm Central). no_dst: the place keeps standard time in October. light false: this stadium has no stored light yet and keeps the game's own (work in progress, 2026-12-22); full true: it has a second light for its full-size scene.",
+ "no_added_shadow_at_64_mb": {
+  "why": "65,536 pixels and their colours stay in the game's memory; with them fewer than 65,536 bytes are left at 64 MB for the pregame pictures",
+  "files": [
+   "s03dd",
+   "s03nd",
+   "s09ad",
+   "s09dd",
+   "s09nd",
+   "s11ad",
+   "s11dd",
+   "s11nd",
+   "s20dd"
+  ]
+ },
+ "original_light_at_64_mb": {
+  "why": "keeps the original boards at 64 MB, where the modern ones do not fit, and with them the game's own light: the stored light is made for the modern shape",
+  "stadiums": [
+   "s10",
+   "s16"
+  ]
+ },
+ "date": [
+  10,
+  12
+ ],
+ "kickoff_hours": {
+  "d": {
+   "-5": 13.75,
+   "-6": 12.75,
+   "-7": 14.75,
+   "-8": 13.75,
+   "-10": 13.75
+  },
+  "a": {
+   "-5": 16.6,
+   "-6": 15.6,
+   "-7": 16.0,
+   "-8": 16.0,
+   "-10": 16.0
+  }
+ },
+ "venues": {
+  "s00": {
+   "latlon": [
+    33.5279,
+    -112.2627
+   ],
+   "field_bearing": 151.0,
+   "utc": -7,
+   "roof": "fixed",
+   "no_dst": true
+  },
+  "s01": {
+   "latlon": [
+    33.7554,
+    -84.4008
+   ],
+   "field_bearing": 79.5,
+   "utc": -5,
+   "roof": "fixed"
+  },
+  "s02": {
+   "latlon": [
+    39.278,
+    -76.6226
+   ],
+   "field_bearing": 290.1,
+   "utc": -5,
+   "roof": "open"
+  },
+  "s03": {
+   "latlon": [
+    42.7731,
+    -78.7922
+   ],
+   "field_bearing": 347.0,
+   "utc": -5,
+   "roof": "open",
+   "full": true
+  },
+  "s04": {
+   "latlon": [
+    35.226,
+    -80.8529
+   ],
+   "field_bearing": 140.2,
+   "utc": -5,
+   "roof": "open"
+  },
+  "s05": {
+   "latlon": [
+    41.8622,
+    -87.6166
+   ],
+   "field_bearing": 175.7,
+   "utc": -6,
+   "roof": "open"
+  },
+  "s06": {
+   "latlon": [
+    39.0954,
+    -84.516
+   ],
+   "field_bearing": 321.0,
+   "utc": -5,
+   "roof": "open"
+  },
+  "s07": {
+   "latlon": [
+    32.7479,
+    -97.0928
+   ],
+   "field_bearing": 68.8,
+   "utc": -6,
+   "roof": "fixed"
+  },
+  "s08": {
+   "latlon": [
+    39.744,
+    -105.02
+   ],
+   "field_bearing": 180.2,
+   "utc": -7,
+   "roof": "open"
+  },
+  "s09": {
+   "latlon": [
+    42.34,
+    -83.0456
+   ],
+   "field_bearing": 62.0,
+   "utc": -5,
+   "roof": "fixed"
+  },
+  "s10": {
+   "latlon": [
+    44.5013,
+    -88.0622
+   ],
+   "field_bearing": 179.8,
+   "utc": -6,
+   "roof": "open"
+  },
+  "s11": {
+   "latlon": [
+    39.7602,
+    -86.1637
+   ],
+   "field_bearing": 205.8,
+   "utc": -5,
+   "roof": "fixed",
+   "clear": {
+    "los_arch_windows": 0.4
+   }
+  },
+  "s12": {
+   "latlon": [
+    30.3239,
+    -81.6373
+   ],
+   "field_bearing": 191.0,
+   "utc": -5,
+   "roof": "open"
+  },
+  "s13": {
+   "latlon": [
+    39.049,
+    -94.484
+   ],
+   "field_bearing": 317.0,
+   "utc": -6,
+   "roof": "open"
+  },
+  "s14": {
+   "latlon": [
+    25.9579,
+    -80.2388
+   ],
+   "field_bearing": 121.4,
+   "utc": -5,
+   "roof": "open"
+  },
+  "s15": {
+   "latlon": [
+    44.9735,
+    -93.2574
+   ],
+   "field_bearing": 126.0,
+   "utc": -6,
+   "roof": "clear",
+   "clear": {
+    "usb_etfe": 0.7
+   }
+  },
+  "s16": {
+   "latlon": [
+    42.0909,
+    -71.2644
+   ],
+   "field_bearing": 160.4,
+   "utc": -5,
+   "roof": "open"
+  },
+  "s17": {
+   "latlon": [
+    29.9511,
+    -90.0812
+   ],
+   "field_bearing": 40.0,
+   "utc": -6,
+   "roof": "fixed"
+  },
+  "s18": {
+   "latlon": [
+    40.8135,
+    -74.0744
+   ],
+   "field_bearing": 346.5,
+   "utc": -5,
+   "roof": "open"
+  },
+  "s19": {
+   "latlon": [
+    40.8135,
+    -74.0744
+   ],
+   "field_bearing": 346.5,
+   "utc": -5,
+   "roof": "open"
+  },
+  "s20": {
+   "latlon": [
+    36.0907,
+    -115.1833
+   ],
+   "field_bearing": 205.0,
+   "utc": -8,
+   "roof": "clear",
+   "clear": {
+    "ag_roof_(under|top)": 0.62
+   }
+  },
+  "s21": {
+   "latlon": [
+    39.9008,
+    -75.1675
+   ],
+   "field_bearing": 171.3,
+   "utc": -5,
+   "roof": "open"
+  },
+  "s22": {
+   "latlon": [
+    40.4468,
+    -80.0158
+   ],
+   "field_bearing": 154.8,
+   "utc": -5,
+   "roof": "open"
+  },
+  "s23": {
+   "latlon": [
+    33.9534,
+    -118.3388
+   ],
+   "field_bearing": 329.2,
+   "utc": -8,
+   "roof": "clear",
+   "clear": {
+    "sf_etfe": 0.74
+   }
+  },
+  "s24": {
+   "latlon": [
+    33.9534,
+    -118.3388
+   ],
+   "field_bearing": 329.2,
+   "utc": -8,
+   "roof": "clear",
+   "clear": {
+    "sf_etfe": 0.74
+   }
+  },
+  "s25": {
+   "latlon": [
+    37.4032,
+    -121.9698
+   ],
+   "field_bearing": 151.8,
+   "utc": -8,
+   "late_hour": 15.0,
+   "roof": "open"
+  },
+  "s26": {
+   "latlon": [
+    47.5953,
+    -122.3316
+   ],
+   "field_bearing": 0.0,
+   "utc": -8,
+   "roof": "open"
+  },
+  "s27": {
+   "latlon": [
+    27.976,
+    -82.5033
+   ],
+   "field_bearing": 0.0,
+   "utc": -5,
+   "roof": "open"
+  },
+  "s28": {
+   "latlon": [
+    36.1666,
+    -86.7713
+   ],
+   "field_bearing": 335.6,
+   "utc": -5,
+   "roof": "open"
+  },
+  "s29": {
+   "latlon": [
+    38.9078,
+    -76.8646
+   ],
+   "field_bearing": 299.2,
+   "utc": -5,
+   "roof": "open"
+  },
+  "s30": {
+   "latlon": [
+    41.5061,
+    -81.6995
+   ],
+   "field_bearing": 55.9,
+   "utc": -5,
+   "roof": "open"
+  },
+  "s31": {
+   "latlon": [
+    21.3729,
+    -157.93
+   ],
+   "field_bearing": 347.2,
+   "utc": -10,
+   "roof": "open",
+   "no_dst": true,
+   "light": false,
+   "why": "not rebuilt: keeps the game's own light"
+  },
+  "s32": {
+   "latlon": [
+    39.0,
+    -84.0
+   ],
+   "field_bearing": 0.0,
+   "utc": -5,
+   "roof": "open",
+   "light": false,
+   "why": "not rebuilt: keeps the game's own light"
+  },
+  "s36": {
+   "latlon": [
+    39.0,
+    -84.0
+   ],
+   "field_bearing": 0.0,
+   "utc": -5,
+   "roof": "fixed",
+   "light": false,
+   "why": "not rebuilt: keeps the game's own light"
+  },
+  "s37": {
+   "latlon": [
+    29.6847,
+    -95.4107
+   ],
+   "field_bearing": 352.0,
+   "utc": -6,
+   "roof": "fixed"
+  },
+  "s39": {
+   "latlon": [
+    21.3729,
+    -157.93
+   ],
+   "field_bearing": 347.2,
+   "utc": -10,
+   "roof": "open",
+   "no_dst": true,
+   "light": false,
+   "why": "not rebuilt: keeps the game's own light"
+  },
+  "s40": {
+   "latlon": [
+    33.9534,
+    -118.3388
+   ],
+   "field_bearing": 329.2,
+   "utc": -8,
+   "roof": "clear",
+   "clear": {
+    "sf_etfe": 0.74
+   }
+  },
+  "s41": {
+   "latlon": [
+    30.32,
+    -81.64
+   ],
+   "field_bearing": 11.0,
+   "utc": -5,
+   "roof": "open",
+   "light": false,
+   "why": "not rebuilt: keeps the game's own light"
+  },
+  "s42": {
+   "latlon": [
+    42.34,
+    -83.0456
+   ],
+   "field_bearing": 62.0,
+   "utc": -5,
+   "roof": "fixed",
+   "light": false,
+   "why": "not rebuilt: keeps the game's own light"
+  },
+  "s43": {
+   "latlon": [
+    30.0,
+    -90.0
+   ],
+   "field_bearing": 0.0,
+   "utc": -6,
+   "roof": "open",
+   "light": false,
+   "why": "not rebuilt: keeps the game's own light"
+  },
+  "s44": {
+   "latlon": [
+    30.0,
+    -95.0
+   ],
+   "field_bearing": 0.0,
+   "utc": -6,
+   "roof": "open",
+   "light": false,
+   "why": "not rebuilt: keeps the game's own light"
+  },
+  "s45": {
+   "latlon": [
+    30.0,
+    -95.0
+   ],
+   "field_bearing": 0.0,
+   "utc": -6,
+   "roof": "open",
+   "light": false,
+   "why": "not rebuilt: keeps the game's own light"
+  }
+ }
+}

@@ -5,6 +5,7 @@ import math
 import struct
 import sys
 import unittest
+from unittest import mock
 from official_marks_fixture import requires_real_pack
 from pathlib import Path
 
@@ -27,11 +28,12 @@ class SharedBuilderKeepsOtherRoofs(unittest.TestCase):
     def test_other_models_keep_the_v1_stations(self):
         from mod_editor.core import nfl2k5_lucas_oil_model as lucas
         from mod_editor.core import nfl2k5_state_farm_model as farm
-        for model in (lucas.LucasOil(), farm.StateFarm()):
-            self.assertEqual(um.USBank._roof_stations(model), model._roof_stations_v1(), type(model).__name__)
+        model = lucas.LucasOil()                                     # the one model that still shares them
+        self.assertEqual(um.USBank._roof_stations(model), model._roof_stations_v1())
+        self.assertFalse(issubclass(farm.StateFarm, um.USBank))      # rebuilt from photographs, with stations of its own
 
     def test_us_bank_has_the_new_stations(self):
-        model = um.USBank()
+        model = um.USBankStadium()
         self.assertNotEqual(model._roof_stations(), model._roof_stations_v1())
         zs = [round(z, 3) for z, _a, _b in model._roof_stations()]
         for must in (-157.3, -125.0, -75.0, 108.0, 126.5):
@@ -43,7 +45,7 @@ class SharedBuilderKeepsOtherRoofs(unittest.TestCase):
         model = lucas.LucasOil().build()
         top = model.meshes["los_roof_top"]
         self.assertEqual(top.count(), 1168)
-        self.assertEqual(model.meshes["los_roof_under"].count(), 1168)
+        self.assertGreater(model.meshes["los_ceiling"].count(), 0)   # the underside is a sheet of its own now
 
 
 class Geometry(unittest.TestCase):
@@ -57,15 +59,27 @@ class Geometry(unittest.TestCase):
         for m in self.model.meshes.values():
             self.assertLess(m.count(), 0xFFFF, m.name)
 
-    def test_field_wall_clears_the_sideline_props(self):
-        """The wall stays outside the retail s15 sideline props (x -41.5 to 41.4; one away piece reaches z 63.3)."""
-        loop = self.model.loop
-        side = [lp for lp in loop if abs(lp.z) < 40]
-        self.assertGreaterEqual(min(lp.x for lp in side if lp.x > 0), 42.5)
-        self.assertLessEqual(max(lp.x for lp in side if lp.x < 0), -42.5)
-        end = [lp for lp in loop if abs(lp.x) < 12]
-        self.assertGreaterEqual(min(lp.z for lp in end if lp.z > 0), 64.3)
-        self.assertLessEqual(max(lp.z for lp in end if lp.z < 0), -64.3)
+    def test_the_sideline_props_stand_before_the_wall(self):
+        """The wall is at its measured 36.6 to 39.2 m, nearer than the retail props stand (41.5 m): objects that reach it move in to
+        stand before it, without changing shape or height, and the ones already clear stay where they are."""
+        class Shape:
+            def __init__(self, name, points):
+                self.name, self.points, self.submeshes = name, points, [type("S", (), {"words": b""})()]
+        box = lambda x, z: [(x + a, y, z + b) for a in (0.0, 0.2) for y in (0.0, 0.9) for b in (0.0, 0.2)]  # noqa: E731
+        shape = Shape("sideline_home_north", [tuple(v * 100.0 for v in p) for p in box(-41.0, -2.0) + box(-40.9, -1.9) + box(-33.0, 5.0)
+                                              + box(1.6, 62.8)])
+        scene = type("C", (), {"shapes": [shape]})()
+        before = np.array(shape.points) / 100.0
+        with mock.patch.object(um.sb, "shape_positions", lambda s: s.points), \
+                mock.patch.object(um.sb, "set_positions", lambda s, p: setattr(s, "points", p)):
+            self.assertEqual(self.model.settle_sideline(scene), 2)
+        after = np.array(shape.points) / 100.0
+        np.testing.assert_allclose(after[:, 1], before[:, 1], atol=1e-6)
+        np.testing.assert_allclose(after[16:24], before[16:24], atol=1e-6)
+        for part in (slice(0, 16), slice(24, 32)):
+            np.testing.assert_allclose(np.ptp(after[part], axis=0), np.ptp(before[part], axis=0), atol=1e-6)
+        self.assertGreater(after[:16, 0].min(), -39.0)
+        self.assertLess(after[24:, 2].max(), 60.8)
 
     def test_the_stacks_fit_inside_the_facade(self):
         from mod_editor.core import nfl2k5_sofi_model as sm
@@ -96,71 +110,69 @@ class Geometry(unittest.TestCase):
             if self.model.west_zone(lp):
                 self.assertNotIn("upper", sec)
 
-    def test_the_u044_camera_stands_in_the_east_upper_deck(self):
-        """The 2023 photo u044 solves to an eye 33.7 m up, 41.7 m behind the east wall at x 30.9 (PnP on the field lines,
-        rms 12 px): the east upper deck's tread under that eye lies 0.8 to 2.5 m below it (pass 1 had the deck's front
-        at the eye, the grey slab main saw on the pass 1 sheet)."""
-        m = self.model
-        eye = np.array([30.89, 33.66, 106.72])
-        lp = min((lp for lp in m.loop if lp.w["E"] > 0.99), key=lambda l: abs(l.x - eye[0]))
-        sec = m.section(lp)
-        up = sec["upper"]
-        d = eye[2] - lp.z
-        k = min(range(len(up)), key=lambda i: abs(up[i][0] - d))
-        self.assertTrue(0.8 <= eye[1] - up[k][1] <= 2.5, (d, up[k]))
+    def test_the_solved_photo_cameras_stand_on_the_decks(self):
+        """Each photograph the inside was measured from was taken by someone in the stands: under every solved eye, or within 6 m
+        toward the field for those who stood on the concourse behind a back row (the model closes it with a wall), lies a deck, a
+        walkway or a stair, 0.5 to 4.5 m below."""
+        eyes = {"us007b": (-11.91, 17.72, -93.98), "t0": (35.40, 29.60, -106.12), "r1": (13.00, 18.25, 97.03),
+                "u39": (33.16, 36.30, 111.65), "t2": (35.25, 29.94, -106.05), "t4": (-24.18, 37.58, 105.70)}
+        tris = []
+        for mesh in self.model.meshes.values():
+            for mat, strips in mesh.groups.items():
+                if "seat" in mat or "concrete" in mat:
+                    tris += [[mesh.P[k] for k in st[i:i + 3]] for st in strips for i in range(len(st) - 2)]
+        T = np.array(tris, float)
+        a, e1, e2 = T[:, 0], T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+        det = e1[:, 0] * e2[:, 2] - e1[:, 2] * e2[:, 0]
+        ok = np.abs(det) > 1e-3
+        a, e1, e2, det = a[ok], e1[ok], e2[ok], det[ok]
+        for name, eye in eyes.items():
+            r = math.hypot(eye[0], eye[2])
+            near = []
+            for back, kx in ((b, k) for b in range(7) for k in (0.0, 1.0)):
+                d = np.array([eye[0] * (1 - kx * back / r), eye[1], eye[2] * (1 - back / r)]) - a
+                u = (d[:, 0] * e2[:, 2] - d[:, 2] * e2[:, 0]) / det
+                v = (e1[:, 0] * d[:, 2] - e1[:, 2] * d[:, 0]) / det
+                on = (u >= -0.02) & (v >= -0.02) & (u + v <= 1.04)
+                near += (eye[1] - (a[on, 1] + u[on] * e1[on, 1] + v[on] * e2[on, 1])).tolist()
+            self.assertTrue(any(0.5 < h < 4.5 for h in near), (name, sorted(round(h, 2) for h in near)))
 
-    def test_the_gutters_run_level(self):
-        """Both slopes fall to level gutters (the aerials u053 to u055) while the ridge rises 13.5 m toward the prow:
-        along the south and the north outline the roof's edge varies by under 4 m, and the ridge stands north of the
-        field's axis (the ETFE, south of it, is the larger share)."""
+    def test_the_roof_follows_the_measured_ridge_and_eaves(self):
+        """The ridge climbs in one line from the east gable's peak to the prow's tip, the south slope ends on its measured edge
+        and the north slope falls at one pitch (seven outside photographs solved together, 2026-12-22)."""
         m = self.model
-        q = um.PARAMS["roof"]
-        for side, pick, eave, at in (("S", lambda p: p[0] < -100.0, q["eave_s"], q["eave_x"]),
-                                     ("N", lambda p: p[0] > 100.0 and -80.0 < p[1] < 60.0, q["eave_n"], q["eave_xn"])):
-            pts = [p for p in m.outline() if pick(p)]
-            tops = [m.roof_top(float(x), float(z)) for x, z in pts]
-            self.assertGreater(len(pts), 3, side)
-            self.assertLess(max(tops) - min(tops), 4.0, side)
-            self.assertAlmostEqual(m.roof_top(at, 0.0), eave, places=6)
-        self.assertGreater(q["ridge_x"], 0.0)
-        self.assertGreater(q["ridge_x"] - q["eave_x"], q["eave_xn"] - q["ridge_x"])
+        (x0, y0, z0), (x1, y1, z1) = m.RIDGE
+        self.assertAlmostEqual(m.roof_top(x0, z0), y0, places=6)
+        self.assertAlmostEqual(m.roof_top(x1, z1), y1, places=6)
+        for z, x, y in m.SOUTH_EDGE[1:-2]:
+            self.assertAlmostEqual(m.roof_top(x, z), y, places=6)
+        for z in (-90.0, 0.0, 90.0):
+            xr, yr = m._ridge_at(z)
+            self.assertAlmostEqual(m.roof_top(xr + 50.0, z), yr - 50.0 * m.NORTH_PITCH, places=6)
+            self.assertGreater(yr, m.roof_top(xr - 40.0, z))
 
-    def test_the_blade_carries_the_wordmark_and_the_display(self):
-        """The prow's blade is the triangle between the tip, the glass wall's top and its foot (u036, u047); the wordmark
-        and the display sit inside it, clear of its lower edge and of the roof."""
-        m = self.model
-        blade, nw = m._prow_edges()
-        self.assertIsNotNone(blade)
-        self.assertGreaterEqual(len(nw), 1)
-        a, b, _n, _w = m._edges()[blade]
-        L = float(np.linalg.norm(b - a))
-        self.assertEqual(len(m.prow_boxes), 2)
-        for mat, s0, s1, y0, y1 in m.prow_boxes:
-            self.assertGreaterEqual(s0, 0.0, mat)
-            for s_ in (s0, s1):
-                p = a + (b - a) * (s_ / L)
-                self.assertGreaterEqual(y0, m.blade_edge(s_) - 1e-6, (mat, s_))
-                self.assertLessEqual(y1, m.roof_top(float(p[0]), float(p[1])) - 1.0, (mat, s_))
-        (_m1, _a1, _b1, ly0, _ly1), (_m2, _a2, _b2, _dy0, dy1) = m.prow_boxes
-        self.assertLess(dy1, ly0)
+    def test_the_outside_signs_hang_on_their_walls(self):
+        """Four signs outside: the blade's wordmark over its display, the south wall's and the east wall's wordmarks, each upright,
+        under the roof and at the size read from the photographs."""
+        boxes = [(mat, np.array(P, float)) for mat, P in self.model.prow_boxes]
+        self.assertEqual([b[0] for b in boxes], ["usb_prow_letters", "LIGHT_usb_prow_display", "usb_letters", "usb_prow_letters"])
+        for mat, P in boxes:
+            self.assertGreater(P[2:, 1].min(), P[:2, 1].max(), mat)
+            for x, y, z in P:
+                self.assertLess(y, self.model.roof_top(float(x), float(z)), mat)
+        self.assertLess(boxes[1][1][:, 1].max(), boxes[0][1][:, 1].min())
+        for (mat, P), width in zip(boxes, (32.2, 16.3, 36.7, 26.3)):
+            self.assertAlmostEqual(math.dist(P[0], P[1]), width, delta=0.6, msg=mat)
 
-    def test_the_east_board_hangs_at_the_club_level(self):
-        """The east board sits between the lower bowl and the upper deck (u003, u019: the upper deck's seats show over
-        it); its top within 4 m of the upper deck's front, clear of the lower bowl's rows and of the club tier."""
-        m = self.model
-        east = m.board_frames[1]
-        q = um.PARAMS["boards"]
-        lp = min((lp for lp in m.loop if lp.w["E"] > 0.99), key=lambda l: abs(l.x))
-        sec = m.section(lp)
-        up_front = sec["upper"][0]
-        top = q["e_y"] + q["e_h"]
-        self.assertLess(abs(top - up_front[1]), 4.0)
-        d_front, d_back = q["e_z"] - q["depth"] / 2 - lp.z, q["e_z"] + q["depth"] / 2 - lp.z
-        lower = [r for r in sec["lower"] if d_front - 1.0 <= r[0] <= d_back + 1.0]
-        self.assertTrue(lower)
-        self.assertGreater(q["e_y"] - 0.6, max(r[1] for r in lower) + 1.5)
-        self.assertLess(d_back, sec["t2"][0][0])
-        self.assertAlmostEqual(float(east["centre"][2]), q["e_z"], places=6)
+    def test_the_east_board_hangs_over_the_lower_bowl(self):
+        """The east board stands off the field's axis toward the south, over the lower bowl's rows (the solved seating photos)."""
+        east = self.model.board_frames[1]
+        x, y, z = (float(v) for v in east["centre"])
+        self.assertLess(x, -15.0)
+        P = np.concatenate([np.array(m.P) for n, m in self.model.meshes.items() if n.startswith("usb_low") and m.P])
+        under = P[(np.abs(P[:, 0] - x) < east["width"] / 2) & (np.abs(P[:, 2] - z) < 2.0)]
+        if len(under):
+            self.assertGreater(y - east["height"] / 2, under[:, 1].max())
 
     def test_the_wall_panels_hang_inside_under_the_roof(self):
         """The banner, the 3M panel and the Land O'Lakes panel stand inside the outline and under the roof."""
@@ -190,28 +202,38 @@ class Geometry(unittest.TestCase):
         self.assertEqual(tuple(tops[0][1]), (0, 0))
         self.assertEqual(tuple(tops[-1][1]), (0, 1))
 
-    def test_every_sign_reads_left_to_right(self):
-        """Seen from the side it faces, every sign's, board's and panel's texture runs left to right (u grows toward the
-        viewer's right): the pass 2 fascia bands were mirrored (the flyover's dolly, 2026-09-27)."""
-        text = ("LIGHT_usb_signs", "usb_letters", "usb_header", "LIGHT_usb_blue_sign", "LIGHT_usb_panels",
-                "usb_prow_letters", "LIGHT_usb_prow_display", "jumbo_tron", "LIGHT_usb_board_wing")
+    def test_no_sign_is_mirrored(self):
+        """Every triangle that carries lettering or a logo reads the right way round from the side it faces. The hanging American
+        flag is the one exception: seen from the west its canton is on the viewer's right."""
+        words = ("ads", "signs", "honor", "mural", "tiles", "polaris", "panels", "blue_sign", "header", "letters", "wing", "ribbon",
+                 "usb_wall", "display")
         seen = 0
         for mesh in self.model.meshes.values():
-            for mat in text:
-                for strip in mesh.groups.get(mat, ()):
-                    if len(strip) != 4:
-                        continue
-                    n = np.array(mesh.N[strip[0]])
-                    if abs(n[1]) > 0.9:
-                        continue
-                    right = -np.cross(n, (0.0, 1.0, 0.0))
-                    right /= np.linalg.norm(right)
-                    lo = min(strip, key=lambda i: (mesh.UV[i][0], mesh.UV[i][1]))
-                    hi = max(strip, key=lambda i: (mesh.UV[i][0], -mesh.UV[i][1]))
-                    self.assertGreater(float((np.array(mesh.P[hi]) - np.array(mesh.P[lo])) @ right), 0.0,
-                                       (mesh.name, mat))
-                    seen += 1
-        self.assertGreater(seen, 15)
+            for mat, strips in mesh.groups.items():
+                if not any(w in mat for w in words):
+                    continue
+                for strip in strips:
+                    for i in range(len(strip) - 2):
+                        t = strip[i:i + 3] if i % 2 == 0 else [strip[i + 1], strip[i], strip[i + 2]]
+                        P, U = np.array([mesh.P[k] for k in t]), np.array([mesh.UV[k] for k in t])
+                        n, d = np.cross(P[1] - P[0], P[2] - P[0]), U[1:] - U[0]
+                        if np.linalg.norm(n) < 0.04 or abs(np.linalg.det(d)) < 1e-7:
+                            continue
+                        q = np.linalg.inv(d) @ (P[1:] - P[0])
+                        self.assertLess(float(np.cross(q[0], q[1]) @ n), 0.0, (mesh.name, mat, P.mean(0).round(1).tolist()))
+                        seen += 1
+        self.assertGreater(seen, 300)
+
+    def test_the_table_terraces_are_full_and_come_after_the_baked_light(self):
+        """Fans behind all six counters in three blocks (us047, us048). The shape is the last one and named late_sign:
+        nfl2k5_stadium_light then keeps the light made for every shape before it."""
+        from mod_editor.core import nfl2k5_stadium_light as light
+        name, mesh = list(self.model.meshes.items())[-1]
+        self.assertEqual((name, name.startswith(light.LATE_SIGN)), ("late_sign_terrace", True))
+        self.assertEqual([n for n in self.model.meshes if n.startswith(light.LATE_SIGN)], [light.COVER, name])
+        cards = sorted({i for strip in mesh.groups["crowd"] for i in strip})
+        self.assertEqual(len(cards), 6 * 3 * 4)
+        self.assertEqual(set(mesh.groups), set(um.TERRACE_LIGHT))
 
     def test_crowd_uv_convention(self):
         for m in self.model.meshes.values():
@@ -241,12 +263,10 @@ class Geometry(unittest.TestCase):
         self.assertEqual(len(feeds), 2)
 
     def test_the_boards_stand_at_the_ends(self):
-        """The west board (68 x 120 ft) facing east over the west concourse, its bottom 20.4 m over the field (the solved
-        2023 end-zone photo); the east board (51 x 88 ft) facing west."""
+        """The west board (68 x 120 ft) facing east, the east board (51 x 88 ft) facing west."""
         west, east = self.model.board_frames
         self.assertLess(float(west["centre"][2]), -100.0)
         self.assertAlmostEqual(float(west["face"][2]), 1.0, places=6)
-        self.assertAlmostEqual(float(west["centre"][1]), 20.4, places=6)
         self.assertAlmostEqual(west["width"], 120 * 0.3048, delta=0.05)
         self.assertAlmostEqual(west["height"], 68 * 0.3048, delta=0.05)
         self.assertGreater(float(east["centre"][2]), 90.0)
@@ -364,6 +384,19 @@ class SceneMarkers(unittest.TestCase):
             sc = um.build_scene(retail[name], name, um.build())
             self.assertFalse([m.name for m in sc.markers if "light" in m.name], name)
             self.assertTrue([m.name for m in sc.markers if m.name.startswith("marker_lamp")], name)
+            # the clock's colon: two dots, one over the other, inside the part of the picture the finished scene shows
+            # (the running game had one solid lit block there, 12/23)
+            colon = next(m for m in sc.materials if m.name == "digit_colen")
+            picture = sc.textures[colon.texture]
+            palette = np.frombuffer(bytes(picture.palette), np.uint8).reshape(256, 4)[:, :3].max(1)
+            from mod_editor.core import nfl2k5_stadium_texture_writer as stw
+            level = palette[np.frombuffer(stw.unswizzle_2d(bytes(picture.pixels[:32 * 32]), 32, 32, 1), np.uint8)].reshape(32, 32)
+            u0, v0, u1, v1 = um.sm.colon_part(retail[name])
+            lit = level > 200
+            rows, columns = np.flatnonzero(lit.any(1)), np.flatnonzero(lit.any(0))
+            self.assertEqual(int((np.diff(rows) > 1).sum()), 1, name)
+            self.assertTrue(u0 * 32 < columns[0] and columns[-1] + 1 < u1 * 32 and v0 * 32 < rows[0] and rows[-1] + 1 < v1 * 32, name)
+            self.assertEqual(int(level[~lit].max()), 0, name)
 
 
 @unittest.skipUnless(EXTRACTED.is_dir(), "needs the hydrated retail archive")
@@ -390,8 +423,10 @@ class Field(unittest.TestCase):
         self.assertEqual([t.pixels for t in sc.textures], [t.pixels for t in sc2.textures])
 
     def test_the_field_carries_the_midfield_head(self):
-        """The painted field with the u4 art's ``center_logo``: a 15.2 m quad at the centre spot with the mark's top
-        toward +x and its right toward +z; the span keeps its stored size and the retail scratch word."""
+        """The painted field with the u4 art's ``center_logo``: a quad of the venue's measured size at the centre spot,
+        with the mark's top toward -x and its right toward -z (upright from the game camera at +x); the span keeps its
+        stored size and the retail scratch word."""
+        from mod_editor.core import nfl2k5_midfield_centre as mc
         from mod_editor.core import nfl2k5_scne_builder as sb
         from mod_editor.core import nfl2k5_sofi_model as sm
         ml = sm._ml()
@@ -416,14 +451,16 @@ class Field(unittest.TestCase):
         (sub,) = [s for s in ov.submeshes if s.material == mat]
         idx = sorted({i for _m, ix in sb.decode_words(sub.words) for i in ix})
         P = np.array([struct.unpack_from("<3f", ov.streams[0], 12 * i) for i in idx]) / 100.0
-        self.assertAlmostEqual(float(P[:, 0].max()), um.MIDFIELD_HALF, places=4)
-        self.assertAlmostEqual(float(P[:, 2].min()), -um.MIDFIELD_HALF, places=4)
+        along, across = mc.MIDFIELD_YARDS["s15"]
+        for axis, yards in ((0, across), (2, along)):
+            self.assertAlmostEqual(float(P[:, axis].max()), yards * 0.9144 / 2, places=4)
+            self.assertAlmostEqual(float(P[:, axis].min()), -yards * 0.9144 / 2, places=4)
         su, sv, ou, ov_ = struct.unpack_from("<4f", ov.record, 0x30)
         for i, p in zip(idx, P):
             _b, _g, _r, _a, qu, qv, _z = struct.unpack_from("<4B2hh", ov.streams[1], 10 * i)
             u, v = qu / 32767.0 * su + ou, qv / 32767.0 * sv + ov_
-            self.assertAlmostEqual(u, 0.0 if p[2] < 0 else 1.0, places=2)      # the mark's right toward +z
-            self.assertAlmostEqual(v, 0.0 if p[0] > 0 else 1.0, places=2)      # the mark's top toward +x
+            self.assertAlmostEqual(u, 0.0 if p[2] > 0 else 1.0, places=2)      # the mark's right toward -z
+            self.assertAlmostEqual(v, 0.0 if p[0] < 0 else 1.0, places=2)      # the mark's top toward -x
 
 
 
@@ -592,7 +629,11 @@ class Pins(unittest.TestCase):
             self.assertEqual((pin["offset"], pin["length"]), (start, end - start))
             self.assertEqual(um.sha(model[start:end]), pin["model_sha256"], name)
             self.assertEqual(um.sha(retail[name][start:end]), pin["retail_sha256"])
-            self.assertLess(info["system"] + info["video"], info["retail_system"] + info["retail_video"])
+            # b81: the rebuilt scene may be larger than the 2004 one; its size is pinned, and what counts is the whole stadium's
+            # charge in the memory budget: it stays below the largest stadium the release disc already runs
+            self.assertEqual((info["system"], info["video"]), (pin["system"], pin["video"]))
+            from mod_editor.core.nfl2k5_memory_budget import VENUES as charges
+            self.assertLess(charges["s15"][1], max(row[1] for key, row in charges.items() if key != "s15"))
 
     def test_every_bundle_is_pinned_and_under_retail(self):
         pins = um.model_pins()

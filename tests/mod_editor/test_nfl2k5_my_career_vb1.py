@@ -32,7 +32,7 @@ def shown_year(m):
     """The Birth Year row's text, from the native display handler."""
     buffer = m.call(0x346B50, budget=200000)
     raw = bytes(m.uc.mem_read(buffer, 16))
-    return raw[:raw.index(b"\0\0") + (raw.index(b"\0\0") % 2)].decode("utf-16le")
+    return raw[:raw.index(b"\0\0") + (raw.index(b"\0\0") % 2)].decode("utf-16le").replace('\x7f', ' ')
 
 
 @unittest.skipUnless(HAVE_UC and XBE.is_file(), "pinned USA retail XBE, ROST and Unicorn required")

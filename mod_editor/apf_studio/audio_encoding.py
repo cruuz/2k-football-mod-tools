@@ -260,7 +260,7 @@ def export_pcm16_template(
     destination = _require_destination(destination)
     report = progress or _noop
     _not_cancelled(cancel_requested)
-    descriptor, temporary_name = tempfile.mkstemp(
+    descriptor, temporary_name = platform_compat.temporary_file(
         prefix=f".{destination.name}.", suffix=".creating", dir=destination.parent
     )
     temporary = Path(temporary_name)

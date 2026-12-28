@@ -9,10 +9,10 @@
   "notes": "DESIGN: Chris O'Leary (Minter / Notre Dame multiple); 2025 baseline LAC. Clean technique fronts (pb/v2/defense/design.py), retail 2K5 coverage scripts with native pre-snap alignment, situational formation ratings and CPU score bands fitted to the sourced 2025 coverage and blitz rates. Exact offense source required. Gameplay unwitnessed."
  },
  "base": {
-  "book_fingerprint": "4c68add6c8421c9dc5a4db5af4813b7704c4dff62ba7816ee671ffbb48261b31",
+  "book_fingerprint": "c6f33d3720bab6b6ef57baccf3d168a3d3b086f9af1f603203187a6c01fad97e",
   "donor_formation_count": 50,
   "donor_play_count": 270,
-  "donor_node_count": 2421
+  "donor_node_count": 2367
  },
  "budget": {
   "formations": 50,

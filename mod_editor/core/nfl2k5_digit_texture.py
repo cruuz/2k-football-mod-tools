@@ -86,31 +86,19 @@ def make_digit_mips(rgba: bytes, width: int, height: int, count: int) -> list[An
         if base[i + 3] == 0:
             base[i:i + 3] = b"\0\0\0"
     result = [MipLevel(0, width, height, bytes(base))]
+    import numpy as np
+    picture = np.frombuffer(bytes(base), dtype=np.uint8).reshape(height, width, 4).astype(np.int64)
+    picture[..., :3] *= picture[..., 3:]                # colours weighted by their coverage
     for level in range(1, count):
         stride = 1 << level
         w, h = width // stride, height // stride
         area = stride * stride
-        output = bytearray(w * h * 4)
-        for y in range(h):
-            for x in range(w):
-                alpha = red = green = blue = 0
-                for dy in range(stride):
-                    start = ((y * stride + dy) * width + x * stride) * 4
-                    for i in range(start, start + stride * 4, 4):
-                        a = base[i + 3]
-                        alpha += a
-                        red += base[i] * a
-                        green += base[i + 1] * a
-                        blue += base[i + 2] * a
-                a = (alpha + area // 2) // area
-                if a:
-                    offset = (y * w + x) * 4
-                    output[offset:offset + 4] = bytes((
-                        (red + alpha // 2) // alpha,
-                        (green + alpha // 2) // alpha,
-                        (blue + alpha // 2) // alpha, a,
-                    ))
-        result.append(MipLevel(level, w, h, bytes(output)))
+        total = picture.reshape(h, stride, w, stride, 4).sum(axis=(1, 3))
+        alpha = total[..., 3:]
+        coverage = (alpha + area // 2) // area
+        colour = (total[..., :3] + alpha // 2) // np.maximum(alpha, 1)
+        output = np.where(coverage > 0, np.concatenate((colour, coverage), axis=-1), 0).astype(np.uint8)
+        result.append(MipLevel(level, w, h, output.tobytes()))
     return result
 
 
@@ -118,6 +106,33 @@ def _premultiplied(color: tuple[int, ...]) -> tuple[int, int, int, int]:
     r, g, b, a = color
     return ((r * a + 127) // 255, (g * a + 127) // 255,
             (b * a + 127) // 255, a)
+
+
+def _nearest_in_class(colors, palette) -> list[int]:
+    """The palette index of every colour: nearest premultiplied, then nearest straight, then the lowest index, among
+    the entries of its own alpha class (transparent, partial, opaque)."""
+    import numpy as np
+    if not colors:
+        return []
+    kept = np.array(palette, dtype=np.int64).reshape(-1, 4)
+    alpha = kept[:, 3]
+    kept_class = (alpha == 0) + 2 * (alpha == 255)
+    kept_weighted = np.concatenate(((kept[:, :3] * alpha[:, None] + 127) // 255, alpha[:, None]), axis=1)
+    result: list[int] = []
+    for start in range(0, len(colors), 2048):
+        wanted = np.array(colors[start:start + 2048], dtype=np.int64)
+        alpha = wanted[:, 3]
+        weighted = np.concatenate(((wanted[:, :3] * alpha[:, None] + 127) // 255, alpha[:, None]), axis=1)
+        near = ((weighted[:, None] - kept_weighted) ** 2).sum(axis=2)
+        straight = ((wanted[:, None] - kept) ** 2).sum(axis=2)
+        # Both sums stay below 2**18, so one number holds the whole comparison; argmin takes the lowest index.
+        score = near << 18 | straight
+        score[((alpha == 0) + 2 * (alpha == 255))[:, None] != kept_class] = 1 << 40
+        index = score.argmin(axis=1)
+        if (score[np.arange(len(index)), index] == 1 << 40).any():
+            raise ValueError("min() iterable argument is empty")    # no entry of that alpha class: the callers' reservations prevent it
+        result += index.tolist()
+    return result
 
 
 def quantize_digit_levels(levels: list[Any], maximum: int = 256, *, preserve_transparent_rgb: bool = False):
@@ -185,22 +200,17 @@ def quantize_digit_levels(levels: list[Any], maximum: int = 256, *, preserve_tra
                                 min(255, (g * 255 + a // 2) // a),
                                 min(255, (b * 255 + a // 2) // a), a))
         palette = sorted(set(palette))
-    premult = [_premultiplied(c) for c in palette]
     mapping = {}
     error = maximum_error = differing = 0
-    for color in sorted(hist):
-        p = _premultiplied(color)
-        eligible = [i for i, candidate in enumerate(palette)
-                    if (candidate[3] == 0) == (color[3] == 0)
-                    and (candidate[3] == 255) == (color[3] == 255)]
-        index = min(eligible, key=lambda i: (
-            sum((p[ch] - premult[i][ch]) ** 2 for ch in range(4)),
-            sum((color[ch] - palette[i][ch]) ** 2 for ch in range(4)), i))
+    ordered = sorted(hist)
+    for color, index in zip(ordered, _nearest_in_class(ordered, palette)):
         mapping[color] = index
         mapped = palette[index]
-        error += sum((color[ch] - mapped[ch]) ** 2 for ch in range(4)) * hist[color]
-        maximum_error = max(maximum_error, *(abs(color[ch] - mapped[ch]) for ch in range(4)))
-        differing += hist[color] if color != mapped else 0
+        if color != mapped:
+            apart = [abs(color[ch] - mapped[ch]) for ch in range(4)]
+            error += sum(value * value for value in apart) * hist[color]
+            maximum_error = max(maximum_error, *apart)
+            differing += hist[color]
     return palette, [bytes(mapping[c] for c in row) for row in colors], {
         "input_unique_rgba_colors": len(hist), "palette_entries": len(palette),
         "weighted_squared_rgba_error": error, "maximum_channel_error": maximum_error,

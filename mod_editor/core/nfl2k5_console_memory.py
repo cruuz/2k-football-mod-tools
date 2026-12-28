@@ -1,7 +1,6 @@
 """The console memory a build is made for (b780-m64b): 128 MB for xemu, or an experimental 64 MB build.
 
-Noah, 2026-11-03: "We need an option in the editor to limit a few things to allow the 64 MB option for Xbox and
-Android ... maybe let people pick and choose what must be removed to get 64 to work."
+An option for a disc that runs with 64 MB, on an Xbox and on Android, with a choice of what is left out (2026-11-03).
 
 * ``BuildPlan.console_memory`` is 128 (the default, the full SOFTDRINK build for xemu at 128 MB with every feature) or
   64 (an original Xbox console, or the Android emulator hakuX, which reimplements the Xbox kernel instead of running the
@@ -30,33 +29,73 @@ from dataclasses import MISSING, fields, replace
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
+from . import softdrink_pack
+
 FIELD = "console_memory"
 DEFAULT = 128
 CHOICES = (128, 64)
 CAPTION = "Console memory"
-#: How the whole 64 MB target is labelled everywhere (coordinator, 11/03).
-STATUS_64 = "experimental, estimated, not yet tested on a real Xbox or hakuX"
-LABELS = {128: "128 MB, xemu (full SOFTDRINK)",
-          64: f"64 MB, original Xbox and Android hakuX ({STATUS_64})"}
-SHORT = {128: "128 MB (xemu)", 64: "64 MB (experimental)"}
+#: What we can say about the 64 MB edition (names of both editions, 2026-12-22).
+STATUS_64 = "experimental; we have not tested it on a real Xbox or on Android"
+LABELS = {128: "Full (128 MB, recommended: xemu set to 128 MB)",
+          64: "LITE (64 MB: xbased, original Xbox, Android)"}
+SHORT = {128: "Full (128 MB)", 64: "LITE (64 MB)"}
+#: What a suggested disc name ends with, so the two editions are easy to tell apart.
+FILE_NAME_ENDING = {128: "", 64: "_LITE_64MB"}
+#: What LITE leaves out, in words, with the build options behind each entry (test_b81_editions compares them with the locks).
+LITE_LEAVES_OUT = (
+    ("the 4,096-player roster (LITE has the 2026 teams in the original roster size)", ("k128_memory", "k128_roster_heap", "k128_early")),
+    ("16 reserves per team and extra created teams", ("reserves_16", "created_teams_extra")),
+    ("modern injured reserve", ("modern_injured_reserve",)),
+    ("Team History and records from your own seasons", ("franchise_history",)),
+    ("CPU team building and the Front Office setting that keeps Auto Sign off", ("team_building", "front_office_delegation")),
+    ("the new CPU quarterback, line play and ball carrier rules, and easier running for you",
+     ("cpu_passer_rules", "charged_rush", "line_reach", "cpu_return_burst", "cpu_catch_burst", "cpu_run_burst", "easier_running")),
+    ("the rookie rating caps", ("rookie_caps",)),
+    ("the Existing Injuries setting and Auto Save On for a new MyNFL", ("new_league_settings",)),
+    ("trades with three players and three picks a side", ("trade_slots",)),
+    ("quarterback injuries in simulated games", ("sim_qb_injuries",)),
+    ("the gadget receiver and the backfield cards", ("gadget_play", "backfield_cards")),
+    ("Guardian Caps, helmet side numbers and modern jersey numbers",
+     ("guardian_caps_2026", "guardian_overlay", "helmet_side_numbers", "modern_numbers")),
+    ("the modern officials", ("modern_officials",)),
+    ("real stadium sounds and the 2006 Seamen crowd", ("stadium_sounds", "stadium_sound_songs", "classic_crowd")),
+    ("the indoor practice hall with rain now and then, and the 2-Minute Drill", ("practice_places", "two_minute_drill")),
+    ("the finer rain and snow, and snow that builds up on the field", ("rain_snow", "snow_ground")),
+    ("the play call screen, last play card, pause menu, play art, field messages, player marks and audible panel in the broadcast look",
+     ("play_call_look", "last_play_look", "pause_menu_look", "field_art_look", "menu_look", "field_message_look",
+      "player_marker_look", "audible_panel_look")),
+    ("the new pages of MyNFL, rosters, the player card, create, NFL Moments, GameCast, SportsCenter, loading and the VIP and Coach Profile, and the scores under the scorebar",
+     ("gamecast_live", "roster_table", "mynfl_pages", "create_pages", "player_card_look", "moments_look", "league_scores_look",
+      "loading_show", "sportscenter_look", "rest_pages", "profile_pages", "controller_assign", "fantasy_leaders", "team_select")),
+    ("the main menu over its film", ("main_menu_film", "crib_reclaim")),      # the film takes the place of the Crib movies
+    ("the Super Bowl patches on the jerseys and the small c in names such as McCaffrey", ("super_bowl_patches", "name_small_c")),
+    ("the Majestic 13 stadium", ("majestic13", "majestic13_super_bowl")),
+    ("double-size uniform textures", ("hires_pack",)),
+    ("the modern helmet in First Person Football", ("first_person_helmet",)),
+    ("the picture over the whole screen (the black border stays, for televisions)", ("full_picture",)),
+)
+LITE_LEAVES_OUT_TEXT = "LITE leaves out: " + "; ".join(text for text, _keys in LITE_LEAVES_OUT) + "."
 EVIDENCE_WORD = "estimate"
 #: The fit rule (coordinator's call, b780-m64b). The model's hardest game includes uniforms a player picks (an alternate
 #: kit at the heaviest stadium). True: a selection that fits with the default uniforms (the CPU's own, style 0) builds,
 #: with a warning that a player-picked alternate kit at that stadium may not fit; False: any shortfall refuses.
 ALLOW_ALTERNATE_KIT_SHORTFALL = True
 HELP_TEXT = (
-    "Which machine the disc is made for. 128 MB, xemu (full SOFTDRINK) is the default and the main build: every option, "
-    "for xemu with System Memory set to 128 MiB and the Complex 4627 BIOS. 64 MB is for an original Xbox console and the "
-    f"Android emulator hakuX: {STATUS_64}. It leaves out every option that needs 128 MB or the real Xbox kernel, "
-    "shows what each remaining option costs in memory (an estimate from the memory model), and refuses a selection the "
-    "model says will not fit. For the full experience use xemu at 128 MB.")
-NOTE_128 = ("128 MB is the full SOFTDRINK build for xemu (System Memory 128 MiB, Complex 4627 BIOS) with every option. "
-            "It is the default.")
-NOTE_64 = (f"The 64 MB build is {STATUS_64}. Options that need 128 MB or the real Xbox kernel are off and greyed out "
-           "below, with the reason; the start-up checks for 128 MB and the 4627 BIOS are left out too. The remaining "
-           "options show what they cost in memory (estimates); pick what to drop until the line below says it fits. For "
-           "the full experience use xemu at 128 MB.")
-RECOMMENDED_BUTTON = "Use the recommended 64 MB set"
+    "Which machine the disc is made for. Full (128 MB) is the default and the main build: every option, for xemu with System "
+    "Memory set to 128 MiB and the Complex 4627 BIOS. LITE (64 MB) is for machines with the original 64 MB: xbased at 64 MB, an "
+    f"original Xbox or an Android emulator. It is {STATUS_64}. {LITE_LEAVES_OUT_TEXT} The Studio shows what each remaining "
+    "option costs in memory (an estimate from the memory model) and refuses a selection the model says will not fit. For the "
+    "full experience use xemu at 128 MB.")
+#: b81, tested 2026-12-22 with xbased 1.4.5 set to 128 MB: a shortened game past halftime to its end, a MyNFL save and its load.
+XBASED_NOTE = ("It also starts in xbased 1.4.5 with Console memory set to 128 MB (debug kit); at 64 MB there the screen stays "
+               "black. xemu is the emulator it is made for.")
+NOTE_128 = ("Full is the complete SOFTDRINK build with every option, for xemu (System Memory 128 MiB, Complex 4627 BIOS). It is "
+            f"the default. {XBASED_NOTE}")
+NOTE_64 = (f"LITE is {STATUS_64}. {LITE_LEAVES_OUT_TEXT} These options are off and greyed out below, with the reason; the "
+           "start-up checks for 128 MB and the 4627 BIOS are left out too. The remaining options show what they cost in memory "
+           "(estimates); pick what to drop until the line below says it fits. For the full experience use xemu at 128 MB.")
+RECOMMENDED_BUTTON = "Use the recommended LITE set"
 CHECKING = "Checking the 64 MB memory budget for this selection (the estimate takes a few seconds)."
 NO_ESTIMATE = ("The memory model could not estimate this selection, so the Studio cannot predict whether it fits in 64 MB. "
                "For the full experience use xemu at 128 MB.")
@@ -67,23 +106,36 @@ RECOMMENDED_HELP = ("Applies the recommended 64 MB selection from the memory mod
                     "most memory and keeps the rest of your choices. Review the list before Make my disc.")
 #: The badge of an option the 64 MB target turns off ("Off at 64 MB: <reason>").
 LOCK_PREFIX = "Off at 64 MB: "
-NEXT_STEPS_64 = (f"This is the 64 MB build for an original Xbox or the Android emulator hakuX: {STATUS_64}. To try it in "
-                 "xemu the way a console runs it, set System Memory to 64 MiB; for the full SOFTDRINK experience build the "
-                 "128 MB target and play it in xemu at 128 MiB.")
-SHARE_NOTE = ("The ready-made SOFTDRINK 2K28 pack is the full 128 MB build for xemu (System Memory 128 MiB). For the "
-              f"64 MB build (original Xbox, Android hakuX; {STATUS_64}): choose Customize SOFTDRINK 2K28 "
-              "with Build for: 64 MB, then make the disc on the Build tab, which starts from the recommended 64 MB set. That "
-              "route keeps the pack's art, the options that fit and the 2026 rosters, fitted to the original game's roster "
-              "size (free agents beyond the original game's count are left out).")
+# b82: options a 64 MB build CAN carry when the memory model says they fit, but that nobody has run on a 64 MB machine.
+# The recommended 64 MB set and a 64 MB preset leave them off (the standing rule: 64 MB gets a later, chosen
+# selection); the boxes stay tickable, the page says so, and going back to 128 MB brings back a tick the set took.
+UNTESTED_BADGE = "Untested at 64 MB"
+UNTESTED_64 = {
+    "majestic13": "Majestic 13 has not been run on a 64 MB machine. The recommended 64 MB set leaves it off; you can "
+                  "tick it if the memory estimate below still fits.",
+    "majestic13_super_bowl": "The franchise Super Bowl at Majestic 13 has not been run on a 64 MB machine. It needs "
+                             "Majestic 13.",
+}
+NEXT_STEPS_64 = (f"This is the LITE (64 MB) build. It is {STATUS_64}. To try it in xemu the way a console runs it, set System "
+                 "Memory to 64 MiB.")
+PACK_DOWNLOAD_LINKS = (
+    f'<a href="{softdrink_pack.RELEASE_PAGE}">{softdrink_pack.RELEASE} Full (128 MB)</a> or the '
+    f'<a href="{softdrink_pack.ALL_RELEASES_PAGE}">newest LITE pack (64 MB)</a>, the .2k5patch file with 64MB in its name')
+SHARE_NOTE = (f"Full: choose {softdrink_pack.RELEASE} for xemu at 128 MiB with Complex 4627. LITE: for a 64 MB setup, use the newest "
+              f"pack with 64MB in its name ({STATUS_64}). Install either directly. Customize SOFTDRINK 2K28 lets you change "
+              "the build target and features. The 64 MB roster fits the original game's roster size.")
+#: b81 #43 (project rule 2; R56's wording): where a 64 MB player gets a ready-made disc.
+POINTER_64 = (f"{softdrink_pack.RELEASE} is the Full (128 MB) release; for a ready-made LITE (64 MB) disc use the newest pack with 64MB in "
+              f"its name on github.com/{softdrink_pack.REPOSITORY}/releases.")
 SHARE_CHOICE_CAPTION = "Build for"
-SHARE_CHOICE_HELP = ("Customize SOFTDRINK 2K28 loads the pack's sources into the Build tab. 64 MB sets the Build tab's "
+SHARE_CHOICE_HELP = ("Customize SOFTDRINK 2K28 loads the pack's sources into the Build tab. LITE sets the Build tab's "
                      "Console memory to the experimental 64 MB target and turns off what needs 128 MB.")
 
 # Options that need 128 MB or the real 4627 Xbox kernel. ``nfl2k5_memory_budget.REQUIRES_128`` (the memory model)
 # adds to these and its wording wins; these stay so the target is safe without the model. Reasons are plain, short
 # and finish the sentence "Off at 64 MB: ...".
 _KERNEL_REASON = ("it needs xemu at 128 MB and the real Xbox kernel: it teaches the 4627 kernel the upper 64 MB, "
-                  "which a console does not have and hakuX does not run")
+                  "which a console does not have and Android emulators do not run")
 _PREGAME_REASON = ("it needs 128 MB: at 64 MB a disc with it fails at the pregame intro (lab bisect); on a 128 MB "
                    "build the start-up check stops it with a message instead")
 OWN_REQUIRES_128 = {
@@ -93,6 +145,12 @@ OWN_REQUIRES_128 = {
     "guardian_overlay": _PREGAME_REASON,
     "reserves_16": _PREGAME_REASON,
     "created_teams_extra": _PREGAME_REASON,
+    # the engine refuses it at 64 MB ("The gadget player on gadget plays needs the 128 MB standard edition."); the memory
+    # model says so too, and without the model this table must agree (Test fix 12/10)
+    "gadget_play": "it needs the 128 MB standard edition (its SPECIAL depth chart row)",
+    "first_person_helmet": "it belongs to the wide picture of the 128 MB edition; LITE keeps the game's own helmet",
+    "full_picture": "it is for xemu: many televisions cut off the edges of a console's picture, which is why the game keeps "
+                    "a border",
 }
 #: The badge's few words for the options this module knows (the model's fuller reason goes in the tooltip).
 BADGE_REASONS = {
@@ -103,6 +161,9 @@ BADGE_REASONS = {
     "reserves_16": "needs 128 MB",
     "created_teams_extra": "needs 128 MB",
     "hires_pack": "needs 128 MB (2x textures)",
+    "gadget_play": "needs 128 MB",
+    "first_person_helmet": "part of the 128 MB edition",
+    "full_picture": "for xemu; televisions cut the edges off",
 }
 #: Requirement keys that are not one switch: the roster edits' free-agent capacity growth (the bigger roster file).
 CAPACITY_KEYS = ("roster_capacity", "free_agent_capacity")
@@ -117,10 +178,11 @@ _CAPTIONS = {
     "k128_memory": "128 MB memory (K128, xemu set to 128 MB)",
     "k128_roster_heap": "Roster block in the extra memory",
     "k128_early": "Bigger graphics memory (K128 early form)",
+    "sim_qb_injuries": "Simulated injuries (all positions)",
     "guardian_overlay": "Guardian caps (experimental)",
     "reserves_16": "16 reserves (experimental)",
     "created_teams_extra": "Two extra created teams (experimental)",
-    "roster_edits": "Include exported ★ Rosters edits",
+    "roster_edits": "Include exported Rosters edits",
 }
 
 Labeller = Callable[[str], str]
@@ -223,6 +285,21 @@ def capacity_reason() -> str:
 def _reason_text(reason: object) -> str:
     text = " ".join(str(reason).split()).rstrip(".")
     return text[:1].lower() + text[1:] if text[:2] != text[:2].upper() else text
+
+
+# b82: the same options on a 128 MB build WITHOUT the 128 MB memory option (k128_memory): the game then runs in the
+# retail-size main heap, which is the 64 MB situation as far as a stadium's weight goes.
+UNTESTED_HEAP_BADGE = "Untested without the 128 MB memory option"
+UNTESTED_HEAP_NOTE = ("Every game played at Majestic 13 so far was on a build with the 128 MB memory option. Without it "
+                      "the game keeps the original memory layout, where this stadium with the two heaviest uniforms is "
+                      "a little heavier than any original stadium. Untested there: if the pregame intro stalls at "
+                      "Majestic 13, turn the 128 MB memory option on or Majestic 13 off.")
+
+
+def untested_64() -> dict[str, str]:
+    """Option -> note for every option that is allowed at 64 MB but has not been run there (UNTESTED_64)."""
+
+    return dict(UNTESTED_64)
 
 
 def lock_badge(reason: str, key: str | None = None) -> str:
@@ -374,6 +451,15 @@ def _predict(found, plan) -> dict[str, Any] | None:
             suggestions.append((str(key), int(size)))
         except (KeyError, TypeError, ValueError):
             continue
+    found_set = get("fitting_set", "absent")   # b81 #43 ruling 2: the model's checked set (None: nothing fits)
+    fitting = {}
+    if found_set is None:
+        fitting = {"fitting_set": None}
+    elif isinstance(found_set, (list, tuple)):
+        try:
+            fitting = {"fitting_set": [tuple(str(k) for k in group) for group in found_set]}
+        except TypeError:
+            fitting = {}
     primary = get("primary_uniforms", None)
     safety = get("safety_bytes", None)
     primary_fits, primary_spare, primary_where = None, 0, ""
@@ -384,7 +470,8 @@ def _predict(found, plan) -> dict[str, Any] | None:
     return {"fits": fits, "spare_bytes": max(spare, 0), "over_bytes": max(over, 0),
             "hardest": str(get("hardest", "") or ""), "suggestions": suggestions,
             "evidence": str(get("evidence", "MODELLED") or "MODELLED"),
-            "primary_fits": primary_fits, "primary_spare_bytes": primary_spare, "primary_hardest": primary_where}
+            "primary_fits": primary_fits, "primary_spare_bytes": primary_spare, "primary_hardest": primary_where,
+            **fitting}
 
 
 def alternate_kit_shortfall(prediction: Mapping[str, Any] | None) -> bool:
@@ -476,11 +563,22 @@ def budget_line(prediction: Mapping[str, Any] | None, labels=None) -> str:
         if not ALLOW_ALTERNATE_KIT_SHORTFALL:
             line = "Will not fit with every uniform. " + line
         return line + tail
-    examples = _examples(prediction, labels)
     line = f"Will not fit: remove {kb_up(int(prediction.get('over_bytes', 0))):,} KB (hardest stadium{where})"
+    if "fitting_set" in prediction:
+        # b81 #43 (project rule 2): the model's checked set, turned off together, not single guesses
+        found = prediction.get("fitting_set")
+        if found:
+            names = [label(group[0], labels) + (" (with " + ", ".join(label(k, labels) for k in group[1:]) + ")"
+                                                if len(group) > 1 else "") for group in found]
+            joined = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+            line += f"; turning off {joined} together makes it fit (the memory model checked this set)."
+        else:
+            line += f"; more options have to go together than this list can name: press {RECOMMENDED_BUTTON}, which turns them off."
+        return line + tail
+    examples = _examples(prediction, labels)
     line += ("; for example turn off " + ", ".join(examples) + ".") if examples else "."
     if not _covered(prediction):
-        line += (" No single option frees the rest: several have to go together, which Use the recommended 64 MB set "
+        line += (" No single option frees the rest: several have to go together, which Use the recommended LITE set "
                  "does.")
     return line + tail
 
@@ -633,7 +731,8 @@ def problems(plan: object, labels=None, *, records: int | None = None, fit: bool
 def refusal(prediction: Mapping[str, Any], labels=None) -> str:
     """The refusal of a selection the model says will not fit, naming what to turn off."""
 
-    return "The 64 MB build will not fit: " + budget_line(prediction, labels).removeprefix("Will not fit: ")
+    return ("The 64 MB build will not fit: " + budget_line(prediction, labels).removeprefix("Will not fit: ")
+            + " " + POINTER_64)
 
 
 # ------------------------------------------------------------------------------------------------ the recommended set

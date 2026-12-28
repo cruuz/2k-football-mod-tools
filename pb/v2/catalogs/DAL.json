@@ -57,7 +57,7 @@
    "tag": "base",
    "menu": [
     "01 Trap",
-    "Counter GT Wk",
+    "Counter Wk",
     "U Choice Out",
     "Z Deep Post",
     "RB Texas",
@@ -86,12 +86,12 @@
    "menu": [
     "RB Counter",
     "Lead Stretch",
-    "FB Screen",
+    "Comeback Seam",
     "Z Deep Post",
     "Z Curl Flat",
     "PA X Dagger",
     "PA Y Sail",
-    "Comeback Seam",
+    "FB Screen",
     "Quick Outs",
     "X Quick Outs",
     "Z Go Shot",
@@ -114,9 +114,9 @@
    "menu": [
     "RB Choice",
     "Max Sluggo Seam",
-    "QB Keep",
-    "End Around",
     "DAL Double Slants",
+    "End Around",
+    "QB Keep",
     "Y Stick Out"
    ],
    "cpu_situation": [
@@ -136,8 +136,8 @@
    "menu": [
     "RB Dive",
     "Pin Pull Sweep",
-    "Slip Screen Wk",
     "DAL Curl Flat",
+    "Slip Screen Wk",
     "Z Out and Up",
     "Y Sail Return",
     "PA Zig Flat",
@@ -164,7 +164,7 @@
    "menu": [
     "DAL Slant Flat",
     "Verts Choice",
-    "Inside Zone",
+    "Inside Zone Wk",
     "DAL Hank",
     "Max Post Corner Shot",
     "Stick",
@@ -210,7 +210,7 @@
    "menu": [
     "Z Spot Sluggo",
     "PA X Dagger",
-    "Inside Zone",
+    "Inside Zone Wk",
     "Cluster Wheel",
     "Deep Over",
     "DAL Double Slants",
@@ -233,14 +233,14 @@
    "align": "gun",
    "tag": "pass",
    "menu": [
-    "Slip Screen",
+    "Deep Over",
     "Slot Drive",
     "Power G Wk",
-    "Deep Over",
+    "Slip Screen",
     "Drive",
     "PA Post Go",
     "Stick",
-    "Inside Zone",
+    "Inside Zone Wk",
     "Slot Smash",
     "Y China Out",
     "Y Stick Out",
@@ -279,11 +279,11 @@
    "align": "pistol",
    "tag": "base",
    "menu": [
-    "RB Draw Wk",
-    "QB Power",
-    "Bubble Screen",
-    "Out and Up",
     "Slot Smash",
+    "RB Draw Wk",
+    "Out and Up",
+    "Bubble Screen",
+    "QB Power",
     "Slot Sail",
     "PA Post Go",
     "PA X Dagger",
@@ -307,15 +307,15 @@
    "align": "uc",
    "tag": "base",
    "menu": [
-    "Crack Toss",
     "RB Sweep Wk",
-    "Slip Screen Wk",
+    "Lead Stretch",
+    "Comeback Seam",
     "Go Shot",
     "PA X Dagger",
-    "Comeback Seam",
+    "Slip Screen Wk",
     "Z Curl Flat",
     "Quick Outs",
-    "Lead Stretch"
+    "Crack Toss"
    ],
    "cpu_situation": [
     3,
@@ -376,12 +376,12 @@
    "align": "uc",
    "tag": "goal",
    "menu": [
-    "Tush Push",
-    "QB Sneak",
-    "Y Fade Out",
     "Inside Trap",
+    "RB Draw",
+    "Y Fade Out",
+    "Tush Push",
     "PA Boot Leak",
-    "RB Draw"
+    "QB Sneak"
    ],
    "cpu_situation": [
     4,
@@ -398,8 +398,8 @@
    "align": "uc",
    "tag": "short",
    "menu": [
-    "Crack Toss",
     "RB Sweep Wk",
+    "Crack Toss",
     "Quick Outs",
     "PA Steep In Seam",
     "PA Y Sail",
@@ -420,12 +420,12 @@
    "align": "gun",
    "tag": "empty",
    "menu": [
-    "QB Power",
+    "Y Sail",
     "DAL Double Slants",
     "Y Stick",
     "QB Draw",
     "Drive",
-    "Y Sail"
+    "QB Power"
    ],
    "cpu_situation": [
     0,
@@ -443,10 +443,10 @@
    "tag": "goal",
    "menu": [
     "Inside Zone",
-    "RB Draw",
-    "Y Quick Outs",
     "Guard Iso",
+    "Y Quick Outs",
     "Inside Zone Wk",
+    "RB Draw",
     "PA Boot"
    ],
    "cpu_situation": [
@@ -464,11 +464,11 @@
    "align": "gun",
    "tag": "spread",
    "menu": [
-    "Slip Screen",
+    "Snag",
     "Slot Sail",
     "Power G",
     "Post Wheel",
-    "Snag",
+    "Slip Screen",
     "X Levels",
     "Slot China",
     "PA Fade Curl",
@@ -491,12 +491,12 @@
    "menu": [
     "Y Stick",
     "PA Bang Hitch",
-    "QB Draw",
+    "Counter Wk",
     "Max Post Corner Shot",
     "Y Sail",
     "Slot Drive",
     "DAL Double Slants",
-    "Counter Wk",
+    "QB Draw",
     "Slot Sail",
     "DAL Slant Flat",
     "Direct Snap Power",
@@ -535,8 +535,8 @@
    "align": "uc",
    "tag": "base",
    "menu": [
-    "RB Draw Wk",
     "RB Dive",
+    "RB Draw Wk",
     "DAL Slant Flat",
     "Y Cross Dig Return",
     "Max Sluggo Seam",
@@ -578,12 +578,12 @@
    "align": "gun",
    "tag": "pass",
    "menu": [
-    "Slip Screen",
-    "PA X Sail",
-    "RB Toss",
     "Snag",
-    "Counter GT Wk",
-    "01 Trap"
+    "PA X Sail",
+    "Counter Wk",
+    "Slip Screen",
+    "01 Trap",
+    "RB Toss"
    ],
    "cpu_situation": [
     4,
@@ -602,7 +602,7 @@
    "menu": [
     "Y China Out",
     "PA Deep Post",
-    "Inside Zone Split",
+    "Counter Wk",
     "X Slip Screen",
     "DAL Double Slants",
     "Deep Over",
@@ -610,12 +610,12 @@
     "Slot Drive",
     "Drive",
     "DAL Slant Flat",
-    "Counter Wk",
     "Direct Snap Power",
+    "QB Draw",
     "Max Post Corner Shot",
     "Slot Sail",
     "Y Stick",
-    "QB Draw",
+    "Inside Zone Split",
     "Cross Dig",
     "PA Post Go",
     "Zone Toss",
@@ -646,8 +646,8 @@
    "align": "pistol",
    "tag": "base",
    "menu": [
-    "RB Draw Wk",
-    "QB Power",
+    "Pin Pull Sweep",
+    "RB Dive",
     "Y Stick Out",
     "PA Zig Flat",
     "X Sail Return",
@@ -655,8 +655,8 @@
     "Slot Sail",
     "DAL Double Slants",
     "Out and Up",
-    "RB Dive",
-    "Pin Pull Sweep",
+    "RB Draw Wk",
+    "QB Power",
     "PA Post Go",
     "Y Sail Return",
     "PA X Dagger",
@@ -738,12 +738,12 @@
    "align": "gun",
    "tag": "pass",
    "menu": [
-    "Bubble Screen",
+    "Slot Drive",
     "X Sail",
     "Counter Wk",
-    "Zone Toss",
     "QB Draw",
-    "Slot Drive",
+    "Direct Snap Power",
+    "Bubble Screen",
     "DAL Double Slants",
     "Z Out and Up",
     "DAL Curl Flat",
@@ -756,7 +756,7 @@
     "Inside Zone Split",
     "Z Curl Combo",
     "PA Corner Post",
-    "Direct Snap Power",
+    "Zone Toss",
     "Y Stick",
     "Slot Sail",
     "Y China Out",
@@ -786,9 +786,9 @@
    "menu": [
     "U Choice Out",
     "RB Seam Shot",
-    "RB Sweep",
-    "Z Dagger",
     "Power G",
+    "Z Dagger",
+    "RB Sweep",
     "PA Y Levels",
     "Dagger",
     "X Hitch Seam",
@@ -815,8 +815,8 @@
    "align": "uc",
    "tag": "goal",
    "menu": [
-    "RB Toss",
     "RB Slam",
+    "RB Toss",
     "U Slant Flat",
     "Flea Flicker",
     "PA Crossers",
@@ -865,8 +865,8 @@
    "align": "gun",
    "tag": "base",
    "menu": [
+    "Counter Wk",
     "Inside Zone Split",
-    "Zone Toss",
     "Slot Stick",
     "Direct Snap Power",
     "PA Z Bench",
@@ -878,7 +878,7 @@
     "QB Draw",
     "PA Deep Post",
     "X Sail Return",
-    "Counter Wk",
+    "Zone Toss",
     "Y China Out"
    ],
    "cpu_situation": [
@@ -929,7 +929,7 @@
    "menu": [
     "DAL Double Slants",
     "Cross Dig",
-    "RB Stretch",
+    "Power G Wk",
     "Drive",
     "Max Post Corner Shot",
     "Bubble Screen",
@@ -937,8 +937,8 @@
     "Y China Out",
     "Slot Drive",
     "Stick",
-    "Power G Wk",
-    "Inside Zone",
+    "Inside Zone Wk",
+    "RB Stretch",
     "DAL Curl Flat",
     "Z Out and Up",
     "Y Stick",
@@ -973,8 +973,8 @@
    "align": "pistol",
    "tag": "base",
    "menu": [
-    "Lead Stretch",
     "RB Counter",
+    "Lead Stretch",
     "X Quick Outs",
     "Z Go Shot",
     "PA Y Sail",
@@ -995,8 +995,8 @@
    "align": "uc",
    "tag": "base",
    "menu": [
+    "RB Dive",
     "Pin Pull Sweep",
-    "RB Draw Wk",
     "Stick",
     "PA Post Go",
     "PA Corner Post",
@@ -1005,7 +1005,7 @@
     "Drive",
     "Max Post Corner Shot",
     "PA Zig Flat",
-    "RB Dive",
+    "RB Draw Wk",
     "Slot Drive",
     "PA Z Bench",
     "DAL Curl Flat",
@@ -2773,7 +2773,9 @@
    "deep": false,
    "lane": 1,
    "formations": [
+    "Pistol Ace Wing",
     "Gun Doubles Clamp Stack",
+    "Gun Wing Slot Offset",
     "Gun Tight Slots",
     "Gun Tight Open",
     "Gun Wildcat"
@@ -2881,7 +2883,7 @@
   {
    "play": "p063",
    "play_index": 119,
-   "name": "Inside Zone",
+   "name": "Inside Zone Wk",
    "concept": "Inside Zone",
    "family": "run",
    "header": "run",
@@ -2990,8 +2992,6 @@
    "lane": 1,
    "formations": [
     "Singleback Ace",
-    "Pistol Ace Wing",
-    "Gun Wing Slot Offset",
     "Singleback Y Trips"
    ]
   },
@@ -4982,8 +4982,8 @@
    {
     "entry": 0,
     "role": "inside_run",
-    "formation": "Gun Doubles",
-    "play": "Inside Zone"
+    "formation": "Gun Doubles Clamp Stack",
+    "play": "Inside Zone Split"
    },
    {
     "entry": 1,
@@ -4999,9 +4999,9 @@
    },
    {
     "entry": 3,
-    "role": "screen",
-    "formation": "Gun Bunch X Nasty",
-    "play": "Bubble Screen"
+    "role": "outside_run",
+    "formation": "Gun Spread",
+    "play": "Outside Zone Wk"
    },
    {
     "entry": 4,

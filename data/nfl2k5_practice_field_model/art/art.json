@@ -15,14 +15,14 @@
       ]
     },
     "LIGHT_pf_glass": {
-      "sha256": "21f0cfd5b6c548d3982e7835756bbf9c8caa96199533037745190c4c86023a90",
+      "sha256": "04d9fecd959ceeaa0186c0691818acf983c3e15c2318c66c22a78ec95bb6c8b9",
       "size": [
         128,
         128
       ]
     },
     "LIGHT_pf_glass_night": {
-      "sha256": "e264d8ef4af4cd35b900b0589e7f003336df9b35aec0a15a1dec05187deaafac",
+      "sha256": "a77dbcf030a0cc4c24cc629110f21e2c6e77d43882c40486895fe2177baa452e",
       "size": [
         128,
         128
@@ -56,6 +56,13 @@
         64
       ]
     },
+    "pf_blue": {
+      "sha256": "16e187b0e269f5d1d7c6aaf9198c3b7f5734da8724b383d0ca9d651e9eef8839",
+      "size": [
+        8,
+        8
+      ]
+    },
     "pf_canvas": {
       "sha256": "f3010e7284ffdcd588860bccc915e6947915056fff0f49b494a315f732df23b4",
       "size": [
@@ -64,9 +71,9 @@
       ]
     },
     "pf_clock": {
-      "sha256": "f09ceccace34c531628f4c551ccb0b1512c37f14212e5fdfb35de7bb5a5046ee",
+      "sha256": "88dffe00e4b2dea5c7ced7839c5f0d2ba2bb60ffc50cea6c312b5399fe73e347",
       "size": [
-        128,
+        256,
         64
       ]
     },
@@ -85,7 +92,7 @@
       ]
     },
     "pf_endzone_grass": {
-      "sha256": "5aa5a650bed773734baff0291b9d01d16a270d4453a93651026fdf4b20ee8b7c",
+      "sha256": "fd4b5bb97f93c30c3519ad5077c8250a86977e982d19b739c7a236d98bc3f0c5",
       "size": [
         64,
         64
@@ -113,7 +120,7 @@
       ]
     },
     "pf_field_strip": {
-      "sha256": "24104712fb87d25ee7a4bcbf22c50bce9b5c0ee1295ee53b385920b73930c75a",
+      "sha256": "809f8fbf1d7bfb34b745db812123a590531b1deed9428dca766abf02602f999b",
       "size": [
         64,
         128
@@ -124,6 +131,13 @@
       "size": [
         64,
         128
+      ]
+    },
+    "pf_orange": {
+      "sha256": "5bb59080d55c73939b0dc9efdf361a1cc72b13114a284787a44af480e793adab",
+      "size": [
+        8,
+        8
       ]
     },
     "pf_pad": {
@@ -145,6 +159,13 @@
       "size": [
         32,
         32
+      ]
+    },
+    "pf_red": {
+      "sha256": "a3d4ac6e026e7b4b8fe327013ac78893d2485f9a6338c525d820c29e19c96bc9",
+      "size": [
+        8,
+        8
       ]
     },
     "pf_roof": {
@@ -176,7 +197,7 @@
       ]
     },
     "pf_turf_strip": {
-      "sha256": "2b4ebbf24ccb2c1576d0cea7f0fbc343e24b24c52c964df83a61955390b15c8a",
+      "sha256": "ea8b30c49049d3f4648c5ca1ad17701a4350327cd299ec2895ce9bc9a7d97942",
       "size": [
         64,
         128
@@ -190,10 +211,17 @@
       ]
     },
     "pf_windscreen": {
-      "sha256": "a358ad8db10d1025d1c18ec06bf117ca813cc8b28562dd3e3062af189b158bbe",
+      "sha256": "16cea87aad32c451a13ad3c9ff2629c92e9f3ed6350998d98b47f9aef8d3960b",
       "size": [
-        128,
+        256,
         32
+      ]
+    },
+    "pf_woods": {
+      "sha256": "6073b4da3f18d97103575fa9b02a415a7a3adc1ebc470b4649ae8a18051ae666",
+      "size": [
+        256,
+        128
       ]
     },
     "pf_yellow": {

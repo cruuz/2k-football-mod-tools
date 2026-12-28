@@ -28,7 +28,7 @@ boot-logo bitmap (``0x00010A10``; the kernel reads it once at boot, the game nev
 does; the thunk tables in .text looked dead statically but ARE called at runtime):
 
     offense or kicked-ball catcher: rand -> rand / (K * (Human Catching + CPU Catching))
-    other defense catcher:         rand -> rand / (2 * Interception slider)
+    other defense catcher:         rand -> rand / (Interception slider * INT_ODDS)
 
 so a pass is caught when ``rand < P * m`` with ``m = K * (human + cpu)``.  K = ``ODDS_SCALE`` = 1.25 is
 the retail float constant at 0x4EF1CC (b780 b5-sim; b779 gp1 used 2.0 at 0x4E6084) and the two Catching
@@ -61,6 +61,16 @@ branch (a returner is on the team WITHOUT possession), and the cave tests that i
 interception branch lives in the 22-byte unused tail of the same boot-logo bitmap
 (0x10CAC..0x10CC2, after the EDGE legend; the former kick gate's slot).
 
+b81 (2026-12-22), fewer interceptions, the same at every frame rate. Retail gives every roll of a defender at least a
+10 % chance (the floor at ``0x1C8233``), and a ball at his hands is rolled for on several ticks. Measured in full CPU
+against CPU games on the real play code at 60 ticks a second: 6.9 % of throws intercepted (NFL 2026: 2.3 %), 44 % of
+them through the 10 % floor. The floor is now INT_FLOOR and a roll's chance is P * slider * INT_ODDS (0.4 P at the 0.5
+default). A first version of this fix scaled the chance by the tick length. That was wrong: a failed roll knocks the ball
+away, so a real chance is about one roll per pass at 30 and at 60 ticks (2.9 % and 2.6 % of 4,900 throws, 1.2 rolls each),
+and the scaling halved the interceptions at 60. With CPU quarterbacks 2026 (``nfl2k5_cpu_passer_rules``) forward
+passes get one decision per defender and pass instead of this roll. The slider keeps its meaning: 0 makes picks
+impossible, 1.0 doubles the 0.5 default.
+
 Everything is pattern-checked: every patched byte must hold its exact retail
 value (or the exact already-patched value, which reports as applied), the
 ``.text`` section digest is recomputed, and the change set is about 100 bytes.
@@ -88,6 +98,12 @@ CONST_ONE = 0x004E419C
 CONST_TWO = 0x004E6084
 CEIL_SITES = (0x0014AC20, 0x0014B490)   # Human / CPU Catching "maximum" callbacks
 CATCHING_FACTOR_INDEX = 4
+# b81: a defender's catch chance per roll, relative to P * slider. A retail float constant by address.
+INT_ODDS = 0.8
+INT_ODDS_VA = {0.4: 0x004F0088, 0.6: 0x004EFE14, 0.8: 0x004E96FC, 1.0: 0x004E419C, 1.5: 0x004E6D0C}
+INT_FLOOR = 0.03                  # least chance P of a catcher at the ball (retail 0.10, one immediate at 0x1C822F)
+FLOOR_VA = 0x001C8233
+RETAIL_FLOOR, PATCHED_FLOOR = struct.pack("<f", 0.10), struct.pack("<f", INT_FLOOR)
 # Default odds multiplier m = K * (human + cpu) = K at every difficulty preset (the pair always sums to 1.0).
 # K is a retail float constant in .rdata, referenced by address.
 ODDS_SCALE = 1.25
@@ -124,7 +140,38 @@ def _rel32(src: int, dst: int) -> bytes:
 
 
 def cave_bytes() -> bytes:
-    """rand -> rand / (K * (human + cpu Catching)) for an offense or kicked-ball catcher,
+    """rand -> rand / (K * (human + cpu Catching)) for an offense or kicked-ball catcher; any other defender goes to the
+    tail (``kick_gate_bytes``). The sliders are read from the factor table ``0xAAB8C0`` (the same cells ``FUN_0017b8f0``
+    returns: CPU index 4, Human index 14), so the result does not depend on which side the catcher is on."""
+
+    code = b"\xe8" + _rel32(CAVE_VA, RAND_FN)                                   # call rand            st0 = rand
+    code += b"\xb8" + struct.pack("<I", OFFENSE_TEAM_GLOBAL)                    # mov eax,&[offense team]
+    code += b"\x83\x78" + bytes([BALL_KIND_GLOBAL - OFFENSE_TEAM_GLOBAL, 3])    # cmp [ball kind],3
+    code += b"\x74\x0b"                                                        # je offense           kicked ball: catcher
+    code += b"\x8b\x00"                                                        # mov eax,[eax]
+    code += b"\x3b\x43\x38"                                                    # cmp eax,[ebx+0x38]   catcher's team?
+    code += b"\x0f\x85" + _rel32(CAVE_VA + len(code) + 1, KICK_GATE_VA)        # jne defender (tail)
+    code += b"\xd9\x05" + struct.pack("<I", CPU_CATCHING_CELL)                  # offense: fld [cpu Catching]
+    code += b"\xd8\x05" + struct.pack("<I", HUMAN_CATCHING_CELL)                # fadd [human Catching]
+    code += b"\xd8\x0d" + struct.pack("<I", ODDS_SCALE_VA)                      # fmul [K]             m = K*(h+c)
+    code += b"\xde\xf9\xc3"                                                    # fdivp st1,st0; ret   rand/m
+    assert len(code) == CAVE_SIZE, len(code)
+    return code
+
+
+def kick_gate_bytes(odds_va: int | None = None) -> bytes:
+    """The 22-byte tail (the slot of the former kick gate), the interception branch: rand / (Interception * INT_ODDS)."""
+
+    code = b"\xd9\x05" + struct.pack("<I", INT_SLIDER_GLOBAL)                   # fld [Interception slider]
+    code += b"\xd8\x0d" + struct.pack("<I", INT_ODDS_VA[INT_ODDS] if odds_va is None else odds_va)  # fmul [INT_ODDS]
+    code += b"\xde\xf9\xc3"                                                    # fdivp st1,st0; ret
+    code = code.ljust(KICK_GATE_SIZE, b"\x90")
+    assert len(code) == KICK_GATE_SIZE, len(code)
+    return code
+
+
+def _legacy_cave_bytes() -> bytes:
+    """Beta 79 to the beta 81 previews: rand -> rand / (K * (human + cpu Catching)) for an offense or kicked-ball catcher,
     rand / (2 * Interception) for any other defender; both finish in the tail (``kick_gate_bytes``).
     The sliders are read from the factor table ``0xAAB8C0`` (the same cells ``FUN_0017b8f0`` returns:
     CPU index 4, Human index 14), so the result does not depend on which side the catcher is on."""
@@ -140,16 +187,16 @@ def cave_bytes() -> bytes:
     code += b"\xd9\x05" + struct.pack("<I", CPU_CATCHING_CELL)                  # offense: fld [cpu Catching]
     code += b"\xd8\x05" + struct.pack("<I", HUMAN_CATCHING_CELL)                # fadd [human Catching]
     here = CAVE_VA + len(code)
-    code += b"\xe9" + _rel32(here, KICK_GATE_VA + DEFENDER_BYTES)                # jmp tail +11 (scale and divide)
+    code += b"\xe9" + _rel32(here, KICK_GATE_VA + _LEGACY_DEFENDER_BYTES)                # jmp tail +11 (scale and divide)
     code += b"\x90" * (CAVE_SIZE - len(code))
     assert len(code) == CAVE_SIZE, len(code)
     return code
 
 
-DEFENDER_BYTES = 11
+_LEGACY_DEFENDER_BYTES = 11
 
 
-def kick_gate_bytes(scale_va: int | None = None) -> bytes:
+def _legacy_kick_gate_bytes(scale_va: int | None = None) -> bytes:
     """The 22-byte tail (the slot of the former kick gate): +0 the interception branch,
     rand / (2 * Interception); +11 the catching branch, rand / (ODDS_SCALE * (human + cpu))."""
 
@@ -158,7 +205,7 @@ def kick_gate_bytes(scale_va: int | None = None) -> bytes:
     code += b"\xd8\xc0"                                         # fadd st0,st0           2*slider
     code += b"\xde\xf9"                                         # fdivp st1,st0          rand/(2*slider)
     code += b"\xc3"                                             # ret
-    assert len(code) == DEFENDER_BYTES
+    assert len(code) == _LEGACY_DEFENDER_BYTES
     code += b"\xd8\x0d" + struct.pack("<I", scale_va)          # fmul [K]               m = K*(h+c)
     code += b"\xd8\xf9"                                         # fdivr st0,st1          st0 = rand/m
     code += b"\xdd\xd9"                                         # fstp st1               pop the spare rand
@@ -175,10 +222,10 @@ IMAGE_BASE = 0x10000
 
 def odds_multiplier(human_slider: float, cpu_slider: float | None = None, defender: bool = False) -> float:
     """Odds multiplier the cave applies: ``ODDS_SCALE * (human + cpu)`` for a catcher (the same for both
-    sides; a lone value stands for both sliders), ``2 * interception`` for another defender."""
+    sides; a lone value stands for both sliders), ``interception * INT_ODDS`` for another defender."""
 
     if defender:
-        return 2.0 * human_slider
+        return human_slider * INT_ODDS
     return ODDS_SCALE * (human_slider + (human_slider if cpu_slider is None else cpu_slider))
 
 
@@ -210,17 +257,19 @@ def _sites(payload: bytes) -> list[tuple[str, int, bytes, bytes]]:
         ("cave", _offset(payload, CAVE_VA), RETAIL_CAVE[: len(cave)], cave),
         ("kick_gate", _offset(payload, KICK_GATE_VA), RETAIL_KICK_GATE, kick_gate_bytes()),
         ("hook", _offset(payload, HOOK_VA), RETAIL_HOOK, PATCHED_HOOK),
+        ("floor", _offset(payload, FLOOR_VA), RETAIL_FLOOR, PATCHED_FLOOR),
         ("ceiling_human", _offset(payload, CEIL_SITES[0]), RETAIL_CEIL, PATCHED_CEIL),
         ("ceiling_cpu", _offset(payload, CEIL_SITES[1]), RETAIL_CEIL, PATCHED_CEIL),
     ]
 
 
-# b780 b5-sim: the b779 gp1 revision (K = 2.0 at 0x4E6084, beta-79 / v0.8) differs only in the tail's constant address.
+# Earlier installs apply() moves to the current bytes: the beta-79 / v0.8 revision (K = 2.0 at 0x4E6084) and beta 80 to the
+# beta 81 previews (K = 1.25), both with one interception roll per frame and the retail 10 % floor.
 PREVIOUS_ODDS_SCALE_VA = 0x004E6084
 
 
 def status(payload: bytes) -> str:
-    """'retail', 'applied', 'previous' (the beta-79 revision with K = 2.0; apply() moves it to the current K) or
+    """'retail', 'applied', 'previous' (an earlier revision of this owner; apply() moves it to the current one) or
     'foreign' (bytes match neither; refuse to touch)."""
 
     states = set()
@@ -241,12 +290,10 @@ def status(payload: bytes) -> str:
 
 
 def _previous(payload: bytes, sites) -> bool:
-    old_tail = kick_gate_bytes(PREVIOUS_ODDS_SCALE_VA)
-    for label, off, before, after in sites:
-        got = payload[off: off + len(before)]
-        if got != (old_tail if label == "kick_gate" else after):
-            return False
-    return True
+    want = {label: after for label, _off, _before, after in sites}
+    want.update(cave=_legacy_cave_bytes(), floor=RETAIL_FLOOR)
+    got = {label: payload[off: off + len(before)] for label, off, before, _after in sites}
+    return any(got == {**want, "kick_gate": _legacy_kick_gate_bytes(scale)} for scale in (None, PREVIOUS_ODDS_SCALE_VA))
 
 
 def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
@@ -255,21 +302,15 @@ def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
     state = status(payload)
     if state == "applied":
         return payload, {"already_applied": True, "edits": [], "changed_bytes": 0, "sections_repinned": []}
-    if state == "previous":                      # beta-79 revision: only the tail's scale constant moves (XBE header)
-        buf = bytearray(payload)
-        off = _offset(payload, KICK_GATE_VA)
-        buf[off: off + KICK_GATE_SIZE] = kick_gate_bytes()
-        patched = bytes(buf)
-        _require(status(patched) == "applied", "post-upgrade verification failed")
-        return patched, {"upgraded_from": "previous", "edits": [{"label": "kick_gate", "file_offset": f"0x{off:x}",
-                         "before": kick_gate_bytes(PREVIOUS_ODDS_SCALE_VA).hex(), "after": kick_gate_bytes().hex()}],
-                         "changed_bytes": sum(1 for a, b in zip(payload, patched) if a != b), "sections_repinned": []}
-    _require(state == "retail", f"catch-slider sites are {state}, not retail")
+    _require(state in ("retail", "previous"), f"catch-slider sites are {state}, not retail")
     buf = bytearray(payload)
     edits = []
     touched = set()
     sections = _sections(payload)
     for label, off, before, after in _sites(payload):
+        before = payload[off: off + len(before)]
+        if before == after:
+            continue
         buf[off: off + len(after)] = after
         index = _section_index_for(payload, off)
         if index is not None:
@@ -282,7 +323,7 @@ def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
     patched = bytes(buf)
     _require(status(patched) == "applied", "post-apply verification failed")
     changed = sum(1 for a, b in zip(payload, patched) if a != b)
-    return patched, {"edits": edits, "changed_bytes": changed, "sections_repinned": sorted(touched)}
+    return patched, {**({"upgraded_from": "previous"} if state == "previous" else {}), "edits": edits, "changed_bytes": changed, "sections_repinned": sorted(touched)}
 
 
 __all__ = ["CatchSliderError", "CAVE_SIZE", "CAVE_VA", "DIFFICULTY_PRESETS", "FRESH_PROFILE_DIFFICULTY", "HOOK_VA",

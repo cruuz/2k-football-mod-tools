@@ -1470,9 +1470,9 @@
   {
    "play": 190,
    "appended": false,
-   "name": "Bear Slant",
+   "name": "Bear Twist",
    "component": "front",
-   "concept": "Front: Bear Slant",
+   "concept": "Front: Bear Twist",
    "band": 1,
    "pressure": false,
    "roles": [
@@ -1952,13 +1952,13 @@
  "receipt": {
   "team": "IND",
   "offense_pack": "data/playbooks/softdrink_ind_modern.2k5book",
-  "offense_pack_sha256": "8db7799183324e094940215501cee91b36038af8f64f21bbf525d084d6f6be57",
-  "source_fingerprint": "c2993ebcbbd2beab4a429a4615e7352cb8076028f7b3bfcfc30426d81d00efc3",
-  "replacement_sha256": "9f70ea11230297db0763f2747760f8e15131ed05d7657d869d02ae64aa318fff",
-  "semantic_sha256": "3b13db7df3349f6df246aa67a5d4debd203f4d43c95b0d33bf59a0225dfe9584",
+  "offense_pack_sha256": "719e7e7d6ddb43bc01c6afef66dabf4b703ca8d3d8da333fd11b700d6eab5107",
+  "source_fingerprint": "f3ced5d708d4bb94b5f8542b114d4e0f6c83a5ce6cd988b5f0e748a289d08856",
+  "replacement_sha256": "59d3a1162f58bf7eff809b974d67f5e8b978caf9ff3ee5b3fd57c553d7d78e62",
+  "semantic_sha256": "0e3ef42798c5578b9dcf6e328442a58dab8a2c698acdc79ec09be32265865571",
   "plays": 62,
   "formations": 4,
-  "nodes": 2808,
+  "nodes": 2758,
   "node_capacity": 3500,
   "formation_count": 50,
   "play_count": 270,
@@ -1966,10 +1966,10 @@
   "band_loss": 0.06386,
   "spy_play": null,
   "native_scoring_faults": 0,
-  "name_pool_units": 5074,
+  "name_pool_units": 5046,
   "name_pool_capacity": 5088,
   "name_mode": 0,
   "pack": "data/playbooks/softdrink_ind_defense.2k5book",
-  "pack_sha256": "9d305912025e6c5b0855af562c43fcda209587e76427cb8994e78212b4502d69"
+  "pack_sha256": "2688a7d64fac60cd89d22ad85d4fc652da85317799f0f2986545dc090982cc44"
  }
 }

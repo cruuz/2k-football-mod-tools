@@ -95,32 +95,24 @@ class LayoutTests(unittest.TestCase):
     def test_inches_draws_as_the_bars_capitals(self):
         label = self.spec['glyph_sets']['label']['glyphs']
         self.assertEqual(tokenize('3rd & Inches', label), ['3', 'rd', ' ', '&', ' ', 'Inch', 'es'])
-        # sb2 rebuilt these cells for the smaller field; keep the original sbfix receipt as history.
-        receipts = json.loads((ROOT / 'reports/b76_sb2/author_receipt.json').read_text())['strings']
+        # b81 espn: INCHES is set in the traced ESPN capitals (the letters of the SCRAMBLE and TERRITORY graphics), two
+        # texels per HUD pixel, white coverage the field tints.
         for token, cell in (('Inch', 'label_Inch'), ('es', 'label_es')):
             row = label[token]
-            width = receipts[cell]['glyph_size'][0]
-            self.assertEqual((row['cell'], row['size'], row['raise']), (cell, [width, 30], 0), token)
-            box = self.spec['cells'][cell]['box']
-            self.assertEqual(box, receipts[cell]['cell'])
-            pixels = self.image.crop(tuple(box))
-            self.assertEqual(pixels.height, 9, token)                       # the 24 px field's nine native texel rows
-            self.assertEqual(pixels.width, int(width * .8 / 3 + 0.02), token)     # 1/3 texel per layout px: no minification
-            self.assertEqual(hashlib.sha256(pixels.tobytes()).hexdigest(), receipts[cell]['sha256'], token)
+            self.assertEqual((row['cell'], row['raise']), (cell, 1.0), token)
+            pixels = self.image.crop(tuple(self.spec['cells'][cell]['box']))
+            self.assertLessEqual(abs(pixels.height - row['size'][1] * 2 * 448 / 1080), 1, token)
+            self.assertLessEqual(abs(pixels.width - row['size'][0] * 2 / 3), 1, token)
             opaque = [p[:3] for p in pixels.getdata() if p[3] > 128]
-            self.assertTrue(opaque and all(min(p) >= 250 for p in opaque), token)   # white coverage the field tints
-        # 'Inch' ends on H and 'es' starts on E: the word's straight-straight gap (16 px at 4x), condensed with it.
-        fit = receipts['fit']
-        self.assertAlmostEqual(label['Inch']['advance'] - label['Inch']['size'][0], 16 / 4 * 30 / 23 * fit['condense'], places=2)
-        self.assertGreater(fit['condense'], 0.95)                           # a slight auto-fit, not a different face
+            self.assertTrue(opaque and all(min(p) >= 250 for p in opaque), token)
+        # One capital height for GOAL and INCHES, and the word's inner gap is a letter gap, not a space.
+        self.assertLessEqual(abs(label['Inch']['size'][1] - label['es']['size'][1]), 1)
+        self.assertLess(label['Inch']['advance'] - label['Inch']['size'][0], label[' ']['advance'])
         # The widest plate the formatter prints fits the down field: no runtime compression, so no label glyph minifies.
         field = self.fields['down']
         widest = max(self._width(f'{o} & Inches', label) for o in ORDINALS)
-        self.assertAlmostEqual(widest, fit['widest_plate'], places=2)
         self.assertLessEqual(widest, (field['box'][2] - field['box'][0]) * self.spec['glyph_sets']['label']['cap_height'] / field['size'])
-        goal = [self.image.crop(tuple(self.spec['cells'][label[t]['cell']]['box'])).tobytes() for t in ('GOAL', 'Goal')]
-        self.assertEqual(goal[0], goal[1])                                  # retail "Goal" draws GOAL, as the broadcast writes it
-        self.assertNotEqual(self.spec['cells']['label_Inch']['box'], [587, 47, 613, 59])   # the beta 72 cell is gone
+        self.assertEqual(label['GOAL']['cell'], label['Goal']['cell'])       # retail "Goal" draws GOAL, as the broadcast writes it
         self.assertIn('sbfix', self.spec['provenance'])
 
     @staticmethod
@@ -132,19 +124,25 @@ class LayoutTests(unittest.TestCase):
         quarter = self.spec['glyph_sets']['quarter']['glyphs']
         for n in range(1, 10):
             self.assertEqual(tokenize(f'OT{n}', quarter), [f'OT{n}'])
-            self.assertEqual(quarter[f'OT{n}'], {'cell': 'quarter_OT', 'size': [37.278, 22], 'advance': 39.278})
+            self.assertEqual(quarter[f'OT{n}'], quarter['OT1'])
         cell = self.image.crop(tuple(self.spec['cells']['quarter_OT']['box']))
-        self.assertEqual(cell.size, (12, 9))                                # the pill numerals' 9 texel rows
+        first = self.image.crop(tuple(self.spec['cells']['quarter_1']['box']))
+        self.assertEqual((quarter['OT1']['cell'], cell.height), ('quarter_OT', first.height))    # the pill numerals' rows
 
     def test_the_committed_art_is_the_authors_output(self):
         author = _author()
-        layout = json.loads((ROOT / 'data/nfl2k5_scorebug_sprite/layout.json').read_text(encoding='utf-8'))
-        new_layout, new_image, _receipts = author.build(layout, self.image)
+        # b81 espn: this author owns the b778 design, now the base folder of tools/scorebug_sprite/espn2026.py.
+        from PIL import Image
+        base = ROOT / 'data/nfl2k5_scorebug_espn_2026/base'
+        layout = json.loads((base / 'layout.json').read_text(encoding='utf-8'))
+        with Image.open(base / 'template.png') as image:
+            image = image.convert('RGBA')
+        new_layout, new_image, _receipts = author.build(layout, image)
         self.assertEqual(new_layout, layout)
-        self.assertEqual(new_image.tobytes(), self.image.tobytes())
+        self.assertEqual(new_image.tobytes(), image.tobytes())
 
     def test_the_budget_keeps_the_hud_sectors(self):
-        self.assertEqual(sprite.probe_sizes(), (34, 329184, 329728))       # sb4 prunes 20 unreachable small-set tokens
+        self.assertEqual(sprite.probe_sizes(), (35, 334464, 335872))       # b81-seamen: + the Seamen panel sbSEh0 (5,280 B, 3 sectors); sb4 prunes 20 unreachable small-set tokens
 
 
 @unittest.skipUnless(XBE.is_file(), 'the pinned USA XBE is required')

@@ -1,4 +1,4 @@
-"""A white outline star at tagged players' feet (USA Xbox executable).
+"""The arrowhead star at tagged players' feet, in white and the player's team colour (USA Xbox executable).
 
 Beta 58 changed only FUN_00075d40. That is insufficient: FUN_000f9030
 encodes ordinary CPU bodies as controller 8; FUN_000f9320 passes (user == 8)
@@ -6,18 +6,22 @@ in eax; FUN_000f8880 skips the controller model when eax is nonzero. Its
 normal controller model is a circular ring, regardless of the resource name.
 
 The fixed pass wraps the frame call at 0x64F21, keeps the retail circles and
-their predicate unchanged, then draws the star's passes for every tagged active
-entity. Beta 76 (job km2, Noah: "a white outline of a star but a more modern
-looking star design"): a hollow white outline star with slim points (tips 86.4
-cm, notches 29.376, inner/outer 0.34), an even 8 cm stroke with mitred tips,
-over a thin dark under-edge (2.5 cm outside and inside the stroke). Each pass is
-the existing strip of (outer, inner) pairs on the star's ten rays, generated
-with fsincos; a pass gives the outer and inner radius at the tips and notches,
-which is exactly the mitred offset contour. A pass with a zero diffuse alpha is
-skipped: the outline-only variant drops the under-edge that way. Badge C (job
-r1: gold star, white rim) and every earlier revision are recognised legacy that
-apply() upgrades. It reads
-entity+0x3C -> record+0x53 bit 0 directly, independently of controller assignment
+their predicate unchanged, then draws the star of every tagged active entity.
+
+Beta 81: five arms at 72 degrees, each a white-to-silver arrowhead with a
+smaller team-colour arrowhead nested behind it, near-black edges, a team-colour pentagon in the middle and a soft
+team-colour glow that fades to nothing (tools/player_star/shape.py). All stars of a frame are one quad list with a
+colour per vertex: every glow first, then every star, painted in order without depth writes. Where a star covers few
+pixels (from the line of scrimmage outwards in the standard camera) every point moves towards a simpler shape: thick
+white points around one solid star in the club's colour, no glow. The outline star
+(outline_star_v5, both variants), badge C and every earlier revision are recognised legacy that apply() upgrades.
+
+The team is the side the entity plays for (entity+0x38, stamped by the game for every play), so a trade or a
+signing needs nothing here. The side's staged team record (0xB30864 home, 0xB30A58 away) gives the club by its
+two-digit art code (+0x10C); historic teams (kind 4 at +0x128) wear their club's colours. Created teams, all-star
+teams and anything unknown get the green picked for the design. star_colours holds the three shades of each club.
+
+The tag is read from entity+0x3C -> record+0x53 bit 0 directly, independently of controller assignment
 and the nine-entry replay/controller queue. The 22-entity bound is the physical
 array capacity.
 
@@ -25,10 +29,10 @@ FUN_00061730 -> FUN_000c3c60 copies all 21 dwords of each roster record into
 0xB30C4C/0xB321A0. FUN_001d2620/001d27a0 installs these pointers at entity+0x3C.
 The ROST relocator 0xE5E70 changes pointers only; the padding tag survives.
 
-All mutable draw state is stack-local. Five small, pinned, unreferenced code
-spans hold original instructions and immutable geometry. The controller
-material is copied, recolored/untextured and uncullable; the shared material
-is never modified. See tools/player_star/runtime.S and ASTRA_STAR_VIS_REPORT.md.
+All mutable draw state is stack-local. Ten small, pinned, unreferenced code
+spans hold original instructions and immutable data. The controller
+material is copied, whitened/untextured, uncullable and without depth writes; the shared material
+is never modified. See tools/player_star/runtime.S and tools/player_star/AUDIT.md.
 """
 from __future__ import annotations
 
@@ -73,7 +77,14 @@ CAVE_PINS = {
     0x38B0D0: '00967d119728b8827fe63a07f631bffb62f14881b7b5c7be4beffa1c7962f168',
     0x2C9110: '7931044340b34b9b5424a04e511ced65e483e36a690061be7625c960c73801b8',
     0x31E650: '27ee7af3ecd76e1ceace682009c4fb62fef554159bbb90f52d5fdc1353c641c4',
+    0x3F4640: '4dcc041c0c42f744bd7940291ba1cdcbc70c97f5c2438ed0d8047821a47df032',
+    0x397E50: '32e52b4e5cb31c5c542f293a4dd2d88cd95a73e27eee77beeee083082a940fbc',
+    0x387BD0: 'fe9cb680d97922cea7e0fc61ea3ee4503cef65ca097039cf591aad83e605a8ce',
+    0x3DE4B0: '679ab3d6a238524c547ccf076a3fcf99b637e6edbc9bc10ffe7b74abce82e5f3',
+    0x3E2070: '811ab5b1745f5a666f9395b1edf80742e39910976caa42b1391435df179aa960',
 }
+# beta 81's arrowhead star added five spans; every earlier revision left them retail.
+ADDED_CAVES = (0x3F4640, 0x397E50, 0x387BD0, 0x3DE4B0, 0x3E2070)
 
 # Exact first working outline, including every padding byte in all five spans.
 # This is upgradeable legacy, never a current installation. Mixed revisions
@@ -117,55 +128,146 @@ LEGACY_BADGE_C_PINS = {
     0x31E650: 'b0ce7c90dd47aa82ab3ffcdfdd47f29ec65774782e0b4ecb752ec614c11fe718',
 }
 
-# The star variants (b76 km2): 'under_edge' (the default: the white outline over its thin dark under-edge) is the
-# generated table; 'outline' is the same table with the under-edge pass's diffuse alpha at zero, so the pass loop
-# skips it. DEFAULT_STAR is what the build installs.
-STARS = ('under_edge', 'outline')
-DEFAULT_STAR = 'under_edge'
+# Exact job km2 outline star (outline_star_v5, betas 76 to 81 candidates), all span padding included, in its two
+# variants: upgradeable legacy since the arrowhead star. Never regenerated with the runtime.
+LEGACY_OUTLINE_STAR_PINS = {
+    0x372D40: 'aaede1626ad46dc5331961402276cb209eeda00c19dbfcb72c14523b5d999073',
+    0x3DDD50: 'ec4565ba63bbdddade3dd27734f63546e215860de93404804eb9fc72f2ecee83',
+    0x38B0D0: '9993a6589f360afe15b17201aef9f7a30d694dfe41d95a12837340451d9574db',
+    0x2C9110: '6c8c3edddcce2cd31818ee85b72d883dabd86a3a4553141ca289866ebb1290e6',
+    0x31E650: '5da793b34f9755e65d679989beb269298db9672963a6a7c5d7b4e83eaa288ade',
+}
+LEGACY_OUTLINE_STAR_PLAIN_PINS = {**LEGACY_OUTLINE_STAR_PINS,
+    0x31E650: '6cbe5b16f3fd01410a68314245114b1c3e9fcc637f9522d4a30426f324ab1f0d'}
+
+# Exact arrowhead star of the beta 81 test discs of 12/22 and 12/23, all ten spans: it kept one value 64 KB behind its
+# frame ([ebp+0xff06]) and stopped the game where nothing is mapped there. Upgradeable. Never regenerated.
+LEGACY_STRAY_STORE_PINS = {
+    0x372D40: 'f75ffb4837470a78c1a88714a703f993f00ca1b6efc679adf287d6538443d25a',
+    0x3DDD50: '04b2acf0b3322986fd60b46b94f10d5fb886401e465ad45a544c70988589a04a',
+    0x38B0D0: '8a9f7eb7c8e25c90ad6bd3190a66fa9f2e702d98c3db94962a280e6d48cb900a',
+    0x2C9110: '65434382f647f3054de907a04df762d0c948c4b533d2a673164ed11aa3bd7e2e',
+    0x31E650: '7e1c0914b131d876bb4c9fe1c19466e439e392df3722b5cf7cde69e62cd84c7c',
+    0x3F4640: 'bf5b53d987d23131cecb8e412a140bc1e88026dce345fedaf3c9bf1e2c7939fc',
+    0x397E50: 'a19da04a7f0b7ec6137b64ef401a75043089c52ea01a49eba8c1c1efb5bf2d9e',
+    0x387BD0: '7028d4976b56f277d0a1d2caf7c394a018208725dee64bc6533093535767616e',
+    0x3DE4B0: '986daaa3668e8a67ed8e69a38c25499aaa9335c5befc8e76e31796815a1dcee9',
+    0x3E2070: 'bb20ac41d6532664b4bbfab80bd79b21717945aa41f0850c75e69bc49682c34f',
+}
+
+# (revision, pins, renderer) of every earlier star this module upgrades.
+LEGACY_REVISIONS = (
+    ('thin_v1', LEGACY_OUTLINE_PINS, 'white_star_outline'),
+    ('bold_contrast_v2', LEGACY_BOLD_OUTLINE_PINS, 'white_star_outline'),
+    ('filled_contrast_v3', LEGACY_FILLED_PINS, 'white_star_filled'),
+    ('gold_badge_v4', LEGACY_BADGE_C_PINS, 'gold_star_white_rim'),
+    ('outline_star_v5', LEGACY_OUTLINE_STAR_PINS, 'white_outline_star_under_edge'),
+    ('outline_star_v5', LEGACY_OUTLINE_STAR_PLAIN_PINS, 'white_outline_star'),
+)
+RENDERER, RENDERER_REVISION = 'team_arrowhead_star', 'team_arrowhead_v6'
 
 # BEGIN GENERATED RUNTIME
 SYMBOLS = {
-    'frame_done': 0x372DA2,
-    'frame_loop': 0x372D75,
-    'frame_next': 0x372D9C,
-    'frame_return': 0x372DA5,
-    'frame_visible': 0x372D69,
-    'pass_loop': 0x31E650,
-    'pass_next': 0x31E65B,
-    'star_draw': 0x3DDD50,
-    'star_emit': 0x2C9150,
+    'frame_loop': 0x372D79,
+    'frame_next': 0x372D9F,
+    'frame_pass': 0x372D70,
+    'frame_return': 0x372D69,
+    'frame_visible': 0x372D6A,
+    'star_arm': 0x38B107,
+    'star_arm_done': 0x31E685,
+    'star_arms': 0x38B0F1,
+    'star_begin': 0x3F4769,
+    'star_begin_copy': 0x3DDD50,
+    'star_between': 0x3DE528,
+    'star_clamp': 0x3DE53E,
+    'star_colours': 0x3F4640,
+    'star_draw': 0x397E50,
+    'star_far': 0x31E690,
+    'star_far_1': 0x3F477F,
+    'star_far_2': 0x387C81,
+    'star_far_end': 0x3DE534,
     'star_frame': 0x372D40,
-    'star_passes': 0x31E66F,
-    'star_passes_end': 0x31E69F,
-    'star_position': 0x38B0D0,
-    'star_ray': 0x2C9110,
-    'star_step': 0x31E66B,
-    'star_vertex': 0x2C9130,
+    'star_glow': 0x31E650,
+    'star_group': 0x31E668,
+    'star_group_2': 0x3E20A6,
+    'star_half': 0x3E20BA,
+    'star_half_done': 0x3E20C5,
+    'star_metre': 0x2C9110,
+    'star_mix': 0x3E20D8,
+    'star_open': 0x3DDD78,
+    'star_open_2': 0x38B0D0,
+    'star_palette': 0x397EC0,
+    'star_pass_done': 0x38B0D9,
+    'star_scale': 0x3F4797,
+    'star_shade': 0x387C49,
+    'star_size': 0x2C9114,
+    'star_size_2': 0x3E2070,
+    'star_solid': 0x3DE4B0,
+    'star_step': 0x3F4793,
+    'star_submit': 0x387C3A,
+    'star_team': 0x397E73,
+    'star_vertex': 0x387BD0,
 }
 
 # (VA, capacity, original generated code or immutable geometry)
 CAVES = (
     (0x372D40, 118, bytes.fromhex(
-        "e8db65d8ff833d1828ba00007457833d1c28ba0000744ee864faceff85c07409e8cbabd0ff85c0743c5657538b356802"
-        "e6006a165f85f67429837e4800751d8b463c85c07416f64053017410837e0400740abb6fe63100e9b4b8faff8b76304f"
-        "75d35b5f5ec3"
+        "e8db65d8ff833d1828ba0000741b833d1c28ba00007412e864faceff85c0740ae8cbabd0ff85c07501c360e808b00600"
+        "8b356802e6006a165f85f60f8458830100837e480075188b463c85c07411f6405301740b837e04007405e8b15002008b"
+        "76304f75d4e92f830100"
     )),
     (0x3DDD50, 83, bytes.fromhex(
-        "5589e553565783e4f081eca00000008b56048b35ac28ba008d7c24206a2059f3a58b431089442438836424500080a424"
-        "83000000f08b431489442404e93fd3faff"
+        "6a20596a00576a08f3a5834d98ff8365b0008165e0ffffeff0ff450cba01000000e82af5c4ff61c35a89e081ec000100"
+        "0083e4f08dac248000000089453c31db895d0ce938d3faff"
     )),
     (0x38B0D0, 83, bytes.fromhex(
-        "d98230010000d88230020000d80d84414e00d95c2410d98238010000d88238020000d80d84414e00d95c24148d442420"
-        "6a00506a0631c9ba01000000e88f21caff31ffe9f8dff3ff"
+        "c745040000b040ffe283f3010f858e7cfeff395d0c7405e81419caff8b653c61c3b850e6310085db7405b8b0e43d0089"
+        "45386a048f45348b7538db4534d80d93473f00d9fbd95d18d95d1ce94835f9ff"
     )),
     (0x2C9110, 106, bytes.fromhex(
-        "897c2418db442418d80d6be63100d9fbd95c2418d95c241c89f883e0018d0483e81b00000083c008e8130000004783ff"
-        "0a76cde8b838d6ff8d65f45f5e5b5dc350d900d9c0d84c2424d8442418d95c2408d84c2420d86c241cd95c24108d4c24"
-        "08e8fa38d6ff58c3"
+        "0000c842d98238010000d88238020000d80d84414e00d95d1456578d7d4031f6d9451083fe017506d80510912c00d95d"
+        "00d9451483fe027506d80510912c00d95d08e8591cd6ff89c18d550057e8de19d6ffddd883c7104683fe0372c3e9fe8e"
+        "1100"
     )),
     (0x31E650, 84, bytes.fromhex(
-        "807b13007405e8f5f60b0083c31881fb9fe6310072eae9314705007cd9203f229dbf42214c024266903b424d167f4110"
-        "0e0ec80000a040cdccac420c02eb41113161425d219941ffffffff0000b040"
+        "600000040000000081afc45000fa006e7faf3c5000000000ad85c074180fb6f801ef89c181e100ff0000894d28c1e810"
+        "e9213a0c00ff4d340f8979ca060061c3f646070174038b4606894704e9de600d00"
+    )),
+    (0x3F4640, 350, bytes.fromhex(
+        "7f62db4526a62a1a716e56e6331bb1221279df5e7aaa224077162cff833dcc4a008c3200ffbb40cf8500885a005787ff"
+        "0041e6002c9c82a2fd144ffb0030b5ff833dcc49008c3200709afe024cfc0034abffbb3dcc84008b5b0082d9ff12b6ff"
+        "0080bafd9a3fca6202894201ffe43dccaf008f77008c7af13718e320109afff33dccc0008e8300d369989e2e5f6d1e41"
+        "6e4ef4300cc6210887d3e5ee8dbcd3408aadec7850b83e147d2a0e9ad1295573173a4e0fbcbcbd8383865b585b7e8a20"
+        "675d1147400b82d9ff12b6ff0080baff833dcc49008c3200ffba3dcc8400895b003d3dff0000cc00008b74e2a428be69"
+        "1880476e56e6331bb1221279e8c89ed295449866256060dc2525a71b18717092ff003cff0028ad785cff2800eb1800a0"
+        "dfff7da4e00078a200837d0c00750f608b35ac28ba008d7d80e9d295feffc30fb6460683e007c1e005e84ad9feffe9ee"
+        "34f9ff7cd9a03f0c9fc53a"
+    )),
+    (0x397E50, 217, bytes.fromhex(
+        "60e813c905008b5604d98230010000d88230020000d80d84414e00d95d10e8a112f3ff6a2058b96408b300817e3820fc"
+        "e5007405b9580ab300f78128010000fbffffff752b8b910c01000085d274210fb74a020fb7126bd20a8d940af0fdffff"
+        "83fa257504b21feb0583fa1f730289d08db4c040463f008d7d40b9000000ffb8100b09ffabab8b460309c8abab89c283"
+        "c8ffabb8cbbca9ffabafaf80ee207302b6008d8200000081ab80ee287302b6008d8200000001ab8d7d688b460389078b"
+        "06e97a67f8ff"
+    )),
+    (0x387BD0, 208, bytes.fromhex(
+        "0fbe060fbe5602e84c6905000faf45748945200fb646010fb65603e83869050089452483c604db4520db4524d9c1d84d"
+        "18d9c1d84d1cdec1d80d97473f00d84510d95d00d84d18d9c9d84d1cdee1d9c0d80d97473f00d84514d95d088b07a3ac"
+        "b2a6003b47047511ddd889e9e82f4ecaff4b758ce97ca405008b452c85c0741edb4528d84d18dec1da4d2cdb5d308b45"
+        "30c1f80e83e880e8d2680500eb0cddd8837d240119c040c1e008e859a40500ebb98947048b06e8a96805008945588b46"
+        "06e89e68050089455ce953340000"
+    )),
+    (0x3DE4B0, 173, bytes.fromhex(
+        "4000000400000000e328dd31002800311d2823314000008800f800ff43a955812874151f00b4007d00a40096316f374e"
+        "1e48fb00007200004800000400000000e920dd31002000311720233150b17e8400f200f43ea848802a80253a00c0009c"
+        "5872ba84009e00862c6e384c1e520200007b00000000000029c20faf5570c1e00801d0c389078b4570e99a3b000099f7"
+        "d221d03d000100007605b800010000c3"
+    )),
+    (0x3E2070, 168, bytes.fromhex(
+        "d94550d86540d94564d86544dec9d94560d86540d94554d86544dec9dee9d9e1db5d70b8800200002b4570e89ec4ffff"
+        "8945705f5ec30fb6c8894d2c0fb6cc894d7889757c6a018f45748b5d7883e37fe90b5bfaff0fba7578070f8398c5f3ff"
+        "8b757cf75d74ebe28945306a03590fb6040f0fb6540f0429c20faf5530c1fa0801d08881acb2a6004979e3a1acb2a600"
+        "0d000000ffc3"
     )),
 )
 # END GENERATED RUNTIME
@@ -211,54 +313,37 @@ def _read(payload: bytes, va: int, size: int) -> bytes:
     return result
 
 
-def _star_code(va: int, code: bytes, star: str) -> bytes:
-    """One span's generated bytes for a star variant ('outline' zeroes the under-edge pass's alpha byte)."""
-    _require(star in STARS, f'unknown star variant {star!r}')
-    alpha = SYMBOLS['star_passes'] + 19          # pass 0 (the under-edge), diffuse +16, alpha is its top byte
-    if star == 'outline' and va <= alpha < va + len(code):
-        at = alpha - va
-        return code[:at] + b'\x00' + code[at + 1:]
-    return code
-
-
-def sites(star: str = DEFAULT_STAR) -> list[tuple[str, int, bytes]]:
+def sites() -> list[tuple[str, int, bytes]]:
     """Complete declared replacement spans, including unchanged cave padding."""
     return [('controller_gate', GATE_VA, RETAIL_GATE),
             ('star_frame_call', DRAW_CALL_VA, PATCHED_DRAW_CALL),
-            *((f'star_runtime_{va:x}', va, _star_code(va, code, star) + b'\x90' * (size-len(code)))
-              for va, size, code in CAVES)]
+            *((f'star_runtime_{va:x}', va, code + b'\x90' * (size-len(code))) for va, size, code in CAVES)]
 
 
-def installed_star(payload: bytes) -> str | None:
-    """'under_edge' or 'outline' when every declared site holds that variant exactly, else None."""
-    try:
-        for star in STARS:
-            if all(_read(payload, va, len(code)) == code for _, va, code in sites(star)):
-                return star
-    except (PlayerStarError, ValueError, struct.error, IndexError):
-        pass
-    return None
+def _installed(payload: bytes) -> bool:
+    return all(_read(payload, va, len(code)) == code for _, va, code in sites())
 
 
-def _legacy_outline_revision(payload: bytes) -> str | None:
+def _legacy_revision(payload: bytes) -> tuple[str, str] | None:
+    """(revision, renderer) of an exact earlier star; the spans it never used must still be retail."""
     hashes = {va: hashlib.sha256(_read(payload, va, size)).hexdigest()
               for va, size, _ in CAVES}
-    for revision, pins in (('thin_v1', LEGACY_OUTLINE_PINS),
-                           ('bold_contrast_v2', LEGACY_BOLD_OUTLINE_PINS),
-                           ('filled_contrast_v3', LEGACY_FILLED_PINS),
-                           ('gold_badge_v4', LEGACY_BADGE_C_PINS)):
-        if hashes == pins:
-            return revision
-    return None
+    if hashes == LEGACY_STRAY_STORE_PINS:
+        return 'team_arrowhead_v6_stray_store', 'team_arrowhead_star'
+    if any(hashes.pop(va) != CAVE_PINS[va] for va in ADDED_CAVES):
+        return None
+    return next(((revision, renderer) for revision, pins, renderer in LEGACY_REVISIONS if hashes == pins), None)
 
 
 def status(payload: bytes) -> str:
-    """retail / legacy (beta-58..64 gate or outlines, beta-65 white star, beta-76 badge C) / applied (outline star) / foreign.
+    """retail / legacy (beta-58..64 gate or outlines, beta-65 white star, beta-76 badge C, the outline star,
+    the first arrowhead star with the stray store) / applied / foreign.
 
-    Mixed or modified sites are foreign. 'applied' always means the complete
-    outline-star renderer, in either variant. The existing star-only legacy arm in the build dispatcher
-    upgrades all recognized earlier revisions through apply().
+    Mixed or modified sites are foreign. 'applied' always means the complete arrowhead star. The existing
+    star-only legacy arm in the build dispatcher upgrades all recognized earlier revisions through apply().
     """
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     try:
         if payload[:4] != b'XBEH' or struct.unpack_from('<I', payload, 0x104)[0] != IMAGE_BASE:
             return 'foreign'
@@ -269,16 +354,16 @@ def status(payload: bytes) -> str:
             # pinned full-record copier, preserving the tag at record +0x53.
             from . import nfl2k5_practice_reserves as reserves
             if (not changed_pins <= {0x61769, 0x617A4}
-                    or reserves.status(payload) != 'applied'):
+                    or reserves.status(payload) not in ('applied', 'previous')):   # b81: released discs without the table fix
                 return 'foreign'
         if any(hashlib.sha256(_read(payload, va, size)).hexdigest() != pin
                for va, size, pin in CONTEXT_HASHES):
             return 'foreign'
         gate = _read(payload, GATE_VA, GATE_SIZE)
         call = _read(payload, DRAW_CALL_VA, 5)
-        if gate == RETAIL_GATE and installed_star(payload):
+        if gate == RETAIL_GATE and _installed(payload):
             return 'applied'
-        if gate == RETAIL_GATE and call == PATCHED_DRAW_CALL and _legacy_outline_revision(payload):
+        if gate == RETAIL_GATE and call == PATCHED_DRAW_CALL and _legacy_revision(payload):
             return 'legacy'
         if call != RETAIL_DRAW_CALL or any(
                 hashlib.sha256(_read(payload, va, size)).hexdigest() != CAVE_PINS[va]
@@ -295,34 +380,27 @@ def status(payload: bytes) -> str:
 
 def read_settings(payload: bytes) -> dict[str, object]:
     state = status(payload)
-    outline = _legacy_outline_revision(payload) if state == 'legacy' else None
-    star = installed_star(payload) if state == 'applied' else None
-    return {'status': state, 'renderer': ({'under_edge': 'white_outline_star_under_edge',
-                                           'outline': 'white_outline_star'}[star] if star else
-                                          'gold_star_white_rim' if outline == 'gold_badge_v4' else
-                                          'white_star_filled' if outline == 'filled_contrast_v3' else
-                                          'white_star_outline' if outline else 'none'),
-            'renderer_revision': ('outline_star_v5' if state == 'applied' else
-                                  outline or ('gate_only' if state == 'legacy' else 'none')),
-            'star': star,
+    legacy = _legacy_revision(payload) if state == 'legacy' else None
+    revision, renderer = ((RENDERER_REVISION, RENDERER) if state == 'applied' else
+                          legacy or ('gate_only' if state == 'legacy' else 'none', 'none'))
+    return {'status': state, 'renderer': renderer, 'renderer_revision': revision,
             'tag': 'roster record +0x53 bit 0' if state in ('applied', 'legacy') else 'none',
-            'star_list_limit': ENTITY_LIMIT if state == 'applied' or outline else 0,
+            'star_list_limit': ENTITY_LIMIT if state == 'applied' or legacy else 0,
             'retail_controller_capacity': RETAIL_STAR_LIST_LIMIT,
             'needs_upgrade': state == 'legacy'}
 
 
-def apply(payload: bytes, star: str = DEFAULT_STAR) -> tuple[bytes, Mapping[str, object]]:
-    _require(star in STARS, f'unknown star variant {star!r}')
+def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
     state = status(payload)
-    if state == 'applied' and installed_star(payload) == star:
+    if state == 'applied':
         return payload, {'already_applied': True, 'edits': [], 'changed_bytes': 0, **read_settings(payload)}
-    _require(state in ('retail', 'legacy', 'applied'), f'player-star sites are {state}; refusing')
+    _require(state in ('retail', 'legacy'), f'player-star sites are {state}; refusing')
     previous_renderer = read_settings(payload)['renderer_revision']
     buf = bytearray(payload)
     sections = _sections(payload)
     touched: set[int] = set()
     edits = []
-    for label, va, after in sites(star):
+    for label, va, after in sites():
         off = _offset(payload, va)
         before = payload[off:off+len(after)]
         if before == after:
@@ -337,7 +415,7 @@ def apply(payload: bytes, star: str = DEFAULT_STAR) -> tuple[bytes, Mapping[str,
             d = section.header_offset + 36
             buf[d:d+20] = section_digest(bytes(buf), section)
     patched = bytes(buf)
-    _require(status(patched) == 'applied' and installed_star(patched) == star, 'post-apply verification failed')
+    _require(status(patched) == 'applied', 'post-apply verification failed')
     return patched, {'edits': edits, 'changed_bytes': sum(a != b for a, b in zip(payload, patched)),
                      'sections_repinned': sorted(touched), 'upgraded_from': state,
                      'upgraded_renderer': previous_renderer,

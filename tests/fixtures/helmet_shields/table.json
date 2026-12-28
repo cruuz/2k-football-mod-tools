@@ -1,0 +1,4291 @@
+{
+"about": "The NFL shield on every helmet picture of the finished kits. era today: 2008 and later, or a team without a year; historic: before 2008, and the 13 kits the game calls 2004 Uniform. sha256 of the raw RGBA pixels.",
+"cells": {
+"00/new/cin": [
+32,
+16,
+109,
+212
+],
+"00/new/den": [
+16,
+16,
+121,
+41
+],
+"00/new/sea": [
+48,
+16,
+183,
+215
+],
+"00/new/std": [
+0,
+16,
+120,
+35
+],
+"00/old/cin": [
+32,
+0,
+109,
+212
+],
+"00/old/den": [
+16,
+0,
+121,
+41
+],
+"00/old/sea": [
+48,
+0,
+184,
+215
+],
+"00/old/std": [
+0,
+0,
+121,
+35
+],
+"02/new/cin": [
+32,
+48,
+110,
+211
+],
+"02/new/den": [
+16,
+48,
+121,
+42
+],
+"02/new/sea": [
+48,
+48,
+124,
+35
+],
+"02/new/std": [
+0,
+48,
+121,
+37
+],
+"02/old/cin": [
+32,
+32,
+110,
+211
+],
+"02/old/den": [
+16,
+32,
+121,
+42
+],
+"02/old/sea": [
+48,
+32,
+124,
+35
+],
+"02/old/std": [
+0,
+32,
+121,
+37
+]
+},
+"kits": {
+"00A0": {
+"00": "efea0a58c5eaf482707eb786e2d53c1d6721131bd741803b6a34da09e55ac568",
+"02": "95dd9daa22150e8a61deddfcd9954d03e769d7edce9292bd34e31e575a80b529",
+"era": "today",
+"year": "2026"
+},
+"00A1": {
+"00": "1ceb3c8a3f55074fda0dd0b87f8553b5d14098251c794c7b6ab150319a368fbf",
+"02": "cf52a210410cace356bb8cfe6c13ffdd3605c69043d148d8486c173a77accfdf",
+"era": "historic",
+"year": "1994"
+},
+"00A2": {
+"00": "1ceb3c8a3f55074fda0dd0b87f8553b5d14098251c794c7b6ab150319a368fbf",
+"02": "cf52a210410cace356bb8cfe6c13ffdd3605c69043d148d8486c173a77accfdf",
+"era": "historic",
+"year": "1991"
+},
+"00A3": {
+"00": "e08f68df1d41947f34b8aa5701ce097ffe81b996048026cd8cfb4b2a592c0093",
+"02": "5063bdb7f6291da4515d95fa2cb2ba0a7bdf29bc62dca86ad305ce10c3062f8c",
+"era": "historic",
+"year": "1972"
+},
+"00A4": {
+"00": "e08f68df1d41947f34b8aa5701ce097ffe81b996048026cd8cfb4b2a592c0093",
+"02": "5063bdb7f6291da4515d95fa2cb2ba0a7bdf29bc62dca86ad305ce10c3062f8c",
+"era": "historic",
+"year": "1960"
+},
+"00A5": {
+"00": "f473740d848bc46d01b7e19b994fcd4bee60f983197174b5c4ff8a8115d61297",
+"02": "8de253c433160a9b70412485a986e30c69cfad77b07a0633ef9c4ed065024318",
+"era": "historic",
+"year": "1959"
+},
+"00A6": {
+"00": "e6716beab8b74b05651b76e27c7bf474acba44cb55865628641d048e4e2ee4ee",
+"02": "9293389ebc946b8844e089d4efad35bbdb8820b0692763656a9c2f290415621b",
+"era": "today",
+"year": "2026"
+},
+"00A7": {
+"00": "e735028020fc3be430eba2646384e88acd9e2d57b2c2c16d86f3f5f07f44cea8",
+"02": "f59efbf515195848ac519745b29431735cc1e5f8227ebb0ec203215fb20be640",
+"era": "today",
+"year": "2026"
+},
+"00A8": {
+"00": "1ceb3c8a3f55074fda0dd0b87f8553b5d14098251c794c7b6ab150319a368fbf",
+"02": "cf52a210410cace356bb8cfe6c13ffdd3605c69043d148d8486c173a77accfdf",
+"era": "historic",
+"year": "2004"
+},
+"00A9": {
+"00": "980cc2c4469b7f6a011508a53bf044a2365fb42b81920ab4cb19771171088162",
+"02": "8f58f8b51230084ddfc944b23312d884791a223b4a8dfaea365a0fb1b0b11176",
+"era": "historic",
+"year": "2008"
+},
+"00H0": {
+"00": "efea0a58c5eaf482707eb786e2d53c1d6721131bd741803b6a34da09e55ac568",
+"02": "95dd9daa22150e8a61deddfcd9954d03e769d7edce9292bd34e31e575a80b529",
+"era": "today",
+"year": "2026"
+},
+"00H1": {
+"00": "34838ce2ca4dbd7736346a17a4379439e5369ada348f7377532a621068cf6b64",
+"02": "0ffeccb0f101890d1bcaa930342208786756b660d2e9e17047f490fb13a5496b",
+"era": "historic",
+"year": "1994"
+},
+"00H2": {
+"00": "1ceb3c8a3f55074fda0dd0b87f8553b5d14098251c794c7b6ab150319a368fbf",
+"02": "cf52a210410cace356bb8cfe6c13ffdd3605c69043d148d8486c173a77accfdf",
+"era": "historic",
+"year": "1991"
+},
+"00H3": {
+"00": "e08f68df1d41947f34b8aa5701ce097ffe81b996048026cd8cfb4b2a592c0093",
+"02": "5063bdb7f6291da4515d95fa2cb2ba0a7bdf29bc62dca86ad305ce10c3062f8c",
+"era": "historic",
+"year": "1972"
+},
+"00H4": {
+"00": "e08f68df1d41947f34b8aa5701ce097ffe81b996048026cd8cfb4b2a592c0093",
+"02": "5063bdb7f6291da4515d95fa2cb2ba0a7bdf29bc62dca86ad305ce10c3062f8c",
+"era": "historic",
+"year": "1960"
+},
+"00H5": {
+"00": "f473740d848bc46d01b7e19b994fcd4bee60f983197174b5c4ff8a8115d61297",
+"02": "8de253c433160a9b70412485a986e30c69cfad77b07a0633ef9c4ed065024318",
+"era": "historic",
+"year": "1959"
+},
+"00H6": {
+"00": "e6716beab8b74b05651b76e27c7bf474acba44cb55865628641d048e4e2ee4ee",
+"02": "9293389ebc946b8844e089d4efad35bbdb8820b0692763656a9c2f290415621b",
+"era": "today",
+"year": "2026"
+},
+"00H7": {
+"00": "e735028020fc3be430eba2646384e88acd9e2d57b2c2c16d86f3f5f07f44cea8",
+"02": "f59efbf515195848ac519745b29431735cc1e5f8227ebb0ec203215fb20be640",
+"era": "today",
+"year": "2026"
+},
+"00H8": {
+"00": "1ceb3c8a3f55074fda0dd0b87f8553b5d14098251c794c7b6ab150319a368fbf",
+"02": "cf52a210410cace356bb8cfe6c13ffdd3605c69043d148d8486c173a77accfdf",
+"era": "historic",
+"year": "2004"
+},
+"00H9": {
+"00": "253a50cc01e306ed90ca2725d887bfce191c7f7dd7e51cf68ae20fb059e68ad1",
+"02": "3232cbfcac627f61a974a6b0d0241e17beb2ad4ca2529e3578d9349776bcd195",
+"era": "today",
+"year": "2008"
+},
+"01A0": {
+"00": "b6b334df242a36a7cc9d682dcf4ffbcb6f0ce9832a06c48994ffb40c5e725b94",
+"02": "6449ae918fc10ac432d86ae97d4ab3b86caab4e7a596ad69f83c4434ab54ede9",
+"era": "today",
+"year": "2026"
+},
+"01A1": {
+"00": "257a9381ed2e3436562f8c59be8519b1b487e27d1c9442fc1970b975ac1f6ad9",
+"02": "543aa06271ff8311b1f75d92c19195aecd8bfe5533a9776b1b70e1a42c5c63b1",
+"era": "historic",
+"year": "2003"
+},
+"01A10": {
+"00": "89f5a68edda7e8abbbc37b2a0fb8839966c3426ac9ecc9db0bea61e703a7cbbc",
+"02": "ef9c11d03566c708f802e4b759a211677fb0529bb26e5535be17cdef0da71273",
+"era": "historic",
+"year": "2004"
+},
+"01A11": {
+"00": "89f5a68edda7e8abbbc37b2a0fb8839966c3426ac9ecc9db0bea61e703a7cbbc",
+"02": "ef9c11d03566c708f802e4b759a211677fb0529bb26e5535be17cdef0da71273",
+"era": "historic",
+"year": "2004"
+},
+"01A12": {
+"00": "89f5a68edda7e8abbbc37b2a0fb8839966c3426ac9ecc9db0bea61e703a7cbbc",
+"02": "ef9c11d03566c708f802e4b759a211677fb0529bb26e5535be17cdef0da71273",
+"era": "historic",
+"year": "2004"
+},
+"01A13": {
+"00": "89f5a68edda7e8abbbc37b2a0fb8839966c3426ac9ecc9db0bea61e703a7cbbc",
+"02": "ef9c11d03566c708f802e4b759a211677fb0529bb26e5535be17cdef0da71273",
+"era": "historic",
+"year": "2004"
+},
+"01A14": {
+"00": "7635a261ca92a124a9ddc0271e26bbc96380438b57acc4d22f934ae79901e0ad",
+"02": "9b7c7c057534a7cf9f4e90aecbff6c1712827e7b13227a9f3702e653bde2ece0",
+"era": "today",
+"year": "2016"
+},
+"01A2": {
+"00": "d03e2c8e17a58cf549be7ea7170228de5971d43429a7645c5fd14b6e382617f0",
+"02": "b279640421a7435f4fddcf1e3b9f807b64b83638d4ec5dbf3b2758df07b10705",
+"era": "historic",
+"year": "1994"
+},
+"01A3": {
+"00": "257a9381ed2e3436562f8c59be8519b1b487e27d1c9442fc1970b975ac1f6ad9",
+"02": "543aa06271ff8311b1f75d92c19195aecd8bfe5533a9776b1b70e1a42c5c63b1",
+"era": "historic",
+"year": "1997"
+},
+"01A4": {
+"00": "decc88b77be72287a959c1b8cfdb26b7c708a2e96dc38b0d6cf084fdad5ea04d",
+"02": "1299db49c33a99b2df3c29d5bcca598e48195da674dfb697a57d2510e6fb81ca",
+"era": "historic",
+"year": "1989"
+},
+"01A5": {
+"00": "decc88b77be72287a959c1b8cfdb26b7c708a2e96dc38b0d6cf084fdad5ea04d",
+"02": "1299db49c33a99b2df3c29d5bcca598e48195da674dfb697a57d2510e6fb81ca",
+"era": "historic",
+"year": "1986"
+},
+"01A6": {
+"00": "d03e2c8e17a58cf549be7ea7170228de5971d43429a7645c5fd14b6e382617f0",
+"02": "095b59d4fe1c3c8655a4354448beef00488f6fd79de3cc4ad930ca78f2990f35",
+"era": "historic",
+"year": "1979"
+},
+"01A7": {
+"00": "01fe10808f805436dc095e157bad523878f9773dcce66d659266ef9a1aab7604",
+"02": "fde98a4e3ac94ea22895af298fbf88a523601a7acfb8750f2b43530308e2965f",
+"era": "historic",
+"year": "1977"
+},
+"01A8": {
+"00": "cd9a943a0133275d46e894c3dcbcdcb226d98ff3445b2548fec6e1c4ea865d13",
+"02": "88c2dcf8784d8c7fe5bef9a42fd6f97d661ee7911ef04fba9d0e35445962790c",
+"era": "historic",
+"year": "1969"
+},
+"01A9": {
+"00": "a710a9d3900d8508b6545f85f8799285dbfdfd2791496be9047d2e6f7247c17e",
+"02": "fb787cc6051f1543bd081ce3182cc822036dafdcd240f257228cbf12aff8eb6b",
+"era": "today",
+"year": "2026"
+},
+"01H0": {
+"00": "b6b334df242a36a7cc9d682dcf4ffbcb6f0ce9832a06c48994ffb40c5e725b94",
+"02": "6449ae918fc10ac432d86ae97d4ab3b86caab4e7a596ad69f83c4434ab54ede9",
+"era": "today",
+"year": "2026"
+},
+"01H1": {
+"00": "257a9381ed2e3436562f8c59be8519b1b487e27d1c9442fc1970b975ac1f6ad9",
+"02": "543aa06271ff8311b1f75d92c19195aecd8bfe5533a9776b1b70e1a42c5c63b1",
+"era": "historic",
+"year": "2003"
+},
+"01H10": {
+"00": "89f5a68edda7e8abbbc37b2a0fb8839966c3426ac9ecc9db0bea61e703a7cbbc",
+"02": "ef9c11d03566c708f802e4b759a211677fb0529bb26e5535be17cdef0da71273",
+"era": "historic",
+"year": "2004"
+},
+"01H11": {
+"00": "89f5a68edda7e8abbbc37b2a0fb8839966c3426ac9ecc9db0bea61e703a7cbbc",
+"02": "ef9c11d03566c708f802e4b759a211677fb0529bb26e5535be17cdef0da71273",
+"era": "historic",
+"year": "2004"
+},
+"01H12": {
+"00": "89f5a68edda7e8abbbc37b2a0fb8839966c3426ac9ecc9db0bea61e703a7cbbc",
+"02": "ef9c11d03566c708f802e4b759a211677fb0529bb26e5535be17cdef0da71273",
+"era": "historic",
+"year": "2004"
+},
+"01H13": {
+"00": "89f5a68edda7e8abbbc37b2a0fb8839966c3426ac9ecc9db0bea61e703a7cbbc",
+"02": "ef9c11d03566c708f802e4b759a211677fb0529bb26e5535be17cdef0da71273",
+"era": "historic",
+"year": "2004"
+},
+"01H14": {
+"00": "7635a261ca92a124a9ddc0271e26bbc96380438b57acc4d22f934ae79901e0ad",
+"02": "9b7c7c057534a7cf9f4e90aecbff6c1712827e7b13227a9f3702e653bde2ece0",
+"era": "today",
+"year": "2016"
+},
+"01H2": {
+"00": "d03e2c8e17a58cf549be7ea7170228de5971d43429a7645c5fd14b6e382617f0",
+"02": "b279640421a7435f4fddcf1e3b9f807b64b83638d4ec5dbf3b2758df07b10705",
+"era": "historic",
+"year": "1994"
+},
+"01H3": {
+"00": "257a9381ed2e3436562f8c59be8519b1b487e27d1c9442fc1970b975ac1f6ad9",
+"02": "543aa06271ff8311b1f75d92c19195aecd8bfe5533a9776b1b70e1a42c5c63b1",
+"era": "historic",
+"year": "1997"
+},
+"01H4": {
+"00": "decc88b77be72287a959c1b8cfdb26b7c708a2e96dc38b0d6cf084fdad5ea04d",
+"02": "1299db49c33a99b2df3c29d5bcca598e48195da674dfb697a57d2510e6fb81ca",
+"era": "historic",
+"year": "1989"
+},
+"01H5": {
+"00": "decc88b77be72287a959c1b8cfdb26b7c708a2e96dc38b0d6cf084fdad5ea04d",
+"02": "1299db49c33a99b2df3c29d5bcca598e48195da674dfb697a57d2510e6fb81ca",
+"era": "historic",
+"year": "1986"
+},
+"01H6": {
+"00": "d03e2c8e17a58cf549be7ea7170228de5971d43429a7645c5fd14b6e382617f0",
+"02": "095b59d4fe1c3c8655a4354448beef00488f6fd79de3cc4ad930ca78f2990f35",
+"era": "historic",
+"year": "1979"
+},
+"01H7": {
+"00": "01fe10808f805436dc095e157bad523878f9773dcce66d659266ef9a1aab7604",
+"02": "fde98a4e3ac94ea22895af298fbf88a523601a7acfb8750f2b43530308e2965f",
+"era": "historic",
+"year": "1977"
+},
+"01H8": {
+"00": "cd9a943a0133275d46e894c3dcbcdcb226d98ff3445b2548fec6e1c4ea865d13",
+"02": "88c2dcf8784d8c7fe5bef9a42fd6f97d661ee7911ef04fba9d0e35445962790c",
+"era": "historic",
+"year": "1969"
+},
+"01H9": {
+"00": "a710a9d3900d8508b6545f85f8799285dbfdfd2791496be9047d2e6f7247c17e",
+"02": "fb787cc6051f1543bd081ce3182cc822036dafdcd240f257228cbf12aff8eb6b",
+"era": "today",
+"year": "2026"
+},
+"02A0": {
+"00": "8a1e5a58aa56ecd67c414131544d47d559f3b05741d84041ac45049bfd825521",
+"02": "f6b9bec0fc3c8b6183b8fc063c85d633d522fb03049a5c7c9534cddd085e47ac",
+"era": "today",
+"year": "2026"
+},
+"02A1": {
+"00": "e49c7a9761494d24450431d20e364eb2190c7e2779e563389222114f0055e53e",
+"02": "c8b7356f76f6513445d825581b3933d7c6f4c3d519c963a661cdadc6a6443f86",
+"era": "today",
+"year": "2025"
+},
+"02A2": {
+"00": "d4c931940b1de41c9964055e5849413a3e6dc6ffd59a55f52cab41f4bd691298",
+"02": "eafadcd515fd41d4f19c5d3c00d5ac929390fe5a461cfffc5ed7271e6ac116e1",
+"era": "today",
+"year": "2026"
+},
+"02A3": {
+"00": "ff615a93c53c4e61a43a230f86ee7052488ccbe270d718b8f11f9c609f24ef5f",
+"02": "62cfd8234873abd905e1d81ed452f308d61f8b0b7312f91c0c8dab0cfece9e49",
+"era": "today",
+"year": "2026"
+},
+"02A4": {
+"00": "abe88e5cba26d4bbd9f022a437614c914100fe0ffbfabfdf7b2e453126313a5c",
+"02": "dcd3e0d4120dfbca10c746fe61397da6963022d9971b00137b29b0d769d5cf27",
+"era": "historic",
+"year": "2000"
+},
+"02H0": {
+"00": "8a1e5a58aa56ecd67c414131544d47d559f3b05741d84041ac45049bfd825521",
+"02": "f6b9bec0fc3c8b6183b8fc063c85d633d522fb03049a5c7c9534cddd085e47ac",
+"era": "today",
+"year": "2026"
+},
+"02H1": {
+"00": "e49c7a9761494d24450431d20e364eb2190c7e2779e563389222114f0055e53e",
+"02": "c8b7356f76f6513445d825581b3933d7c6f4c3d519c963a661cdadc6a6443f86",
+"era": "today",
+"year": "2025"
+},
+"02H2": {
+"00": "d4c931940b1de41c9964055e5849413a3e6dc6ffd59a55f52cab41f4bd691298",
+"02": "eafadcd515fd41d4f19c5d3c00d5ac929390fe5a461cfffc5ed7271e6ac116e1",
+"era": "today",
+"year": "2026"
+},
+"02H3": {
+"00": "ff615a93c53c4e61a43a230f86ee7052488ccbe270d718b8f11f9c609f24ef5f",
+"02": "62cfd8234873abd905e1d81ed452f308d61f8b0b7312f91c0c8dab0cfece9e49",
+"era": "today",
+"year": "2026"
+},
+"02H4": {
+"00": "abe88e5cba26d4bbd9f022a437614c914100fe0ffbfabfdf7b2e453126313a5c",
+"02": "dcd3e0d4120dfbca10c746fe61397da6963022d9971b00137b29b0d769d5cf27",
+"era": "historic",
+"year": "2000"
+},
+"03A0": {
+"00": "584dd2f51f90e389a18e47204e6d77849321e4f916f943731f19d1cc85ded695",
+"02": "0e044992c87f6e1d778acff72a2f4fe079c09f91279fc1f5d30fac7b75400e51",
+"era": "today",
+"year": "2026"
+},
+"03A1": {
+"00": "14d67d8708628cb7e3f1fa63a51799bf29658db637095176da9cf508bfb2170e",
+"02": "c4d52c4138f7b6ef0996b56da0f10931ceccb044e6c30046bd3cbc2bd65a4c3c",
+"era": "historic",
+"year": "1994"
+},
+"03A2": {
+"00": "c3c1c8ed4a75f1e057e07ca5cdb367be630556a9d61ae10cf1ddd3d010a63a24",
+"02": "c690cbee5ee4cddbe32d72e49a6d5d5acc4184a7d11cd8b9e439479df927b189",
+"era": "historic",
+"year": "2002"
+},
+"03A3": {
+"00": "c85670473038e363515870dc1d20b5fdc274a8410bbdd5697fe3d22ab8302dd2",
+"02": "5994a721972e75ad1757af2af67a8d02af8e5a3672c391659e289729e7ee5a75",
+"era": "today",
+"year": "2026"
+},
+"03A4": {
+"00": "9ee35fd378b360f033f40c57fe9a1c06e3c8374235a00e03043e396b26759312",
+"02": "750c40a7d56c3e5e5b2cfcdce227c09101a367c7bea0d67a20c976759996a3d2",
+"era": "historic",
+"year": "1983"
+},
+"03A5": {
+"00": "dded975a6617405a8ec6f1a4dcbe0e6da454c5acef6ef32699d06c9f4ea804da",
+"02": "f73dfcb1e907aacc80cdf965bcdd10c396379839ab5a1e0bebb17a5a38d69644",
+"era": "historic",
+"year": "1975"
+},
+"03A6": {
+"00": "78a5ceacc8f0a8ecca9ec4b7c5d0f5da929bfd33608da04992ed6382b037b4d8",
+"02": "68ec56686188651511745d7018772d23a2d10bda2a442d0fe55bf230d53adfda",
+"era": "historic",
+"year": "1973"
+},
+"03A7": {
+"00": "6339dc0fc8c511f03fe0ce767beba7e6370bdc569d5980226b1640c4b9914657",
+"02": "403b9607293093f770c00e54c1b9b1a715c36ae0bfebdc0e44a3f6ca5e8bc2fb",
+"era": "historic",
+"year": "1965"
+},
+"03A8": {
+"00": "86f37fde14c23320657b47eb09afe71494d35fa915203e5b8d63b92a20cf3413",
+"02": "99a178634266a305f02faf51da56510e8747ef8881825609c5c03fa68c24ca9a",
+"era": "today",
+"year": "2026"
+},
+"03A9": {
+"00": "2c078a6e45025d177312887334b57b209e4b23058b42225d6dadc4e1a54fe1a3",
+"02": "3ba99db0f7a2468f7601c3fc3b510df5a88c29228eb53a4527dfc445c0dbc6cc",
+"era": "today",
+"year": "2026"
+},
+"03H0": {
+"00": "584dd2f51f90e389a18e47204e6d77849321e4f916f943731f19d1cc85ded695",
+"02": "0e044992c87f6e1d778acff72a2f4fe079c09f91279fc1f5d30fac7b75400e51",
+"era": "today",
+"year": "2026"
+},
+"03H1": {
+"00": "14d67d8708628cb7e3f1fa63a51799bf29658db637095176da9cf508bfb2170e",
+"02": "c4d52c4138f7b6ef0996b56da0f10931ceccb044e6c30046bd3cbc2bd65a4c3c",
+"era": "historic",
+"year": "1994"
+},
+"03H2": {
+"00": "c3c1c8ed4a75f1e057e07ca5cdb367be630556a9d61ae10cf1ddd3d010a63a24",
+"02": "c690cbee5ee4cddbe32d72e49a6d5d5acc4184a7d11cd8b9e439479df927b189",
+"era": "historic",
+"year": "2002"
+},
+"03H3": {
+"00": "c85670473038e363515870dc1d20b5fdc274a8410bbdd5697fe3d22ab8302dd2",
+"02": "5994a721972e75ad1757af2af67a8d02af8e5a3672c391659e289729e7ee5a75",
+"era": "today",
+"year": "2026"
+},
+"03H4": {
+"00": "9ee35fd378b360f033f40c57fe9a1c06e3c8374235a00e03043e396b26759312",
+"02": "750c40a7d56c3e5e5b2cfcdce227c09101a367c7bea0d67a20c976759996a3d2",
+"era": "historic",
+"year": "1983"
+},
+"03H5": {
+"00": "dded975a6617405a8ec6f1a4dcbe0e6da454c5acef6ef32699d06c9f4ea804da",
+"02": "f73dfcb1e907aacc80cdf965bcdd10c396379839ab5a1e0bebb17a5a38d69644",
+"era": "historic",
+"year": "1975"
+},
+"03H6": {
+"00": "78a5ceacc8f0a8ecca9ec4b7c5d0f5da929bfd33608da04992ed6382b037b4d8",
+"02": "68ec56686188651511745d7018772d23a2d10bda2a442d0fe55bf230d53adfda",
+"era": "historic",
+"year": "1973"
+},
+"03H7": {
+"00": "6339dc0fc8c511f03fe0ce767beba7e6370bdc569d5980226b1640c4b9914657",
+"02": "403b9607293093f770c00e54c1b9b1a715c36ae0bfebdc0e44a3f6ca5e8bc2fb",
+"era": "historic",
+"year": "1965"
+},
+"03H8": {
+"00": "86f37fde14c23320657b47eb09afe71494d35fa915203e5b8d63b92a20cf3413",
+"02": "99a178634266a305f02faf51da56510e8747ef8881825609c5c03fa68c24ca9a",
+"era": "today",
+"year": "2026"
+},
+"03H9": {
+"00": "2c078a6e45025d177312887334b57b209e4b23058b42225d6dadc4e1a54fe1a3",
+"02": "3ba99db0f7a2468f7601c3fc3b510df5a88c29228eb53a4527dfc445c0dbc6cc",
+"era": "today",
+"year": "2026"
+},
+"04A0": {
+"00": "3743ba1659b79d046466e010f2dac3494bb83c1caeb0baaa28266c78babf684c",
+"02": "97135b0aebf0dac0545e59f9bccacab986e85aa6b35a797c4fae2ece4e12bdee",
+"era": "today",
+"year": "2026"
+},
+"04A1": {
+"00": "3fdaff8a401256214171afbe8856fa2a478097ad75e91918d2c8fcd7c52e0e55",
+"02": "f6e2092d234d5e7a63594ebfc9e6877c2fc51a9236fd712d72b3701382bf11b4",
+"era": "historic",
+"year": "1996"
+},
+"04A2": {
+"00": "3406acb3ac73524d60f5e4921c6a4edd66a7d235642841eeca36a5e73f7fca48",
+"02": "7399a422653ff0079b863b4505cbc19126090bb70a782b65e41d0b8541def761",
+"era": "today",
+"year": "2026"
+},
+"04A3": {
+"00": "3fdaff8a401256214171afbe8856fa2a478097ad75e91918d2c8fcd7c52e0e55",
+"02": "f6e2092d234d5e7a63594ebfc9e6877c2fc51a9236fd712d72b3701382bf11b4",
+"era": "historic",
+"year": "2003"
+},
+"04H0": {
+"00": "3743ba1659b79d046466e010f2dac3494bb83c1caeb0baaa28266c78babf684c",
+"02": "97135b0aebf0dac0545e59f9bccacab986e85aa6b35a797c4fae2ece4e12bdee",
+"era": "today",
+"year": "2026"
+},
+"04H1": {
+"00": "3fdaff8a401256214171afbe8856fa2a478097ad75e91918d2c8fcd7c52e0e55",
+"02": "f6e2092d234d5e7a63594ebfc9e6877c2fc51a9236fd712d72b3701382bf11b4",
+"era": "historic",
+"year": "1996"
+},
+"04H2": {
+"00": "3406acb3ac73524d60f5e4921c6a4edd66a7d235642841eeca36a5e73f7fca48",
+"02": "7399a422653ff0079b863b4505cbc19126090bb70a782b65e41d0b8541def761",
+"era": "today",
+"year": "2026"
+},
+"04H3": {
+"00": "3fdaff8a401256214171afbe8856fa2a478097ad75e91918d2c8fcd7c52e0e55",
+"02": "f6e2092d234d5e7a63594ebfc9e6877c2fc51a9236fd712d72b3701382bf11b4",
+"era": "historic",
+"year": "2003"
+},
+"05A0": {
+"00": "8f033df5c50ba470bb0b60ef8261bb1414c8887562ceb416a96068dff077c9b1",
+"02": "2e11460b87b2c3f9695c8094d2eea1588e631529d07fff56a4e6c56068418c49",
+"era": "today",
+"year": "2026"
+},
+"05A1": {
+"00": "55dcdf162d2f6769737d903b5d6f198723bdc3b496342590f693a3eb626498a3",
+"02": "4756220414ee1e8149bce74a560ea9216ea00c96d4f9c15f1bba4ba65252bcc2",
+"era": "historic",
+"year": "1982"
+},
+"05A2": {
+"00": "32e918d3b81eb23ff3195f2dc1035be12967598cb2b0761c87b906baf24d0dc5",
+"02": "976201449069a251d6a09d58824009949ef97486129bf5a999c0f150f4578e75",
+"era": "historic",
+"year": "1973"
+},
+"05A3": {
+"00": "78a2b9a61e9b40e5c83beff71c79cb34f89613f7c41a69414974b5c818e09a24",
+"02": "b7fde6677e9ac86c94b28fac3302cc029520c619c64ce31e6d7ce3e69b2ccbc5",
+"era": "historic",
+"year": "1961"
+},
+"05A4": {
+"00": "6a49173504c4a958b334d609c1100aa5fb8920f3fa4b8728f3dd8207a6a254ae",
+"02": "ea1624a45141122a1717cc372daa9198cdd5c6f4961e17ce09dd1684bd93b6d3",
+"era": "today",
+"year": "2026"
+},
+"05A5": {
+"00": "6b4b057bda146fc249b8cc9cd1c32ab862ee8ec4433c9f12e5f6a5f14e1d8cdd",
+"02": "8e09bb64a625d00b266425d77b3b03d72c7e41198113aa772dbdbd20cb1802bb",
+"era": "historic",
+"year": "2003"
+},
+"05A6": {
+"00": "6b4b057bda146fc249b8cc9cd1c32ab862ee8ec4433c9f12e5f6a5f14e1d8cdd",
+"02": "8e09bb64a625d00b266425d77b3b03d72c7e41198113aa772dbdbd20cb1802bb",
+"era": "historic",
+"year": "2004"
+},
+"05H0": {
+"00": "8f033df5c50ba470bb0b60ef8261bb1414c8887562ceb416a96068dff077c9b1",
+"02": "2e11460b87b2c3f9695c8094d2eea1588e631529d07fff56a4e6c56068418c49",
+"era": "today",
+"year": "2026"
+},
+"05H1": {
+"00": "55dcdf162d2f6769737d903b5d6f198723bdc3b496342590f693a3eb626498a3",
+"02": "4756220414ee1e8149bce74a560ea9216ea00c96d4f9c15f1bba4ba65252bcc2",
+"era": "historic",
+"year": "1982"
+},
+"05H2": {
+"00": "32e918d3b81eb23ff3195f2dc1035be12967598cb2b0761c87b906baf24d0dc5",
+"02": "976201449069a251d6a09d58824009949ef97486129bf5a999c0f150f4578e75",
+"era": "historic",
+"year": "1973"
+},
+"05H3": {
+"00": "78a2b9a61e9b40e5c83beff71c79cb34f89613f7c41a69414974b5c818e09a24",
+"02": "b7fde6677e9ac86c94b28fac3302cc029520c619c64ce31e6d7ce3e69b2ccbc5",
+"era": "historic",
+"year": "1961"
+},
+"05H4": {
+"00": "6a49173504c4a958b334d609c1100aa5fb8920f3fa4b8728f3dd8207a6a254ae",
+"02": "ea1624a45141122a1717cc372daa9198cdd5c6f4961e17ce09dd1684bd93b6d3",
+"era": "today",
+"year": "2026"
+},
+"05H5": {
+"00": "6b4b057bda146fc249b8cc9cd1c32ab862ee8ec4433c9f12e5f6a5f14e1d8cdd",
+"02": "8e09bb64a625d00b266425d77b3b03d72c7e41198113aa772dbdbd20cb1802bb",
+"era": "historic",
+"year": "2003"
+},
+"05H6": {
+"00": "6b4b057bda146fc249b8cc9cd1c32ab862ee8ec4433c9f12e5f6a5f14e1d8cdd",
+"02": "8e09bb64a625d00b266425d77b3b03d72c7e41198113aa772dbdbd20cb1802bb",
+"era": "historic",
+"year": "2004"
+},
+"06A0": {
+"00": "77b1c4d1143c48a153ff643bdf6ed1f78627431fdead23d300c91fe26e288d54",
+"02": "8eded20a92bbca5718b86748218d9c5e3b14c6d844b1ad63155c2ddd0ca1c8ba",
+"era": "today",
+"year": "2026"
+},
+"06A1": {
+"00": "1239f1724ead101737dee2b9fa413fa5f7d6ccb64b6e8889acbe826d4216f7b6",
+"02": "5e8cc5d5b0d9ccb5d2d0bf38598f97eb153fc8cc575101830ef57ca96832132c",
+"era": "historic",
+"year": "1997"
+},
+"06A13": {
+"00": "77b1c4d1143c48a153ff643bdf6ed1f78627431fdead23d300c91fe26e288d54",
+"02": "11ae052050cc17f30fa9bf7c104e8db70fbf1b03326827b9256b179a1e216f44",
+"era": "today",
+"year": "2025"
+},
+"06A2": {
+"00": "427a1f25c59e401b6ade5871f4d6ad8e1112fdc62c07f714be04ae0bed487acc",
+"02": "95405c7e5aa10acde94e1194365701238e2b3e3246525559a0e5bc47bd7ad870",
+"era": "historic",
+"year": "1980"
+},
+"06A3": {
+"00": "27bd06dd35bedff1c22a4887e034c24d4984886a39eda0c549a4333db1a70dab",
+"02": "523b2d2c52dff5e62a428eedc0f7abfbc85dc5ffa8f0ffba6fb7876e10077413",
+"era": "historic",
+"year": "1978"
+},
+"06A4": {
+"00": "1239f1724ead101737dee2b9fa413fa5f7d6ccb64b6e8889acbe826d4216f7b6",
+"02": "5e8cc5d5b0d9ccb5d2d0bf38598f97eb153fc8cc575101830ef57ca96832132c",
+"era": "historic",
+"year": "2004"
+},
+"06A5": {
+"00": "379491371da79e192a9ab78952c99ea1fef2d012640370dd80bda271ff67870c",
+"02": "f75b0a4e4e10391ae1d23c40daa44d880e66df42ba9c5a301def7d5100efa8eb",
+"era": "today",
+"year": "2026"
+},
+"06A6": {
+"00": "4c5587c5d2be51ca464986c8a301bfcbaefedc8cff423dd6fb5947638ceb7a57",
+"02": "0d07a3b094bc1b516dd2c64777eb7daedd262e5c79b4cebdfb184be2b2749402",
+"era": "today",
+"year": "2026"
+},
+"06A7": {
+"00": "1239f1724ead101737dee2b9fa413fa5f7d6ccb64b6e8889acbe826d4216f7b6",
+"02": "5e8cc5d5b0d9ccb5d2d0bf38598f97eb153fc8cc575101830ef57ca96832132c",
+"era": "unknown",
+"year": "unknown"
+},
+"06H0": {
+"00": "77b1c4d1143c48a153ff643bdf6ed1f78627431fdead23d300c91fe26e288d54",
+"02": "8eded20a92bbca5718b86748218d9c5e3b14c6d844b1ad63155c2ddd0ca1c8ba",
+"era": "today",
+"year": "2026"
+},
+"06H1": {
+"00": "1239f1724ead101737dee2b9fa413fa5f7d6ccb64b6e8889acbe826d4216f7b6",
+"02": "5e8cc5d5b0d9ccb5d2d0bf38598f97eb153fc8cc575101830ef57ca96832132c",
+"era": "historic",
+"year": "1997"
+},
+"06H13": {
+"00": "77b1c4d1143c48a153ff643bdf6ed1f78627431fdead23d300c91fe26e288d54",
+"02": "11ae052050cc17f30fa9bf7c104e8db70fbf1b03326827b9256b179a1e216f44",
+"era": "today",
+"year": "2025"
+},
+"06H2": {
+"00": "427a1f25c59e401b6ade5871f4d6ad8e1112fdc62c07f714be04ae0bed487acc",
+"02": "95405c7e5aa10acde94e1194365701238e2b3e3246525559a0e5bc47bd7ad870",
+"era": "historic",
+"year": "1980"
+},
+"06H3": {
+"00": "27bd06dd35bedff1c22a4887e034c24d4984886a39eda0c549a4333db1a70dab",
+"02": "523b2d2c52dff5e62a428eedc0f7abfbc85dc5ffa8f0ffba6fb7876e10077413",
+"era": "historic",
+"year": "1978"
+},
+"06H4": {
+"00": "1239f1724ead101737dee2b9fa413fa5f7d6ccb64b6e8889acbe826d4216f7b6",
+"02": "5e8cc5d5b0d9ccb5d2d0bf38598f97eb153fc8cc575101830ef57ca96832132c",
+"era": "historic",
+"year": "2004"
+},
+"06H5": {
+"00": "379491371da79e192a9ab78952c99ea1fef2d012640370dd80bda271ff67870c",
+"02": "f75b0a4e4e10391ae1d23c40daa44d880e66df42ba9c5a301def7d5100efa8eb",
+"era": "today",
+"year": "2026"
+},
+"06H6": {
+"00": "4c5587c5d2be51ca464986c8a301bfcbaefedc8cff423dd6fb5947638ceb7a57",
+"02": "0d07a3b094bc1b516dd2c64777eb7daedd262e5c79b4cebdfb184be2b2749402",
+"era": "today",
+"year": "2026"
+},
+"06H7": {
+"00": "1239f1724ead101737dee2b9fa413fa5f7d6ccb64b6e8889acbe826d4216f7b6",
+"02": "5e8cc5d5b0d9ccb5d2d0bf38598f97eb153fc8cc575101830ef57ca96832132c",
+"era": "unknown",
+"year": "unknown"
+},
+"07A0": {
+"00": "2989d9f4e717e8f76f92b934766404eaacc8b8286def301dc2f9b9ec4736db30",
+"02": "555260279edfce9c93f5e2079171b6a16e9d01ae01d1b57ca0995bf665785a57",
+"era": "today",
+"year": "2026"
+},
+"07A1": {
+"00": "d4869a77a41568c8f44f1d6ac9b2561e25a46228b5cb984774f708bad0d95bf0",
+"02": "0e5ac2aed81fdcaf2111df34da1f84424caaa676885c5267e87936f7222b99d4",
+"era": "historic",
+"year": "1995"
+},
+"07A10": {
+"00": "d4869a77a41568c8f44f1d6ac9b2561e25a46228b5cb984774f708bad0d95bf0",
+"02": "0e5ac2aed81fdcaf2111df34da1f84424caaa676885c5267e87936f7222b99d4",
+"era": "historic",
+"year": "1977"
+},
+"07A2": {
+"00": "d4869a77a41568c8f44f1d6ac9b2561e25a46228b5cb984774f708bad0d95bf0",
+"02": "0e5ac2aed81fdcaf2111df34da1f84424caaa676885c5267e87936f7222b99d4",
+"era": "historic",
+"year": "1994"
+},
+"07A3": {
+"00": "c9f4e15859a9c6e366c9ef5bb60db260ca258d848ce044e9f952f8e9aa1fdc2e",
+"02": "1227a17ebfdde3e7b33404f748487fa7363d1ca44653707317619a6a2ad3a038",
+"era": "historic",
+"year": "1980"
+},
+"07A4": {
+"00": "907ec7032be563b25ce279aafcd1a093ac182397eb90f1cb7b1a3358c74f1d4d",
+"02": "a358c4c20b9831d9c4982bff323698a8d47d42e66fa7e73a9673a8488458553d",
+"era": "historic",
+"year": "1976"
+},
+"07A5": {
+"00": "4e771503a6d5594bb10a7de3dba2e0cecdfa5ba479671142e8e0bb1c8bc3101f",
+"02": "2978a65b5369b7e5bac648554f69ef44d5a9a107ddf272200f95e91387ede914",
+"era": "historic",
+"year": "1966"
+},
+"07A6": {
+"00": "8e140f7109f471d70d3b22682f6e0a148f17c819903c07c866bd0dfb901608f3",
+"02": "e631f933a480dda0e2aaadbe3cec53b70fbe9d5272cd65fc47d861af6f45b1e2",
+"era": "historic",
+"year": "1963"
+},
+"07A7": {
+"00": "71e37e9e375f518f0d941a146ddaca22a53cc58af272a2d824ca12fea72badfd",
+"02": "6700acca3546ebe347e8591b3a819c93a8cf9c6524ca3c3d80828b89a0c71f6d",
+"era": "today",
+"year": "2026"
+},
+"07A8": {
+"00": "c9f4e15859a9c6e366c9ef5bb60db260ca258d848ce044e9f952f8e9aa1fdc2e",
+"02": "1227a17ebfdde3e7b33404f748487fa7363d1ca44653707317619a6a2ad3a038",
+"era": "historic",
+"year": "1994"
+},
+"07A9": {
+"00": "671b2bad10c1bdfac250a46c18519e007429a27de49fe4a68370dcb484a429c1",
+"02": "da656af068027a7f7b5f2523a14f9559856827aca6c0024090f5bc1e51666de5",
+"era": "today",
+"year": "2026"
+},
+"07H0": {
+"00": "2989d9f4e717e8f76f92b934766404eaacc8b8286def301dc2f9b9ec4736db30",
+"02": "555260279edfce9c93f5e2079171b6a16e9d01ae01d1b57ca0995bf665785a57",
+"era": "today",
+"year": "2026"
+},
+"07H1": {
+"00": "d4869a77a41568c8f44f1d6ac9b2561e25a46228b5cb984774f708bad0d95bf0",
+"02": "0e5ac2aed81fdcaf2111df34da1f84424caaa676885c5267e87936f7222b99d4",
+"era": "historic",
+"year": "1995"
+},
+"07H10": {
+"00": "c9f4e15859a9c6e366c9ef5bb60db260ca258d848ce044e9f952f8e9aa1fdc2e",
+"02": "1227a17ebfdde3e7b33404f748487fa7363d1ca44653707317619a6a2ad3a038",
+"era": "historic",
+"year": "1977"
+},
+"07H2": {
+"00": "d4869a77a41568c8f44f1d6ac9b2561e25a46228b5cb984774f708bad0d95bf0",
+"02": "0e5ac2aed81fdcaf2111df34da1f84424caaa676885c5267e87936f7222b99d4",
+"era": "historic",
+"year": "1994"
+},
+"07H3": {
+"00": "c9f4e15859a9c6e366c9ef5bb60db260ca258d848ce044e9f952f8e9aa1fdc2e",
+"02": "1227a17ebfdde3e7b33404f748487fa7363d1ca44653707317619a6a2ad3a038",
+"era": "historic",
+"year": "1980"
+},
+"07H4": {
+"00": "907ec7032be563b25ce279aafcd1a093ac182397eb90f1cb7b1a3358c74f1d4d",
+"02": "a358c4c20b9831d9c4982bff323698a8d47d42e66fa7e73a9673a8488458553d",
+"era": "historic",
+"year": "1976"
+},
+"07H5": {
+"00": "4e771503a6d5594bb10a7de3dba2e0cecdfa5ba479671142e8e0bb1c8bc3101f",
+"02": "2978a65b5369b7e5bac648554f69ef44d5a9a107ddf272200f95e91387ede914",
+"era": "historic",
+"year": "1966"
+},
+"07H6": {
+"00": "8e140f7109f471d70d3b22682f6e0a148f17c819903c07c866bd0dfb901608f3",
+"02": "e631f933a480dda0e2aaadbe3cec53b70fbe9d5272cd65fc47d861af6f45b1e2",
+"era": "historic",
+"year": "1963"
+},
+"07H7": {
+"00": "71e37e9e375f518f0d941a146ddaca22a53cc58af272a2d824ca12fea72badfd",
+"02": "6700acca3546ebe347e8591b3a819c93a8cf9c6524ca3c3d80828b89a0c71f6d",
+"era": "today",
+"year": "2026"
+},
+"07H8": {
+"00": "c9f4e15859a9c6e366c9ef5bb60db260ca258d848ce044e9f952f8e9aa1fdc2e",
+"02": "1227a17ebfdde3e7b33404f748487fa7363d1ca44653707317619a6a2ad3a038",
+"era": "historic",
+"year": "1994"
+},
+"07H9": {
+"00": "671b2bad10c1bdfac250a46c18519e007429a27de49fe4a68370dcb484a429c1",
+"02": "da656af068027a7f7b5f2523a14f9559856827aca6c0024090f5bc1e51666de5",
+"era": "today",
+"year": "2026"
+},
+"08A0": {
+"00": "27c439d1278e79a9f9a9b8bfd92db17d279621d451d2eddb899231594d50d744",
+"02": "9d26ed42f71ea1f006975531dd4793059221d8c43f15345909ebb821ada68192",
+"era": "today",
+"year": "2026"
+},
+"08A1": {
+"00": "28ae6495ec4a265504a6dc0bc9e923b038c967ced3323aaca53f9aa130b50830",
+"02": "3c32b0e3cff933d3e916a50167276871669e781c4ecb88d878b8c52fa1ece519",
+"era": "historic",
+"year": "1996"
+},
+"08A2": {
+"00": "27f464dbbf3616234445caa3965ee62ecd31091bc345eef071b5dd327c4d2192",
+"02": "40a43e172ba3c526405001a7a2870169db190dbd92f3fd501aa7be05155ea661",
+"era": "historic",
+"year": "1973"
+},
+"08A3": {
+"00": "b37b571b42d48b976452e9e81eca00e74f6c0ddb3be12e619e359179cb877ab7",
+"02": "7125999aa08f73d976cd550b70e99ef6950d51a2caf0855e1f8d8cfaef1b1fcd",
+"era": "historic",
+"year": "1965"
+},
+"08A4": {
+"00": "67cfc38f0cf868bd158f351192d7e0fdbdfd6d6e40517e85ef5abfaa54572460",
+"02": "7f1c4a0a3adc31ada3b92315f53ca083e774d5c88bcec25d2beb68eb23ebca43",
+"era": "historic",
+"year": "1962"
+},
+"08A5": {
+"00": "9eeda422ad8381688e7722f630c0e8b470b95930d3f7c3da6d91689909f6b4dc",
+"02": "a7c0937f16b2fa1c6fe8226211b35e7da8e134522b24a788b51a75a4f6b79a66",
+"era": "today",
+"year": "2026"
+},
+"08A6": {
+"00": "1a523c3d09aaa4bf5faf0887dcb6fe4d5ce3e509c8cb85d54152752d09ad26b9",
+"02": "2093a1bc1605397f4e8bad26243a071701029f6d36339d2aee714fa4cc97b330",
+"era": "today",
+"year": "2026"
+},
+"08A7": {
+"00": "ad769c67e8f1ba98e0c8aa1e62b30766e86398829e70fa4c1fdb4ecd51c3303b",
+"02": "c6576de13eb8fe2b4614da22b784b75c1e5ff090292cba1680ea21217a573d91",
+"era": "historic",
+"year": "1998"
+},
+"08A8": {
+"00": "28ae6495ec4a265504a6dc0bc9e923b038c967ced3323aaca53f9aa130b50830",
+"02": "3c32b0e3cff933d3e916a50167276871669e781c4ecb88d878b8c52fa1ece519",
+"era": "historic",
+"year": "1986"
+},
+"08A9": {
+"00": "824ea29adf3316a3a6c324db44e7644b66c7c50cdf0e28c7733e9a9630e1b492",
+"02": "44b6251180072b59286c07c63911181908450f1948b7408287730871d3832903",
+"era": "today",
+"year": "2012"
+},
+"08H0": {
+"00": "27c439d1278e79a9f9a9b8bfd92db17d279621d451d2eddb899231594d50d744",
+"02": "9d26ed42f71ea1f006975531dd4793059221d8c43f15345909ebb821ada68192",
+"era": "today",
+"year": "2026"
+},
+"08H1": {
+"00": "28ae6495ec4a265504a6dc0bc9e923b038c967ced3323aaca53f9aa130b50830",
+"02": "3c32b0e3cff933d3e916a50167276871669e781c4ecb88d878b8c52fa1ece519",
+"era": "historic",
+"year": "1996"
+},
+"08H2": {
+"00": "27f464dbbf3616234445caa3965ee62ecd31091bc345eef071b5dd327c4d2192",
+"02": "40a43e172ba3c526405001a7a2870169db190dbd92f3fd501aa7be05155ea661",
+"era": "historic",
+"year": "1973"
+},
+"08H3": {
+"00": "b37b571b42d48b976452e9e81eca00e74f6c0ddb3be12e619e359179cb877ab7",
+"02": "7125999aa08f73d976cd550b70e99ef6950d51a2caf0855e1f8d8cfaef1b1fcd",
+"era": "historic",
+"year": "1965"
+},
+"08H4": {
+"00": "67cfc38f0cf868bd158f351192d7e0fdbdfd6d6e40517e85ef5abfaa54572460",
+"02": "7f1c4a0a3adc31ada3b92315f53ca083e774d5c88bcec25d2beb68eb23ebca43",
+"era": "historic",
+"year": "1962"
+},
+"08H5": {
+"00": "9eeda422ad8381688e7722f630c0e8b470b95930d3f7c3da6d91689909f6b4dc",
+"02": "a7c0937f16b2fa1c6fe8226211b35e7da8e134522b24a788b51a75a4f6b79a66",
+"era": "today",
+"year": "2026"
+},
+"08H6": {
+"00": "1a523c3d09aaa4bf5faf0887dcb6fe4d5ce3e509c8cb85d54152752d09ad26b9",
+"02": "2093a1bc1605397f4e8bad26243a071701029f6d36339d2aee714fa4cc97b330",
+"era": "today",
+"year": "2026"
+},
+"08H7": {
+"00": "ad769c67e8f1ba98e0c8aa1e62b30766e86398829e70fa4c1fdb4ecd51c3303b",
+"02": "c6576de13eb8fe2b4614da22b784b75c1e5ff090292cba1680ea21217a573d91",
+"era": "historic",
+"year": "1998"
+},
+"08H8": {
+"00": "28ae6495ec4a265504a6dc0bc9e923b038c967ced3323aaca53f9aa130b50830",
+"02": "3c32b0e3cff933d3e916a50167276871669e781c4ecb88d878b8c52fa1ece519",
+"era": "historic",
+"year": "1986"
+},
+"08H9": {
+"00": "824ea29adf3316a3a6c324db44e7644b66c7c50cdf0e28c7733e9a9630e1b492",
+"02": "44b6251180072b59286c07c63911181908450f1948b7408287730871d3832903",
+"era": "today",
+"year": "2012"
+},
+"09A0": {
+"00": "4f79391de477c4370244730a7a7e55b4f6b943b46cac0e52de83fde1a29b2c07",
+"02": "dbf4c6623b4554753a5fa09036f6d1401c4b69d0fa8762cf0142f737c8685650",
+"era": "today",
+"year": "2026"
+},
+"09A1": {
+"00": "15435bdbd9565ac16b32d824f510c6d09365af94cf43370d70ab23e0dd3e2904",
+"02": "462805dd39035d22fac7cfc8f02bf9baac79cdf327c8cb50abc1be754bef959c",
+"era": "historic",
+"year": "2003"
+},
+"09A10": {
+"00": "5b7b8a548f3fda0121c5db48583f013464562c8485ec2cc2c05beecb7f2b7e7c",
+"02": "bbd005527df57595bd17ceb30f71a5e73547d6477ba504998a4d5e21098af694",
+"era": "today",
+"year": "2015"
+},
+"09A2": {
+"00": "8f2590c9e0a10328f70d349deb94ce9984cde60c8e649b2015d9557b942ba3c5",
+"02": "2b2f8d5e98ba084f51d917ba2a10959af9ca0abd58595b04ed6ae04a555eb309",
+"era": "today",
+"year": "2026"
+},
+"09A3": {
+"00": "6d848ea4682e58b6275aee1e5ceea403ef30a89d818af8474aa08ac7edb34634",
+"02": "9f13f236674102daee0d41593eb72f406d60b44e9fe760d47a7cb7970404e1e6",
+"era": "historic",
+"year": "1993"
+},
+"09A4": {
+"00": "6d848ea4682e58b6275aee1e5ceea403ef30a89d818af8474aa08ac7edb34634",
+"02": "9f13f236674102daee0d41593eb72f406d60b44e9fe760d47a7cb7970404e1e6",
+"era": "historic",
+"year": "1976"
+},
+"09A5": {
+"00": "deacdbc5b6d9bbcb28b2c8b1d65c0402c077ed9da65e748887c718ac2a55613b",
+"02": "cfa049fa8fe84ed5f7f08afd1e8d2e5aa7389388e364a463e74c8113bc3ba670",
+"era": "historic",
+"year": "1968"
+},
+"09A6": {
+"00": "fed3aaf1620d9da56ddafae5ed5416a685df29c62693d4804010d2450af1619e",
+"02": "cc55a4bdb51ea0ab097cfae01b8012f13534dffddce2eb7ce45e9aef6a606d5b",
+"era": "historic",
+"year": "1965"
+},
+"09A7": {
+"00": "1b2bc61c0d8a5217e416daa5c3d80c1aebdfe9b2207a5804038f71104014e28b",
+"02": "a06384cf7088132b5ce35ae8c71bd6418ab16646e6ada5b64e65baa51040d626",
+"era": "historic",
+"year": "2003"
+},
+"09A8": {
+"00": "19f617284f80d413adcdf745ae8ee6fdcc548b369fa0852550de1c70845c4a5c",
+"02": "22ba1635be0cb65f7a9dfc65c49408a7964f75d9ad13aff06f59409c8372df2f",
+"era": "historic",
+"year": "2004"
+},
+"09A9": {
+"00": "8f2590c9e0a10328f70d349deb94ce9984cde60c8e649b2015d9557b942ba3c5",
+"02": "2b2f8d5e98ba084f51d917ba2a10959af9ca0abd58595b04ed6ae04a555eb309",
+"era": "today",
+"year": "2026"
+},
+"09H0": {
+"00": "4f79391de477c4370244730a7a7e55b4f6b943b46cac0e52de83fde1a29b2c07",
+"02": "dbf4c6623b4554753a5fa09036f6d1401c4b69d0fa8762cf0142f737c8685650",
+"era": "today",
+"year": "2026"
+},
+"09H1": {
+"00": "15435bdbd9565ac16b32d824f510c6d09365af94cf43370d70ab23e0dd3e2904",
+"02": "462805dd39035d22fac7cfc8f02bf9baac79cdf327c8cb50abc1be754bef959c",
+"era": "historic",
+"year": "2003"
+},
+"09H10": {
+"00": "5b7b8a548f3fda0121c5db48583f013464562c8485ec2cc2c05beecb7f2b7e7c",
+"02": "bbd005527df57595bd17ceb30f71a5e73547d6477ba504998a4d5e21098af694",
+"era": "today",
+"year": "2015"
+},
+"09H2": {
+"00": "8f2590c9e0a10328f70d349deb94ce9984cde60c8e649b2015d9557b942ba3c5",
+"02": "2b2f8d5e98ba084f51d917ba2a10959af9ca0abd58595b04ed6ae04a555eb309",
+"era": "today",
+"year": "2026"
+},
+"09H3": {
+"00": "6d848ea4682e58b6275aee1e5ceea403ef30a89d818af8474aa08ac7edb34634",
+"02": "9f13f236674102daee0d41593eb72f406d60b44e9fe760d47a7cb7970404e1e6",
+"era": "historic",
+"year": "1993"
+},
+"09H4": {
+"00": "6d848ea4682e58b6275aee1e5ceea403ef30a89d818af8474aa08ac7edb34634",
+"02": "9f13f236674102daee0d41593eb72f406d60b44e9fe760d47a7cb7970404e1e6",
+"era": "historic",
+"year": "1976"
+},
+"09H5": {
+"00": "deacdbc5b6d9bbcb28b2c8b1d65c0402c077ed9da65e748887c718ac2a55613b",
+"02": "cfa049fa8fe84ed5f7f08afd1e8d2e5aa7389388e364a463e74c8113bc3ba670",
+"era": "historic",
+"year": "1968"
+},
+"09H6": {
+"00": "fed3aaf1620d9da56ddafae5ed5416a685df29c62693d4804010d2450af1619e",
+"02": "cc55a4bdb51ea0ab097cfae01b8012f13534dffddce2eb7ce45e9aef6a606d5b",
+"era": "historic",
+"year": "1965"
+},
+"09H7": {
+"00": "1b2bc61c0d8a5217e416daa5c3d80c1aebdfe9b2207a5804038f71104014e28b",
+"02": "a06384cf7088132b5ce35ae8c71bd6418ab16646e6ada5b64e65baa51040d626",
+"era": "historic",
+"year": "2003"
+},
+"09H8": {
+"00": "19f617284f80d413adcdf745ae8ee6fdcc548b369fa0852550de1c70845c4a5c",
+"02": "22ba1635be0cb65f7a9dfc65c49408a7964f75d9ad13aff06f59409c8372df2f",
+"era": "historic",
+"year": "2004"
+},
+"09H9": {
+"00": "8f2590c9e0a10328f70d349deb94ce9984cde60c8e649b2015d9557b942ba3c5",
+"02": "2b2f8d5e98ba084f51d917ba2a10959af9ca0abd58595b04ed6ae04a555eb309",
+"era": "today",
+"year": "2026"
+},
+"10A0": {
+"00": "3b2dd087ad81a414cedfcf6084df2a02da4fa8e1b02dd9b64a3706a7919bbddb",
+"02": "01787c9a0e10c8f93511ebc023d731f7e2117e3670472511725e3a12b13db6f2",
+"era": "today",
+"year": "2026"
+},
+"10A1": {
+"00": "2d7de5136d45e282194549be8703cfca203015bb0b32ccc9732abe0996ea0ef0",
+"02": "f31529483a9d0ae46454838dcd2fc4482b31f67e0365783141cc4432a4510c5e",
+"era": "historic",
+"year": "1994"
+},
+"10A2": {
+"00": "052ede9525270b54e8b3172a2f18828db5fdb20c5f25a16df268c13790709470",
+"02": "474c9e1f29023ebcb6cb9c32611e94931eed02c0bb8f402bea9260c05dc8cc91",
+"era": "historic",
+"year": "1984"
+},
+"10A3": {
+"00": "a7bb143241ad48e697b438f42b693700c9f509580781141089743b8595438d7e",
+"02": "dcb33dcc27ad230f8ffaca1d563f50615c0f4ad9b7209d8a623216da9d186890",
+"era": "historic",
+"year": "1976"
+},
+"10A4": {
+"00": "2ada32f3c1e3e0d103ef24becd07bc6e142b1b71b51c5998a77060d0d4731990",
+"02": "895b23aeaa2cef1307d97c7c1e79c55190694ef851450f6ddc9d0c06af9de09c",
+"era": "historic",
+"year": "1965"
+},
+"10A5": {
+"00": "54acddf428b04d2ad326f86400a15244d8f510972b4f6dc6f6c7437669754a5d",
+"02": "19edfed2d3348939549d4844456c5bbfd0cc300353cc17e336a714f15617cab8",
+"era": "today",
+"year": "2026"
+},
+"10A6": {
+"00": "714188b040d61dbebad99324758484d498bdfd684569f18ca4e4ab3d9419aeae",
+"02": "4138dcbe9fef5677cd241cfa6226a3a433348a93ba1dfb1abc6266e4f6a7d45e",
+"era": "today",
+"year": "2026"
+},
+"10A7": {
+"00": "16aad3fd93c4471964e9d3107f36818e9a9d30a17c6e4b6665212221f1ed8149",
+"02": "b168a38cfc9060e08c743e425aa6603c9f3923a57e6fba012e35df8a54470f09",
+"era": "historic",
+"year": "2015"
+},
+"10H0": {
+"00": "3b2dd087ad81a414cedfcf6084df2a02da4fa8e1b02dd9b64a3706a7919bbddb",
+"02": "01787c9a0e10c8f93511ebc023d731f7e2117e3670472511725e3a12b13db6f2",
+"era": "today",
+"year": "2026"
+},
+"10H1": {
+"00": "2d7de5136d45e282194549be8703cfca203015bb0b32ccc9732abe0996ea0ef0",
+"02": "f31529483a9d0ae46454838dcd2fc4482b31f67e0365783141cc4432a4510c5e",
+"era": "historic",
+"year": "1994"
+},
+"10H2": {
+"00": "052ede9525270b54e8b3172a2f18828db5fdb20c5f25a16df268c13790709470",
+"02": "474c9e1f29023ebcb6cb9c32611e94931eed02c0bb8f402bea9260c05dc8cc91",
+"era": "historic",
+"year": "1984"
+},
+"10H3": {
+"00": "a7bb143241ad48e697b438f42b693700c9f509580781141089743b8595438d7e",
+"02": "dcb33dcc27ad230f8ffaca1d563f50615c0f4ad9b7209d8a623216da9d186890",
+"era": "historic",
+"year": "1976"
+},
+"10H4": {
+"00": "2ada32f3c1e3e0d103ef24becd07bc6e142b1b71b51c5998a77060d0d4731990",
+"02": "895b23aeaa2cef1307d97c7c1e79c55190694ef851450f6ddc9d0c06af9de09c",
+"era": "historic",
+"year": "1965"
+},
+"10H5": {
+"00": "54acddf428b04d2ad326f86400a15244d8f510972b4f6dc6f6c7437669754a5d",
+"02": "19edfed2d3348939549d4844456c5bbfd0cc300353cc17e336a714f15617cab8",
+"era": "today",
+"year": "2026"
+},
+"10H6": {
+"00": "714188b040d61dbebad99324758484d498bdfd684569f18ca4e4ab3d9419aeae",
+"02": "4138dcbe9fef5677cd241cfa6226a3a433348a93ba1dfb1abc6266e4f6a7d45e",
+"era": "today",
+"year": "2026"
+},
+"10H7": {
+"00": "16aad3fd93c4471964e9d3107f36818e9a9d30a17c6e4b6665212221f1ed8149",
+"02": "b168a38cfc9060e08c743e425aa6603c9f3923a57e6fba012e35df8a54470f09",
+"era": "historic",
+"year": "2015"
+},
+"11A0": {
+"00": "841254a9afa7d7ec3674bca64625d7f9f8c50e5b37252b72fb8f0907c6320f51",
+"02": "d6f8261ab97869cf2f6c062dd47ea5ed45788bde7ef5ee87d1893de68e1f3354",
+"era": "today",
+"year": "2026"
+},
+"11A1": {
+"00": "94936f1f3612dcaa879529ce3be9576c56c8aaa6e19771230a03da3989ddf8f2",
+"02": "77e40fae924257f2aaafc983adf9dbf02bc7134c8fbd605bd9de8e750345fd73",
+"era": "historic",
+"year": "1995"
+},
+"11A2": {
+"00": "9404c413a7498281b6c8b6b8ea49411f8a9b63c7027272827818260a5dfa0e15",
+"02": "3788ae91c91292f80e26233779a3ff6fa5f659a1a5a2855381dd183fb1a0bbd5",
+"era": "historic",
+"year": "1991"
+},
+"11A3": {
+"00": "eaa2240bb9f1f359ad06c66a7013dfb147635c81ecd090055c4d7d1ef6505813",
+"02": "a0c248172022d50acd57c2017ea35738cd58cadda5324d9767ddd5340bfd8f2b",
+"era": "today",
+"year": "2026"
+},
+"11A4": {
+"00": "266f883a2d1c5b890b7e9f8c339d787a5f8cc30e416dd6470e62e388d51ea5c4",
+"02": "4abda51e02b0f61cf619de9d2aedc3d4812f1a0b9256e2207e6adcb82df83660",
+"era": "today",
+"year": "2026"
+},
+"11A5": {
+"00": "0fd6e821cc26791af5a2097f8a5b6bb1e9276f2cec9f0cbd06cfff983473a615",
+"02": "78a09224180c565b30b20cb00be6c94de38a51c0f69ac0ef667e84bfe10ba68c",
+"era": "historic",
+"year": "1970"
+},
+"11A6": {
+"00": "1e020e0c89eb59dbccb61b9ea247a7a7502059cd3a1b2ae30cc910ef3f37759f",
+"02": "89c858ad41d6dabee1fb76deb62b68ad1ccd538c3d74276046bdfb9efefb8ca0",
+"era": "historic",
+"year": "1956"
+},
+"11A7": {
+"00": "e759072d59715229861ed8f9a5485c7a6cb2046d78f37e2ac61f66cf1244685b",
+"02": "98afb7c0e5347f71ccfeb6075e50eac1435229d3b5fe97d31883a451ad98005f",
+"era": "historic",
+"year": "1955"
+},
+"11H0": {
+"00": "841254a9afa7d7ec3674bca64625d7f9f8c50e5b37252b72fb8f0907c6320f51",
+"02": "d6f8261ab97869cf2f6c062dd47ea5ed45788bde7ef5ee87d1893de68e1f3354",
+"era": "today",
+"year": "2026"
+},
+"11H1": {
+"00": "94936f1f3612dcaa879529ce3be9576c56c8aaa6e19771230a03da3989ddf8f2",
+"02": "77e40fae924257f2aaafc983adf9dbf02bc7134c8fbd605bd9de8e750345fd73",
+"era": "historic",
+"year": "1995"
+},
+"11H2": {
+"00": "9404c413a7498281b6c8b6b8ea49411f8a9b63c7027272827818260a5dfa0e15",
+"02": "3788ae91c91292f80e26233779a3ff6fa5f659a1a5a2855381dd183fb1a0bbd5",
+"era": "historic",
+"year": "1991"
+},
+"11H3": {
+"00": "eaa2240bb9f1f359ad06c66a7013dfb147635c81ecd090055c4d7d1ef6505813",
+"02": "a0c248172022d50acd57c2017ea35738cd58cadda5324d9767ddd5340bfd8f2b",
+"era": "today",
+"year": "2026"
+},
+"11H4": {
+"00": "266f883a2d1c5b890b7e9f8c339d787a5f8cc30e416dd6470e62e388d51ea5c4",
+"02": "4abda51e02b0f61cf619de9d2aedc3d4812f1a0b9256e2207e6adcb82df83660",
+"era": "today",
+"year": "2026"
+},
+"11H5": {
+"00": "0fd6e821cc26791af5a2097f8a5b6bb1e9276f2cec9f0cbd06cfff983473a615",
+"02": "78a09224180c565b30b20cb00be6c94de38a51c0f69ac0ef667e84bfe10ba68c",
+"era": "historic",
+"year": "1970"
+},
+"11H6": {
+"00": "1e020e0c89eb59dbccb61b9ea247a7a7502059cd3a1b2ae30cc910ef3f37759f",
+"02": "89c858ad41d6dabee1fb76deb62b68ad1ccd538c3d74276046bdfb9efefb8ca0",
+"era": "historic",
+"year": "1956"
+},
+"11H7": {
+"00": "e759072d59715229861ed8f9a5485c7a6cb2046d78f37e2ac61f66cf1244685b",
+"02": "98afb7c0e5347f71ccfeb6075e50eac1435229d3b5fe97d31883a451ad98005f",
+"era": "historic",
+"year": "1955"
+},
+"12A0": {
+"00": "4c8fc737e16c8e1e24c8d94d940df94a850d5fc8c3a785ebc85e5df4c707ca16",
+"02": "1bce9237c4e5f8683a898edfe0c6eff00097c884d4e0cb9f0e3b4ba4ebb8680b",
+"era": "today",
+"year": "2026"
+},
+"12A1": {
+"00": "2d4ebbeb3dc9d0fd973554f80fdad510efe0050b475d188f53d5638c528ad024",
+"02": "207952d19e73da283553f3bace33c0d94903cb53ad10d7e028f71b2b4106510d",
+"era": "historic",
+"year": "2000"
+},
+"12A2": {
+"00": "2d4ebbeb3dc9d0fd973554f80fdad510efe0050b475d188f53d5638c528ad024",
+"02": "207952d19e73da283553f3bace33c0d94903cb53ad10d7e028f71b2b4106510d",
+"era": "historic",
+"year": "1997"
+},
+"12A3": {
+"00": "2d4ebbeb3dc9d0fd973554f80fdad510efe0050b475d188f53d5638c528ad024",
+"02": "207952d19e73da283553f3bace33c0d94903cb53ad10d7e028f71b2b4106510d",
+"era": "historic",
+"year": "2003"
+},
+"12A4": {
+"00": "2d4ebbeb3dc9d0fd973554f80fdad510efe0050b475d188f53d5638c528ad024",
+"02": "207952d19e73da283553f3bace33c0d94903cb53ad10d7e028f71b2b4106510d",
+"era": "historic",
+"year": "2003"
+},
+"12A5": {
+"00": "2d4ebbeb3dc9d0fd973554f80fdad510efe0050b475d188f53d5638c528ad024",
+"02": "fa8edcd73e79cc5adcde39c24e56f54c6f4b897d6c96d32c2dd391f79d404095",
+"era": "historic",
+"year": "2003"
+},
+"12A6": {
+"00": "3410a581a876714076bbc9fc2e3da4cf27ff274e2040d3defb3bfbdcd5549714",
+"02": "9077af0112968c371bb6a7264edada3708ecce3217445433a1750e4073d13f8c",
+"era": "today",
+"year": "2026"
+},
+"12H0": {
+"00": "4c8fc737e16c8e1e24c8d94d940df94a850d5fc8c3a785ebc85e5df4c707ca16",
+"02": "1bce9237c4e5f8683a898edfe0c6eff00097c884d4e0cb9f0e3b4ba4ebb8680b",
+"era": "today",
+"year": "2026"
+},
+"12H1": {
+"00": "2d4ebbeb3dc9d0fd973554f80fdad510efe0050b475d188f53d5638c528ad024",
+"02": "207952d19e73da283553f3bace33c0d94903cb53ad10d7e028f71b2b4106510d",
+"era": "historic",
+"year": "2000"
+},
+"12H2": {
+"00": "2d4ebbeb3dc9d0fd973554f80fdad510efe0050b475d188f53d5638c528ad024",
+"02": "207952d19e73da283553f3bace33c0d94903cb53ad10d7e028f71b2b4106510d",
+"era": "historic",
+"year": "1997"
+},
+"12H3": {
+"00": "2d4ebbeb3dc9d0fd973554f80fdad510efe0050b475d188f53d5638c528ad024",
+"02": "207952d19e73da283553f3bace33c0d94903cb53ad10d7e028f71b2b4106510d",
+"era": "historic",
+"year": "2003"
+},
+"12H4": {
+"00": "2d4ebbeb3dc9d0fd973554f80fdad510efe0050b475d188f53d5638c528ad024",
+"02": "207952d19e73da283553f3bace33c0d94903cb53ad10d7e028f71b2b4106510d",
+"era": "historic",
+"year": "2003"
+},
+"12H5": {
+"00": "2d4ebbeb3dc9d0fd973554f80fdad510efe0050b475d188f53d5638c528ad024",
+"02": "fa8edcd73e79cc5adcde39c24e56f54c6f4b897d6c96d32c2dd391f79d404095",
+"era": "historic",
+"year": "2003"
+},
+"12H6": {
+"00": "3410a581a876714076bbc9fc2e3da4cf27ff274e2040d3defb3bfbdcd5549714",
+"02": "9077af0112968c371bb6a7264edada3708ecce3217445433a1750e4073d13f8c",
+"era": "today",
+"year": "2026"
+},
+"13A0": {
+"00": "bcca97c6513cdbd4ab85dd0103ee8fcc59cacb165bc1f57c6d28f40df2b2a05f",
+"02": "c5705dfe93ee38a6d54bc31cc51a94b796ee739f6660993ccf0884012f87a313",
+"era": "today",
+"year": "2026"
+},
+"13A1": {
+"00": "a57dcf3920dd299126d518f9c87833715d8ee9a42d59ac689acec9cbd7cf4aa0",
+"02": "d6661884c123dab59f43fc69297ece8c8c672ab3a77379bf5a869b852e0d2a27",
+"era": "historic",
+"year": "1994"
+},
+"13A2": {
+"00": "a57dcf3920dd299126d518f9c87833715d8ee9a42d59ac689acec9cbd7cf4aa0",
+"02": "d6661884c123dab59f43fc69297ece8c8c672ab3a77379bf5a869b852e0d2a27",
+"era": "historic",
+"year": "1993"
+},
+"13A3": {
+"00": "dd02ec7a11c7cc1a832104f0a0159c65ddbb730c2cba1b580a9a366457f21865",
+"02": "7511667f39373154d49bc99f49256feb9440d19928b7d5b5eb8e585f6e7aa629",
+"era": "historic",
+"year": "1971"
+},
+"13A4": {
+"00": "dd02ec7a11c7cc1a832104f0a0159c65ddbb730c2cba1b580a9a366457f21865",
+"02": "7511667f39373154d49bc99f49256feb9440d19928b7d5b5eb8e585f6e7aa629",
+"era": "historic",
+"year": "1970"
+},
+"13A5": {
+"00": "e4ce9a4be8a5e81132139dafc7590776010be359b09737eed628662451b7057c",
+"02": "255a2f72653895d89a467ccc8cbc9ec3486f4a9b3cb3491cf193e0b95a4b1571",
+"era": "historic",
+"year": "1962"
+},
+"13A6": {
+"00": "a57dcf3920dd299126d518f9c87833715d8ee9a42d59ac689acec9cbd7cf4aa0",
+"02": "d6661884c123dab59f43fc69297ece8c8c672ab3a77379bf5a869b852e0d2a27",
+"era": "historic",
+"year": "1993"
+},
+"13H0": {
+"00": "bcca97c6513cdbd4ab85dd0103ee8fcc59cacb165bc1f57c6d28f40df2b2a05f",
+"02": "c5705dfe93ee38a6d54bc31cc51a94b796ee739f6660993ccf0884012f87a313",
+"era": "today",
+"year": "2026"
+},
+"13H1": {
+"00": "a57dcf3920dd299126d518f9c87833715d8ee9a42d59ac689acec9cbd7cf4aa0",
+"02": "d6661884c123dab59f43fc69297ece8c8c672ab3a77379bf5a869b852e0d2a27",
+"era": "historic",
+"year": "1994"
+},
+"13H2": {
+"00": "a57dcf3920dd299126d518f9c87833715d8ee9a42d59ac689acec9cbd7cf4aa0",
+"02": "d6661884c123dab59f43fc69297ece8c8c672ab3a77379bf5a869b852e0d2a27",
+"era": "historic",
+"year": "1993"
+},
+"13H3": {
+"00": "dd02ec7a11c7cc1a832104f0a0159c65ddbb730c2cba1b580a9a366457f21865",
+"02": "7511667f39373154d49bc99f49256feb9440d19928b7d5b5eb8e585f6e7aa629",
+"era": "historic",
+"year": "1971"
+},
+"13H4": {
+"00": "dd02ec7a11c7cc1a832104f0a0159c65ddbb730c2cba1b580a9a366457f21865",
+"02": "7511667f39373154d49bc99f49256feb9440d19928b7d5b5eb8e585f6e7aa629",
+"era": "historic",
+"year": "1970"
+},
+"13H5": {
+"00": "e4ce9a4be8a5e81132139dafc7590776010be359b09737eed628662451b7057c",
+"02": "255a2f72653895d89a467ccc8cbc9ec3486f4a9b3cb3491cf193e0b95a4b1571",
+"era": "historic",
+"year": "1962"
+},
+"13H6": {
+"00": "a57dcf3920dd299126d518f9c87833715d8ee9a42d59ac689acec9cbd7cf4aa0",
+"02": "d6661884c123dab59f43fc69297ece8c8c672ab3a77379bf5a869b852e0d2a27",
+"era": "historic",
+"year": "1993"
+},
+"14A0": {
+"00": "6d61800797af3a67fe0310bb64505ddaf43d6f2abea640f8e195e7efd7b95ce5",
+"02": "d04a551a045bdb43a0f654274b6ef0d5ac1fe8428212f861755781ad01e519c6",
+"era": "today",
+"year": "2026"
+},
+"14A1": {
+"00": "7c0d3394beb8ad535698cd0e49fec260dc9321a84508340304aa7ab3355123b2",
+"02": "0edb1bb9870aeb1b5bd4872bf3be1e8cf0561f79cfdbdbb54e1893240ba6c9c2",
+"era": "historic",
+"year": "1994"
+},
+"14A10": {
+"00": "315e2130584ba5d80593d0b39418032ac858f4663788f7bebc36af68262851cf",
+"02": "04212bd37aa4db000b3bd35099b66b76e25876757d19c86f8584d69222542bad",
+"era": "today",
+"year": "2026"
+},
+"14A14": {
+"00": "ae39cbea03caa5b4ba0b412eab68b447498313dc45a798b691b70aea70189498",
+"02": "b474c00e02ac31cb1e5db209e64018953d8c23d328271489217a1e9b00205de1",
+"era": "unknown",
+"year": "unknown"
+},
+"14A2": {
+"00": "7c0d3394beb8ad535698cd0e49fec260dc9321a84508340304aa7ab3355123b2",
+"02": "0edb1bb9870aeb1b5bd4872bf3be1e8cf0561f79cfdbdbb54e1893240ba6c9c2",
+"era": "historic",
+"year": "1990"
+},
+"14A3": {
+"00": "7c0d3394beb8ad535698cd0e49fec260dc9321a84508340304aa7ab3355123b2",
+"02": "0edb1bb9870aeb1b5bd4872bf3be1e8cf0561f79cfdbdbb54e1893240ba6c9c2",
+"era": "historic",
+"year": "1980"
+},
+"14A4": {
+"00": "ad6f010b6a0793deeb8a5bdd1d09fb70bf73399587f0228e05542119330788a1",
+"02": "5e8447adbb2737a1c1915d524d9cc673e558d5ab663d9f881896c0f6d6bccc31",
+"era": "historic",
+"year": "1973"
+},
+"14A5": {
+"00": "ad6f010b6a0793deeb8a5bdd1d09fb70bf73399587f0228e05542119330788a1",
+"02": "5e8447adbb2737a1c1915d524d9cc673e558d5ab663d9f881896c0f6d6bccc31",
+"era": "historic",
+"year": "1972"
+},
+"14A6": {
+"00": "e9135197a3d352d76861f1eb99799194459ceda0be2f4a62e6d5756670df1e26",
+"02": "b36aaf69c3dabe219a5bea69bdebead8496221e45b69bae1b9867052ed60085d",
+"era": "historic",
+"year": "2003"
+},
+"14A7": {
+"00": "e9135197a3d352d76861f1eb99799194459ceda0be2f4a62e6d5756670df1e26",
+"02": "b36aaf69c3dabe219a5bea69bdebead8496221e45b69bae1b9867052ed60085d",
+"era": "historic",
+"year": "2003"
+},
+"14A8": {
+"00": "a88c2b8bbf9b2fb3f6a75df077c9f40c93babacb414164eb86e725a302b9173a",
+"02": "aa11167c0f8df112d57bfb64b131d7d45753634df12e87b57460b98b2c5d7790",
+"era": "historic",
+"year": "2004"
+},
+"14A9": {
+"00": "5a0b95035a0e7c3e7929c7f4abd613cd8bc0809689f24806494843ef0bcac130",
+"02": "b8602a8f5506fe6c5471c62e4d00c1823ce616ed0420d3e5d63bc1aa481a8a6b",
+"era": "historic",
+"year": "2004"
+},
+"14H0": {
+"00": "6d61800797af3a67fe0310bb64505ddaf43d6f2abea640f8e195e7efd7b95ce5",
+"02": "d04a551a045bdb43a0f654274b6ef0d5ac1fe8428212f861755781ad01e519c6",
+"era": "today",
+"year": "2026"
+},
+"14H1": {
+"00": "7c0d3394beb8ad535698cd0e49fec260dc9321a84508340304aa7ab3355123b2",
+"02": "0edb1bb9870aeb1b5bd4872bf3be1e8cf0561f79cfdbdbb54e1893240ba6c9c2",
+"era": "historic",
+"year": "1994"
+},
+"14H10": {
+"00": "315e2130584ba5d80593d0b39418032ac858f4663788f7bebc36af68262851cf",
+"02": "04212bd37aa4db000b3bd35099b66b76e25876757d19c86f8584d69222542bad",
+"era": "today",
+"year": "2026"
+},
+"14H14": {
+"00": "ae39cbea03caa5b4ba0b412eab68b447498313dc45a798b691b70aea70189498",
+"02": "b474c00e02ac31cb1e5db209e64018953d8c23d328271489217a1e9b00205de1",
+"era": "unknown",
+"year": "unknown"
+},
+"14H2": {
+"00": "7c0d3394beb8ad535698cd0e49fec260dc9321a84508340304aa7ab3355123b2",
+"02": "0edb1bb9870aeb1b5bd4872bf3be1e8cf0561f79cfdbdbb54e1893240ba6c9c2",
+"era": "historic",
+"year": "1990"
+},
+"14H3": {
+"00": "7c0d3394beb8ad535698cd0e49fec260dc9321a84508340304aa7ab3355123b2",
+"02": "0edb1bb9870aeb1b5bd4872bf3be1e8cf0561f79cfdbdbb54e1893240ba6c9c2",
+"era": "historic",
+"year": "1980"
+},
+"14H4": {
+"00": "ad6f010b6a0793deeb8a5bdd1d09fb70bf73399587f0228e05542119330788a1",
+"02": "5e8447adbb2737a1c1915d524d9cc673e558d5ab663d9f881896c0f6d6bccc31",
+"era": "historic",
+"year": "1973"
+},
+"14H5": {
+"00": "ad6f010b6a0793deeb8a5bdd1d09fb70bf73399587f0228e05542119330788a1",
+"02": "5e8447adbb2737a1c1915d524d9cc673e558d5ab663d9f881896c0f6d6bccc31",
+"era": "historic",
+"year": "1972"
+},
+"14H6": {
+"00": "e9135197a3d352d76861f1eb99799194459ceda0be2f4a62e6d5756670df1e26",
+"02": "b36aaf69c3dabe219a5bea69bdebead8496221e45b69bae1b9867052ed60085d",
+"era": "historic",
+"year": "2003"
+},
+"14H7": {
+"00": "e9135197a3d352d76861f1eb99799194459ceda0be2f4a62e6d5756670df1e26",
+"02": "b36aaf69c3dabe219a5bea69bdebead8496221e45b69bae1b9867052ed60085d",
+"era": "historic",
+"year": "2003"
+},
+"14H8": {
+"00": "a88c2b8bbf9b2fb3f6a75df077c9f40c93babacb414164eb86e725a302b9173a",
+"02": "aa11167c0f8df112d57bfb64b131d7d45753634df12e87b57460b98b2c5d7790",
+"era": "historic",
+"year": "2004"
+},
+"14H9": {
+"00": "5a0b95035a0e7c3e7929c7f4abd613cd8bc0809689f24806494843ef0bcac130",
+"02": "b8602a8f5506fe6c5471c62e4d00c1823ce616ed0420d3e5d63bc1aa481a8a6b",
+"era": "historic",
+"year": "2004"
+},
+"15A0": {
+"00": "2a79d51232f8ee2dfb91f2f7f11f1d4613486185aa16507adacc10cae620c2ce",
+"02": "12e90e25c28caaf2cf97eea552f002ebed3755bdef452e41b87f0bbe9a1eaa22",
+"era": "today",
+"year": "2026"
+},
+"15A1": {
+"00": "1b0bb5801082796d0194bd753257f67f2d4dabdaaaa722c55ab49bfbf3e61871",
+"02": "f6d2d285874b6752ff8f42994fd0f4181cc8c47a70f0f65c301cbcb61eb21f3e",
+"era": "historic",
+"year": "1994"
+},
+"15A2": {
+"00": "cfbc408a58b7103cdd6db57f20b2613863f0df61da1a45daccd961d607b3a216",
+"02": "4b5b2fbfa346e12a7b2ba6f1dcf43c49bd22cf7915544733144ba52c0503eeb5",
+"era": "historic",
+"year": "1984"
+},
+"15A3": {
+"00": "7540bfc00a5835b831022e2ef4665f4337336849046bbcadbc84ad8a3e40ac07",
+"02": "c9e618e48b06f0f50617a22f2c267e3368f59a37d076e4e85b204e7a45ad8dd9",
+"era": "historic",
+"year": "1973"
+},
+"15A4": {
+"00": "7540bfc00a5835b831022e2ef4665f4337336849046bbcadbc84ad8a3e40ac07",
+"02": "c9e618e48b06f0f50617a22f2c267e3368f59a37d076e4e85b204e7a45ad8dd9",
+"era": "historic",
+"year": "1962"
+},
+"15A5": {
+"00": "455c5721d80add6c22c400c8a6884f22d48a43598d52c1efaa37baa11a8628e5",
+"02": "d9671ea7ddc34d2d0acf81eebb229c8d21270cf091489130c57ad5c0bbc7e8ea",
+"era": "today",
+"year": "2026"
+},
+"15A6": {
+"00": "4166572e88ebf4b5f4c8d04619dae60df2bb18adca4ab0065197f25498f11248",
+"02": "603a9d44c99b00787467131595107d95cf94eaf982af397edc016bff575a0ecf",
+"era": "today",
+"year": "2026"
+},
+"15A7": {
+"00": "811752166eb95737a3f68228f45e6adca0007a12592b4ad6e3d73f98641d331f",
+"02": "2acfc3082d1b2215cc4ca5067f1139abaff1a848ac37841e19618461c7dc2437",
+"era": "historic",
+"year": "2022"
+},
+"15H0": {
+"00": "2a79d51232f8ee2dfb91f2f7f11f1d4613486185aa16507adacc10cae620c2ce",
+"02": "12e90e25c28caaf2cf97eea552f002ebed3755bdef452e41b87f0bbe9a1eaa22",
+"era": "today",
+"year": "2026"
+},
+"15H1": {
+"00": "1b0bb5801082796d0194bd753257f67f2d4dabdaaaa722c55ab49bfbf3e61871",
+"02": "f6d2d285874b6752ff8f42994fd0f4181cc8c47a70f0f65c301cbcb61eb21f3e",
+"era": "historic",
+"year": "1994"
+},
+"15H2": {
+"00": "cfbc408a58b7103cdd6db57f20b2613863f0df61da1a45daccd961d607b3a216",
+"02": "4b5b2fbfa346e12a7b2ba6f1dcf43c49bd22cf7915544733144ba52c0503eeb5",
+"era": "historic",
+"year": "1984"
+},
+"15H3": {
+"00": "7540bfc00a5835b831022e2ef4665f4337336849046bbcadbc84ad8a3e40ac07",
+"02": "c9e618e48b06f0f50617a22f2c267e3368f59a37d076e4e85b204e7a45ad8dd9",
+"era": "historic",
+"year": "1973"
+},
+"15H4": {
+"00": "7540bfc00a5835b831022e2ef4665f4337336849046bbcadbc84ad8a3e40ac07",
+"02": "c9e618e48b06f0f50617a22f2c267e3368f59a37d076e4e85b204e7a45ad8dd9",
+"era": "historic",
+"year": "1962"
+},
+"15H5": {
+"00": "455c5721d80add6c22c400c8a6884f22d48a43598d52c1efaa37baa11a8628e5",
+"02": "d9671ea7ddc34d2d0acf81eebb229c8d21270cf091489130c57ad5c0bbc7e8ea",
+"era": "today",
+"year": "2026"
+},
+"15H6": {
+"00": "4166572e88ebf4b5f4c8d04619dae60df2bb18adca4ab0065197f25498f11248",
+"02": "603a9d44c99b00787467131595107d95cf94eaf982af397edc016bff575a0ecf",
+"era": "today",
+"year": "2026"
+},
+"15H7": {
+"00": "811752166eb95737a3f68228f45e6adca0007a12592b4ad6e3d73f98641d331f",
+"02": "2acfc3082d1b2215cc4ca5067f1139abaff1a848ac37841e19618461c7dc2437",
+"era": "historic",
+"year": "2022"
+},
+"16A0": {
+"00": "5e98a85c6cc79461a8fb2e16a83f9fae87e29b84f22dc7c4965652ae6d87df6c",
+"02": "ceb9798164f18312de665bd395fdeb6ec2677c8002297a9d31a4fabf387dc376",
+"era": "today",
+"year": "2026"
+},
+"16A1": {
+"00": "8351e9823a0e70fcc82e0e8b45b665d87e1201fa3cf1051aaceb5bfd1d56f90e",
+"02": "bd3a2fd29df8800e92ec8ad9df6d8bcca8b998531d413f54c83b9a6f3335c725",
+"era": "historic",
+"year": "2000"
+},
+"16A10": {
+"00": "6e938f68a066d65520bdfe085aedc861c8a9013719ea3135a757769d82e7d76a",
+"02": "2753d1ab3693de15013c07511408d9c01313b4bfba8c4d74745a4d5f2459d4e1",
+"era": "historic",
+"year": "1994"
+},
+"16A11": {
+"00": "7f0cecee3778c42b884f4dd2828c94bfc288f9dfaaa6c077efa7265826019414",
+"02": "623551f378301c7b8be180f814014d7a87ab7aa10c55d16232b4b9ee96b66186",
+"era": "today",
+"year": "2017"
+},
+"16A12": {
+"00": "7f0cecee3778c42b884f4dd2828c94bfc288f9dfaaa6c077efa7265826019414",
+"02": "ba6ab00120e5a940b51f560c69e24b8b1fcc6d2f508979e5c35bdbe1a9ace56b",
+"era": "today",
+"year": "2016"
+},
+"16A2": {
+"00": "8351e9823a0e70fcc82e0e8b45b665d87e1201fa3cf1051aaceb5bfd1d56f90e",
+"02": "bd3a2fd29df8800e92ec8ad9df6d8bcca8b998531d413f54c83b9a6f3335c725",
+"era": "historic",
+"year": "1994"
+},
+"16A3": {
+"00": "f748ce01a4f41ffee054907bd3b25ef25904378f1198c9684d789aa5f310c565",
+"02": "a5e80177dd1a83896a90683716697fa8617fda1fdbabf777c21c4c4b50ce8e08",
+"era": "historic",
+"year": "1993"
+},
+"16A4": {
+"00": "c596872258ff208fdf7fdda4e1f9e2e31e974ca3dfd447ea1f8adfe772acfdbd",
+"02": "4d072d0e8b3155f2049ff121b9f22cd0982ddbe9dfeeb60eb4120cd368d8a1d2",
+"era": "today",
+"year": "2026"
+},
+"16A5": {
+"00": "13206e12f3de156dc5df8dddef2403043466c53d1761f84e28eb29e17a368048",
+"02": "2753d1ab3693de15013c07511408d9c01313b4bfba8c4d74745a4d5f2459d4e1",
+"era": "historic",
+"year": "1987"
+},
+"16A6": {
+"00": "e11e8b93033d14898f2370862336191b782c56e6a6ba2b58cf6b2ec565a29ad8",
+"02": "fb351c8c307a5bf7cb8cc60b178064f2cd8cffc3634cf6596120795ff4610bf4",
+"era": "historic",
+"year": "1981"
+},
+"16A7": {
+"00": "676043087b9480686e07c257c1179d080821e72e46ff6dcb1de3c4709e7d6753",
+"02": "fb351c8c307a5bf7cb8cc60b178064f2cd8cffc3634cf6596120795ff4610bf4",
+"era": "historic",
+"year": "1969"
+},
+"16A8": {
+"00": "123f256341cb6e3ff6f62dace5439258848cf6083723b5e449003b487ee842e2",
+"02": "0f0767f5661e7d17bd531063f0fc66a84828e1784e9697995170e8c7d392a516",
+"era": "historic",
+"year": "1960"
+},
+"16A9": {
+"00": "4cc0684c7c766e3189091998c3da857dc65a04a2b302ccf6a0a36e3e8dd02084",
+"02": "347b1791179ca11eddccb22d40eb330f9d5cf37e91b8318784635ab7a7bbc17b",
+"era": "today",
+"year": "2026"
+},
+"16H0": {
+"00": "5e98a85c6cc79461a8fb2e16a83f9fae87e29b84f22dc7c4965652ae6d87df6c",
+"02": "ceb9798164f18312de665bd395fdeb6ec2677c8002297a9d31a4fabf387dc376",
+"era": "today",
+"year": "2026"
+},
+"16H1": {
+"00": "8351e9823a0e70fcc82e0e8b45b665d87e1201fa3cf1051aaceb5bfd1d56f90e",
+"02": "bd3a2fd29df8800e92ec8ad9df6d8bcca8b998531d413f54c83b9a6f3335c725",
+"era": "historic",
+"year": "2000"
+},
+"16H10": {
+"00": "6e938f68a066d65520bdfe085aedc861c8a9013719ea3135a757769d82e7d76a",
+"02": "2753d1ab3693de15013c07511408d9c01313b4bfba8c4d74745a4d5f2459d4e1",
+"era": "historic",
+"year": "1994"
+},
+"16H11": {
+"00": "7f0cecee3778c42b884f4dd2828c94bfc288f9dfaaa6c077efa7265826019414",
+"02": "623551f378301c7b8be180f814014d7a87ab7aa10c55d16232b4b9ee96b66186",
+"era": "today",
+"year": "2017"
+},
+"16H12": {
+"00": "b6b6bf22749adccd33473c98f38f5e2a5808430c5a18d7242c33dc42ba149c07",
+"02": "0a98f60c789a682c580c5391d16b9fd842c2476574092456a75f4a2dcbc228b8",
+"era": "historic",
+"year": "2016"
+},
+"16H2": {
+"00": "8351e9823a0e70fcc82e0e8b45b665d87e1201fa3cf1051aaceb5bfd1d56f90e",
+"02": "bd3a2fd29df8800e92ec8ad9df6d8bcca8b998531d413f54c83b9a6f3335c725",
+"era": "historic",
+"year": "1994"
+},
+"16H3": {
+"00": "f748ce01a4f41ffee054907bd3b25ef25904378f1198c9684d789aa5f310c565",
+"02": "a5e80177dd1a83896a90683716697fa8617fda1fdbabf777c21c4c4b50ce8e08",
+"era": "historic",
+"year": "1993"
+},
+"16H4": {
+"00": "c596872258ff208fdf7fdda4e1f9e2e31e974ca3dfd447ea1f8adfe772acfdbd",
+"02": "4d072d0e8b3155f2049ff121b9f22cd0982ddbe9dfeeb60eb4120cd368d8a1d2",
+"era": "today",
+"year": "2026"
+},
+"16H5": {
+"00": "13206e12f3de156dc5df8dddef2403043466c53d1761f84e28eb29e17a368048",
+"02": "2753d1ab3693de15013c07511408d9c01313b4bfba8c4d74745a4d5f2459d4e1",
+"era": "historic",
+"year": "1987"
+},
+"16H6": {
+"00": "e11e8b93033d14898f2370862336191b782c56e6a6ba2b58cf6b2ec565a29ad8",
+"02": "fb351c8c307a5bf7cb8cc60b178064f2cd8cffc3634cf6596120795ff4610bf4",
+"era": "historic",
+"year": "1981"
+},
+"16H7": {
+"00": "676043087b9480686e07c257c1179d080821e72e46ff6dcb1de3c4709e7d6753",
+"02": "fb351c8c307a5bf7cb8cc60b178064f2cd8cffc3634cf6596120795ff4610bf4",
+"era": "historic",
+"year": "1969"
+},
+"16H8": {
+"00": "123f256341cb6e3ff6f62dace5439258848cf6083723b5e449003b487ee842e2",
+"02": "0f0767f5661e7d17bd531063f0fc66a84828e1784e9697995170e8c7d392a516",
+"era": "historic",
+"year": "1960"
+},
+"16H9": {
+"00": "4cc0684c7c766e3189091998c3da857dc65a04a2b302ccf6a0a36e3e8dd02084",
+"02": "347b1791179ca11eddccb22d40eb330f9d5cf37e91b8318784635ab7a7bbc17b",
+"era": "today",
+"year": "2026"
+},
+"17A0": {
+"00": "c50238fc2450abe1167ac63ad12fdbb6872fe38f910544312616aada192243e6",
+"02": "8419057c6d1c2440eef0cb3618b85580f554a68441897bfe841535c162bf96dd",
+"era": "today",
+"year": "2026"
+},
+"17A1": {
+"00": "eae8c50f27f7b82fdd287c40023aa3da6569b9992160752ed141610f092ab00b",
+"02": "7608be4184801e9cf31e93067417ae383cce7945f09c13099de61ec31a0035b7",
+"era": "today",
+"year": "2026"
+},
+"17A2": {
+"00": "b3466e63cb4a25a0f4d15113c821d7ddd43ba7e1adb1f72dad2e2e21bdb7fdc4",
+"02": "ea58b8f4a3373c4258482c6cab934075f12d4e161c9af2d1c379cb801c0bea5b",
+"era": "historic",
+"year": "2000"
+},
+"17A3": {
+"00": "67e0f24a9fc30641e8864e53067cb32bde278f1a113dbbf788a991be26b7620d",
+"02": "db75eb195c218c60662dffacf98c452fbd8890eaf328466552825c0615ee1e9e",
+"era": "today",
+"year": "2026"
+},
+"17A4": {
+"00": "b3466e63cb4a25a0f4d15113c821d7ddd43ba7e1adb1f72dad2e2e21bdb7fdc4",
+"02": "ea58b8f4a3373c4258482c6cab934075f12d4e161c9af2d1c379cb801c0bea5b",
+"era": "historic",
+"year": "1992"
+},
+"17A5": {
+"00": "b3466e63cb4a25a0f4d15113c821d7ddd43ba7e1adb1f72dad2e2e21bdb7fdc4",
+"02": "ea58b8f4a3373c4258482c6cab934075f12d4e161c9af2d1c379cb801c0bea5b",
+"era": "historic",
+"year": "1982"
+},
+"17A6": {
+"00": "9532455bc52310840fbd9bc92b093da74110c68329c2849cc50a1873fc828264",
+"02": "507d69e891afb9d72413a361d6d82fedce0357cf4f22317f04a0a9fc88beb85a",
+"era": "today",
+"year": "2016"
+},
+"17A7": {
+"00": "fce566ad4e0a028599b125a6999c041df2c7316e974d0aa844e7ef6bffdfea1a",
+"02": "b6c397324cf9b49a37d4e4c0a807816607b5f639d647e4cd30968a68a0ba69b7",
+"era": "historic",
+"year": "1975"
+},
+"17A8": {
+"00": "002c6d2b539ab4dab23625e3410efd7d05d7b9fcddeffe4bb9abe94ba83c6314",
+"02": "ad3fe9750c00681c2216f5a9c5e5fc9e44e59af34c679b0bf66e1ea3e497a234",
+"era": "today",
+"year": "2026"
+},
+"17H0": {
+"00": "c50238fc2450abe1167ac63ad12fdbb6872fe38f910544312616aada192243e6",
+"02": "8419057c6d1c2440eef0cb3618b85580f554a68441897bfe841535c162bf96dd",
+"era": "today",
+"year": "2026"
+},
+"17H1": {
+"00": "eae8c50f27f7b82fdd287c40023aa3da6569b9992160752ed141610f092ab00b",
+"02": "7608be4184801e9cf31e93067417ae383cce7945f09c13099de61ec31a0035b7",
+"era": "today",
+"year": "2026"
+},
+"17H2": {
+"00": "b3466e63cb4a25a0f4d15113c821d7ddd43ba7e1adb1f72dad2e2e21bdb7fdc4",
+"02": "ea58b8f4a3373c4258482c6cab934075f12d4e161c9af2d1c379cb801c0bea5b",
+"era": "historic",
+"year": "2000"
+},
+"17H3": {
+"00": "67e0f24a9fc30641e8864e53067cb32bde278f1a113dbbf788a991be26b7620d",
+"02": "db75eb195c218c60662dffacf98c452fbd8890eaf328466552825c0615ee1e9e",
+"era": "today",
+"year": "2026"
+},
+"17H4": {
+"00": "b3466e63cb4a25a0f4d15113c821d7ddd43ba7e1adb1f72dad2e2e21bdb7fdc4",
+"02": "ea58b8f4a3373c4258482c6cab934075f12d4e161c9af2d1c379cb801c0bea5b",
+"era": "historic",
+"year": "1992"
+},
+"17H5": {
+"00": "b3466e63cb4a25a0f4d15113c821d7ddd43ba7e1adb1f72dad2e2e21bdb7fdc4",
+"02": "ea58b8f4a3373c4258482c6cab934075f12d4e161c9af2d1c379cb801c0bea5b",
+"era": "historic",
+"year": "1982"
+},
+"17H6": {
+"00": "9532455bc52310840fbd9bc92b093da74110c68329c2849cc50a1873fc828264",
+"02": "507d69e891afb9d72413a361d6d82fedce0357cf4f22317f04a0a9fc88beb85a",
+"era": "today",
+"year": "2016"
+},
+"17H7": {
+"00": "fce566ad4e0a028599b125a6999c041df2c7316e974d0aa844e7ef6bffdfea1a",
+"02": "b6c397324cf9b49a37d4e4c0a807816607b5f639d647e4cd30968a68a0ba69b7",
+"era": "historic",
+"year": "1975"
+},
+"17H8": {
+"00": "002c6d2b539ab4dab23625e3410efd7d05d7b9fcddeffe4bb9abe94ba83c6314",
+"02": "ad3fe9750c00681c2216f5a9c5e5fc9e44e59af34c679b0bf66e1ea3e497a234",
+"era": "today",
+"year": "2026"
+},
+"18A0": {
+"00": "c4904defa206b51495a8756db2351aa591868707ef31285c6ad2b45df2ba6016",
+"02": "907a0c3e9cb35f038ffd9be52a03836ab305bd1fa0075365d34a81448e1ce887",
+"era": "today",
+"year": "2026"
+},
+"18A1": {
+"00": "2ea81e6e28fe4ca9b25ec73f1272eeb43643497af97e47fceec5483583d6a6c3",
+"02": "260be8596e1d0afab4796efc9d888da6d846a6d8383f99430593077a0a0c24ac",
+"era": "historic",
+"year": "2002"
+},
+"18A2": {
+"00": "e571dd9e584a625e71f4af7071e4d5913d811116f089b711ebdc5f247eb5451f",
+"02": "11c810ffe1262947d3a5e37511963a95732c9b244f02e8193fa7142da93cae9d",
+"era": "historic",
+"year": "1999"
+},
+"18A3": {
+"00": "62a8c78dc0dc7301492c9e2798ecfc48c8868bf2c9b1c68fd32b20a261a50e37",
+"02": "eac8b1a29c378f8c274e87f4a1ba7a33a865769ebceb7e5694a73dd2fcbd9687",
+"era": "historic",
+"year": "1980"
+},
+"18A4": {
+"00": "1a015247a80f00ebcb6334d500b0921e980da8db38c2212c3da2dcda20e99c8e",
+"02": "40a4d436388ad33dc44a8305d8885c0bd95f570941507a33bf093616dd1719cd",
+"era": "historic",
+"year": "1975"
+},
+"18A5": {
+"00": "782fbeeacd0fe644e976f18697351a64108a9baa0efb211bb0dac74cfb6d6f4f",
+"02": "e3179f73a89743c3f27dd2b64a21a786173027e53b0da9da01d24efc84b3983f",
+"era": "historic",
+"year": "1974"
+},
+"18A6": {
+"00": "843dd43bfec7d229e8fff9c9719f67175ac1ee1c91343ce4da34a63fe89310c5",
+"02": "88f7a4bf594efd5817e03065e803db3534e6b95ed1a20566042632a046a6cd7c",
+"era": "historic",
+"year": "1960"
+},
+"18A7": {
+"00": "cf155be50038b64a9c7dac4173f6651677aea1edaa6dc013ae95a5ab8b4c15e7",
+"02": "ae5cf82e11aa8c26dde4bb0f71b36fb44b61a2df002c6611e1d1c98c854de364",
+"era": "today",
+"year": "2026"
+},
+"18A8": {
+"00": "2ea81e6e28fe4ca9b25ec73f1272eeb43643497af97e47fceec5483583d6a6c3",
+"02": "260be8596e1d0afab4796efc9d888da6d846a6d8383f99430593077a0a0c24ac",
+"era": "historic",
+"year": "2010"
+},
+"18A9": {
+"00": "2ea81e6e28fe4ca9b25ec73f1272eeb43643497af97e47fceec5483583d6a6c3",
+"02": "260be8596e1d0afab4796efc9d888da6d846a6d8383f99430593077a0a0c24ac",
+"era": "historic",
+"year": "2011"
+},
+"18H0": {
+"00": "c4904defa206b51495a8756db2351aa591868707ef31285c6ad2b45df2ba6016",
+"02": "907a0c3e9cb35f038ffd9be52a03836ab305bd1fa0075365d34a81448e1ce887",
+"era": "today",
+"year": "2026"
+},
+"18H1": {
+"00": "2ea81e6e28fe4ca9b25ec73f1272eeb43643497af97e47fceec5483583d6a6c3",
+"02": "260be8596e1d0afab4796efc9d888da6d846a6d8383f99430593077a0a0c24ac",
+"era": "historic",
+"year": "2002"
+},
+"18H2": {
+"00": "e571dd9e584a625e71f4af7071e4d5913d811116f089b711ebdc5f247eb5451f",
+"02": "11c810ffe1262947d3a5e37511963a95732c9b244f02e8193fa7142da93cae9d",
+"era": "historic",
+"year": "1999"
+},
+"18H3": {
+"00": "62a8c78dc0dc7301492c9e2798ecfc48c8868bf2c9b1c68fd32b20a261a50e37",
+"02": "eac8b1a29c378f8c274e87f4a1ba7a33a865769ebceb7e5694a73dd2fcbd9687",
+"era": "historic",
+"year": "1980"
+},
+"18H4": {
+"00": "1a015247a80f00ebcb6334d500b0921e980da8db38c2212c3da2dcda20e99c8e",
+"02": "40a4d436388ad33dc44a8305d8885c0bd95f570941507a33bf093616dd1719cd",
+"era": "historic",
+"year": "1975"
+},
+"18H5": {
+"00": "782fbeeacd0fe644e976f18697351a64108a9baa0efb211bb0dac74cfb6d6f4f",
+"02": "e3179f73a89743c3f27dd2b64a21a786173027e53b0da9da01d24efc84b3983f",
+"era": "historic",
+"year": "1974"
+},
+"18H6": {
+"00": "843dd43bfec7d229e8fff9c9719f67175ac1ee1c91343ce4da34a63fe89310c5",
+"02": "88f7a4bf594efd5817e03065e803db3534e6b95ed1a20566042632a046a6cd7c",
+"era": "historic",
+"year": "1960"
+},
+"18H7": {
+"00": "cf155be50038b64a9c7dac4173f6651677aea1edaa6dc013ae95a5ab8b4c15e7",
+"02": "ae5cf82e11aa8c26dde4bb0f71b36fb44b61a2df002c6611e1d1c98c854de364",
+"era": "today",
+"year": "2026"
+},
+"18H8": {
+"00": "6d65824a7ff28a3e8eb476144b3a8afc7cfd4f45b90896e02152ea7e157c7f50",
+"02": "42ba78009b6d49736c17fd01e10f683b911791fa2478953a8bd1115bd4638d72",
+"era": "today",
+"year": "2010"
+},
+"18H9": {
+"00": "2ea81e6e28fe4ca9b25ec73f1272eeb43643497af97e47fceec5483583d6a6c3",
+"02": "260be8596e1d0afab4796efc9d888da6d846a6d8383f99430593077a0a0c24ac",
+"era": "historic",
+"year": "2011"
+},
+"19A0": {
+"00": "26d6704f7508278b7171e1b2c7aee3d9a42f6f798b93963180a08ddb26d566d8",
+"02": "a9c9884ab9305f7a969a4ea8f8e63c028263e2f3cf5f11f9d711cedbbf8fe812",
+"era": "today",
+"year": "2026"
+},
+"19A1": {
+"00": "3cf584a3605537beaa1f97803ba2309667484caf0026d51d0d4fc02b7711cb0c",
+"02": "df2387f746b90b39659c7bbb3fd98e4d952ca2ad1ab23d709f60aef93ea1a496",
+"era": "historic",
+"year": "1994"
+},
+"19A2": {
+"00": "9b5f90bedf2109adf142d099131d5eaebaa130abf584587907093a7b08dda928",
+"02": "094b105175b0d76a3363e59d473914929db563175d31f1800c94d24e8792af47",
+"era": "today",
+"year": "2026"
+},
+"19A3": {
+"00": "1ad65624f19fc079041613aa42dd6eb616d9b15bdb84e1552f6e2248946a389d",
+"02": "89a4aac6283301f4bb1f54cf77f2b04ff059833b7beb9cbcc468e8218fcaa58b",
+"era": "historic",
+"year": "1985"
+},
+"19A4": {
+"00": "44d058d873850f880e280e96024de1b58ee7dd018642c01d03d1b72b3daf5fce",
+"02": "d71721f291c4c2d71739f0ed63eff236c35a6dc241a49c254aba5cfd06a718b9",
+"era": "historic",
+"year": "1968"
+},
+"19A5": {
+"00": "03da39c77a692a53befe010be267a36092c5690c7577845cbe5f723a0df470b0",
+"02": "55c1bd6e3c104fb3140bf342cd1992e3cf161fb83c3788701c5536e27b11c502",
+"era": "historic",
+"year": "1964"
+},
+"19A6": {
+"00": "a6548633f75bce082921de94cab884583d00d1752c2184422f9c5499a40235c2",
+"02": "5573d3d22b8ac4e8a86001b49fda6f89b280abc21fd21a3cf35d515c8e57199e",
+"era": "today",
+"year": "2026"
+},
+"19A7": {
+"00": "62f02b0d84a440c805748c8f38ede381740743eef853fbbf4cb3a08cf15fad72",
+"02": "f8660712a482623fafa66f454783b421670e9e618668f00581a850afe12dc0aa",
+"era": "today",
+"year": "2026"
+},
+"19A8": {
+"00": "226e5c894d408d18992f5977bed3bec33db225a2836c471eb1b08484a519a9ad",
+"02": "203e293c10627a0fd1876ec230128c106defdb7c6d0cae24e33ed3ecb48c8800",
+"era": "historic",
+"year": "1998"
+},
+"19H0": {
+"00": "26d6704f7508278b7171e1b2c7aee3d9a42f6f798b93963180a08ddb26d566d8",
+"02": "a9c9884ab9305f7a969a4ea8f8e63c028263e2f3cf5f11f9d711cedbbf8fe812",
+"era": "today",
+"year": "2026"
+},
+"19H1": {
+"00": "3cf584a3605537beaa1f97803ba2309667484caf0026d51d0d4fc02b7711cb0c",
+"02": "df2387f746b90b39659c7bbb3fd98e4d952ca2ad1ab23d709f60aef93ea1a496",
+"era": "historic",
+"year": "1994"
+},
+"19H2": {
+"00": "9b5f90bedf2109adf142d099131d5eaebaa130abf584587907093a7b08dda928",
+"02": "094b105175b0d76a3363e59d473914929db563175d31f1800c94d24e8792af47",
+"era": "today",
+"year": "2026"
+},
+"19H3": {
+"00": "1ad65624f19fc079041613aa42dd6eb616d9b15bdb84e1552f6e2248946a389d",
+"02": "89a4aac6283301f4bb1f54cf77f2b04ff059833b7beb9cbcc468e8218fcaa58b",
+"era": "historic",
+"year": "1985"
+},
+"19H4": {
+"00": "44d058d873850f880e280e96024de1b58ee7dd018642c01d03d1b72b3daf5fce",
+"02": "d71721f291c4c2d71739f0ed63eff236c35a6dc241a49c254aba5cfd06a718b9",
+"era": "historic",
+"year": "1968"
+},
+"19H5": {
+"00": "03da39c77a692a53befe010be267a36092c5690c7577845cbe5f723a0df470b0",
+"02": "55c1bd6e3c104fb3140bf342cd1992e3cf161fb83c3788701c5536e27b11c502",
+"era": "historic",
+"year": "1964"
+},
+"19H6": {
+"00": "a6548633f75bce082921de94cab884583d00d1752c2184422f9c5499a40235c2",
+"02": "5573d3d22b8ac4e8a86001b49fda6f89b280abc21fd21a3cf35d515c8e57199e",
+"era": "today",
+"year": "2026"
+},
+"19H7": {
+"00": "62f02b0d84a440c805748c8f38ede381740743eef853fbbf4cb3a08cf15fad72",
+"02": "f8660712a482623fafa66f454783b421670e9e618668f00581a850afe12dc0aa",
+"era": "today",
+"year": "2026"
+},
+"19H8": {
+"00": "226e5c894d408d18992f5977bed3bec33db225a2836c471eb1b08484a519a9ad",
+"02": "203e293c10627a0fd1876ec230128c106defdb7c6d0cae24e33ed3ecb48c8800",
+"era": "historic",
+"year": "1998"
+},
+"20A0": {
+"00": "56f7cb3adb1c65a61b6727fc3053ddccc4da960e98d14a9eb3f4859d5b47844f",
+"02": "35685976abbdbae5bc60322b5163a0f496e64cb5d01457df1e977a2602084798",
+"era": "today",
+"year": "2026"
+},
+"20A1": {
+"00": "c0ff221c7548491c5b642b05e35cd23cbd804143900c330214b475296eeeec0a",
+"02": "cce442e589848ce7fd23a00abadc92daf5951f1caf8ca280f7211a61181d343c",
+"era": "historic",
+"year": "1967"
+},
+"20A2": {
+"00": "6525eaeb7f9850b3e419f8fb04b615c2674f4af35109e7776f07d3540bd62b72",
+"02": "8835aba7e9557e94de81df45b9c031b442a1d3585a4b7c19221f9424494c2bad",
+"era": "historic",
+"year": "1963"
+},
+"20A3": {
+"00": "2652cd43cfafe5d4471bd62efb5579344ecfb6e5e7f34b403a00b647d88c85c1",
+"02": "234896ccb8670a1a4ac3ac62dfa1762b2af69a89b33dab8111bdb67fd086e75a",
+"era": "historic",
+"year": "1962"
+},
+"20A4": {
+"00": "36aab31c5ddeed10c8d4f3841d17c6d796990ed11de8e97f7650a3233b426c2f",
+"02": "2c27d681ffdef556d854f70f7ac911d2b1f3a200413d5c3026723044aaa964ae",
+"era": "today",
+"year": "2026"
+},
+"20A5": {
+"00": "f4666c7beddfb175bffc8af4c0578ad23b794366333818950126028abd619f4a",
+"02": "fc449f4f60d1e5c37b6203bd5bc78a22f8c9997eb2fa650f1bebea8570cf085c",
+"era": "historic",
+"year": "2001"
+},
+"20A6": {
+"00": "c0ff221c7548491c5b642b05e35cd23cbd804143900c330214b475296eeeec0a",
+"02": "cce442e589848ce7fd23a00abadc92daf5951f1caf8ca280f7211a61181d343c",
+"era": "historic",
+"year": "1983"
+},
+"20H0": {
+"00": "56f7cb3adb1c65a61b6727fc3053ddccc4da960e98d14a9eb3f4859d5b47844f",
+"02": "35685976abbdbae5bc60322b5163a0f496e64cb5d01457df1e977a2602084798",
+"era": "today",
+"year": "2026"
+},
+"20H1": {
+"00": "c0ff221c7548491c5b642b05e35cd23cbd804143900c330214b475296eeeec0a",
+"02": "cce442e589848ce7fd23a00abadc92daf5951f1caf8ca280f7211a61181d343c",
+"era": "historic",
+"year": "1967"
+},
+"20H2": {
+"00": "6525eaeb7f9850b3e419f8fb04b615c2674f4af35109e7776f07d3540bd62b72",
+"02": "8835aba7e9557e94de81df45b9c031b442a1d3585a4b7c19221f9424494c2bad",
+"era": "historic",
+"year": "1963"
+},
+"20H3": {
+"00": "2652cd43cfafe5d4471bd62efb5579344ecfb6e5e7f34b403a00b647d88c85c1",
+"02": "234896ccb8670a1a4ac3ac62dfa1762b2af69a89b33dab8111bdb67fd086e75a",
+"era": "historic",
+"year": "1962"
+},
+"20H4": {
+"00": "36aab31c5ddeed10c8d4f3841d17c6d796990ed11de8e97f7650a3233b426c2f",
+"02": "2c27d681ffdef556d854f70f7ac911d2b1f3a200413d5c3026723044aaa964ae",
+"era": "today",
+"year": "2026"
+},
+"20H5": {
+"00": "f4666c7beddfb175bffc8af4c0578ad23b794366333818950126028abd619f4a",
+"02": "fc449f4f60d1e5c37b6203bd5bc78a22f8c9997eb2fa650f1bebea8570cf085c",
+"era": "historic",
+"year": "2001"
+},
+"20H6": {
+"00": "c0ff221c7548491c5b642b05e35cd23cbd804143900c330214b475296eeeec0a",
+"02": "cce442e589848ce7fd23a00abadc92daf5951f1caf8ca280f7211a61181d343c",
+"era": "historic",
+"year": "1983"
+},
+"21A0": {
+"00": "a65aa519df9cf2d85424805def9d972dfad9a43cbab4dfbea76b0c6062c5bbd7",
+"02": "08788cb40ae0ece64b3056a0318a4b06bc7db3796916f53d86ab157a1e40dea1",
+"era": "today",
+"year": "2026"
+},
+"21A1": {
+"00": "f4c4025076ff4719462e4560a1f134243c724d537f9c718f31d6ab5b7c942e4d",
+"02": "d5adb52a90a51f73ca918084bbfed40a2ad89bf74870c52ae8033a6c01e88ccb",
+"era": "historic",
+"year": "2003"
+},
+"21A10": {
+"00": "a65aa519df9cf2d85424805def9d972dfad9a43cbab4dfbea76b0c6062c5bbd7",
+"02": "08788cb40ae0ece64b3056a0318a4b06bc7db3796916f53d86ab157a1e40dea1",
+"era": "today",
+"year": "2026"
+},
+"21A11": {
+"00": "fdc17964351ff2f9cfad7f3502b65bdf3fa8a6cfb0be798cbe82a368572412dd",
+"02": "3280493180f38ee4b86262ba483c381f229f559f0e916dadc9b422d97feffd07",
+"era": "historic",
+"year": "2003"
+},
+"21A12": {
+"00": "9397cad8e2ea15fa932c9158267fbd2c8767c1feb7cea2ee8b679adf097182ec",
+"02": "a82e6f9f5023de98af636d5a9d4135d4e38c5f35c1c055c3fa44501c9917d9f4",
+"era": "today",
+"year": "2026"
+},
+"21A13": {
+"00": "c6f4f9761e0dc2bdc6a0ab9a4814dffb2349de39e60cbb3395c08cd5efae2649",
+"02": "96e40eecf1a53b89d989b2c7516dd71866a1c1ac5adcce6512669b31a85151ad",
+"era": "today",
+"year": "2026"
+},
+"21A14": {
+"00": "ffd6e7c868b9a5416d6f9fcc5d7ceb1c9ed0c6837ae326f339b36820749c76fe",
+"02": "edcf3a3d73d0d4f23cb055b2f130a5bfdf040ee556f21f926ebc2e93ec013ce4",
+"era": "today",
+"year": "2017"
+},
+"21A2": {
+"00": "7702c61018c3a4c20f86d164cac8e97bb788524892562837d3581c148d5575b3",
+"02": "d5adb52a90a51f73ca918084bbfed40a2ad89bf74870c52ae8033a6c01e88ccb",
+"era": "historic",
+"year": "1996"
+},
+"21A3": {
+"00": "186a1b41e3b3cac058ff40568c98996a92d714f402094cc7e8b73386b19aad9f",
+"02": "19007843b7c5c39d80c9392a0b1e87e7b3922a83ae82eb012664fbda53687e5f",
+"era": "historic",
+"year": "1994"
+},
+"21A4": {
+"00": "f99667c3fccc2a6245e8cb4ffa29e00440f9ba2153c2ee759424fceab03c7bf1",
+"02": "6412d3d8d3d64e183f85592cf78b3005979d0e6ff1adb46b5b6a3a0d90413e97",
+"era": "today",
+"year": "2026"
+},
+"21A5": {
+"00": "f12a43751ba4a0c0dae4fc33c39b4adf28acdc58a6e192bb7f023f31826cfa11",
+"02": "ed3728acc9981618f2b2ad8267f49860ea4ad41a60830b0a6b4f81d9b12db5ea",
+"era": "historic",
+"year": "1980"
+},
+"21A6": {
+"00": "26167bce6afd6d357d6b23b3d2f146ba1888c526e0cd710595ea8aacb5bfdce9",
+"02": "5f664e0cfdd347fbada44625ab2f5f41ba1255e4660dc7c06476d633d87ca26e",
+"era": "historic",
+"year": "1973"
+},
+"21A7": {
+"00": "e33e0728ccc75d3202454323e16c1911899a29926bd82d6c82eaab58fedbb6aa",
+"02": "6f582fb7691998d5fcb265ed463b44b8268a830543ae833281e2e9a98a49097c",
+"era": "historic",
+"year": "1967"
+},
+"21A8": {
+"00": "e33e0728ccc75d3202454323e16c1911899a29926bd82d6c82eaab58fedbb6aa",
+"02": "6f582fb7691998d5fcb265ed463b44b8268a830543ae833281e2e9a98a49097c",
+"era": "historic",
+"year": "1959"
+},
+"21A9": {
+"00": "288f1344aa642c6a27d647c9114dd1a052b1372c861e1217c9e4a3dbb41c0218",
+"02": "17deca29f5bcae75014ba659765653f4c92f738e7275c37a08f10e94f1c9e04b",
+"era": "historic",
+"year": "2000"
+},
+"21H0": {
+"00": "a65aa519df9cf2d85424805def9d972dfad9a43cbab4dfbea76b0c6062c5bbd7",
+"02": "08788cb40ae0ece64b3056a0318a4b06bc7db3796916f53d86ab157a1e40dea1",
+"era": "today",
+"year": "2026"
+},
+"21H1": {
+"00": "f4c4025076ff4719462e4560a1f134243c724d537f9c718f31d6ab5b7c942e4d",
+"02": "d5adb52a90a51f73ca918084bbfed40a2ad89bf74870c52ae8033a6c01e88ccb",
+"era": "historic",
+"year": "2003"
+},
+"21H10": {
+"00": "a65aa519df9cf2d85424805def9d972dfad9a43cbab4dfbea76b0c6062c5bbd7",
+"02": "08788cb40ae0ece64b3056a0318a4b06bc7db3796916f53d86ab157a1e40dea1",
+"era": "today",
+"year": "2026"
+},
+"21H11": {
+"00": "fdc17964351ff2f9cfad7f3502b65bdf3fa8a6cfb0be798cbe82a368572412dd",
+"02": "3280493180f38ee4b86262ba483c381f229f559f0e916dadc9b422d97feffd07",
+"era": "historic",
+"year": "2003"
+},
+"21H12": {
+"00": "9397cad8e2ea15fa932c9158267fbd2c8767c1feb7cea2ee8b679adf097182ec",
+"02": "a82e6f9f5023de98af636d5a9d4135d4e38c5f35c1c055c3fa44501c9917d9f4",
+"era": "today",
+"year": "2026"
+},
+"21H13": {
+"00": "c6f4f9761e0dc2bdc6a0ab9a4814dffb2349de39e60cbb3395c08cd5efae2649",
+"02": "96e40eecf1a53b89d989b2c7516dd71866a1c1ac5adcce6512669b31a85151ad",
+"era": "today",
+"year": "2026"
+},
+"21H14": {
+"00": "ffd6e7c868b9a5416d6f9fcc5d7ceb1c9ed0c6837ae326f339b36820749c76fe",
+"02": "edcf3a3d73d0d4f23cb055b2f130a5bfdf040ee556f21f926ebc2e93ec013ce4",
+"era": "today",
+"year": "2017"
+},
+"21H2": {
+"00": "7702c61018c3a4c20f86d164cac8e97bb788524892562837d3581c148d5575b3",
+"02": "d5adb52a90a51f73ca918084bbfed40a2ad89bf74870c52ae8033a6c01e88ccb",
+"era": "historic",
+"year": "1996"
+},
+"21H3": {
+"00": "f12a43751ba4a0c0dae4fc33c39b4adf28acdc58a6e192bb7f023f31826cfa11",
+"02": "ed3728acc9981618f2b2ad8267f49860ea4ad41a60830b0a6b4f81d9b12db5ea",
+"era": "historic",
+"year": "1994"
+},
+"21H4": {
+"00": "f99667c3fccc2a6245e8cb4ffa29e00440f9ba2153c2ee759424fceab03c7bf1",
+"02": "6412d3d8d3d64e183f85592cf78b3005979d0e6ff1adb46b5b6a3a0d90413e97",
+"era": "today",
+"year": "2026"
+},
+"21H5": {
+"00": "f12a43751ba4a0c0dae4fc33c39b4adf28acdc58a6e192bb7f023f31826cfa11",
+"02": "ed3728acc9981618f2b2ad8267f49860ea4ad41a60830b0a6b4f81d9b12db5ea",
+"era": "historic",
+"year": "1980"
+},
+"21H6": {
+"00": "26167bce6afd6d357d6b23b3d2f146ba1888c526e0cd710595ea8aacb5bfdce9",
+"02": "5f664e0cfdd347fbada44625ab2f5f41ba1255e4660dc7c06476d633d87ca26e",
+"era": "historic",
+"year": "1973"
+},
+"21H7": {
+"00": "e33e0728ccc75d3202454323e16c1911899a29926bd82d6c82eaab58fedbb6aa",
+"02": "6f582fb7691998d5fcb265ed463b44b8268a830543ae833281e2e9a98a49097c",
+"era": "historic",
+"year": "1967"
+},
+"21H8": {
+"00": "e33e0728ccc75d3202454323e16c1911899a29926bd82d6c82eaab58fedbb6aa",
+"02": "6f582fb7691998d5fcb265ed463b44b8268a830543ae833281e2e9a98a49097c",
+"era": "historic",
+"year": "1959"
+},
+"21H9": {
+"00": "288f1344aa642c6a27d647c9114dd1a052b1372c861e1217c9e4a3dbb41c0218",
+"02": "17deca29f5bcae75014ba659765653f4c92f738e7275c37a08f10e94f1c9e04b",
+"era": "historic",
+"year": "2000"
+},
+"22A0": {
+"00": "96acce1f02ffc8a1f539057b60cd1204d16b57ab11326d630a01d79300384d02",
+"02": "8f434ce2ae6852f5e1580170bc5f961122e34f8d59b23c27ddc7d0d4d75e1aa6",
+"era": "today",
+"year": "2026"
+},
+"22A1": {
+"00": "dc38b8b874a7ecc164304678f78afc92c9de89a6e1918c1c0568ad63aa06a985",
+"02": "39622e9f309fbc9198b00b533c0e5b89b0770807fe8d8c0041ceeefd65e6c09c",
+"era": "historic",
+"year": "1976"
+},
+"22A2": {
+"00": "dc38b8b874a7ecc164304678f78afc92c9de89a6e1918c1c0568ad63aa06a985",
+"02": "39622e9f309fbc9198b00b533c0e5b89b0770807fe8d8c0041ceeefd65e6c09c",
+"era": "historic",
+"year": "1967"
+},
+"22A3": {
+"00": "dc38b8b874a7ecc164304678f78afc92c9de89a6e1918c1c0568ad63aa06a985",
+"02": "39622e9f309fbc9198b00b533c0e5b89b0770807fe8d8c0041ceeefd65e6c09c",
+"era": "historic",
+"year": "1965"
+},
+"22A4": {
+"00": "96acce1f02ffc8a1f539057b60cd1204d16b57ab11326d630a01d79300384d02",
+"02": "8f434ce2ae6852f5e1580170bc5f961122e34f8d59b23c27ddc7d0d4d75e1aa6",
+"era": "today",
+"year": "2025"
+},
+"22A5": {
+"00": "abe321111f69044156c844cf45b8542d22eb1afeeee935ee0eb29865a3bce433",
+"02": "d89688bad8a9f1ec551db7aa6c73e1cae5c63643f811fd541a4453fc352447b4",
+"era": "today",
+"year": "2026"
+},
+"22A6": {
+"00": "751de272e14b7e2fe9cead13d68fd7c7286880f3e2ac3252582c091b793a5cde",
+"02": "ee90203a18b0fc6172239a25d6f1e3459ee347c936370ab66ada066fa3bd2eac",
+"era": "today",
+"year": "2008"
+},
+"22H0": {
+"00": "a680ae2120ecf71b3daad5d60d704e37b2fcc99b1cf9976cb47c20ec107262af",
+"02": "8f434ce2ae6852f5e1580170bc5f961122e34f8d59b23c27ddc7d0d4d75e1aa6",
+"era": "today",
+"year": "2026"
+},
+"22H1": {
+"00": "dc38b8b874a7ecc164304678f78afc92c9de89a6e1918c1c0568ad63aa06a985",
+"02": "39622e9f309fbc9198b00b533c0e5b89b0770807fe8d8c0041ceeefd65e6c09c",
+"era": "historic",
+"year": "1976"
+},
+"22H2": {
+"00": "dc38b8b874a7ecc164304678f78afc92c9de89a6e1918c1c0568ad63aa06a985",
+"02": "39622e9f309fbc9198b00b533c0e5b89b0770807fe8d8c0041ceeefd65e6c09c",
+"era": "historic",
+"year": "1967"
+},
+"22H3": {
+"00": "dc38b8b874a7ecc164304678f78afc92c9de89a6e1918c1c0568ad63aa06a985",
+"02": "39622e9f309fbc9198b00b533c0e5b89b0770807fe8d8c0041ceeefd65e6c09c",
+"era": "historic",
+"year": "1965"
+},
+"22H4": {
+"00": "96acce1f02ffc8a1f539057b60cd1204d16b57ab11326d630a01d79300384d02",
+"02": "8f434ce2ae6852f5e1580170bc5f961122e34f8d59b23c27ddc7d0d4d75e1aa6",
+"era": "today",
+"year": "2025"
+},
+"22H5": {
+"00": "abe321111f69044156c844cf45b8542d22eb1afeeee935ee0eb29865a3bce433",
+"02": "d89688bad8a9f1ec551db7aa6c73e1cae5c63643f811fd541a4453fc352447b4",
+"era": "today",
+"year": "2026"
+},
+"22H6": {
+"00": "323ac1ad3b902a4b4fe2c7a5a75a610611617b5dde4ee2e82ba4c33cdf20fa08",
+"02": "ffab388248092362ba8b5a4b492e839b457da0b519f43cb04b3c7e5295f09d6b",
+"era": "historic",
+"year": "2008"
+},
+"23A0": {
+"00": "6e44164945a237193845fc36b9aa55152a321193d0e8fd2371a60dd914b59024",
+"02": "31d994486ee851ead8a1d230f6f7dcb0fa907a75ed1f1a81dc7bb530f0e476ce",
+"era": "today",
+"year": "2026"
+},
+"23A1": {
+"00": "3e421ed6952cf8a6411f3829408f664d4d3f52beb46ea81239f164def094e522",
+"02": "e72be2b84a41ae6516d1bf99acd7e0de01a74ab1e8c6860b6128a33c2eabb481",
+"era": "historic",
+"year": "2003"
+},
+"23A10": {
+"00": "a1b397c5471e79dbc1a64f8356412c93e0e190910de1644f60a2d6d2adec9fc5",
+"02": "a695bcad809e177229e89fa9f9927ddc025806f3ab732bfe22bfdb58fbc20512",
+"era": "today",
+"year": "2026"
+},
+"23A11": {
+"00": "f1c9c09f6c2eaa70367664fe8322f117047ab292e452cb176a766c1188bdd209",
+"02": "e163edfecd5b8558492d5df91601a5c46409aab44e7b8ce157b9cc4aa8e3bf3c",
+"era": "today",
+"year": "2026"
+},
+"23A12": {
+"00": "a4bdb193ac8e82f7300a3fdcbb9cf895e3b59bcad50a684bab660f74027bd95d",
+"02": "66c18fbc769e728b24bddd01f83b18bbe85c79b17e9d725b08b9da1f5ac915c0",
+"era": "today",
+"year": "2026"
+},
+"23A13": {
+"00": "4a72bd2940e3f63ab27b071d712fc79b7f2d7d44f415fbc64c138e87eb4803fe",
+"02": "8df74a3b34fa88080c4ee49474f0cede330a6ea222bcc3bf4235314153593998",
+"era": "today",
+"year": "2025"
+},
+"23A2": {
+"00": "dda5960e8682ad1bf0b4a7f4917ffa662f13a980c0ba6653f2f0785f725c5d0f",
+"02": "be899a1c926812ba09741ed541c2d5eb7a636e61b6afa238ecc03a0b6351e9ce",
+"era": "historic",
+"year": "1999"
+},
+"23A3": {
+"00": "dda5960e8682ad1bf0b4a7f4917ffa662f13a980c0ba6653f2f0785f725c5d0f",
+"02": "be899a1c926812ba09741ed541c2d5eb7a636e61b6afa238ecc03a0b6351e9ce",
+"era": "historic",
+"year": "1994"
+},
+"23A4": {
+"00": "a71114183d9a7bf9a694ca698066ce654787987e1e0e93648eb861afece5cc52",
+"02": "d8db40d7014a94ecb4ea440e3b52767ea3dac6dee42f91a125a7f9fadd46c52e",
+"era": "historic",
+"year": "1979"
+},
+"23A5": {
+"00": "c7793dda1834e3d203b9b3564767a15bf2b9883c73216397e944dd05b42a005a",
+"02": "72a7388531d38ff24c61044709b0f8d4823773e7fbfe268f7e4644ab460c37f3",
+"era": "historic",
+"year": "1972"
+},
+"23A6": {
+"00": "92a6a04cce5dcd2af9031b6aff3e35a41dab0ac1deb7759242e2487b14a3879d",
+"02": "735660e8ac29b30d8d19e05e453b0070b966dce4649a2cbdda87c8c2ce39edb2",
+"era": "historic",
+"year": "1958"
+},
+"23A7": {
+"00": "3e421ed6952cf8a6411f3829408f664d4d3f52beb46ea81239f164def094e522",
+"02": "e72be2b84a41ae6516d1bf99acd7e0de01a74ab1e8c6860b6128a33c2eabb481",
+"era": "historic",
+"year": "2000"
+},
+"23A8": {
+"00": "3e421ed6952cf8a6411f3829408f664d4d3f52beb46ea81239f164def094e522",
+"02": "e72be2b84a41ae6516d1bf99acd7e0de01a74ab1e8c6860b6128a33c2eabb481",
+"era": "historic",
+"year": "2000"
+},
+"23A9": {
+"00": "3e421ed6952cf8a6411f3829408f664d4d3f52beb46ea81239f164def094e522",
+"02": "e72be2b84a41ae6516d1bf99acd7e0de01a74ab1e8c6860b6128a33c2eabb481",
+"era": "historic",
+"year": "2003"
+},
+"23H0": {
+"00": "6e44164945a237193845fc36b9aa55152a321193d0e8fd2371a60dd914b59024",
+"02": "31d994486ee851ead8a1d230f6f7dcb0fa907a75ed1f1a81dc7bb530f0e476ce",
+"era": "today",
+"year": "2026"
+},
+"23H1": {
+"00": "3e421ed6952cf8a6411f3829408f664d4d3f52beb46ea81239f164def094e522",
+"02": "e72be2b84a41ae6516d1bf99acd7e0de01a74ab1e8c6860b6128a33c2eabb481",
+"era": "historic",
+"year": "2003"
+},
+"23H10": {
+"00": "a1b397c5471e79dbc1a64f8356412c93e0e190910de1644f60a2d6d2adec9fc5",
+"02": "a695bcad809e177229e89fa9f9927ddc025806f3ab732bfe22bfdb58fbc20512",
+"era": "today",
+"year": "2026"
+},
+"23H11": {
+"00": "f1c9c09f6c2eaa70367664fe8322f117047ab292e452cb176a766c1188bdd209",
+"02": "e163edfecd5b8558492d5df91601a5c46409aab44e7b8ce157b9cc4aa8e3bf3c",
+"era": "today",
+"year": "2026"
+},
+"23H12": {
+"00": "a4bdb193ac8e82f7300a3fdcbb9cf895e3b59bcad50a684bab660f74027bd95d",
+"02": "66c18fbc769e728b24bddd01f83b18bbe85c79b17e9d725b08b9da1f5ac915c0",
+"era": "today",
+"year": "2026"
+},
+"23H13": {
+"00": "4a72bd2940e3f63ab27b071d712fc79b7f2d7d44f415fbc64c138e87eb4803fe",
+"02": "8df74a3b34fa88080c4ee49474f0cede330a6ea222bcc3bf4235314153593998",
+"era": "today",
+"year": "2025"
+},
+"23H2": {
+"00": "dda5960e8682ad1bf0b4a7f4917ffa662f13a980c0ba6653f2f0785f725c5d0f",
+"02": "be899a1c926812ba09741ed541c2d5eb7a636e61b6afa238ecc03a0b6351e9ce",
+"era": "historic",
+"year": "1999"
+},
+"23H3": {
+"00": "dda5960e8682ad1bf0b4a7f4917ffa662f13a980c0ba6653f2f0785f725c5d0f",
+"02": "be899a1c926812ba09741ed541c2d5eb7a636e61b6afa238ecc03a0b6351e9ce",
+"era": "historic",
+"year": "1994"
+},
+"23H4": {
+"00": "a71114183d9a7bf9a694ca698066ce654787987e1e0e93648eb861afece5cc52",
+"02": "d8db40d7014a94ecb4ea440e3b52767ea3dac6dee42f91a125a7f9fadd46c52e",
+"era": "historic",
+"year": "1979"
+},
+"23H5": {
+"00": "c7793dda1834e3d203b9b3564767a15bf2b9883c73216397e944dd05b42a005a",
+"02": "72a7388531d38ff24c61044709b0f8d4823773e7fbfe268f7e4644ab460c37f3",
+"era": "historic",
+"year": "1972"
+},
+"23H6": {
+"00": "92a6a04cce5dcd2af9031b6aff3e35a41dab0ac1deb7759242e2487b14a3879d",
+"02": "735660e8ac29b30d8d19e05e453b0070b966dce4649a2cbdda87c8c2ce39edb2",
+"era": "historic",
+"year": "1958"
+},
+"23H7": {
+"00": "3e421ed6952cf8a6411f3829408f664d4d3f52beb46ea81239f164def094e522",
+"02": "e72be2b84a41ae6516d1bf99acd7e0de01a74ab1e8c6860b6128a33c2eabb481",
+"era": "historic",
+"year": "2000"
+},
+"23H8": {
+"00": "3e421ed6952cf8a6411f3829408f664d4d3f52beb46ea81239f164def094e522",
+"02": "e72be2b84a41ae6516d1bf99acd7e0de01a74ab1e8c6860b6128a33c2eabb481",
+"era": "historic",
+"year": "2000"
+},
+"23H9": {
+"00": "3e421ed6952cf8a6411f3829408f664d4d3f52beb46ea81239f164def094e522",
+"02": "e72be2b84a41ae6516d1bf99acd7e0de01a74ab1e8c6860b6128a33c2eabb481",
+"era": "historic",
+"year": "2003"
+},
+"24A0": {
+"00": "8c9845b17ca9cd6ecfa475f3e861625825e8d06ac981823b01876f1e23d609de",
+"02": "2beb441b8bf1c41084421bccd48a859d46219936231d360a01a149150316f253",
+"era": "today",
+"year": "2026"
+},
+"24A1": {
+"00": "bc00b94890cb3c123e1c414856147227bc3f480983e6ac4670e6b0326dd6d3cd",
+"02": "40817afe81eba6b332b7da6334748d2c97f9d7f59ad8b535718f8686d4b1d680",
+"era": "historic",
+"year": "1989"
+},
+"24A10": {
+"00": "8c9845b17ca9cd6ecfa475f3e861625825e8d06ac981823b01876f1e23d609de",
+"02": "2beb441b8bf1c41084421bccd48a859d46219936231d360a01a149150316f253",
+"era": "today",
+"year": "2026"
+},
+"24A11": {
+"00": "17fdc3ff0ba94d2df0f6b8023ad626447ea01676d1ccb4ebac91a2688c8ff45f",
+"02": "d39ebf4ac64f121f1897b01307c4210af638892d980a87251c02eaaef0bc3b4e",
+"era": "today",
+"year": "2026"
+},
+"24A12": {
+"00": "83da3041203f91d1d953e9fae6055e064c76c289066cd200e590b29c2282f443",
+"02": "e455498791f661e432b35c77e010d9cace6a475bb54b9eb41848759aec2f3909",
+"era": "historic",
+"year": "1994"
+},
+"24A2": {
+"00": "ada7341fe3438330b54e5c72bc9c80cb9aca4b92b22ecda3d9bcbd05871a4116",
+"02": "e6051a553e2feb0d54c1c39f34491d7b556991ea1b798091e7ab66461f5c7725",
+"era": "historic",
+"year": "1987"
+},
+"24A3": {
+"00": "ada7341fe3438330b54e5c72bc9c80cb9aca4b92b22ecda3d9bcbd05871a4116",
+"02": "e6051a553e2feb0d54c1c39f34491d7b556991ea1b798091e7ab66461f5c7725",
+"era": "historic",
+"year": "1984"
+},
+"24A4": {
+"00": "ada7341fe3438330b54e5c72bc9c80cb9aca4b92b22ecda3d9bcbd05871a4116",
+"02": "e6051a553e2feb0d54c1c39f34491d7b556991ea1b798091e7ab66461f5c7725",
+"era": "historic",
+"year": "1979"
+},
+"24A5": {
+"00": "d4b11690bea627a8a167c7867c201fd8545d64ee3dc53c76082ab1119cb182f3",
+"02": "0b0ec8d99aed7ae1f1d1c08572d6810e461d212265b167577c2d777f2ca453c8",
+"era": "historic",
+"year": "1974"
+},
+"24A6": {
+"00": "d4b11690bea627a8a167c7867c201fd8545d64ee3dc53c76082ab1119cb182f3",
+"02": "0b0ec8d99aed7ae1f1d1c08572d6810e461d212265b167577c2d777f2ca453c8",
+"era": "historic",
+"year": "1972"
+},
+"24A7": {
+"00": "8122e433f80999752b9a191038a3eb95e138ae7d8550fe270aa11917d664bc6a",
+"02": "19107238f0b397a2b9ecb5ce00bc8340a9efc0d4fa0b10ea8143d2a4482aa2a9",
+"era": "historic",
+"year": "1966"
+},
+"24A8": {
+"00": "d4b11690bea627a8a167c7867c201fd8545d64ee3dc53c76082ab1119cb182f3",
+"02": "0b0ec8d99aed7ae1f1d1c08572d6810e461d212265b167577c2d777f2ca453c8",
+"era": "historic",
+"year": "1965"
+},
+"24A9": {
+"00": "8c9845b17ca9cd6ecfa475f3e861625825e8d06ac981823b01876f1e23d609de",
+"02": "2beb441b8bf1c41084421bccd48a859d46219936231d360a01a149150316f253",
+"era": "today",
+"year": "2026"
+},
+"24H0": {
+"00": "8c9845b17ca9cd6ecfa475f3e861625825e8d06ac981823b01876f1e23d609de",
+"02": "2beb441b8bf1c41084421bccd48a859d46219936231d360a01a149150316f253",
+"era": "today",
+"year": "2026"
+},
+"24H1": {
+"00": "bc00b94890cb3c123e1c414856147227bc3f480983e6ac4670e6b0326dd6d3cd",
+"02": "40817afe81eba6b332b7da6334748d2c97f9d7f59ad8b535718f8686d4b1d680",
+"era": "historic",
+"year": "1989"
+},
+"24H10": {
+"00": "8c9845b17ca9cd6ecfa475f3e861625825e8d06ac981823b01876f1e23d609de",
+"02": "2beb441b8bf1c41084421bccd48a859d46219936231d360a01a149150316f253",
+"era": "today",
+"year": "2026"
+},
+"24H11": {
+"00": "17fdc3ff0ba94d2df0f6b8023ad626447ea01676d1ccb4ebac91a2688c8ff45f",
+"02": "d39ebf4ac64f121f1897b01307c4210af638892d980a87251c02eaaef0bc3b4e",
+"era": "today",
+"year": "2026"
+},
+"24H12": {
+"00": "83da3041203f91d1d953e9fae6055e064c76c289066cd200e590b29c2282f443",
+"02": "e455498791f661e432b35c77e010d9cace6a475bb54b9eb41848759aec2f3909",
+"era": "historic",
+"year": "1994"
+},
+"24H2": {
+"00": "ada7341fe3438330b54e5c72bc9c80cb9aca4b92b22ecda3d9bcbd05871a4116",
+"02": "e6051a553e2feb0d54c1c39f34491d7b556991ea1b798091e7ab66461f5c7725",
+"era": "historic",
+"year": "1987"
+},
+"24H3": {
+"00": "ada7341fe3438330b54e5c72bc9c80cb9aca4b92b22ecda3d9bcbd05871a4116",
+"02": "e6051a553e2feb0d54c1c39f34491d7b556991ea1b798091e7ab66461f5c7725",
+"era": "historic",
+"year": "1984"
+},
+"24H4": {
+"00": "ada7341fe3438330b54e5c72bc9c80cb9aca4b92b22ecda3d9bcbd05871a4116",
+"02": "e6051a553e2feb0d54c1c39f34491d7b556991ea1b798091e7ab66461f5c7725",
+"era": "historic",
+"year": "1979"
+},
+"24H5": {
+"00": "d4b11690bea627a8a167c7867c201fd8545d64ee3dc53c76082ab1119cb182f3",
+"02": "0b0ec8d99aed7ae1f1d1c08572d6810e461d212265b167577c2d777f2ca453c8",
+"era": "historic",
+"year": "1974"
+},
+"24H6": {
+"00": "d4b11690bea627a8a167c7867c201fd8545d64ee3dc53c76082ab1119cb182f3",
+"02": "0b0ec8d99aed7ae1f1d1c08572d6810e461d212265b167577c2d777f2ca453c8",
+"era": "historic",
+"year": "1972"
+},
+"24H7": {
+"00": "8122e433f80999752b9a191038a3eb95e138ae7d8550fe270aa11917d664bc6a",
+"02": "19107238f0b397a2b9ecb5ce00bc8340a9efc0d4fa0b10ea8143d2a4482aa2a9",
+"era": "historic",
+"year": "1966"
+},
+"24H8": {
+"00": "d4b11690bea627a8a167c7867c201fd8545d64ee3dc53c76082ab1119cb182f3",
+"02": "0b0ec8d99aed7ae1f1d1c08572d6810e461d212265b167577c2d777f2ca453c8",
+"era": "historic",
+"year": "1965"
+},
+"24H9": {
+"00": "8c9845b17ca9cd6ecfa475f3e861625825e8d06ac981823b01876f1e23d609de",
+"02": "2beb441b8bf1c41084421bccd48a859d46219936231d360a01a149150316f253",
+"era": "today",
+"year": "2026"
+},
+"25A0": {
+"00": "760cbb27b7ff6364232a8b22e4cec46bc9af1e905b28b5028ef502d13c1dc066",
+"02": "fc57db84ef93949a4609670bb1167ead375f85433bc77ef4b872828560728da5",
+"era": "today",
+"year": "2026"
+},
+"25A1": {
+"00": "a90d4dbfd7e6a594dfca3f752b4a6c4625e4e507bc11d69756b5dbc36c42e4ed",
+"02": "84eef71b8b2c4fcad4f7821272d353dbb6a7f689c9ce5292a0b943a822920ac0",
+"era": "historic",
+"year": "1997"
+},
+"25A2": {
+"00": "722fe20545269c770e5e14f4b22d457761dd1b3b5a5a2b4fcff448c19b55b70c",
+"02": "3475e80c117b4f2a9e7e9b45204ba7d8c86c6ee9bba485d304f897da1cafbc8a",
+"era": "historic",
+"year": "1994"
+},
+"25A3": {
+"00": "ebc02eaea60ee7f8b9e782f1ee344eef29ec88119ffd7887b76614096acf8e35",
+"02": "98fce93d27dfd59c8fa71612380b56457d2c0dbcc142f63c35abb7cf0af4581d",
+"era": "historic",
+"year": "1995"
+},
+"25A4": {
+"00": "875ddc7a97f5180125a389c3fef62ade492f0799d02dc6f4688f3850c211092c",
+"02": "19b02d5e5d10dcdbd57dc9bb25e9df1d8f5beb0f6543d420db0a54bdf28f9e6e",
+"era": "historic",
+"year": "1963"
+},
+"25A5": {
+"00": "8338a7330347c4073059838443d6a5da9d1acfa47de92fd58f7ba8e36946f1bc",
+"02": "1f4afe890e6bf74d6e5f1d3cc3e84fe3f62f3bcdfbfe15b74f2d644f5acb9e23",
+"era": "historic",
+"year": "1961"
+},
+"25A6": {
+"00": "31db940445fda2c020e5b66a7c28a43cde1bbf32bc51b92cff57f762921c59f5",
+"02": "31933878cb36f95edf5b7f9ee2a061f1cdce9789a34f51c7a998842afb9c06ce",
+"era": "historic",
+"year": "1959"
+},
+"25A7": {
+"00": "4fe91c89350bb8ccc2e16d74db29cb386318113bcff258268f402f6052fe3c3a",
+"02": "e11a73001de07517ab177b54a1792f1eb751dc493633a63c4225de7c705ef6f4",
+"era": "today",
+"year": "2026"
+},
+"25A8": {
+"00": "3526e9f87341fec635b33e05125776a59561062e8558521f1c14955fc8871edc",
+"02": "6b499f64923d8eca750e68ee54b1834914db25699decef27c36f8eb5005e6602",
+"era": "historic",
+"year": "2023"
+},
+"25H0": {
+"00": "760cbb27b7ff6364232a8b22e4cec46bc9af1e905b28b5028ef502d13c1dc066",
+"02": "fc57db84ef93949a4609670bb1167ead375f85433bc77ef4b872828560728da5",
+"era": "today",
+"year": "2026"
+},
+"25H1": {
+"00": "a90d4dbfd7e6a594dfca3f752b4a6c4625e4e507bc11d69756b5dbc36c42e4ed",
+"02": "84eef71b8b2c4fcad4f7821272d353dbb6a7f689c9ce5292a0b943a822920ac0",
+"era": "historic",
+"year": "1997"
+},
+"25H2": {
+"00": "722fe20545269c770e5e14f4b22d457761dd1b3b5a5a2b4fcff448c19b55b70c",
+"02": "3475e80c117b4f2a9e7e9b45204ba7d8c86c6ee9bba485d304f897da1cafbc8a",
+"era": "historic",
+"year": "1994"
+},
+"25H3": {
+"00": "ebc02eaea60ee7f8b9e782f1ee344eef29ec88119ffd7887b76614096acf8e35",
+"02": "98fce93d27dfd59c8fa71612380b56457d2c0dbcc142f63c35abb7cf0af4581d",
+"era": "historic",
+"year": "1995"
+},
+"25H4": {
+"00": "875ddc7a97f5180125a389c3fef62ade492f0799d02dc6f4688f3850c211092c",
+"02": "19b02d5e5d10dcdbd57dc9bb25e9df1d8f5beb0f6543d420db0a54bdf28f9e6e",
+"era": "historic",
+"year": "1963"
+},
+"25H5": {
+"00": "8338a7330347c4073059838443d6a5da9d1acfa47de92fd58f7ba8e36946f1bc",
+"02": "1f4afe890e6bf74d6e5f1d3cc3e84fe3f62f3bcdfbfe15b74f2d644f5acb9e23",
+"era": "historic",
+"year": "1961"
+},
+"25H6": {
+"00": "31db940445fda2c020e5b66a7c28a43cde1bbf32bc51b92cff57f762921c59f5",
+"02": "31933878cb36f95edf5b7f9ee2a061f1cdce9789a34f51c7a998842afb9c06ce",
+"era": "historic",
+"year": "1959"
+},
+"25H7": {
+"00": "4fe91c89350bb8ccc2e16d74db29cb386318113bcff258268f402f6052fe3c3a",
+"02": "e11a73001de07517ab177b54a1792f1eb751dc493633a63c4225de7c705ef6f4",
+"era": "today",
+"year": "2026"
+},
+"25H8": {
+"00": "3526e9f87341fec635b33e05125776a59561062e8558521f1c14955fc8871edc",
+"02": "6b499f64923d8eca750e68ee54b1834914db25699decef27c36f8eb5005e6602",
+"era": "historic",
+"year": "2023"
+},
+"26A0": {
+"00": "a7d1fa236db9897b74b66af4c4aa101a8befe5718c95fa31a45f018e1129d13c",
+"02": "fb00c4a255e91eb4f4e8986d6f9413196d3fa8a0a13aa20e53bc5d051308bfeb",
+"era": "today",
+"year": "2026"
+},
+"26A1": {
+"00": "f15e10a2191753695d4fb74c7f2b843ddbeb9501a323a4800de7291f33e842e3",
+"02": "e5e490258eeb36c2f72fcb4b508fe52658324ac5d99d26cb3b8f3eeaaa6adf82",
+"era": "historic",
+"year": "2002"
+},
+"26A2": {
+"00": "e2b474722e8f0fa6b2cf561dc31c3da14133af81ef11bcae342b74029f97fa13",
+"02": "018fac9377bc52a18d2fcd18a1799a32ef2f0efe51b3baac09ccb60712ed3b67",
+"era": "historic",
+"year": "1982"
+},
+"26A3": {
+"00": "7cda3dba7a7740e9a03c958e7607eca71e71306c55d53c305d7cb76b10759d5f",
+"02": "0027d42a2b4eb734ebf98536a7382fda36e6be05bd3733eeed6dd174b2f3b95f",
+"era": "today",
+"year": "2026"
+},
+"26A4": {
+"00": "a7d1fa236db9897b74b66af4c4aa101a8befe5718c95fa31a45f018e1129d13c",
+"02": "fb00c4a255e91eb4f4e8986d6f9413196d3fa8a0a13aa20e53bc5d051308bfeb",
+"era": "today",
+"year": "2026"
+},
+"26A5": {
+"00": "c5dd193096fbc84c32ac872534f6e6ea063345fe3216e4c7efe55a5eca1a9b22",
+"02": "d771f757a19bade2d36ecee7a0ab0e35066f54839553221077141f4fd3fcac81",
+"era": "unknown",
+"year": "unknown"
+},
+"26A6": {
+"00": "c5dd193096fbc84c32ac872534f6e6ea063345fe3216e4c7efe55a5eca1a9b22",
+"02": "d771f757a19bade2d36ecee7a0ab0e35066f54839553221077141f4fd3fcac81",
+"era": "historic",
+"year": "2010"
+},
+"26H0": {
+"00": "a7d1fa236db9897b74b66af4c4aa101a8befe5718c95fa31a45f018e1129d13c",
+"02": "fb00c4a255e91eb4f4e8986d6f9413196d3fa8a0a13aa20e53bc5d051308bfeb",
+"era": "today",
+"year": "2026"
+},
+"26H1": {
+"00": "f15e10a2191753695d4fb74c7f2b843ddbeb9501a323a4800de7291f33e842e3",
+"02": "e5e490258eeb36c2f72fcb4b508fe52658324ac5d99d26cb3b8f3eeaaa6adf82",
+"era": "historic",
+"year": "2002"
+},
+"26H2": {
+"00": "e2b474722e8f0fa6b2cf561dc31c3da14133af81ef11bcae342b74029f97fa13",
+"02": "018fac9377bc52a18d2fcd18a1799a32ef2f0efe51b3baac09ccb60712ed3b67",
+"era": "historic",
+"year": "1982"
+},
+"26H3": {
+"00": "7cda3dba7a7740e9a03c958e7607eca71e71306c55d53c305d7cb76b10759d5f",
+"02": "0027d42a2b4eb734ebf98536a7382fda36e6be05bd3733eeed6dd174b2f3b95f",
+"era": "today",
+"year": "2026"
+},
+"26H4": {
+"00": "a7d1fa236db9897b74b66af4c4aa101a8befe5718c95fa31a45f018e1129d13c",
+"02": "fb00c4a255e91eb4f4e8986d6f9413196d3fa8a0a13aa20e53bc5d051308bfeb",
+"era": "today",
+"year": "2026"
+},
+"26H5": {
+"00": "c5dd193096fbc84c32ac872534f6e6ea063345fe3216e4c7efe55a5eca1a9b22",
+"02": "d771f757a19bade2d36ecee7a0ab0e35066f54839553221077141f4fd3fcac81",
+"era": "unknown",
+"year": "unknown"
+},
+"26H6": {
+"00": "b981e62e7fab460f8195aba9d3facc6a760f58e7267440a517721080d701973b",
+"02": "6714ebdfd7077d9c70067cb25bd9e2e135cbca7001cc3a946c2017b5d6721362",
+"era": "today",
+"year": "2010"
+},
+"27A0": {
+"00": "ff3248ac828ae87e7cf2ed11c24785e01572ac4db2bc04599ce0af31e07fa137",
+"02": "01c68c494bafc41ce1cdc5596ced84e61aa335a63c58dd2a4f9627b79acd3944",
+"era": "today",
+"year": "2026"
+},
+"27A1": {
+"00": "5fbcc5c113334b049844b81923163bba45cc2590e160ad1027954e3dbff26a05",
+"02": "c154f811147b3a0f6151fa63ab90c2577bae2125bc243c3cceea6f6d51a401ed",
+"era": "historic",
+"year": "1994"
+},
+"27A2": {
+"00": "f23b7cc0a68c7935c31c447c76e447dd2600b38b5a1193cc82f3c4038b6a8948",
+"02": "2f2746cb4cdbaa5d0f86f0c780cc5cac7ce37b722f79ee3dd7c94cc936a1d33e",
+"era": "today",
+"year": "2026"
+},
+"27A3": {
+"00": "485d76b27d17d6f92129d6af5e02baa6b7b5228f91b23ad071fdfa0943beb960",
+"02": "bb054facec82e306bd99ab79ff4190b2ce5d190d59a3acbea5d3a21fa2030ca0",
+"era": "historic",
+"year": "1991"
+},
+"27A4": {
+"00": "7b6f47b4984887ae87d0f55add7dff2355a1353932d4e3d24dfc9c0f8f37b16a",
+"02": "cf2d95161a75f4e05836a47fb209eb284be30fb731dca9ea1e61392f7499636c",
+"era": "historic",
+"year": "1997"
+},
+"27A5": {
+"00": "7b6f47b4984887ae87d0f55add7dff2355a1353932d4e3d24dfc9c0f8f37b16a",
+"02": "cf2d95161a75f4e05836a47fb209eb284be30fb731dca9ea1e61392f7499636c",
+"era": "historic",
+"year": "1997"
+},
+"27A6": {
+"00": "cdd6687f33553f2b044a7b08ddbb62845670588fb21fdc380d8074085f768a9d",
+"02": "c0ad7aa81f3e381d017e24df4564d6951acc92bf5650767b8a7f3b2470f3dfb4",
+"era": "today",
+"year": "2026"
+},
+"27A7": {
+"00": "810364bb3e421c8eff5638edca8144696c7070682e130ff4eff2682690ea172c",
+"02": "a55afbf4516fee42828f148d96f71ccafaf1cbbbdd34ee975f5a87418e57b633",
+"era": "historic",
+"year": "2004"
+},
+"27A8": {
+"00": "810364bb3e421c8eff5638edca8144696c7070682e130ff4eff2682690ea172c",
+"02": "a55afbf4516fee42828f148d96f71ccafaf1cbbbdd34ee975f5a87418e57b633",
+"era": "historic",
+"year": "2002"
+},
+"27H0": {
+"00": "ff3248ac828ae87e7cf2ed11c24785e01572ac4db2bc04599ce0af31e07fa137",
+"02": "01c68c494bafc41ce1cdc5596ced84e61aa335a63c58dd2a4f9627b79acd3944",
+"era": "today",
+"year": "2026"
+},
+"27H1": {
+"00": "5fbcc5c113334b049844b81923163bba45cc2590e160ad1027954e3dbff26a05",
+"02": "c154f811147b3a0f6151fa63ab90c2577bae2125bc243c3cceea6f6d51a401ed",
+"era": "historic",
+"year": "1994"
+},
+"27H2": {
+"00": "f23b7cc0a68c7935c31c447c76e447dd2600b38b5a1193cc82f3c4038b6a8948",
+"02": "2f2746cb4cdbaa5d0f86f0c780cc5cac7ce37b722f79ee3dd7c94cc936a1d33e",
+"era": "today",
+"year": "2026"
+},
+"27H3": {
+"00": "485d76b27d17d6f92129d6af5e02baa6b7b5228f91b23ad071fdfa0943beb960",
+"02": "bb054facec82e306bd99ab79ff4190b2ce5d190d59a3acbea5d3a21fa2030ca0",
+"era": "historic",
+"year": "1991"
+},
+"27H4": {
+"00": "7b6f47b4984887ae87d0f55add7dff2355a1353932d4e3d24dfc9c0f8f37b16a",
+"02": "cf2d95161a75f4e05836a47fb209eb284be30fb731dca9ea1e61392f7499636c",
+"era": "historic",
+"year": "1997"
+},
+"27H5": {
+"00": "7b6f47b4984887ae87d0f55add7dff2355a1353932d4e3d24dfc9c0f8f37b16a",
+"02": "cf2d95161a75f4e05836a47fb209eb284be30fb731dca9ea1e61392f7499636c",
+"era": "historic",
+"year": "1997"
+},
+"27H6": {
+"00": "cdd6687f33553f2b044a7b08ddbb62845670588fb21fdc380d8074085f768a9d",
+"02": "c0ad7aa81f3e381d017e24df4564d6951acc92bf5650767b8a7f3b2470f3dfb4",
+"era": "today",
+"year": "2026"
+},
+"27H7": {
+"00": "810364bb3e421c8eff5638edca8144696c7070682e130ff4eff2682690ea172c",
+"02": "a55afbf4516fee42828f148d96f71ccafaf1cbbbdd34ee975f5a87418e57b633",
+"era": "historic",
+"year": "2004"
+},
+"27H8": {
+"00": "810364bb3e421c8eff5638edca8144696c7070682e130ff4eff2682690ea172c",
+"02": "a55afbf4516fee42828f148d96f71ccafaf1cbbbdd34ee975f5a87418e57b633",
+"era": "historic",
+"year": "2002"
+},
+"28A0": {
+"00": "7aafdde387b00012bb0a2028d20bec15e06486b3597314673345619623165b6c",
+"02": "7b16d122d0bbe8d60a0cf047373e4eccb9f24dd71b1c24ac1864aca516639097",
+"era": "today",
+"year": "2026"
+},
+"28A1": {
+"00": "a4066a05b358e6fae80e01ef1231845d3fb458d7d3cea95d30ae5f57ccd6adb4",
+"02": "1b1aefd1017485447a8ea21e590cc766996248b5d03e0ea0ce8d58c7ee995bd1",
+"era": "historic",
+"year": "1990"
+},
+"28A14": {
+"00": "875395350b8cb5a4087baaacd9a9e262ecad43952127968706b7fb8ecb806bae",
+"02": "3e0d98208f31cb5b470a3be154ec80047cda71abf4a8d97d132898268f2c3dd9",
+"era": "today",
+"year": "2023"
+},
+"28A2": {
+"00": "66f0214649615959e6e84f37bbac63b1db56f9a27e6e65fa166b83ee8b02c8ec",
+"02": "d45355a53817b27712e8025772fa3552649095a5be8fdc4d6b7757bd13c191a4",
+"era": "historic",
+"year": "1975"
+},
+"28A3": {
+"00": "7d6d578af69a0bbf6821de2a8e603293b3814270b4bb37dedbd6022928aec4bc",
+"02": "cd6dc5b0f5cb3062c3da297687b65d20b73a8f1ee525148a9fdd2f4b78544f2b",
+"era": "historic",
+"year": "1974"
+},
+"28A4": {
+"00": "f9704a9900226a26eb4bf81613c1e1a9dab74a9b0f571ba9565b58e763f9f528",
+"02": "352b301c3a5073377a9000c8a4265827196ee164da75c3422546d0d8f6562ff7",
+"era": "historic",
+"year": "1968"
+},
+"28A5": {
+"00": "da483123d8f5580eca03694917b76cac2017b28b3711720ed9f515d7040027a6",
+"02": "c47d2344f6e68c3af449f4e1ffd30fc1acad6612e395309f8a1ea53ca02192d8",
+"era": "historic",
+"year": "1961"
+},
+"28A6": {
+"00": "55fc0873fe837ed6ff2d5f8790d3b9deb37673a927a47edc56215eaaf1f53bb1",
+"02": "4574fd6704410130a3a8132882f315a850769a4f0583c651862f33779df757a0",
+"era": "historic",
+"year": "1999"
+},
+"28A7": {
+"00": "afc7a9db155503bb04d15ee8bbb2d72d6bd4fd7bcb2402d58a73fae14804115a",
+"02": "1bfaa2e6d27f9dc56019360c4e101b6c6e792dea2766b3d7e3236ff8dfa93108",
+"era": "today",
+"year": "2026"
+},
+"28A8": {
+"00": "d80e4a0d164118b7603d841f6a9bfca72442eec6a53d7217203529da4f194115",
+"02": "982a5f24dd6348b14d758e2bef37c8853ead289e711250cc451a25003a88bef6",
+"era": "historic",
+"year": "2004"
+},
+"28A9": {
+"00": "d80e4a0d164118b7603d841f6a9bfca72442eec6a53d7217203529da4f194115",
+"02": "982a5f24dd6348b14d758e2bef37c8853ead289e711250cc451a25003a88bef6",
+"era": "historic",
+"year": "1999"
+},
+"28H0": {
+"00": "7aafdde387b00012bb0a2028d20bec15e06486b3597314673345619623165b6c",
+"02": "7b16d122d0bbe8d60a0cf047373e4eccb9f24dd71b1c24ac1864aca516639097",
+"era": "today",
+"year": "2026"
+},
+"28H1": {
+"00": "a4066a05b358e6fae80e01ef1231845d3fb458d7d3cea95d30ae5f57ccd6adb4",
+"02": "1b1aefd1017485447a8ea21e590cc766996248b5d03e0ea0ce8d58c7ee995bd1",
+"era": "historic",
+"year": "1990"
+},
+"28H14": {
+"00": "875395350b8cb5a4087baaacd9a9e262ecad43952127968706b7fb8ecb806bae",
+"02": "3e0d98208f31cb5b470a3be154ec80047cda71abf4a8d97d132898268f2c3dd9",
+"era": "today",
+"year": "2023"
+},
+"28H2": {
+"00": "66f0214649615959e6e84f37bbac63b1db56f9a27e6e65fa166b83ee8b02c8ec",
+"02": "d45355a53817b27712e8025772fa3552649095a5be8fdc4d6b7757bd13c191a4",
+"era": "historic",
+"year": "1975"
+},
+"28H3": {
+"00": "7d6d578af69a0bbf6821de2a8e603293b3814270b4bb37dedbd6022928aec4bc",
+"02": "cd6dc5b0f5cb3062c3da297687b65d20b73a8f1ee525148a9fdd2f4b78544f2b",
+"era": "historic",
+"year": "1974"
+},
+"28H4": {
+"00": "f9704a9900226a26eb4bf81613c1e1a9dab74a9b0f571ba9565b58e763f9f528",
+"02": "352b301c3a5073377a9000c8a4265827196ee164da75c3422546d0d8f6562ff7",
+"era": "historic",
+"year": "1968"
+},
+"28H5": {
+"00": "da483123d8f5580eca03694917b76cac2017b28b3711720ed9f515d7040027a6",
+"02": "c47d2344f6e68c3af449f4e1ffd30fc1acad6612e395309f8a1ea53ca02192d8",
+"era": "historic",
+"year": "1961"
+},
+"28H6": {
+"00": "55fc0873fe837ed6ff2d5f8790d3b9deb37673a927a47edc56215eaaf1f53bb1",
+"02": "4574fd6704410130a3a8132882f315a850769a4f0583c651862f33779df757a0",
+"era": "historic",
+"year": "1999"
+},
+"28H7": {
+"00": "afc7a9db155503bb04d15ee8bbb2d72d6bd4fd7bcb2402d58a73fae14804115a",
+"02": "1bfaa2e6d27f9dc56019360c4e101b6c6e792dea2766b3d7e3236ff8dfa93108",
+"era": "today",
+"year": "2026"
+},
+"28H8": {
+"00": "d80e4a0d164118b7603d841f6a9bfca72442eec6a53d7217203529da4f194115",
+"02": "982a5f24dd6348b14d758e2bef37c8853ead289e711250cc451a25003a88bef6",
+"era": "historic",
+"year": "2004"
+},
+"28H9": {
+"00": "d80e4a0d164118b7603d841f6a9bfca72442eec6a53d7217203529da4f194115",
+"02": "982a5f24dd6348b14d758e2bef37c8853ead289e711250cc451a25003a88bef6",
+"era": "historic",
+"year": "1999"
+},
+"29A0": {
+"00": "a24c14fbc0e28634e839475b7f79483d0b05f45db25a7efe17322372c8bf9db4",
+"02": "05fb92a73003f005a80f79e370e9626c05b87b25dc754a62e74207fb6fb0727e",
+"era": "today",
+"year": "2026"
+},
+"29A1": {
+"00": "8c0a8125d77dbf1abd3d937394e683a3c0e4a74222d07fc257a6bc21d5de613a",
+"02": "a0958c81ea66414c0cc477d9bca3801e57167bb3cecef1694d1bcc404e6c1db7",
+"era": "historic",
+"year": "1994"
+},
+"29A10": {
+"00": "05ce743ea2a810b6fc771615e4694ac770e601bf0f86f44bb3ecd937dcdd1a91",
+"02": "616567fb809fa19410b7886466d79168083311bbc9245aaae3ebb7dccdeb8b19",
+"era": "historic",
+"year": "1982"
+},
+"29A2": {
+"00": "05ce743ea2a810b6fc771615e4694ac770e601bf0f86f44bb3ecd937dcdd1a91",
+"02": "616567fb809fa19410b7886466d79168083311bbc9245aaae3ebb7dccdeb8b19",
+"era": "historic",
+"year": "1982"
+},
+"29A3": {
+"00": "cca4e2430b100590560d046d4155295bc7fb32d7d51b90f489dc37baf3779af1",
+"02": "f55f11ff17d99e658ba375961ccbc12a77ae8a07f299618f958acd4d8f2b1348",
+"era": "historic",
+"year": "1977"
+},
+"29A4": {
+"00": "90595c88d14bf2c399370b8432902cab790d8a5ab85f8160f496b90a0b14d191",
+"02": "3648e2104cd252eca6e34565c4f01365ad4b2416999a5fff51c675296c37f700",
+"era": "historic",
+"year": "1971"
+},
+"29A5": {
+"00": "1b888fd542961580b4950ae81f15c837240e6e29cc2ab3237def43c32c242e0f",
+"02": "9a45e9abb4f0874483d82fdd15980ab3ad6e4f714881df2fa50de84633e1ff6c",
+"era": "historic",
+"year": "1969"
+},
+"29A6": {
+"00": "1b888fd542961580b4950ae81f15c837240e6e29cc2ab3237def43c32c242e0f",
+"02": "9a45e9abb4f0874483d82fdd15980ab3ad6e4f714881df2fa50de84633e1ff6c",
+"era": "historic",
+"year": "1967"
+},
+"29A7": {
+"00": "3c98e5cce3b3b91c87925368438157647ee8ebd6d22b1de171a31c7163535009",
+"02": "bbbf56679c3481c237a93a62955fc98df6cadc0cd79db2611e5aad659c2dc363",
+"era": "historic",
+"year": "1964"
+},
+"29A8": {
+"00": "6625ce8c1407033a3efa9de8381db9d401ebc55a6c1ac0da79d4673b9464aac3",
+"02": "7fa90d8725df09c33582b533ebbf0e28ea5a7a4ff53b687d2ae8a7de95907698",
+"era": "historic",
+"year": "2003"
+},
+"29A9": {
+"00": "b98c3678ed095070a8f1e92c1fcd6af74c743104689ecf7b91e831c48f173cf5",
+"02": "a59103604996e0b6f6316b7f7abccbd79c07b390e39e7db150c6d7de1cee2d2e",
+"era": "today",
+"year": "2026"
+},
+"29H0": {
+"00": "a24c14fbc0e28634e839475b7f79483d0b05f45db25a7efe17322372c8bf9db4",
+"02": "05fb92a73003f005a80f79e370e9626c05b87b25dc754a62e74207fb6fb0727e",
+"era": "today",
+"year": "2026"
+},
+"29H1": {
+"00": "8c0a8125d77dbf1abd3d937394e683a3c0e4a74222d07fc257a6bc21d5de613a",
+"02": "a0958c81ea66414c0cc477d9bca3801e57167bb3cecef1694d1bcc404e6c1db7",
+"era": "historic",
+"year": "1994"
+},
+"29H10": {
+"00": "05ce743ea2a810b6fc771615e4694ac770e601bf0f86f44bb3ecd937dcdd1a91",
+"02": "616567fb809fa19410b7886466d79168083311bbc9245aaae3ebb7dccdeb8b19",
+"era": "historic",
+"year": "1982"
+},
+"29H2": {
+"00": "05ce743ea2a810b6fc771615e4694ac770e601bf0f86f44bb3ecd937dcdd1a91",
+"02": "616567fb809fa19410b7886466d79168083311bbc9245aaae3ebb7dccdeb8b19",
+"era": "historic",
+"year": "1982"
+},
+"29H3": {
+"00": "cca4e2430b100590560d046d4155295bc7fb32d7d51b90f489dc37baf3779af1",
+"02": "f55f11ff17d99e658ba375961ccbc12a77ae8a07f299618f958acd4d8f2b1348",
+"era": "historic",
+"year": "1977"
+},
+"29H4": {
+"00": "90595c88d14bf2c399370b8432902cab790d8a5ab85f8160f496b90a0b14d191",
+"02": "3648e2104cd252eca6e34565c4f01365ad4b2416999a5fff51c675296c37f700",
+"era": "historic",
+"year": "1971"
+},
+"29H5": {
+"00": "1b888fd542961580b4950ae81f15c837240e6e29cc2ab3237def43c32c242e0f",
+"02": "9a45e9abb4f0874483d82fdd15980ab3ad6e4f714881df2fa50de84633e1ff6c",
+"era": "historic",
+"year": "1969"
+},
+"29H6": {
+"00": "1b888fd542961580b4950ae81f15c837240e6e29cc2ab3237def43c32c242e0f",
+"02": "9a45e9abb4f0874483d82fdd15980ab3ad6e4f714881df2fa50de84633e1ff6c",
+"era": "historic",
+"year": "1967"
+},
+"29H7": {
+"00": "3c98e5cce3b3b91c87925368438157647ee8ebd6d22b1de171a31c7163535009",
+"02": "bbbf56679c3481c237a93a62955fc98df6cadc0cd79db2611e5aad659c2dc363",
+"era": "historic",
+"year": "1964"
+},
+"29H8": {
+"00": "6625ce8c1407033a3efa9de8381db9d401ebc55a6c1ac0da79d4673b9464aac3",
+"02": "7fa90d8725df09c33582b533ebbf0e28ea5a7a4ff53b687d2ae8a7de95907698",
+"era": "historic",
+"year": "2003"
+},
+"29H9": {
+"00": "b98c3678ed095070a8f1e92c1fcd6af74c743104689ecf7b91e831c48f173cf5",
+"02": "a59103604996e0b6f6316b7f7abccbd79c07b390e39e7db150c6d7de1cee2d2e",
+"era": "today",
+"year": "2026"
+},
+"30A0": {
+"00": "1f21e212b5d794fdeffe25195da18f20fb700515884fa35b6e561fe4562a24a9",
+"02": "ee87913fe85644158e3e53a65c581d6634f7af33ee4be7785ef8d3985d3a69e8",
+"era": "today",
+"year": "2026"
+},
+"30A1": {
+"00": "27eef2ac893e36ea669b2a084ae0881e36745d5caa0d347813e0df62fcb9209b",
+"02": "13d37bc62c7178604d35e208ebf73243cc11385b6c018b827e8d9c08ddcd5162",
+"era": "historic",
+"year": "1984"
+},
+"30A14": {
+"00": "1f21e212b5d794fdeffe25195da18f20fb700515884fa35b6e561fe4562a24a9",
+"02": "0fc84b0f24a5b3a83593166d15580f7d50617440e3d67bfa13d6d0c77149a2dc",
+"era": "today",
+"year": "2019"
+},
+"30A2": {
+"00": "27eef2ac893e36ea669b2a084ae0881e36745d5caa0d347813e0df62fcb9209b",
+"02": "13d37bc62c7178604d35e208ebf73243cc11385b6c018b827e8d9c08ddcd5162",
+"era": "historic",
+"year": "1974"
+},
+"30A3": {
+"00": "1104ef63de4438f821307bfcad27a78cfd5dc9eda339529791875f0e0d40a7c8",
+"02": "c18c28d58618c62f7baa2bfc28385a3cfa4c0965f75d6b83708589cf9e25fc34",
+"era": "today",
+"year": "2026"
+},
+"30A4": {
+"00": "e7b1c816a0dca287caedc2419f0f871a8030261c70e5d7e14a04f7fc7f5337fb",
+"02": "3b5bfe4c12f3d49ff2ddd7428ff7fbae57cb5812762d35d7dbada4dc2cb750a8",
+"era": "today",
+"year": "2026"
+},
+"30A5": {
+"00": "27eef2ac893e36ea669b2a084ae0881e36745d5caa0d347813e0df62fcb9209b",
+"02": "13d37bc62c7178604d35e208ebf73243cc11385b6c018b827e8d9c08ddcd5162",
+"era": "historic",
+"year": "1986"
+},
+"30H0": {
+"00": "1f21e212b5d794fdeffe25195da18f20fb700515884fa35b6e561fe4562a24a9",
+"02": "ee87913fe85644158e3e53a65c581d6634f7af33ee4be7785ef8d3985d3a69e8",
+"era": "today",
+"year": "2026"
+},
+"30H1": {
+"00": "27eef2ac893e36ea669b2a084ae0881e36745d5caa0d347813e0df62fcb9209b",
+"02": "13d37bc62c7178604d35e208ebf73243cc11385b6c018b827e8d9c08ddcd5162",
+"era": "historic",
+"year": "1984"
+},
+"30H14": {
+"00": "1f21e212b5d794fdeffe25195da18f20fb700515884fa35b6e561fe4562a24a9",
+"02": "0fc84b0f24a5b3a83593166d15580f7d50617440e3d67bfa13d6d0c77149a2dc",
+"era": "today",
+"year": "2019"
+},
+"30H2": {
+"00": "27eef2ac893e36ea669b2a084ae0881e36745d5caa0d347813e0df62fcb9209b",
+"02": "13d37bc62c7178604d35e208ebf73243cc11385b6c018b827e8d9c08ddcd5162",
+"era": "historic",
+"year": "1974"
+},
+"30H3": {
+"00": "1104ef63de4438f821307bfcad27a78cfd5dc9eda339529791875f0e0d40a7c8",
+"02": "c18c28d58618c62f7baa2bfc28385a3cfa4c0965f75d6b83708589cf9e25fc34",
+"era": "today",
+"year": "2026"
+},
+"30H4": {
+"00": "e7b1c816a0dca287caedc2419f0f871a8030261c70e5d7e14a04f7fc7f5337fb",
+"02": "3b5bfe4c12f3d49ff2ddd7428ff7fbae57cb5812762d35d7dbada4dc2cb750a8",
+"era": "today",
+"year": "2026"
+},
+"30H5": {
+"00": "27eef2ac893e36ea669b2a084ae0881e36745d5caa0d347813e0df62fcb9209b",
+"02": "13d37bc62c7178604d35e208ebf73243cc11385b6c018b827e8d9c08ddcd5162",
+"era": "historic",
+"year": "1986"
+},
+"31A0": {
+"00": "8dc66911cc9a11c610603cc438439bd7ce062a493abe35d6f1ebf84ac4131cc6",
+"02": "2017bbab2a37ac05bcdcf44ad47d80b3cc1d063e0690ba39d8f55eab8b8da8cf",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"31H0": {
+"00": "8dc66911cc9a11c610603cc438439bd7ce062a493abe35d6f1ebf84ac4131cc6",
+"02": "2017bbab2a37ac05bcdcf44ad47d80b3cc1d063e0690ba39d8f55eab8b8da8cf",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"33A0": {
+"00": "1a9f4857e8f74b860b93d747e1ef6ca9dda1f4f88943e52a923d67a3044ae5ec",
+"02": "ebaac3efef1f3dd6cc098e85587d59e81ad22a685ae97359180d1a86473adea2",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"33H0": {
+"00": "1a9f4857e8f74b860b93d747e1ef6ca9dda1f4f88943e52a923d67a3044ae5ec",
+"02": "ebaac3efef1f3dd6cc098e85587d59e81ad22a685ae97359180d1a86473adea2",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"34A0": {
+"00": "4b3c6a7d0e1b538b63863b2f6a631bf83c56c3a5f799cdea87c4370481ad3703",
+"02": "a18ffb19561e7e2bc18db80e497aa0aac66ed5f74c14923b4d05898af5e0fe95",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"34H0": {
+"00": "4b3c6a7d0e1b538b63863b2f6a631bf83c56c3a5f799cdea87c4370481ad3703",
+"02": "a18ffb19561e7e2bc18db80e497aa0aac66ed5f74c14923b4d05898af5e0fe95",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"35A0": {
+"00": "c7eb01f3ee38be594ee3238410d8acfa5ff45914a19e8ffc75ea28225526cc6c",
+"02": "47ace1ad9cb9b583c3926da8c1d4d7a25c725c39f80bc449718ae79d5b5e52bb",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"35H0": {
+"00": "c7eb01f3ee38be594ee3238410d8acfa5ff45914a19e8ffc75ea28225526cc6c",
+"02": "47ace1ad9cb9b583c3926da8c1d4d7a25c725c39f80bc449718ae79d5b5e52bb",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"36A0": {
+"00": "154c39acdcbc0b9a9e23fcd5ef823d9b44c0ca9124c8b2483b87eec0923921b2",
+"02": "86228dfaf0a7fc8a18164d9cca18775aa1e55af820d4734c0f168c92500e59da",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"36H0": {
+"00": "154c39acdcbc0b9a9e23fcd5ef823d9b44c0ca9124c8b2483b87eec0923921b2",
+"02": "86228dfaf0a7fc8a18164d9cca18775aa1e55af820d4734c0f168c92500e59da",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"37A0": {
+"00": "0b9b69ad9ea1a15feaf800b199cb7046dc0104d5182122cc0a2ef548311c88cc",
+"02": "3ff6d1f405bf7b273c8411384c68886ef57b808910adc3847f2ff10ac1a0bdf7",
+"era": "today",
+"year": "2026"
+},
+"37A1": {
+"00": "b7f9b60ff2cbbeea7c40f77577e4b1257ad4bd5c3b623c03a3ef98ef19f31871",
+"02": "5f3594d878c81642fe7657652630d6ff6ed68880f7b0840dbf01207cc307b794",
+"era": "historic",
+"year": "2002"
+},
+"37A2": {
+"00": "fa1b3602c3a736d537030752df7e38fce3ea2251a3fa061db3be673745d84a01",
+"02": "1b8db25b8d2ea9fe02f4c18c0fd7224d8a17592bc57a7f380f5d38d4a9a918de",
+"era": "today",
+"year": "2026"
+},
+"37H0": {
+"00": "0b9b69ad9ea1a15feaf800b199cb7046dc0104d5182122cc0a2ef548311c88cc",
+"02": "3ff6d1f405bf7b273c8411384c68886ef57b808910adc3847f2ff10ac1a0bdf7",
+"era": "today",
+"year": "2026"
+},
+"37H1": {
+"00": "b7f9b60ff2cbbeea7c40f77577e4b1257ad4bd5c3b623c03a3ef98ef19f31871",
+"02": "5f3594d878c81642fe7657652630d6ff6ed68880f7b0840dbf01207cc307b794",
+"era": "historic",
+"year": "2002"
+},
+"37H2": {
+"00": "fa1b3602c3a736d537030752df7e38fce3ea2251a3fa061db3be673745d84a01",
+"02": "1b8db25b8d2ea9fe02f4c18c0fd7224d8a17592bc57a7f380f5d38d4a9a918de",
+"era": "today",
+"year": "2026"
+},
+"40A0": {
+"00": "8510230201d9bbf6c67db2863071f16836f2f71a8c5aba07d03b0bf5ffa33c42",
+"02": "fb724611f18afea8e83044557a9adb5b2bc41a39ac2dc911676f135580aeb46d",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"40H0": {
+"00": "8510230201d9bbf6c67db2863071f16836f2f71a8c5aba07d03b0bf5ffa33c42",
+"02": "fb724611f18afea8e83044557a9adb5b2bc41a39ac2dc911676f135580aeb46d",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"41A0": {
+"00": "3db0a9fdfe4fa759f2e78e621adbd0b6980bb08ddb80c7b034cdd42f2e54ee65",
+"02": "435c4f1fcec5f73894056d66b1017eb6163aeb13f7e577ae472f1a635fe867a6",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"41H0": {
+"00": "3db0a9fdfe4fa759f2e78e621adbd0b6980bb08ddb80c7b034cdd42f2e54ee65",
+"02": "435c4f1fcec5f73894056d66b1017eb6163aeb13f7e577ae472f1a635fe867a6",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"42A0": {
+"00": "d6dbf8b949ecd0564e1f2f45d174db9a632f4b462c0cd919c6b0913837e1e693",
+"02": "ab18e867dba8624d4feb24cf137d81d93cd0d972fab4ea30ac66e9d85056bc7c",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"42H0": {
+"00": "d6dbf8b949ecd0564e1f2f45d174db9a632f4b462c0cd919c6b0913837e1e693",
+"02": "ab18e867dba8624d4feb24cf137d81d93cd0d972fab4ea30ac66e9d85056bc7c",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"43A0": {
+"00": "4c3a3c937fa539630d540f88c4ed1a231f30e1c1bfc4d76472f05aa6fd7c5b4e",
+"02": "b0af463dcc77e8605456267e9f167a2620720d2e69829b86b6298105f19579ef",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"43H0": {
+"00": "4c3a3c937fa539630d540f88c4ed1a231f30e1c1bfc4d76472f05aa6fd7c5b4e",
+"02": "b0af463dcc77e8605456267e9f167a2620720d2e69829b86b6298105f19579ef",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"44A0": {
+"00": "fe5cda7ffa6fde59b9620fdd4559df01c06dd2c6373f4f7406b037159d9c0aee",
+"02": "0835a885fa38beaeb3c3f80568beff135ac3a5aa232c347ff13ceee53c148ccc",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"44H0": {
+"00": "fe5cda7ffa6fde59b9620fdd4559df01c06dd2c6373f4f7406b037159d9c0aee",
+"02": "0835a885fa38beaeb3c3f80568beff135ac3a5aa232c347ff13ceee53c148ccc",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"45A0": {
+"00": "6a40801ff639c00f3fdc121071f6e8ba159cb290271fe6199330173d488e4f61",
+"02": "62f58dd27e271622598ee6eb12e63773ed5794c339d5a49c7f8b9737453a7345",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"45H0": {
+"00": "6a40801ff639c00f3fdc121071f6e8ba159cb290271fe6199330173d488e4f61",
+"02": "62f58dd27e271622598ee6eb12e63773ed5794c339d5a49c7f8b9737453a7345",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"46A0": {
+"00": "719dbea9243b4457c42368918db00f62d23ffe8f98adb5dee207ceef315716f0",
+"02": "d2a8c3ceb7fcc2331371c01d0f42ec8a86a163f98c0ffdc11685ff52d8304862",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"46H0": {
+"00": "719dbea9243b4457c42368918db00f62d23ffe8f98adb5dee207ceef315716f0",
+"02": "d2a8c3ceb7fcc2331371c01d0f42ec8a86a163f98c0ffdc11685ff52d8304862",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"50A0": {
+"00": "7f8e9fc3581c1fa122a4625582144bb73bc218443fc8a00d118c049d4faab7ee",
+"02": "d2a3c142574f4dfbdd7c494896ebe3d293e5960ea693004c599a77e2549e30c7",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"50H0": {
+"00": "7f8e9fc3581c1fa122a4625582144bb73bc218443fc8a00d118c049d4faab7ee",
+"02": "d2a3c142574f4dfbdd7c494896ebe3d293e5960ea693004c599a77e2549e30c7",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"51A0": {
+"00": "248c8e033ae3427e374e359b5ffbd291a7b8bb4ae832a3685ef8d603c87b944a",
+"02": "e2cf864d6f83839954363cc6b4626a8620f75e893cf22f7f92f926bc35b7dfa6",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"51H0": {
+"00": "248c8e033ae3427e374e359b5ffbd291a7b8bb4ae832a3685ef8d603c87b944a",
+"02": "e2cf864d6f83839954363cc6b4626a8620f75e893cf22f7f92f926bc35b7dfa6",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"52A0": {
+"00": "bb926382fcaa7cd8a6d1cb00544f5db2664101180b38850639d059866fe2b5db",
+"02": "16677e65afcfd07cb36e3492fb0a830372536c6d8eb3ac326573d20d773dfa3d",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"52H0": {
+"00": "bb926382fcaa7cd8a6d1cb00544f5db2664101180b38850639d059866fe2b5db",
+"02": "16677e65afcfd07cb36e3492fb0a830372536c6d8eb3ac326573d20d773dfa3d",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"53A0": {
+"00": "b129dbfb2063b1990c578a7e8a1cc11c4bc8df054d97a4443c78546d1130d8d5",
+"02": "826eebb3b6028f262900e01b628f01c48d51de03488a9b82aef753324b472159",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"53H0": {
+"00": "b129dbfb2063b1990c578a7e8a1cc11c4bc8df054d97a4443c78546d1130d8d5",
+"02": "826eebb3b6028f262900e01b628f01c48d51de03488a9b82aef753324b472159",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"54A0": {
+"00": "10f6cc71441fbcf38444fe9784fa19cefc9f5c9b5f09c764e30c945bf845c317",
+"02": "f260eddb8ea7d44c30293f9a0119abd63163dfd55a4cc6633712fa59862b040a",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"54H0": {
+"00": "10f6cc71441fbcf38444fe9784fa19cefc9f5c9b5f09c764e30c945bf845c317",
+"02": "f260eddb8ea7d44c30293f9a0119abd63163dfd55a4cc6633712fa59862b040a",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"55A0": {
+"00": "ac3378c06106dfcd75d98c294ca06004183d60482414c11a2b463e8ffb624e4e",
+"02": "afc055d844b10601a47a16369c92bb7ae03f3979b490fdb85da05047030de672",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"55H0": {
+"00": "ac3378c06106dfcd75d98c294ca06004183d60482414c11a2b463e8ffb624e4e",
+"02": "afc055d844b10601a47a16369c92bb7ae03f3979b490fdb85da05047030de672",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"56A0": {
+"00": "82a58dde024b8ef8916019d953af10d6b045a9c967d55bbcdc7ac403a1f89ee8",
+"02": "0c5ab1d27e8429ae6c5b1d9b34b8bfbaaf2e7821efe19482899a3265fe631845",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"56H0": {
+"00": "82a58dde024b8ef8916019d953af10d6b045a9c967d55bbcdc7ac403a1f89ee8",
+"02": "0c5ab1d27e8429ae6c5b1d9b34b8bfbaaf2e7821efe19482899a3265fe631845",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"57A0": {
+"00": "de0a27967238a98f3ce62e3032b6fe1c3850da34e5f2b9a22743f02293f8ab81",
+"02": "3bab2727e2bde5b5693d5d853e70b39e68c37791eaabb4e596e22823d35cc5f6",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"57H0": {
+"00": "de0a27967238a98f3ce62e3032b6fe1c3850da34e5f2b9a22743f02293f8ab81",
+"02": "3bab2727e2bde5b5693d5d853e70b39e68c37791eaabb4e596e22823d35cc5f6",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"58A0": {
+"00": "43f61d2b273517cef998f15898e8bfb0fe853aac6d73b197a390847a31bc1d58",
+"02": "f982c29cab25d83a54d13dffde2c9da91142629a7c570fe452d4dc3331404a72",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"58H0": {
+"00": "43f61d2b273517cef998f15898e8bfb0fe853aac6d73b197a390847a31bc1d58",
+"02": "f982c29cab25d83a54d13dffde2c9da91142629a7c570fe452d4dc3331404a72",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"59A0": {
+"00": "8c03dbb9d234c584bc0bec881775c0bb26bc912338a347fc8947454c49c63c0d",
+"02": "837f74cd4b5834d888405ba7ac76f28deb9f16fcb0befe41c442bd18348d6cac",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"59H0": {
+"00": "8c03dbb9d234c584bc0bec881775c0bb26bc912338a347fc8947454c49c63c0d",
+"02": "837f74cd4b5834d888405ba7ac76f28deb9f16fcb0befe41c442bd18348d6cac",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"60A0": {
+"00": "492bbe4afdac2c86d3419bc3328a629e3e3d5e69418086cbc8e7092b44e7f8f4",
+"02": "060c8da44285a60f1ca46c98e925eda8d7fbd2519eb337f69a96b28ce6dabd52",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"60H0": {
+"00": "492bbe4afdac2c86d3419bc3328a629e3e3d5e69418086cbc8e7092b44e7f8f4",
+"02": "060c8da44285a60f1ca46c98e925eda8d7fbd2519eb337f69a96b28ce6dabd52",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"61A0": {
+"00": "66cf62569c951fc1400921a0f6c7e6695ebf2101d879bcd0e0c4d013246c39d9",
+"02": "fee18eb0314af0b30d67ba242ac26679220b5b311d952f19103323d9dc63b774",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"61H0": {
+"00": "66cf62569c951fc1400921a0f6c7e6695ebf2101d879bcd0e0c4d013246c39d9",
+"02": "fee18eb0314af0b30d67ba242ac26679220b5b311d952f19103323d9dc63b774",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"62A0": {
+"00": "31746d73a7ef2de56ec703c7bcef96a4fff92bbc53bd89a15625453676bd451c",
+"02": "1a2c98a9a418cf71e09ef03689e51f073f46e19698ec74e758ede17290683919",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"62H0": {
+"00": "31746d73a7ef2de56ec703c7bcef96a4fff92bbc53bd89a15625453676bd451c",
+"02": "1a2c98a9a418cf71e09ef03689e51f073f46e19698ec74e758ede17290683919",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"63A0": {
+"00": "21c364c8d042a814dd3d157987d67af97d6b29210ef7503957c325dae316d6a3",
+"02": "2443aafbf3a1ff86a026810e9199b216fc2ab9d264663c7e1324e453b70d4950",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"63H0": {
+"00": "21c364c8d042a814dd3d157987d67af97d6b29210ef7503957c325dae316d6a3",
+"02": "2443aafbf3a1ff86a026810e9199b216fc2ab9d264663c7e1324e453b70d4950",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"64A0": {
+"00": "00796f5068cf19e59b7b5a0a193077d7d6fffeaef84178111e24ff9925d209be",
+"02": "6aaf813ea9ae2eb959d776f94c48157620cb579a110a1e958dfe9285542efd19",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"64H0": {
+"00": "00796f5068cf19e59b7b5a0a193077d7d6fffeaef84178111e24ff9925d209be",
+"02": "6aaf813ea9ae2eb959d776f94c48157620cb579a110a1e958dfe9285542efd19",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"65A0": {
+"00": "1b7f435c036712f2555b5e0b311ad0b52efa7a4ea32685f6fdf65dd210ab672d",
+"02": "1d447ffb580017977ac6fd00dfef129766ff7073ad98c7eaf2cabde8eaf188c1",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"65H0": {
+"00": "1b7f435c036712f2555b5e0b311ad0b52efa7a4ea32685f6fdf65dd210ab672d",
+"02": "1d447ffb580017977ac6fd00dfef129766ff7073ad98c7eaf2cabde8eaf188c1",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"66A0": {
+"00": "e98eec1f5db69d28def14271965f4e6b4357997cc2f207f67a79c35f05c68360",
+"02": "01b092f3b295813a0c027cbbbf81d4d7efc9b88f61eabc75365073248b1b312e",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"66H0": {
+"00": "e98eec1f5db69d28def14271965f4e6b4357997cc2f207f67a79c35f05c68360",
+"02": "01b092f3b295813a0c027cbbbf81d4d7efc9b88f61eabc75365073248b1b312e",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"67A0": {
+"00": "b81e26e2a716b319997c72f0e66a48bd474f1d04a1d70a1e86923bfde8599e7b",
+"02": "b70c716a35a2a89215131e55aace8c91e5e7177505013aa58f4e08a5db943fa4",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"67H0": {
+"00": "b81e26e2a716b319997c72f0e66a48bd474f1d04a1d70a1e86923bfde8599e7b",
+"02": "b70c716a35a2a89215131e55aace8c91e5e7177505013aa58f4e08a5db943fa4",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"68A0": {
+"00": "d7234ae3c9946214b383fe31cce6eec6369a3af508602e50bb4d55dec47765b7",
+"02": "4ded0c7768aa3aac9f685b3f439c3f9cbc224f94012364cab499a0bc3b710340",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"68H0": {
+"00": "d7234ae3c9946214b383fe31cce6eec6369a3af508602e50bb4d55dec47765b7",
+"02": "4ded0c7768aa3aac9f685b3f439c3f9cbc224f94012364cab499a0bc3b710340",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"69A0": {
+"00": "9fd0413ea2ee6eabd47a752b61ae7aafe2b625c9bdf0c52c7ec945c79401ca5b",
+"02": "91b2c01e30c9e6639a680b8daf98b44d2306f2a10e09fc723968214d3891e4bb",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"69H0": {
+"00": "9fd0413ea2ee6eabd47a752b61ae7aafe2b625c9bdf0c52c7ec945c79401ca5b",
+"02": "91b2c01e30c9e6639a680b8daf98b44d2306f2a10e09fc723968214d3891e4bb",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"70A0": {
+"00": "e68be2913a298cc6089f61925ca7714d79c4a1958e35b533fa94319c145d0a10",
+"02": "c39c981f3f6b11f96d4f332d2ad18ce0b11b5450d25213688f5aca5248cdc809",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"70H0": {
+"00": "e68be2913a298cc6089f61925ca7714d79c4a1958e35b533fa94319c145d0a10",
+"02": "c39c981f3f6b11f96d4f332d2ad18ce0b11b5450d25213688f5aca5248cdc809",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"71A0": {
+"00": "b9062e39d185ce8ebf6599b2578c4323ee605f56323ec1833b2334b8246ff6f5",
+"02": "b622ad140dbc6d8319187bff9446e22eedf7efd7ba53f350426d5b1ed8b99839",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"71H0": {
+"00": "b9062e39d185ce8ebf6599b2578c4323ee605f56323ec1833b2334b8246ff6f5",
+"02": "b622ad140dbc6d8319187bff9446e22eedf7efd7ba53f350426d5b1ed8b99839",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"72A0": {
+"00": "a2c51b5e3430182405b062c2b12240c4f0e305462a27433a58f0de4780208510",
+"02": "951530080e3fbecaab750c35c5d8cc800f32e39675c11a4a7ea9cba3b39807dc",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"72H0": {
+"00": "a2c51b5e3430182405b062c2b12240c4f0e305462a27433a58f0de4780208510",
+"02": "951530080e3fbecaab750c35c5d8cc800f32e39675c11a4a7ea9cba3b39807dc",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"73A0": {
+"00": "e3bc7f8966ae4f47ce668b873bd5a555ae5430f4fce303fb4e3c551394808e28",
+"02": "0b3b8bd6aa5adbcd193787087c0cac47d1ffaa7fd48ac1a9bdf8da020246438f",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"73H0": {
+"00": "e3bc7f8966ae4f47ce668b873bd5a555ae5430f4fce303fb4e3c551394808e28",
+"02": "0b3b8bd6aa5adbcd193787087c0cac47d1ffaa7fd48ac1a9bdf8da020246438f",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"74A0": {
+"00": "49638271efab346a2de2740ebf09bef32b87e939ed237d60098a6bbea6124225",
+"02": "a9b861549548a34e33336410d579443749f07f36c000ab235ad2eaf777fcee21",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"74H0": {
+"00": "49638271efab346a2de2740ebf09bef32b87e939ed237d60098a6bbea6124225",
+"02": "a9b861549548a34e33336410d579443749f07f36c000ab235ad2eaf777fcee21",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"75A0": {
+"00": "510c6d261f34be25011fd92f7ecdb7fe65750ecf870d1ee30f40868a2e38ab72",
+"02": "9189f677d5812a6e0d919af82fc052b1602b954409706c47d02257696fdb559b",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"75H0": {
+"00": "510c6d261f34be25011fd92f7ecdb7fe65750ecf870d1ee30f40868a2e38ab72",
+"02": "9189f677d5812a6e0d919af82fc052b1602b954409706c47d02257696fdb559b",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"76A0": {
+"00": "509018512c4b3a3e0a3476c3568f88f6b751e0a72886cb541bf90a59a2753342",
+"02": "d3d47e0f5f5157e804077c320fcd686556f863486d9fd0f0b4c9b9a010d4ba85",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"76H0": {
+"00": "509018512c4b3a3e0a3476c3568f88f6b751e0a72886cb541bf90a59a2753342",
+"02": "d3d47e0f5f5157e804077c320fcd686556f863486d9fd0f0b4c9b9a010d4ba85",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"77A0": {
+"00": "9bf47eb4a0030b76be3d198787e524d859725a9893355be528340d51cfd9402a",
+"02": "276f895a0cbcec7369e203f1ac758660baf96b3b579031ba82b22516ed895961",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"77H0": {
+"00": "9bf47eb4a0030b76be3d198787e524d859725a9893355be528340d51cfd9402a",
+"02": "276f895a0cbcec7369e203f1ac758660baf96b3b579031ba82b22516ed895961",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"78A0": {
+"00": "9331eafb9fe7cb36326650751001ccc29b4dd2d12741da8e7977e569014d5584",
+"02": "74fdc741badb7e6baa730b179dfab6735e69f31c4bbda8fc705a882554205f33",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"78H0": {
+"00": "9331eafb9fe7cb36326650751001ccc29b4dd2d12741da8e7977e569014d5584",
+"02": "74fdc741badb7e6baa730b179dfab6735e69f31c4bbda8fc705a882554205f33",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"79A0": {
+"00": "d72d81f6fe84880b97684dc184acf82db28987312a0a1c613b2e2157fb636f03",
+"02": "9746a282d329b1eb7e120bc057a80bc3a9d7b3dbf43ce65041591fb5afd73b80",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"79H0": {
+"00": "d72d81f6fe84880b97684dc184acf82db28987312a0a1c613b2e2157fb636f03",
+"02": "9746a282d329b1eb7e120bc057a80bc3a9d7b3dbf43ce65041591fb5afd73b80",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"80A0": {
+"00": "d06e16f4bba65ca46d8d8d186c4b9cafdd84ee5ad696b07ae2ccf3238818466d",
+"02": "a41e9ebe54bf6d2fb19ade30085a495c30880d931c10bdd28ade5c598bb2d4f9",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"80H0": {
+"00": "d06e16f4bba65ca46d8d8d186c4b9cafdd84ee5ad696b07ae2ccf3238818466d",
+"02": "a41e9ebe54bf6d2fb19ade30085a495c30880d931c10bdd28ade5c598bb2d4f9",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"81A0": {
+"00": "87c7f34a3d8070b75df0b0c72c1c4e25d9eac15c5e4c75e5ea67a1d4ce9f7c52",
+"02": "df40ddb3558806a046f79d54b1aaae2bcbad61bc24150e859573676fa7162d2b",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"81H0": {
+"00": "87c7f34a3d8070b75df0b0c72c1c4e25d9eac15c5e4c75e5ea67a1d4ce9f7c52",
+"02": "df40ddb3558806a046f79d54b1aaae2bcbad61bc24150e859573676fa7162d2b",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"82A0": {
+"00": "a016b5b343904d89a0be65512449c95d14717a029d27f82d3041a4cd54fee4a9",
+"02": "7ad8b83269b6a29e6b9e4a5084b78b096216353b01e7b4abbfa8d0f5d106d00a",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"82H0": {
+"00": "a016b5b343904d89a0be65512449c95d14717a029d27f82d3041a4cd54fee4a9",
+"02": "7ad8b83269b6a29e6b9e4a5084b78b096216353b01e7b4abbfa8d0f5d106d00a",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"83A0": {
+"00": "5344a0467463e32088a17e6466de000eaa86a82403aae132c03dd8b3354bae12",
+"02": "a9aa15e032a125bf781df00eb05632e6e92f4080c2a8c997ede4fc9972848fa6",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"83H0": {
+"00": "5344a0467463e32088a17e6466de000eaa86a82403aae132c03dd8b3354bae12",
+"02": "a9aa15e032a125bf781df00eb05632e6e92f4080c2a8c997ede4fc9972848fa6",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"84A0": {
+"00": "137b801e97f3cdda63f3807ee77b8cb74627efca4cac54c3b85959a31b8003c4",
+"02": "007202f79485dc020b96dab7f638215aab1d71832f608b989d9e6d0a70616d65",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"84H0": {
+"00": "137b801e97f3cdda63f3807ee77b8cb74627efca4cac54c3b85959a31b8003c4",
+"02": "007202f79485dc020b96dab7f638215aab1d71832f608b989d9e6d0a70616d65",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"85A0": {
+"00": "32fbb6a7835b6ce902ae44bf076eda0c50ff2502380e6738497f44c6fbdb375a",
+"02": "992a4c6de2f50d1293229e3d2878ac8b8b70c92b4fe521d16bd9d9d7a2da664d",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"85H0": {
+"00": "32fbb6a7835b6ce902ae44bf076eda0c50ff2502380e6738497f44c6fbdb375a",
+"02": "992a4c6de2f50d1293229e3d2878ac8b8b70c92b4fe521d16bd9d9d7a2da664d",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"95A0": {
+"00": "227248095845108c5421551d5caa1d70756bee05af2fc41a4ccfa70b301d6598",
+"02": "ee72a3be1a12717119633aafa68061cd8ecf67862813b2c1e8be547b3dc03b38",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"95H0": {
+"00": "227248095845108c5421551d5caa1d70756bee05af2fc41a4ccfa70b301d6598",
+"02": "ee72a3be1a12717119633aafa68061cd8ecf67862813b2c1e8be547b3dc03b38",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"96A0": {
+"00": "6ef54ecce2455885f3d97966c7e69b1cfc433356ad1accc9421c5e95e18569eb",
+"02": "db72486f20693c3ead47560a5864da48543b9ad450459bdd64f1669785b9152c",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"96H0": {
+"00": "6ef54ecce2455885f3d97966c7e69b1cfc433356ad1accc9421c5e95e18569eb",
+"02": "db72486f20693c3ead47560a5864da48543b9ad450459bdd64f1669785b9152c",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"97A0": {
+"00": "84f76879522f236593e023acd24c8f41aa9ff2672ab298d7834cb35614831250",
+"02": "c50ad213bb22c96838d0bf073cde64a6149acbc219905e4e88102b0455934788",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"97H0": {
+"00": "84f76879522f236593e023acd24c8f41aa9ff2672ab298d7834cb35614831250",
+"02": "c50ad213bb22c96838d0bf073cde64a6149acbc219905e4e88102b0455934788",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"98A0": {
+"00": "ba2f5c615bc83edfa25ca3c9da0d2eeece55e99c378525ab1c9127797397c7ab",
+"02": "ad1011427a23d240e69100ea327b5c87cda43034d93735eda7ff1890088d43f3",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"98H0": {
+"00": "ba2f5c615bc83edfa25ca3c9da0d2eeece55e99c378525ab1c9127797397c7ab",
+"02": "ad1011427a23d240e69100ea327b5c87cda43034d93735eda7ff1890088d43f3",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"99A0": {
+"00": "6b9023a1d868b11115d62e5195759dfdd3e65a993ba68789cda02a01b2a56c78",
+"02": "332f0f32998886782345d278842ac1a24be159a5e81e93e4b07c5aec68c695e5",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+},
+"99H0": {
+"00": "6b9023a1d868b11115d62e5195759dfdd3e65a993ba68789cda02a01b2a56c78",
+"02": "332f0f32998886782345d278842ac1a24be159a5e81e93e4b07c5aec68c695e5",
+"era": "today",
+"year": "today (no year: league, conference, created or fictional team)"
+}
+}
+}

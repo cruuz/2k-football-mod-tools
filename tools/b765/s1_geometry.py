@@ -18,7 +18,6 @@ from pathlib import Path
 import shutil
 import struct
 import sys
-import tempfile
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,6 +27,7 @@ for directory in (ROOT, ROOT / "tools"):
 
 from mod_editor.core import nfl2k5_modern_metlife as ml  # noqa: E402
 from mod_editor.core import nfl2k5_models as models  # noqa: E402
+from mod_editor.core import platform_compat  # noqa: E402
 from mod_editor.core import nfl2k5_scne_builder as builder  # noqa: E402
 
 SCHEMA = "b765_s1_geometry_export/v1"
@@ -474,7 +474,7 @@ def write_atomic(path: Path, payload: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     # mkstemp creates binary descriptors; add O_BINARY/O_NOFOLLOW on explicit
     # opens as required by the shared Windows binary-data guard.
-    descriptor, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    descriptor, temporary = platform_compat.temporary_file(prefix=f".{path.name}.", dir=path.parent)
     try:
         os.close(descriptor)
         descriptor = os.open(temporary, os.O_WRONLY | os.O_TRUNC

@@ -16,7 +16,7 @@ category asks the new pools for the players it fielded in retail, by rule, per c
 * front shape ``(#DE, #DT)`` in the category decides the rule;
 * **Prevent** (type 0x10, b776-de1): the retail slot 0 is a linebacker that drops in every Prevent coverage
   (``OLB0`` in 31 books; ``ILB1`` in MIA and reference), while its three linemen (``DE1 DE0 DT0``) rush. The old odd rule
-  made slot 0 an EDGE, so the team's first edge rusher dropped into zone or man on all six Prevent coverage plays (Noah,
+  made slot 0 an EDGE, so the team's first edge rusher dropped into zone or man on all six Prevent coverage plays (the owner,
   SB XLII moment: "Strahan in coverage, he's an edge, why would the edge be in coverage"). Prevent now takes the even
   rule: OLB codes become LB codes, DE stays EDGE, DT stays interior, which fields ``LB1 EDGE EDGE DT0``;
 * **odd front** ``(2, 1)`` (3-4, 3-4 Nickel/Dime, 3-3, 3-2, Dime Odd): the DT and DE codes
@@ -139,6 +139,21 @@ def _require(condition: bool, message: str) -> None:
         raise RecodeError(message)
 
 
+class OuterIndexError(RecodeError, IndexError):
+    """An outer entry index past this archive's table (a pack 0 shorter than the game's). It is a ValueError, so the
+    readers' "foreign" handlers catch it, and still an IndexError for any caller that catches that."""
+
+
+class _OuterEntries(list):
+    def __getitem__(self, key):
+        try:
+            return super().__getitem__(key)
+        except IndexError:
+            if isinstance(key, slice):
+                raise
+            raise OuterIndexError(f"the archive has no outer entry {key} (it has {len(self)})") from None
+
+
 def code_label(code: int, pooled: bool = False) -> str:
     kind, variant = code & 0x1F, code >> 5
     name = (POOL_LABELS.get(kind) if pooled else None) or (KIND_NAMES[kind] if kind < len(KIND_NAMES) else f"k{kind}")
@@ -210,7 +225,7 @@ def recode_codes(codes: Sequence[int], formation_type: int, *, prevent_two_edges
         used: set[int] = set()
         olbs = [i for i, k in enumerate(kinds) if k == KIND_OLB]
         if len(olbs) == 1 and len(des) == 2:
-            # b776 de2 (Noah, 10/18: the two outermost slots of the line are EDGE): a three-down sub-package with ONE
+            # b776 de2 (10/18: the two outermost slots of the line are EDGE): a three-down sub-package with ONE
             # outside backer (BAL / HOU / NE nickel and dime, the 3-2 and the Dime Odd) has a three-man line plus that
             # edge.  The strong end (variant 0, the 5-technique) stands outside the nose and the other end, so he is the
             # second EDGE; the other end is an interior lineman.
@@ -227,8 +242,7 @@ def recode_codes(codes: Sequence[int], formation_type: int, *, prevent_two_edges
                 out[i] = make_code(KIND_DE, variants[i])
         return out, rule
     if rule in ("five_two", "six_front"):
-        # The two lowest-numbered ends are the line's edge men (EDGE); a third end is an interior lineman.  Noah (10/18):
-        # the two outermost slots of the line are EDGE, everything between them a DT.  The retail 3-3 goal line puts
+        # The two lowest-numbered ends are the line's edge men (EDGE); a third end is an interior lineman.  10/18: the two outermost slots of the line are EDGE, everything between them a DT.  The retail 3-3 goal line puts
         # its three ends at slots 0, 1 and 5 with the highest-numbered one in slot 1, inside the others.
         des = sorted((i for i, k in enumerate(kinds) if k == KIND_DE), key=lambda i: (variants[i], i))
         used = {variants[i] for i, k in enumerate(kinds) if k == KIND_DT}
@@ -334,7 +348,7 @@ class OuterImage:
         count, reserved, _populated = struct.unpack_from("<III", header, 0)
         _require(reserved == 0 and 1 <= count <= 1_000_000, "implausible outer archive header")
         table = self.read(HEADER_SIZE, 12 * count)
-        entries: list[OuterEntry] = []
+        entries: list[OuterEntry] = _OuterEntries()
         previous_end = 0
         for index in range(count):
             name_id, size, offset_blocks = struct.unpack_from("<III", table, 12 * index)

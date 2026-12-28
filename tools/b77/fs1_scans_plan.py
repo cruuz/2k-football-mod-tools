@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """fs1: plan which real face scan every moment and classic player gets (offline; reads two discs, writes data).
 
-Noah, 2026-10-18: "Eli Manning MVP. We should use Eli's actual face scan if we still have it, for any player that
-actually has their face scan in the game." This tool decides, for every player of the 35 retail-moment rosters, the 50
+Every player whose face scan is in the game wears it (2026-10-18). This tool decides, for every player of the 35 retail-moment rosters, the 50
 added-moment team-seasons and the 24 classic teams:
 
   own-2026   a current main-roster record of the same person (the existing rule; also found by last name + birth date

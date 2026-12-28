@@ -54,6 +54,17 @@ class WriterTests(unittest.TestCase):
         self.assertEqual(self.receipt["changed_bytes"], sum(a != b for a, b in zip(self.retail, self.patched)) + len(self.patched) - len(self.retail))
         self.assertEqual(len(self.patched), space.SCALE3_FILE_SIZE)  # b778-xs1: v3 extent
 
+    def test_career_mode_and_this_owner_accept_each_other_in_both_orders(self):
+        # Career mode hashes the whole play description (0xBCDA0, 0x17A0 bytes), where two of these hooks sit.
+        from mod_editor.core import nfl2k5_my_career_mode as career
+        from tests.nfl2k5_allocator_stack import production_union
+        base = space.apply(self.retail, production_union(), scaleout=True)[0]
+        for order in ((patch, career), (career, patch)):
+            payload = base
+            for owner in order:
+                payload = owner.apply(payload)[0]
+            self.assertEqual((patch.status(payload), career.status(payload)), ("applied", "applied"))
+
     def test_each_hook_refuses_mixed_or_foreign_before_mutation(self):
         for name, (va, before, _) in {**patch.BRANCHES, **patch.HOOKS}.items():
             with self.subTest(name=name):
@@ -438,6 +449,32 @@ class InstructionTests(unittest.TestCase):
                     m.run(0xD62E0,(0,128,m.SPOT,m.SPOT+4),{UC_X86_REG_EAX:127})
                     self.assertEqual([m.get(m.SPOT),m.get(m.SPOT+4)],expected)
 
+    def test_returned_try_tells_both_coaches_how_it_went(self):
+        # b81 #65: the coach whose team gave up the two points is as angry as the game allows, the other as happy; a
+        # try safety and every other play leave both records alone. {total, last play} per coach, home first.
+        for outcome in (1, 6):
+            for drive_team in (0, 1):
+                td_team = drive_team ^ (outcome == 6)
+                for event, scorer in ((5, 1 - td_team), (5, td_team), (2, td_team), (2, 1 - td_team), (0, 1 - td_team)):
+                    m = Machine(self.patched)
+                    m.set(0xE53800, 0)
+                    m.set(patch.DRIVE_RING, outcome << 26 | drive_team << 21)
+                    m.set(m.SNAPSHOT, 3)
+                    m.set(m.SNAPSHOT + 0x354, event)
+                    m.set(m.SNAPSHOT + 0x358, m.TEAM[scorer])
+                    m.set(m.SNAPSHOT + 0x35C, m.PLAYER[scorer])
+                    before = [500.0, 500.0, -300.0, -300.0]
+                    cells = [patch.COACH_MOOD + n for n in (0, 4, 24, 28)]
+                    for cell, value in zip(cells, before):
+                        m.float(cell, value)
+                    m.run(0xCD88A, registers={UC_X86_REG_EAX: patch.DRIVE_RING, UC_X86_REG_ESI: m.SNAPSHOT},
+                          stop=(0xCD909 if event == 2 or (event == 5 and scorer != td_team) else 0xCD890))
+                    expected = before
+                    if event == 5 and scorer != td_team:
+                        expected = [-1200.0, -1200.0, 1200.0, 1200.0] if td_team == 0 else [1200.0, 1200.0, -1200.0, -1200.0]
+                    got = [struct.unpack("<f", struct.pack("<I", m.get(cell)))[0] for cell in cells]
+                    self.assertEqual(got, expected, (outcome, drive_team, event, scorer))
+
     def test_all_retail_history_outcomes_and_subtypes_unchanged(self):
         for outcome in range(8):
             for subtype in range(5):
@@ -558,6 +595,22 @@ class InstructionTests(unittest.TestCase):
             # Execute the retail wide-character append routine too.
             m.run(0x30DB0,registers={UC_X86_REG_ECX:m.SPOT,UC_X86_REG_EDX:pointer})
             self.assertEqual(bytes(m.u.mem_read(m.SPOT,len(raw))),raw)
+
+    def test_returned_try_is_not_described_as_a_loss(self):
+        loss, returned = "%s ran %s for loss of %d yard%c", "%s returned the try"
+        scored, ring = 0x10000000, 0xE57474
+        for flags, subtype, text in ((scored, 5, returned), (scored | 0x70, 5, loss), (scored | 0x10, 5, loss),
+                                     (scored | 0x40, 5, loss), (scored | 0x50, 5, returned), (0, 5, loss),
+                                     (scored, 2, loss), (scored, 6, loss), (scored, 7, loss)):
+            for drive in (0, 9, 127):
+                m = Machine(self.patched)
+                event = m.SPOT + 0x100
+                m.set(event, flags | drive << 7 | 1)
+                m.set(ring + 4 * drive, subtype << 29)
+                m.run(0xBCF32, registers={UC_X86_REG_EDI: event}, stop=0xBD56F)
+                raw = bytes(m.u.mem_read(m.reg(UC_X86_REG_EDX), 2 * (len(text) + 1)))
+                self.assertEqual(raw.decode("utf-16-le"), text + "\0", (hex(flags), subtype, drive))
+                self.assertEqual(m.reg(UC_X86_REG_EDI), event)
 
     def test_cpu_try_acquisition_chooses_return_not_kick_touchback_wait(self):
         # The existing return-vs-wait selector restricts its wait branch to

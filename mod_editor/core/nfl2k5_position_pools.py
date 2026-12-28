@@ -99,7 +99,7 @@ Beta 65 creation and remaining consumers:
 * CAP, trade-needs and depth long names use Linebacker; 3-4 interior tabs
   drawing from enum 15 say DT. EDGE rename owns CAP's seventh name consumer.
 
-Team ratings, the sim's unit strengths and the depth-chart row counts (2026-09-03 night, after Noah's
+Team ratings, the sim's unit strengths and the depth-chart row counts (2026-09-03 night, after the owner's
 playtest: "defense is 19, overall 60, offense 80 for the Falcons, and most teams are similar"):
 
 * The team OFFENSE / DEFENSE / OVERALL bars (team select ``FUN_0031f1d0`` -> ``FUN_000c4830`` /
@@ -110,7 +110,7 @@ playtest: "defense is 19, overall 60, offense 80 for the Falcons, and most teams
   weighted 1.0, the rest by the bench weight) and an entry whose position has no players contributes
   ZERO while its weight stays in the denominator.  The retired OLB enum carries 25/185 of the defense-A
   and 55/225 of the defense-B weight, so every one-pool team lost 60-75 defense points (emulated:
-  Falcons 85.2 -> 19.4, exactly Noah's screen).  Fix (data): every OLB entry of the six defensive
+  Falcons 85.2 -> 19.4, exactly the owner's screen).  Fix (data): every OLB entry of the six defensive
   tables (``0x4F16A0`` defense A, ``0x4F17E0`` defense B, ``0x4F1208`` coverage, ``0x4F1388`` front vs
   run, ``0x4F1468`` run support, ``0x4F14D0`` front vs pass) now reads the LB pool (position 11) and
   every LB entry counts three starters (``starters`` 2 = rank/side < 2 = MIKE, WILL, SAM), the two
@@ -743,6 +743,8 @@ def filter_list_states(payload: bytes) -> dict[str, str]:
 
 def filter_list_status(payload: bytes) -> str:
     """Retail = retained, applied = removed; a partial compaction is foreign."""
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     states = set(filter_list_states(payload).values())
     return next(iter(states)) if len(states) == 1 else "foreign"
 
@@ -854,6 +856,8 @@ def status(payload: bytes, *, linebacker_penalty_fix: bool = True, depth_chart_t
     upgradeable. A partially written repair or any foreign site still refuses.
     """
 
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     by_site = site_states(payload, linebacker_penalty_fix=linebacker_penalty_fix,
                              depth_chart_third_starter=depth_chart_third_starter,
                              include_filter_lists=False)

@@ -48,7 +48,7 @@ lists in `ASTRA_STADIUM_EDITOR_REPORT.md`.
    fit. Review the quantized preview. Undo reverses the whole bundle import.
 8. Save the project and use the normal Mod Studio build to create a new game
    copy. The source disc is never edited. Record the build receipt and perform
-   Noah's visibility, load, replay and restore checks before sharing a mod.
+   the owner's visibility, load, replay and restore checks before sharing a mod.
 
 The new workflow card and updated receipt wording require the protected
 `studio_qt.py` wiring in `WIRING.md`. The existing export and texture-import
@@ -115,8 +115,7 @@ were tested in Blender 4.0.2 with a real Models export. They are **not approved
 or bundled**. An untouched Fast Template Export changed 148,712 BIN bytes,
 including positions in the wrong coordinate axes. Moving a handle also used
 the wrong axes. The exporter can overwrite the original template and does
-not write its two output files transactionally. See the
-[review and byte evidence](../../ASTRA_STADIUM_BLENDER_ADDONS_REPORT.md).
+not write its two output files transactionally.
 
 These add-ons target **Models > Export, then Models > Import**. The Stadiums
 export has textures and UVs but does not supply their required vertex-ID
@@ -130,4 +129,4 @@ generated beside each Models export and review its import receipt.
 Any future bundled version must credit the community contributor. The
 submitted `author: OpenAI` metadata does not establish OpenAI authorship or
 endorsement. Game appearance, visibility, collision and loading remain
-**EXPERIMENTAL / UNWITNESSED** until Noah performs the report's witness checks.
+**EXPERIMENTAL / UNWITNESSED** until the owner performs the report's witness checks.

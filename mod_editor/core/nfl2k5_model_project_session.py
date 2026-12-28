@@ -10,10 +10,10 @@ import json
 import os
 from pathlib import Path
 import shutil
-import tempfile
 import zipfile
 
 from . import nfl2k5_model_project as P
+from . import platform_compat
 from . import nfl2k5_models as M
 from mod_editor.studio.session import StudioSession, _SessionUndo, _replace_atomic, BACKEND_SCHEMA
 from mod_editor.studio import project_archive as archive
@@ -189,7 +189,7 @@ class ModelProjectSession(StudioSession):
         destination = archive._destination(Path(destination))
         payload = P.canonical(list(self.model_records))
         P.require(len(payload) <= P.MAX_BYTES, "Model project changes exceed 64 MiB.")
-        with tempfile.TemporaryDirectory(prefix=".model-project-", dir=destination.parent) as folder:
+        with platform_compat.temporary_directory(prefix=".model-project-", dir=destination.parent) as folder:
             base = Path(folder)/"base.2k5mod"
             staged = archive.platform_compat.temporary_sibling(destination)
             super().save_shareable_project(base, allow_empty=True)
@@ -220,7 +220,7 @@ class ModelProjectSession(StudioSession):
             for member in record["members"]:
                 P.restore_member(model_source, member, record)
             warnings.extend(P.recheck_files(record))
-        with tempfile.TemporaryDirectory(prefix=".model-open-", dir=self.root) as folder:
+        with platform_compat.temporary_directory(prefix=".model-open-", dir=self.root) as folder:
             base = Path(folder)/"base.2k5mod"
             _copy_archive(source, base, document)
             pending = {r["target"]: copy.deepcopy(r) for r in records}

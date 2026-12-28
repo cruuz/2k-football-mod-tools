@@ -13,19 +13,24 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import struct
 import tempfile
 from typing import Mapping
 import zlib
 
 from PIL import Image, ImageOps
 
+from . import texture_import
 from .backend import PRODUCT_ROOT, ensure_tools_importable
 from .helmet_crest_design import RETAIL_CREST_PROFILE
 
 ensure_tools_importable()
+import apf_custom_team_appearance_patch as appearance
 import apf_field_art_patch as field_writer
 import apf_number_texture_patch as number_writer
 import apf_outer
+import apf_room
+import apf_roster
 import apf_uniform_inventory
 
 THUMBNAIL_VERSION = "team-art-v1"
@@ -55,6 +60,8 @@ class ArtPackage:
     label: str
     retail_teams: tuple[str, ...]
     layers: tuple[ArtLayer, ...]
+    # Logos only: (team, the six colors the game paints on logo_l0 and logo_l1 red, green, blue)
+    region_colors: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
     @property
     def key(self):
@@ -75,6 +82,33 @@ def labels(family):
         return {}
     document = json.loads(path.read_text(encoding="utf-8"))
     return {int(row["outer_index"]): str(row["team"]) for row in document["labels"]}
+
+
+def logo_region_colors(index_0a):
+    """Which team color fills each mask area of a logo, per logo and built-in team.
+
+    A logo selector is eight bytes: the logo number, one unknown byte, then six
+    palette numbers for red, green and blue of logo_l0 and of logo_l1. Every
+    team has its own order, so one mask can come out with colors swapped on
+    another team.
+    """
+    body, _source = apf_roster.load_roster(index_0a)
+    tables, _root = apf_roster.parse_root(body)
+    teams, result = tables[appearance.TEAM_TABLE_INDEX], defaultdict(dict)
+    _, named = apf_uniform_inventory._load_team_selectors(index_0a)
+    for team in named:
+        if team["slot_kind"] != "built_in_team":
+            continue
+        config = apf_roster.resolve_relative(
+            body, teams.offset + int(team["team_index"]) * teams.stride + appearance.TEAM_CONFIG_POINTER, "team config")
+        selector = apf_roster.resolve_relative(body, config + appearance.SELECTOR_LOGO_SLOT * 4, "logo selector")
+        palette = apf_roster.resolve_relative(body, config + appearance.CONFIG_HOME_PALETTE_POINTER, "home palette")
+        order = body[selector + 2:selector + appearance.SELECTOR_STRIDE]
+        if max(order) >= appearance.PALETTE_COLOR_COUNT:
+            continue
+        result[body[selector]][str(team["display_name"])] = tuple(
+            f"#{struct.unpack_from('>I', body, palette + color * 4)[0] & 0xFFFFFF:06X}" for color in order)
+    return {logo: tuple(sorted(rows.items())) for logo, rows in result.items()}
 
 
 def inventory(source, catalog):
@@ -131,6 +165,7 @@ def inventory(source, catalog):
         grouped[(family, asset.outer_index)].append(ArtLayer(name, asset.asset_id, asset.inner_index,
                                                             width, height, codec, writable,
                                                             item.asset_id if item else None))
+    region_colors = logo_region_colors(source.index_0a)
     maps = {family: labels(family) for family in ("logo", "textlogo", "endzone")}
     result = []
     for (family, outer), layers in grouped.items():
@@ -138,7 +173,8 @@ def inventory(source, catalog):
         retail = tuple(sorted(uses.get((family, index), ())))
         label = maps.get(family, {}).get(outer) or ", ".join(retail) or f"Entry {outer}"
         layers.sort(key=lambda layer: layer.name)
-        result.append(ArtPackage(family, outer, name, index, label, retail, tuple(layers)))
+        result.append(ArtPackage(family, outer, name, index, label, retail, tuple(layers),
+                                 region_colors.get(index, ()) if family == "logo" else ()))
     return tuple(sorted(result, key=lambda package: (package.family, package.outer_index)))
 
 
@@ -198,30 +234,32 @@ def stage_package(session, package, supplied: Mapping[str, Path], *, allow_simpl
         raise ValueError("The selected Team Art package changed. Select it again.")
     required = {layer.name for layer in package.layers}
     if not supplied or not set(supplied) <= required:
-        raise ValueError("Choose PNGs for the named layers in this package.")
-    if package.family != "number" and set(supplied) != required:
+        raise ValueError("Choose pictures for the named layers in this package.")
+    if package.family == "logo":
+        if "logo_l0" not in supplied:
+            raise ValueError("Choose the main logo picture (logo_l0). The second layer (logo_l1) is optional.")
+    elif package.family != "number" and set(supplied) != required:
         raise ValueError("Choose every layer together: " + ", ".join(sorted(required)))
     if not package.writable:
         raise ValueError("This package has no complete replacement writer.")
-    for layer in package.layers:
-        if layer.name not in supplied:
-            continue
-        with Image.open(supplied[layer.name]) as image:
-            image.load()
-            if image.format != "PNG" or image.size != (layer.width, layer.height):
-                raise ValueError(f"{layer.name} needs a {layer.width}×{layer.height} PNG.")
+    # Size and format are converted by the session's import step.
     if package.family == "number":
         # Refit the entire shared budget, including digits already in this project.
         combined = {mod.metadata["name"]: mod.replacement_path for mod in session.modifications
                     if mod.kind == "number_texture" and mod.metadata.get("entry_index") == package.outer_index}
-        combined.update(supplied)
-        number_writer.build_package_patch(session.source.index_0a, package.outer_index, combined)
+        with tempfile.TemporaryDirectory(prefix="apf-digits-") as folder, apf_room.moving():
+            for layer in package.layers:
+                if layer.name in supplied:
+                    contract = "number_normal" if layer.name.endswith("_normal") else "number_color"
+                    combined[layer.name], _notes = texture_import.prepare(
+                        supplied[layer.name], layer.width, layer.height, contract, Path(folder))
+            number_writer.build_package_patch(session.source.index_0a, package.outer_index, combined)
     result = []
     with session.atomic_edit():
         if package.family == "logo":
             result.append(session.replace_helmet_crest_design(supplied["logo_l0"], profile=RETAIL_CREST_PROFILE,
                           crest_asset_index=package.catalog_index, crest_outer_entry_index=package.outer_index,
-                          detail_png=supplied["logo_l1"],
+                          detail_png=supplied.get("logo_l1"),
                           **({"allow_simplification": False} if not allow_simplification else {})))
         else:
             for layer in package.layers:

@@ -162,11 +162,52 @@ class SyntheticImageTests(unittest.TestCase):
         install_for_class(cls, cls.root / "neutral-marks")
         cls.outers = synthetic_outers()
         cls.disc = disc(cls.root / "fixture", cls.outers)
+        # the made-up replay wipe carries only the textured materials; colour those of them the option colours
+        found = {row["name"] for row in cls.replay_wipe(cls.outers[3114]).scene["materials"]}
+        colours = {name: value for name, value in wipes.MATERIAL_COLOURS["replay_wipe"].items() if name in found}
+        assert colours
+        for table, value in ((wipes.MATERIAL_COLOURS, colours), (wipes.CORNER_COLOURS, ())):
+            colouring = mock.patch.dict(table, {"replay_wipe": value})
+            colouring.start()
+            cls.addClassCleanup(colouring.stop)
         cls.pins = wipes.record_pins(cls.disc.path, None)
+
+    @staticmethod
+    def replay_wipe(outer: bytes):
+        start = wipes.WIPE_SLOT
+        size = 32 + int.from_bytes(outer[start + 4:start + 8], "little")
+        return scenes.open_resource(outer[start:start + size], outer_index=3114, chunk_index=1)
 
     @classmethod
     def tearDownClass(cls) -> None:
         cls.temp.cleanup()
+
+    def test_the_replay_wipe_colours_change_only_their_three_colour_bytes(self) -> None:
+        parsed = self.replay_wipe(self.outers[3114])
+        size = self.pins["resources"][0]["span_size"]
+        before = self.outers[3114][wipes.WIPE_SLOT:wipes.WIPE_SLOT + size]
+        after = wipes._recolour("replay_wipe", parsed, before)
+        rows = {row["name"]: 32 + row["record_offset"] + 24 for row in parsed.scene["materials"]}
+        allowed = {rows[name] + i for name in wipes.MATERIAL_COLOURS["replay_wipe"] for i in range(3)}
+        self.assertTrue({i for i, (a, b) in enumerate(zip(before, after)) if a != b} <= allowed)
+        for name, colour in wipes.MATERIAL_COLOURS["replay_wipe"].items():
+            self.assertEqual(int.from_bytes(after[rows[name]:rows[name] + 3], "little"), colour, name)
+        self.assertIs(wipes._recolour("scoreboard", parsed, before), before)
+
+    def test_orange_corners_turn_red_and_white_corners_stay(self) -> None:
+        corners = [(0x33, 0xCC, 0xFF, 0x80), (255, 255, 255, 0x40), (0, 0x66, 0xE9, 7)]      # B, G, R, opacity
+        body = b"".join(b"\x11" * 12 + bytes(corner) for corner in corners)
+        shape = dict(name="flash", vertex_count=3, attribute_descriptors=[dict(format_name="D3DCOLOR", stream_index=0, byte_offset=12)],
+                     vertex_streams=[dict(offset=0, stride=16)])
+        parsed = mock.Mock(raw=True, system_bytes=len(body), video_bytes=0, scene=dict(materials=[], shapes=[shape]))
+        with mock.patch.dict(wipes.MATERIAL_COLOURS, {"made up": {}}), mock.patch.dict(wipes.CORNER_COLOURS, {"made up": ("flash",)}):
+            after = wipes._recolour("made up", parsed, bytes(32) + body)[32:]
+        got = [tuple(after[16 * i + 12:16 * i + 16]) for i in range(3)]
+        self.assertEqual(got[1], corners[1])
+        for (blue, green, red, alpha), was in ((got[0], corners[0]), (got[2], corners[2])):
+            self.assertGreater(red, 3 * max(blue, green))
+            self.assertEqual(alpha, was[3])
+        self.assertEqual([after[16 * i:16 * i + 12] for i in range(3)], [b"\x11" * 12] * 3)
 
     def copy(self, name: str) -> Path:
         target = self.root / name
@@ -307,8 +348,8 @@ class BuildWiringTests(unittest.TestCase):
         self.assertIs(plan.espn_wipes_boards_2026, False)
         self.assertIn("espn_wipes_boards_2026", plan.to_recipe())
         for name, values in mod_build.PRESETS.items():
-            self.assertIs(values["espn_wipes_boards_2026"], False, name)
-            self.assertIs(mod_build.apply_preset(plan, name).espn_wipes_boards_2026, False, name)
+            self.assertIs(values["espn_wipes_boards_2026"], name == "softdrink_experimental", name)
+            self.assertIs(mod_build.apply_preset(plan, name).espn_wipes_boards_2026, name == "softdrink_experimental", name)
         self.assertEqual(mod_build.availability()["espn_wipes_boards_2026"], wipes.available())
         self.assertIn("espn_wipes_boards_2026", build_settings.FEATURE_KEYS)
         saved = build_settings.build_settings({"espn_wipes_boards_2026": True})
@@ -325,7 +366,7 @@ class BuildWiringTests(unittest.TestCase):
             root = Path(raw)
             xbe = root / "default.xbe"
             xbe.write_bytes(_build_synthetic_xbe())
-            with self.assertRaisesRegex(ValueError, r"need a disc image"):
+            with self.assertRaisesRegex(ValueError, r"it needs a disc image.*No disc was made"):
                 mod_build.build(mod_build.BuildPlan(str(xbe), str(root / "out.xbe"), espn_wipes_boards_2026=True))
             with self.assertRaisesRegex(ValueError, "must be Off or On"):
                 mod_build.build(mod_build.BuildPlan(str(xbe), str(root / "out2.xbe"), espn_wipes_boards_2026=1))
@@ -334,15 +375,27 @@ class BuildWiringTests(unittest.TestCase):
 
     def test_the_build_step_lands_in_the_receipt(self) -> None:
         from test_mod_build_performance import synthetic_disc
-        calls = []
+        calls, panels_on = [], []      # the copies each stand-in has written: those read back as applied, like the real ones
+
+        def reads(kept, written):
+            return lambda path: "applied" if Path(path) in written else kept
+
+        def put_panels(target, *, progress=None, widescreen):
+            panels_on.append(Path(target))
+            return {"state": "applied", "wide": widescreen}
 
         def apply_to_image(target, *, progress=None, pins=None, marks_pack=None):
             self.assertEqual(marks_pack, "chosen-pack")
             calls.append(Path(target))
             return {"state": "applied", "label": wipes.LABEL, "resources": [], "written": 6, "refused": wipes.REFUSED}
 
-        stand_in = types.SimpleNamespace(image_status=lambda source: "retail", available=lambda *_: True, validate_art=lambda root: self.assertEqual(root, "chosen-pack"),
+        stand_in = types.SimpleNamespace(BUILD_CAPTION=wipes.BUILD_CAPTION, image_status=reads("retail", calls), available=lambda *_: True, validate_art=lambda root: self.assertEqual(root, "chosen-pack"),
                                          apply_to_image=apply_to_image)
+        overlay = types.SimpleNamespace(STEP="espn_panels_2026", image_status=reads("retail", panels_on), is_widescreen=lambda target: True, apply_to_image=put_panels)
+        # the halftime show's guard comes with the pop-ups; the made-up program has none of its routines
+        guarded = []
+        guard = types.SimpleNamespace(status=lambda payload: "applied" if payload in guarded else "retail",
+                                      apply=lambda payload: (guarded.append(payload) or payload, {}))
         real = mod_build._core_module
         with tempfile.TemporaryDirectory(prefix="espn-wipes-build-") as raw:
             root = Path(raw)
@@ -350,14 +403,31 @@ class BuildWiringTests(unittest.TestCase):
             synthetic_disc(source)
             original = source.read_bytes()
             with mock.patch.object(mod_build, "_core_module",
-                                   side_effect=lambda name: stand_in if name == "nfl2k5_espn_wipes_boards" else real(name)):
+                                   side_effect=lambda name: {"nfl2k5_espn_wipes_boards": stand_in, "nfl2k5_espn_panels": overlay, "nfl2k5_show_block_guard": guard}.get(name) or real(name)):
                 receipt = mod_build.build(mod_build.BuildPlan(str(source), str(root / "out.iso"),
                                                               espn_wipes_boards_2026=True, official_marks_pack="chosen-pack"))
-            self.assertEqual(len(calls), 1)
+            # a disc of an earlier beta (mixed) builds too; pop-ups of a test version say what to do, before any copy
+            stand_in.image_status, overlay.image_status = reads("mixed", calls), (lambda source: "foreign")
+            with mock.patch.object(mod_build, "_core_module",
+                                   side_effect=lambda name: {"nfl2k5_espn_wipes_boards": stand_in, "nfl2k5_espn_panels": overlay, "nfl2k5_show_block_guard": guard}.get(name) or real(name)):
+                plan = mod_build.BuildPlan(str(source), str(root / "out2.iso"), espn_wipes_boards_2026=True, official_marks_pack="chosen-pack")
+                with self.assertRaisesRegex(ValueError, "Build from your unmodified retail disc"):
+                    mod_build.build(plan)
+                self.assertFalse((root / "out2.iso").exists())
+                overlay.image_status = lambda source: "retail"      # pop-ups that do not read back: no disc
+                with self.assertRaisesRegex(ValueError, "did not read back from the disc as written. No disc was made"):
+                    mod_build.build(plan)
+                self.assertFalse((root / "out2.iso").exists())
+                overlay.image_status = reads("retail", panels_on)
+                mod_build.build(plan)
+                self.assertTrue((root / "out2.iso").is_file())
+            self.assertEqual(len(calls), 3)
             step = [s for s in receipt["steps"] if s["step"] == "espn_wipes_boards_2026"]
             self.assertEqual(len(step), 1)
             self.assertEqual(step[0]["refused"], wipes.REFUSED)
             self.assertEqual(receipt["result"]["espn_wipes_boards_2026"], "applied")
+            self.assertEqual(receipt["result"]["espn_panels_2026"], "applied")
+            self.assertEqual([s["wide"] for s in receipt["steps"] if s["step"] == "espn_panels_2026"], [True])      # what the disc itself draws
             self.assertEqual(source.read_bytes(), original)
             self.assertTrue((root / "out.iso").is_file())
 
@@ -392,6 +462,18 @@ class RetailPinsTests(unittest.TestCase):
             self.assertEqual(wipes.image_status(target), "retail")
             receipt = wipes.apply_to_image(target)
             self.assertEqual((receipt["state"], receipt["written"]), ("applied", 6))
+            # the replay wipe of beta 76 to 80 (these pictures, the old colours) comes to the same bytes
+            replay = next(r for r in pins["resources"] if r["name"] == "replay_wipe")
+            with recode.OuterImage(GAME) as archive:
+                span = archive.read(archive.entries[replay["outer_index"]].virtual_offset + replay["chunk_offset"], replay["span_size"])
+            with mock.patch.object(wipes, "_recolour", lambda _name, _parsed, compiled: compiled):
+                old = wipes.compile_span(span, replay)[0]
+            self.assertEqual(wipes.EARLIER[wipes.sha(old)], "replay_wipe")
+            with wipes._outer_image()(target, writable=True) as archive:
+                archive.write(wipes._entry(archive, replay).virtual_offset + replay["chunk_offset"], old)
+            self.assertEqual(wipes.image_status(target), "mixed")
+            receipt = wipes.apply_to_image(target)
+            self.assertEqual((receipt["state"], receipt["written"]), ("applied", 1))
             after = target.read_bytes()
             spans = spans_of(before, fixture_disc, pins)
             self.assertEqual(sha(outside(after, spans)), sha(outside(before, spans)))

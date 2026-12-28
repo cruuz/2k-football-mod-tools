@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 from mod_editor.core import mod_build as build
 from mod_editor.core import nfl2k5_build_settings as settings
 from mod_editor.core import nfl2k5_sportscenter_lineup as sc
+from mod_editor.core import nfl2k5_trade_story_guard as trade_story
 from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
 from mod_editor.core.nfl2k5_cave_oracle import XbeImage
 from tests.mod_editor.test_nfl2k5_owner_pairwise_composition import retail_xbe
@@ -84,7 +85,8 @@ class WriterTests(unittest.TestCase):
             source.write_bytes(self.base)
             target = Path(directory) / "built.xbe"
             full = build.build(build.BuildPlan(source, target, sportscenter_lineup=True))
-            self.assertEqual(target.read_bytes(), sc.apply(self.base)[0])
+            # and, without SportsCenter news, the trade story's repair
+            self.assertEqual(target.read_bytes(), trade_story.apply(sc.apply(self.base)[0])[0])
             self.assertEqual(full["result"]["sportscenter_lineup"], "applied")
             plan = build.BuildPlan(source, source, sportscenter_lineup=True)
             receipt = {"steps": [], "result": {}}

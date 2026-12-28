@@ -31,13 +31,14 @@ def evidence(source):
             resources[i] = archive.read_entry(i)
         context = e.describe_context(resources[5], resources[22], archive.entries)
         identities = {entry.name_id for entry in archive.entries}
+        context["disc"] = source
     return resources, context, identities
 
 
 class LiveCPU(CPU):
     def __init__(self, payload, resources, context, identities):
         self.imports, self.releases = [], []
-        self.identities = identities
+        self.identities, self.disc = identities, context.get("disc")
         super().__init__(None, resources, context["descriptors"], payload=payload,
                          xbe_sha256=e.sha(payload), instruction_budget=40_000_000)
 

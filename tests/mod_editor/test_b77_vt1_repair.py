@@ -4,7 +4,9 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -53,8 +55,10 @@ class FixedSpans(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             base, output = (Path(folder) / name for name in ("base", "out"))
             base.write_bytes(b"unknown")
-            with self.assertRaisesRegex(ValueError, "Unexpected base image size"):
-                repair.repair(base, output, Path(folder) / "receipts")
+            usage = SimpleNamespace(free=repair.MIN_FREE + repair.DISC_SIZE)
+            with patch.object(repair.shutil, "disk_usage", return_value=usage):
+                with self.assertRaisesRegex(ValueError, "Unexpected base image size"):
+                    repair.repair(base, output, Path(folder) / "receipts")
             self.assertFalse(output.exists())
 
 

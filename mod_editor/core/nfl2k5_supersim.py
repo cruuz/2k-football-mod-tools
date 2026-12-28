@@ -28,7 +28,7 @@ LIVE_STATUS = (
     "audio and a score/clock/last-play ticker. It returns at the settled pre-snap "
     "appearance with the native full play clock. B cancels; modal prompts use "
     "normal speed. Bounded native fixtures pass; console speed and visuals need "
-    "Noah's witness. The Studio Settings choice requires the protected WIRING.md integration."
+    "a play test."
 )
 INIT = 0x10B280
 STEP = 0x10B250

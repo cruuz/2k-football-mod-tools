@@ -38,7 +38,7 @@ HELP_TEXT = (
     "with the nflverse roster base. Short lists still need named reserves from "
     "nearby seasons. Shared teams cannot match every game. Works with the retail positions or One-pool positions. "
     "The historic-team release repair that ended the Wide Right freeze is installed with it. "
-    "EXPERIMENTAL / UNWITNESSED: lab runs only; Noah has not played it."
+    "EXPERIMENTAL / UNWITNESSED: lab runs only; nobody has played it yet."
 )
 DEFAULT_ENABLED = False
 # e1 (2026-09-23): the Wide Right freeze was the practice squad's import guard meeting the retail release's stale
@@ -47,10 +47,10 @@ DEFAULT_ENABLED = False
 # for callers that read it; an empty reason means "buildable".
 BUILD_BLOCK_REASON = ""
 DATA_DIR = Path(__file__).resolve().parents[2] / "data/nfl2k5_espn25_moment_rosters"
-APPEARANCE_JSON = DATA_DIR / "appearance.json"       # fs1 (Noah 10/18): which head each slot wears; digest in the manifest
+APPEARANCE_JSON = DATA_DIR / "appearance.json"       # fs1 (10/18): which head each slot wears; digest in the manifest
 LOOK_MODES = ("keep", "retail", "relocate", "generic")
 # Updated deliberately after deterministic offline regeneration; no runtime fetch.
-DATASET_SHA256 = "09f8438d8ef2a26708d7a796a046835a4dde2dc7903d615cbc8b956be7a4f92b"
+DATASET_SHA256 = "89cd796fc5141d4041066b9200651e6e9c5c837230a2e728d029fd28f532361d"
 MAX_RESOURCE = 1024 * 1024
 MAX_MANIFEST = 8 * 1024 * 1024
 SITU_OUTER = 22
@@ -451,7 +451,7 @@ def without_helmet_equipment(payload, outer):
 HISTORIC_SPARES = {'00': 9, '01': 14, '02': 4, '03': 10, '04': 3, '05': 7, '06': 8, '07': 11,
     '08': 7, '09': 10, '10': 7, '11': 8, '12': 7, '13': 7, '14': 11, '15': 7, '16': 12, '17': 9,
     '18': 8, '19': 8, '20': 5, '21': 9, '22': 6, '23': 14, '24': 12, '25': 8, '26': 5, '27': 8,
-    '28': 9, '29': 11, '30': 6, '37': 3}
+    '28': 9, '29': 12, '30': 6, '37': 3}
 
 
 def without_historic_styles(payload, target):

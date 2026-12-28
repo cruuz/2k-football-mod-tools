@@ -10,8 +10,7 @@ in the last 1,344 bytes of texture 1's pixel chain, freed by giving the normal m
 scene keeps its size and wrapper and is refit into its existing compressed span; nothing else in outer 3 changes.
 Texture 1's three-mip format word is the signature the runtime selector requires before it touches anything.
 
-b777 ar1: the whole feature is OFF by default (manifest "enabled": false). Noah asked for the football to look as it
-did before (the retail ball, no authored logo, no extra leather grain), so the build skips the ball scene edit and the
+b777 ar1: the whole feature is OFF by default (manifest "enabled": false). The football looks as it did before (the retail ball, no authored logo, no extra leather grain), so the build skips the ball scene edit and the
 moment-venue owner carries no selector; flip the switch to bring it back.
 
 Runtime (installed inside the moment-venue owner, see nfl2k5_moment_venues): at 0x950CC, after the ball scene is

@@ -17,6 +17,7 @@ from mod_editor.core import nfl2k5_modern_venues_2026 as mv  # noqa: E402
 EXTRACTED = ROOT / "extracted" / "ESPN NFL 2K5 (USA)"
 RECTS = {("s30", "lambert39"): mv.CLE_LAMBERT39_RECTS, ("s17", "swall3"): mv.NO_SWALL3_RECTS,
          ("s17", "corp_temp_adbanner01"): mv.NO_ADBANNER01_RECTS, ("s17", "corp_temp_adbanner02"): mv.NO_ADBANNER02_RECTS,
+         ("s17", "lambert49"): mv.NO_WALL_RECTS, ("s17", "lambert50"): mv.NO_WALL_RECTS,          # b81
          ("s37", "texscore01"): mv.HOU_TEXSCORE01_RECTS, ("s37", "texscore02"): mv.HOU_TEXSCORE02_RECTS}
 
 
@@ -25,19 +26,63 @@ RECTS = {("s30", "lambert39"): mv.CLE_LAMBERT39_RECTS, ("s17", "swall3"): mv.NO_
 OWN = {(p, k, f"extras/{p}_{k}.png"): r for (p, k), r in RECTS.items()}
 OWN.update({(p, k, mv._sweep_art(p, k)): r for (p, k), r in mv.SWEEP_RECTS.items()})
 OWN[("s06", "signsA1", "extras/s06_signsA1.png")] = mv.CIN_SIGNSA1_RECTS
+#: b81: the two name strips of Philadelphia's player picture, over the team's portraits
+OWN[("s21", "poster", "extras/s21_poster.png")] = mv.PHI_POSTER_RECTS
+#: b81: today's NFL shield in the Texans' ribbon picture, next to st3's three panels
+HOU_SHIELD = "extras/s37_texscore01_shield.png"
+OWN[("s37", "texscore01", HOU_SHIELD)] = mv.HOU_SHIELD_RECTS
+#: b81: the two names of the Texans' ribbon, over the team's panels
+HOU_NAMES = "extras/s37_texscore02_panels.png"
+OWN[("s37", "texscore02", HOU_NAMES)] = mv.HOU_RIBBON_RECTS
 #: fb2's s06 signsA1.png (c3407046), which the table now carries byte for byte
 FB2_S06_SIGNSA1 = "adb5dfa580032fe38ea8ca8db4abe7c192b0524f91204b7afbf13fa2958f19db"
 
 
 class Extras(unittest.TestCase):
+    def test_tampa_bays_sail_carries_todays_mark(self):
+        """One whole cloth: opaque inside, open round its edge, red with the white skull in the middle."""
+        extra, = [e for e in mv.venues()["s27"]["extras"] if e["key"] == "lambert18"]
+        self.assertEqual((extra["scene"], extra["layer"], extra["rects"]), ("stadium", "full", [[0, 0, 128, 128]]))
+        data = (mv.DATA_DIR / extra["art"]).read_bytes()
+        self.assertEqual(extra["sha256"], mv.sha(data))
+        rgba = mv._rgba(data).astype(int)
+        self.assertEqual(rgba.shape, (128, 128, 4))
+        self.assertTrue((rgba[8:108, 6:120, 3] == 255).all())
+        self.assertFalse(rgba[124:, :, 3].any() or rgba[:, :3, 3].any() or rgba[:, 125:, 3].any())
+        self.assertGreater(rgba[19:26, 62:72, :3].min(), 120)                       # the skull
+        self.assertTrue((rgba[20:100, 8:28, 0] > 2 * rgba[20:100, 8:28, 1]).all())   # the cloth
+
+    def test_philadelphias_names_fit_the_tower(self):
+        """The corner tower draws u .695 to .881 of Carter's quarter and .149 to .365 of Hurts': every bright letter of the
+        two strips lies inside, and the strips go over the team's picture."""
+        extra, = mv.venues()["s21"]["extras"]
+        self.assertTrue(extra["over"])
+        letters = mv._rgba((mv.DATA_DIR / extra["art"]).read_bytes())[..., :3].min(2) > 90
+        for half, low, high in ((letters[:, 128:], .695, .881), (letters[:, :128], .149, .365)):
+            at = np.nonzero(half.any(0))[0] + (128 if low > .5 else 0)
+            self.assertGreaterEqual(at.min(), low * 256)
+            self.assertLessEqual(at.max() + 1, high * 256)
+
+    def test_the_texans_names_stand_whole_in_their_windows(self):
+        """The ribbon draws u .8 to 165.3, v 113.8 to 145.5 of the sheet for one name and u 193.9 to 255.8, v 174.2 to 202
+        for the other: two lines of letters each, all inside."""
+        letters = mv._rgba((mv.DATA_DIR / HOU_NAMES).read_bytes())[..., :3].min(2) > 90
+        self.assertFalse(letters[:, :163][147:].any() or letters[145:174].any())
+        for x0, y0, x1, y1 in ((1, 114, 165, 145), (194, 175, 255, 202)):
+            rows = letters[y0:y1, x0:x1].any(1)
+            self.assertEqual(int((np.diff(rows.astype(int)) == 1).sum()), 2)
+            self.assertFalse(rows[0] or rows[-1] or letters[y0:y1, x0].any() or letters[y0:y1, x1 - 1].any())
+        self.assertFalse(letters[113:206, 165:194].any())
+
     def test_the_table_carries_each_extra_with_its_rects(self):
         for prefix in ("s30", "s17", "s37"):
             extras = [e for e in mv.venues()[prefix]["extras"] if (prefix, e["key"]) not in mv.SWEEP_RECTS]
             self.assertEqual(mv._table_extras(mv.TABLE_EXTRAS[prefix])[:len(extras)], extras, prefix)
             for extra in extras:
                 self.assertEqual((extra["scene"], extra["layer"], extra["from"]), ("stadium", "full", "table"))
-                self.assertEqual(extra["rects"], [list(r) for r in RECTS[(prefix, extra["key"])]])
-                self.assertNotIn("over", extra)                    # under the team's own art, as st2's WAS and SEA
+                rects = OWN[(prefix, extra["key"], extra["art"])]
+                self.assertEqual(extra["rects"], [list(r) for r in rects])
+                self.assertEqual("over" in extra, extra["art"] == HOU_NAMES)     # under the team's own art, as st2's WAS and SEA
             self.assertTrue({e["key"] for e in extras} <= {i["key"] for i in mv._extra_items(prefix, set())})
 
     def test_each_png_draws_only_its_rects(self):
@@ -113,7 +158,7 @@ class Extras(unittest.TestCase):
         self.assertGreater(mv.SOURCE_ORDER["table_over"], mv.SOURCE_ORDER["team"])
         overs = {(p, k) for p, k, art in OWN
                  for e in mv.venues()[p]["extras"] if e["key"] == k and e["art"] == art and e.get("over")}
-        self.assertEqual(overs, {("s06", "signsA1")})
+        self.assertEqual(overs, {("s06", "signsA1"), ("s21", "poster"), ("s37", "texscore02")})
 
     def test_the_rects_stay_off_u4s_own_texans_slots_but_compose_under_them(self):
         """texscore01's Reebok cell touches the bull's rect (the team's art composes over it); nothing else overlaps."""

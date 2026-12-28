@@ -1,257 +1,369 @@
 {
- "schema": "nfl2k5_allegiant_model_art/v1",
- "art": {
-  "ag_seat_front": {
-   "size": [
-    64,
-    128
-   ],
-   "sha256": "94e63e956fc8555216acf0ca8bbc66ab47558786c59e240d0c0e6ce1f045ba48"
-  },
-  "ag_seat_mid": {
-   "size": [
-    64,
-    128
-   ],
-   "sha256": "ad8ec07258ac426cbf7ba15ffb08a17bc0cebd9d2fb769d15bbfc6024365f78c"
-  },
-  "ag_seat_back": {
-   "size": [
-    64,
-    128
-   ],
-   "sha256": "0b5ec2572d8080b52c3a8773ec0dfd6dcecfddc5234d7e0a99eae97425a1d073"
-  },
-  "ag_concrete": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "5eea8cb744867719adec94c6bcd9a5981251cd1afaa5317b102c1ac10ea21a7a"
-  },
-  "ag_wall": {
-   "size": [
-    256,
-    32
-   ],
-   "sha256": "053cbeb75754c34307e53f1412f31cd6e89edf41e1126d15c198f142837f0545"
-  },
-  "LIGHT_ag_ribbon": {
-   "size": [
-    256,
-    64
-   ],
-   "sha256": "2e89857856e4cd880a2be6122eae2f07ee637198cfaeea2c4c0a74e5a1f39fa5"
-  },
-  "LIGHT_ag_glass": {
-   "size": [
-    128,
-    64
-   ],
-   "sha256": "bbcdea0203e8e0e11af0ff7aeaf035267bfc8f5a49cc7914ae5ce88e138fd083"
-  },
-  "LIGHT_ag_concourse": {
-   "size": [
-    128,
-    64
-   ],
-   "sha256": "9f4cb645d6a1e599a55f53e1cf9d85a40352ea42e2ccd90246e99d4bda7c38bb"
-  },
-  "ag_portal": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "dc5c07990a2d41f4a05db8cfca4269f2fe92e702e126aefa8f662c8f423fea0e"
-  },
-  "ag_dark": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "cda0ac2d0ae2974c0009f50989a79234292fd275fdf155787052445e2194db3f"
-  },
-  "ag_black": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "7bd3f75d414addda8b9da9e1d6fc7c0f4f65529848fb58f99c30fe0353348761"
-  },
-  "ag_roof_under": {
-   "size": [
-    128,
-    128
-   ],
-   "sha256": "e56888d21007bd12d470e7029bdb3de34ea01aaa1a1d7ccfdbe69de05c45b7c0"
-  },
-  "ag_roof_top": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "80af8508f94d38d7a9afdcb3fb058313ffbef59b05a054c67d67386f20d14e9b"
-  },
-  "ag_truss": {
-   "size": [
-    64,
-    32
-   ],
-   "sha256": "a00f3395e7b66eb62bd69c47aba2fd5f97173dc16e6044cd4e964e3b4eccd24f"
-  },
-  "ag_roof_rim": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "98924b29eaa3093b78ce2fbe57b75c427948f9f1326f72a1085212ad08d32495"
-  },
-  "LIGHT_ag_lights": {
-   "size": [
-    64,
-    32
-   ],
-   "sha256": "1791e2f165b45f202d62ab978fecda891167f4732656c9b7323efdb0497bd1cf"
-  },
-  "LIGHT_ag_lanai": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "3fc232143bff7cdde479a72fd3082d3d78d82d352eb9e2cf584243545975173f"
-  },
-  "LIGHT_ag_skyline": {
-   "size": [
-    128,
-    32
-   ],
-   "sha256": "5eb1b91e9804eb379be9b1d52c9bf50cde75cea46cb37e491dfeb4b5f2e282a2"
-  },
-  "ag_torch": {
-   "size": [
-    64,
-    128
-   ],
-   "sha256": "dd736b18f58e79c0bf9a7e92aa49853595ff46f331a8ceff770b12ecd6846d4f"
-  },
-  "LIGHT_ag_flame": {
-   "size": [
-    32,
-    64
-   ],
-   "sha256": "67a8c7c06f87dd8fa9cd1aa45700ade433ec00e5890524d92ab224e61afbc1c4"
-  },
-  "LIGHT_ag_board_panel": {
-   "size": [
-    128,
-    128
-   ],
-   "sha256": "b17830e6827001127909b839551df88536d677df5ec940354b71f0f29f663ca2"
-  },
-  "ag_letters": {
-   "size": [
-    256,
-    64
-   ],
-   "sha256": "75625aabdafca82dfcf44253bf8db695c7d18f914121e112dd6b7cd9a2bed201"
-  },
-  "ag_facade": {
-   "size": [
-    128,
-    128
-   ],
-   "sha256": "4cd0e4b394ed96d2116f44e4cfd05dad492e6d1e8be5ba280a228eb2b2a4c765"
-  },
-  "ag_glass_out": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "96ccae1d7f87303b90a5025ba963d99159f95b48165c65ac47245f1ac7cb837d"
-  },
-  "LIGHT_ag_lines": {
-   "size": [
-    64,
-    8
-   ],
-   "sha256": "fb294f5c059de3821cede20ac143f047fb6c91508e64e1bf827b3f902a1279c3"
-  },
-  "LIGHT_ag_mesh": {
-   "size": [
-    256,
-    64
-   ],
-   "sha256": "d12a98dd7c237f2f6e249de9bf54d582cce3b1fe2235c91a6e12d17531852e72"
-  },
-  "ag_plaza": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "c72ae9471227c04fc499ef39bb8f07ad43c82cb2e20ac925559681e5e6b448a8"
-  },
-  "ag_ground": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "f06cdc005220a07e95932b1f4e865f2a0a892e264dc4ba48049ea07b048a80f9"
-  },
-  "ag_asphalt": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "92d33c54818a27536e6c9a2159bc259618908e96ea7b09092946209ab9b402f5"
-  },
-  "ag_road": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "55271dd22fe20ab9f3927d3081937a4fa342332a9e7208b66d023b56f42c5e63"
-  },
-  "ag_building": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "ed8ca18ed255e31596ea9639eb7b6d8a65124a3b9b76826ff300ad6e78597bc9"
-  },
-  "LIGHT_ag_strip": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "cc3795618498a313ba9a7b28f963a6b4b09682a69ac0db702cc9e05acfb8630f"
-  },
-  "ag_pyramid": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "22b59b25c6945cd3d157a2a420d89d4d73f4a3afb2e3a4434d3cd7b7d030146c"
-  },
-  "ag_hills": {
-   "size": [
-    128,
-    64
-   ],
-   "sha256": "2a0b898ae6c172dfeb504f79a223c41447be24724e3b8dd03e3b08003cf1870e"
-  },
-  "field/ag_grass": {
-   "size": [
-    128,
-    64
-   ],
-   "sha256": "32a87c349cca87455208a886c44bd9fc67adf24eba6c832c9a35edb5c9eb3941"
-  },
-  "field/ag_grass_outside": {
-   "size": [
-    128,
-    128
-   ],
-   "sha256": "d1d5d231eceadf083cd521edd44d2d2547478f8ba276b6f59a0c9f22e223e9e0"
+  "schema": "nfl2k5_allegiant_model_art/v1",
+  "art": {
+    "LIGHT_ag_board_panel": {
+      "size": [
+        128,
+        128
+      ],
+      "sha256": "ebe83aa0c3942dc0f66a23c7c6cbc2c27fc979de1cfde8edd2ad85cd53d4bc31"
+    },
+    "LIGHT_ag_concourse": {
+      "size": [
+        128,
+        32
+      ],
+      "sha256": "b0ba5017730d99449917dd9cce9761ed3573299676aff011e2c38df792d340f6"
+    },
+    "LIGHT_ag_flame": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "b2dafe37fb5d29c9dcf6ad7694250740aed1ff19959d3bf21460c0f0092323fa"
+    },
+    "LIGHT_ag_foot": {
+      "size": [
+        128,
+        64
+      ],
+      "sha256": "da57a3097313ae5a4cff22aa9a6f6305cd98625abfeb123d8ce8a901fcee86f4"
+    },
+    "LIGHT_ag_glass": {
+      "size": [
+        128,
+        32
+      ],
+      "sha256": "361e7db25183ada0156b743385ddf727ea6fbebf502d7354563d9011b26d3fc6"
+    },
+    "LIGHT_ag_glass_out": {
+      "size": [
+        256,
+        64
+      ],
+      "sha256": "bccfdb009761c2da70a1ff25e168587de9354da7eedb4f57c3dfef035a7778cb"
+    },
+    "LIGHT_ag_glass_out_n": {
+      "size": [
+        256,
+        64
+      ],
+      "sha256": "87b6c3706055f2e5c49ec7e7da871b02b0d5325829e71c1cf3ee9ccad567861d"
+    },
+    "LIGHT_ag_lanai": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "3fc232143bff7cdde479a72fd3082d3d78d82d352eb9e2cf584243545975173f"
+    },
+    "LIGHT_ag_lights": {
+      "size": [
+        128,
+        32
+      ],
+      "sha256": "92b07048ca74ccc369e469771b0fc067d1f5083a1f959e34fe23819beadf0257"
+    },
+    "LIGHT_ag_lines": {
+      "size": [
+        64,
+        8
+      ],
+      "sha256": "fb294f5c059de3821cede20ac143f047fb6c91508e64e1bf827b3f902a1279c3"
+    },
+    "LIGHT_ag_mesh": {
+      "size": [
+        256,
+        64
+      ],
+      "sha256": "2de282091784c805e2be02c40899f8d6e2c2c0e3e4d4a5a5ad0598952b418246"
+    },
+    "LIGHT_ag_ribbon": {
+      "size": [
+        512,
+        32
+      ],
+      "sha256": "861ba8fe8dd814ad9e01200fd15c1325e1dc51143ee36e01db01874548af3604"
+    },
+    "LIGHT_ag_skyline": {
+      "size": [
+        512,
+        128
+      ],
+      "sha256": "b128ea7d289e06a1a9702a130f77d4582497ac18a93f14ed5d6f3a93a41995b8"
+    },
+    "LIGHT_ag_skyline_n": {
+      "size": [
+        512,
+        128
+      ],
+      "sha256": "8e3b9c09dc88476472a6ea5ead2c5d5da76a8e69bb8f25a2d587d9dd5e0593c6"
+    },
+    "LIGHT_ag_strip": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "cc3795618498a313ba9a7b28f963a6b4b09682a69ac0db702cc9e05acfb8630f"
+    },
+    "LIGHT_ag_tunnel": {
+      "size": [
+        128,
+        64
+      ],
+      "sha256": "bcd305d4bfd2763c226c6be17fbc60a60fcc80590d626859b82bb4e9f688ef76"
+    },
+    "ag_array": {
+      "size": [
+        128,
+        128
+      ],
+      "sha256": "8ab97a59d360dbe3c3551ed90f944e4b2fbff2539f0a050b0d29a9b6dea66db2"
+    },
+    "ag_asphalt": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "92d33c54818a27536e6c9a2159bc259618908e96ea7b09092946209ab9b402f5"
+    },
+    "ag_back_wall": {
+      "size": [
+        128,
+        64
+      ],
+      "sha256": "9e530937b116467ce1411a9c88e6ed8f9ac7aafdc2b14c51da95b96ec85343e0"
+    },
+    "ag_black": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "7bd3f75d414addda8b9da9e1d6fc7c0f4f65529848fb58f99c30fe0353348761"
+    },
+    "ag_building": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "ed8ca18ed255e31596ea9639eb7b6d8a65124a3b9b76826ff300ad6e78597bc9"
+    },
+    "ag_concrete": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "5eea8cb744867719adec94c6bcd9a5981251cd1afaa5317b102c1ac10ea21a7a"
+    },
+    "ag_dark": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "9097311663f12ab4b8bc937c2a1c8aa88179a5c28317ba0dab17e1a02c0ef436"
+    },
+    "ag_door_letters": {
+      "size": [
+        256,
+        16
+      ],
+      "sha256": "bb042bc8f15fdd5baa70944c87759452f88d12d8a3ba7d677c2dbf2278fb94a1"
+    },
+    "ag_edge": {
+      "size": [
+        128,
+        64
+      ],
+      "sha256": "0be75b7a989d6088efc8cb690f7e29a5617773389d37928be256d284f3de841e"
+    },
+    "ag_facade": {
+      "size": [
+        128,
+        128
+      ],
+      "sha256": "3f8445fd5e3a0191561ca54a48af93eabc5a0e9ae2c9e0e7b480c966143dc02b"
+    },
+    "ag_far": {
+      "size": [
+        128,
+        128
+      ],
+      "sha256": "e0f88abd72cce2872b0a9bb07a3bc2faf30bcb02d17bb6e4a5dba060e18e4ee2"
+    },
+    "ag_green": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "d209e1b346696e29ef9ef65ae5c01a9fab22f09d0d35e7387ea60ba966ee2830"
+    },
+    "ag_ground": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "f06cdc005220a07e95932b1f4e865f2a0a892e264dc4ba48049ea07b048a80f9"
+    },
+    "ag_hills": {
+      "size": [
+        128,
+        64
+      ],
+      "sha256": "2a0b898ae6c172dfeb504f79a223c41447be24724e3b8dd03e3b08003cf1870e"
+    },
+    "ag_lanai_signs": {
+      "size": [
+        256,
+        128
+      ],
+      "sha256": "49d8378f280c2d11470839e028564f72dc3018f152e752c180b5c60efabc561f"
+    },
+    "ag_letters": {
+      "size": [
+        512,
+        128
+      ],
+      "sha256": "fd777f6ce909f7b7f6ebc934b3115056e7b5a77ea58dc5f6ba6424bc5082482d"
+    },
+    "ag_louver": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "3e1f71266c28062d12091778df3ebaa705fa679e6ab6f4742e6e4893a72d0c9e"
+    },
+    "ag_plaza": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "c72ae9471227c04fc499ef39bb8f07ad43c82cb2e20ac925559681e5e6b448a8"
+    },
+    "ag_portal": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "dc5c07990a2d41f4a05db8cfca4269f2fe92e702e126aefa8f662c8f423fea0e"
+    },
+    "ag_portal_band": {
+      "size": [
+        128,
+        32
+      ],
+      "sha256": "d5e41a32be736c37f8b58dcd4b47e8747325fe58e5078c71d823629518603575"
+    },
+    "ag_pyramid": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "22b59b25c6945cd3d157a2a420d89d4d73f4a3afb2e3a4434d3cd7b7d030146c"
+    },
+    "ag_rail": {
+      "size": [
+        64,
+        16
+      ],
+      "sha256": "94abc90ce46d65d94460a4b730c0af21ef6a0d08ea25001dd18b9ccc8c8cc7ad"
+    },
+    "ag_road": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "55271dd22fe20ab9f3927d3081937a4fa342332a9e7208b66d023b56f42c5e63"
+    },
+    "ag_roof_edge": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "f4e778865edd9d54329046df8264323b4b00445ab2f0dba273b3670342b54245"
+    },
+    "ag_roof_rim": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "aa021713fe87f17b7e4f7f730d32b6f055e7ab7a1e91170a085faab2f08b8060"
+    },
+    "ag_roof_top": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "1b149bee6dcbe4911c1695517909696089819dbea343cee6dd7aab5f8bde94cf"
+    },
+    "ag_roof_under": {
+      "size": [
+        128,
+        128
+      ],
+      "sha256": "a4a269f77a89bd41a7301bd8e549ab3042ca745a55a88433b32710e9c16df085"
+    },
+    "ag_seat_back": {
+      "size": [
+        64,
+        128
+      ],
+      "sha256": "e3bff388efcca96c1caa873a69421e75a7a35ea72f541c34ef9ce10cce8daa74"
+    },
+    "ag_seat_club": {
+      "size": [
+        64,
+        128
+      ],
+      "sha256": "d6e7683372e070ad34f39da273a8ebe57fd79fbdd76d17caf0838de80b5b9c8e"
+    },
+    "ag_seat_front": {
+      "size": [
+        64,
+        128
+      ],
+      "sha256": "e3bff388efcca96c1caa873a69421e75a7a35ea72f541c34ef9ce10cce8daa74"
+    },
+    "ag_seat_mid": {
+      "size": [
+        64,
+        128
+      ],
+      "sha256": "e3bff388efcca96c1caa873a69421e75a7a35ea72f541c34ef9ce10cce8daa74"
+    },
+    "ag_torch": {
+      "size": [
+        64,
+        128
+      ],
+      "sha256": "84486e3018728ee526135feeb75d59c2c34c22e228a2103fcaf8627bff0ff987"
+    },
+    "ag_truss": {
+      "size": [
+        8,
+        8
+      ],
+      "sha256": "5f0cd11e815ab62c8dac8368d8c484c295b04486604c802d2d0712c9ff6c4973"
+    },
+    "ag_wall": {
+      "size": [
+        512,
+        32
+      ],
+      "sha256": "c63726c8e434c1606dcea52f7e77446e82a470d7fcda195f7b1fb6c8eb1fed16"
+    },
+    "field/ag_grass": {
+      "size": [
+        128,
+        64
+      ],
+      "sha256": "32a87c349cca87455208a886c44bd9fc67adf24eba6c832c9a35edb5c9eb3941"
+    },
+    "field/ag_grass_outside": {
+      "size": [
+        128,
+        128
+      ],
+      "sha256": "d1d5d231eceadf083cd521edd44d2d2547478f8ba276b6f59a0c9f22e223e9e0"
+    }
   }
- }
 }

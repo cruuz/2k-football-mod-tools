@@ -1136,7 +1136,7 @@ from PyQt5.QtWidgets import (
 )
 
 from mod_editor.gui.ux_text import Details
-from mod_editor.gui.task_delivery import bound
+from mod_editor.gui.task_delivery import bound, set_bar
 from mod_editor.gui.audio_waveform_qt import (
     AudioWaveformPreview,
     WaveformCancelled,
@@ -1154,7 +1154,7 @@ if PYQT5_AVAILABLE:
     class _TaskSignals(QObject):
         result = pyqtSignal(object)
         error = pyqtSignal(str)
-        progress = pyqtSignal(str, int, int)
+        progress = pyqtSignal(str, object, object)  # disc byte counts exceed signed 32-bit Qt ints
         finished = pyqtSignal()
 
 
@@ -1332,7 +1332,6 @@ if PYQT5_AVAILABLE:
             self._annotation_drafts: dict[str, tuple[str, str]] = {}
             self.setObjectName("audioPanel")
             self._build_ui()
-            self._apply_style()
             self._connect()
             if self.host.source_ready:
                 self.refresh()
@@ -1469,7 +1468,8 @@ if PYQT5_AVAILABLE:
             self.labeled_only_filter.setToolTip(
                 "Show only playable sounds you have named or annotated in this project."
             )
-            self.labeled_only_filter.setVisible(self._annotation_capable)
+            if not self._annotation_capable:
+                self.labeled_only_filter.hide()  # shown without a parent it would open as a window for a moment
             self.filters_layout.addWidget(self.search, 0, 0, 1, 2)
             self.filters_layout.addWidget(self.scope_filter, 0, 2)
             self.filters_layout.addWidget(self.family_filter, 1, 0)
@@ -2021,158 +2021,6 @@ if PYQT5_AVAILABLE:
             self.replacement_pack_note.setVisible(shown)
             self.replacement_pack_help_toggle.setText(
                 "Hide template details" if shown else "What's in a template?"
-            )
-
-        def _apply_style(self) -> None:
-            self.setStyleSheet(
-                """
-                QWidget#audioPanel {
-                    background: #111823;
-                    color: #eaf0f8;
-                    font-family: Inter, "Noto Sans", sans-serif;
-                    font-size: 13px;
-                }
-                QLabel#audioTitle {
-                    color: #ffffff;
-                    font-size: 27px;
-                    font-weight: 750;
-                }
-                QLabel#audioDetailTitle {
-                    color: #ffffff;
-                    font-size: 20px;
-                    font-weight: 700;
-                }
-                QLabel#audioMuted { color: #91a0b5; }
-                QLabel#audioCountPill, QLabel#audioStatus {
-                    color: #7ce8b2;
-                    background: #16352c;
-                    border: 1px solid #2a6751;
-                    border-radius: 10px;
-                    padding: 5px 10px;
-                    font-weight: 650;
-                }
-                QLabel#audioNote {
-                    color: #cbd6e4;
-                    background: #172130;
-                    border: 1px solid #28384d;
-                    border-radius: 8px;
-                    padding: 11px;
-                }
-                QFrame#audioPackPathCard, QFrame#audioAnnotationCard {
-                    background: #111b28;
-                    border: 1px solid #31506a;
-                    border-radius: 8px;
-                }
-                QLabel#audioPackPathHeading {
-                    color: #91a0b5;
-                    font-size: 12px;
-                    font-weight: 650;
-                }
-                QLabel#audioPackPath {
-                    color: #dce8f7;
-                    font-family: "Noto Sans Mono", monospace;
-                }
-                QFrame#audioCard {
-                    background: #151f2c;
-                    border: 1px solid #28384d;
-                    border-radius: 10px;
-                }
-                QScrollArea#audioDetailScroll, QWidget#audioDetailContent {
-                    background: transparent;
-                    border: none;
-                }
-                QFrame#audioBatchCard {
-                    background: #141f2b;
-                    border: 1px solid #31506a;
-                    border-radius: 9px;
-                }
-                QFrame#audioDropZone {
-                    background: #121b27;
-                    border: 1px dashed #50729a;
-                    border-radius: 8px;
-                }
-                QFrame#audioDropZone:disabled {
-                    color: #718096;
-                    border-color: #35465b;
-                }
-                QLabel#audioDropTitle {
-                    color: #dce8f7;
-                    font-weight: 650;
-                }
-                QLineEdit, QComboBox, QTextEdit {
-                    color: #eaf0f8;
-                    background: #151f2c;
-                    border: 1px solid #34475e;
-                    border-radius: 7px;
-                    padding: 8px 10px;
-                    min-height: 20px;
-                }
-                QLineEdit:focus, QComboBox:focus, QTextEdit:focus {
-                    border-color: #4f9cf9;
-                }
-                QTableWidget {
-                    color: #dce5f1;
-                    background: transparent;
-                    alternate-background-color: #182433;
-                    border: none;
-                    gridline-color: #26364a;
-                    selection-background-color: #244f76;
-                    selection-color: #ffffff;
-                }
-                QHeaderView::section {
-                    color: #91a0b5;
-                    background: #121b27;
-                    border: none;
-                    border-bottom: 1px solid #304158;
-                    padding: 8px;
-                    font-weight: 650;
-                }
-                QPushButton {
-                    color: #dce8f7;
-                    background: #233247;
-                    border: 1px solid #3a506b;
-                    border-radius: 7px;
-                    padding: 8px 13px;
-                    font-weight: 600;
-                }
-                QPushButton:hover { background: #2a3d56; }
-                QPushButton:pressed { background: #1c293a; }
-                QPushButton:disabled { color: #68778b; background: #192330; }
-                QPushButton#audioPrimaryButton {
-                    color: #07150e;
-                    background: #43d590;
-                    border-color: #43d590;
-                }
-                QPushButton#audioPrimaryButton:hover { background: #58e3a2; }
-                QPushButton#audioPrimaryButton:disabled {
-                    color: #68778b;
-                    background: #192330;
-                    border-color: #2a394c;
-                }
-                QPushButton#audioHelpToggle {
-                    color: #8ea3bd;
-                    background: transparent;
-                    border: 1px solid #31506a;
-                    padding: 4px 10px;
-                    font-weight: 600;
-                }
-                QPushButton#audioHelpToggle:hover {
-                    color: #cfe0f5;
-                    background: #1b2634;
-                    border-color: #4f9cf9;
-                }
-                QPushButton#audioHelpToggle:checked {
-                    color: #cfe0f5;
-                    background: #1b2634;
-                }
-                QProgressBar {
-                    background: #172130;
-                    border: 1px solid #304158;
-                    border-radius: 4px;
-                    height: 7px;
-                }
-                QProgressBar::chunk { background: #43d590; border-radius: 3px; }
-                """
             )
 
         def _connect(self) -> None:
@@ -3020,7 +2868,7 @@ if PYQT5_AVAILABLE:
                 base = f"✎ Labeled · {base}"
                 detail = f"Labeled project metadata • {detail}"
             if asset.asset_id in self._audio_shortlist:
-                return f"★ Selected · {base}", f"★ Selected · {detail}"
+                return f"Selected · {base}", f"Selected · {detail}"
             return base, detail
 
         def _affected_audio_owner_ids(
@@ -5912,11 +5760,7 @@ if PYQT5_AVAILABLE:
 
         def _progress(self, stage: str, completed: int, total: int) -> None:
             self.progress_label.setText(stage)
-            if total > 0:
-                self.progress_bar.setRange(0, total)
-                self.progress_bar.setValue(max(0, min(total, completed)))
-            else:
-                self.progress_bar.setRange(0, 0)
+            set_bar(self.progress_bar, completed, total)
 __all__ = [
     "AUDIO_ANNOTATION_CONTRACT",
     "AUDIO_MEDIA_INVALIDATION_CONTRACT",

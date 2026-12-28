@@ -101,3 +101,48 @@ star lies on the same rays, so two radii per contour (tip and notch) make the st
 checks that every inner edge lies 8 cm inside its outer edge. A pass with a zero diffuse alpha is skipped, which is
 how the outline-only variant drops the under-edge. Badge C (`gold_badge_v4`) is pinned as upgradeable legacy.
 The emulation fixture still write-protects `.text` while the new path runs; all mutable state stays on the stack.
+
+## Beta 81: the arrowhead star (five more spans)
+
+A new star was picked (white-to-silver arrowheads with a second colour behind them, 2026-12-22), with the
+second colour to be the player's own team colour. The five spans above hold 474 bytes, which the outline star nearly
+filled, so five more whole unreferenced retail routines are used. `audit.py` finds no external explicit reference to
+any byte of them (entries, short branches and unaligned pointers included) and no manifest owner.
+
+| Span, half open | Previous termination | Following code unchanged | Holds |
+| --- | --- | --- | --- |
+| `0x3F4640–0x3F479E` | return, then INT3s | two INT3s, next routine at `0x3F47A0` | 33 rows of three team shades (297 bytes), the start of the draw |
+| `0x397E50–0x397F29` | return at `0x397E47`, then NOPs | NOPs, next routine at `0x397F30` | player position, club lookup, colours |
+| `0x387BD0–0x387CA0` | return at `0x387BCF` | next routine at `0x387CA0` | vertices of one arm |
+| `0x3DE4B0–0x3DE55D` | jump at `0x3DE4AA`, then INT3 | INT3s | the stars' geometry, two small routines |
+| `0x3E2070–0x3E2118` | return at `0x3E206F` | INT3s, next routine at `0x3E2120` | the size on the screen, group steps |
+
+The limits of the static scan described above apply to them too: computed or indirect entry cannot be excluded.
+
+The draw: all stars of a frame are one quad list with a colour per vertex, begun at the first tagged player. Pass 0
+submits every glow (4 vertices an arm), pass 1 every star (40 an arm): 220 vertices a player, 4,840 for a full field.
+The copied material has no texture, no culling and no depth write; the layers lie at one height (5.5 cm) in painter's
+order. `shape.py` turns the design's numbers and `team_colors.json` into the data of the spans.
+
+The review of the first pictures: from the line of scrimmage outwards the small pieces ran together. `star_size`
+projects the star's middle and two points a metre away with the scene's own camera (`0x2ADB0`, `0x2AB40`) and takes the
+area in pixels a square metre of turf covers. From 640 pixels up the picked design is drawn exactly; down to 384 each
+point moves evenly to its far place (`FAR` in `shape.py`), so there is no jump; below 384 the far shape is drawn. In the
+standard camera a runner behind the line covers about 820 and the line of scrimmage about 340.
+
+The far star's middle is one colour: some eighths of the way from the club's middle shade to its light or dark one
+(`far` in `team_colors.json`), chosen as the shade nearest the official colour that still stands out from grass and from
+the white points. Fourteen clubs get their official colour exactly or almost; the dark ones are lifted. The runtime reads
+the choice from the last bits of the dark shade (blue: eighths, green: which way). The light, middle and dark shades are
+the delivered ones, except the Eagles' light shade, which looked cyan and is now a lighter midnight green.
+`test_the_far_star_stands_out_from_the_grass_and_from_its_white_points` holds the limits.
+
+The club comes from the staged team record of the side the entity plays for (`0xB30864` home, `0xB30A58` away): its
+two-digit art code at `+0x10C`, when the kind at `+0x128` is 0 (NFL) or 4 (historic). Anything else gets the green.
+
+The glow's colour is the club's middle shade with 32 of 255 less green at the centre and 72 less at the rim. Half
+strength blue over grass otherwise reads teal, because the grass showing through adds green.
+
+The draw group the stars go into has a 2,752,512-byte command buffer (set by retail code at `0x73EC1`). The retail
+vertex writer does not check for room. The most it had used in a running beta 81 game was 888,280 bytes; 22 stars add
+at most 135,592.

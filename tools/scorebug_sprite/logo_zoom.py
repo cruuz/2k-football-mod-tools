@@ -126,7 +126,7 @@ def main():
         spec['logo_fit']['by_team'][team]['zoom'] = row['after']
         accents['teams'][team]['logo_fit']['zoom'] = row['after']
     spec['provenance'][RECORD] = dict(
-        job='b778 sb2 2026-10-22', request='Noah 10/21 stream c2-15: logos zoomed in a bit more and slightly cut off',
+        job='b778 sb2 2026-10-22', request='10/21 stream c2-15: logos zoomed in a bit more and slightly cut off',
         target=TARGET, width_margin_texels=WIDTH_MARGIN, corner_alpha=CLEAR_ALPHA,
         reference='2026 ESPN NFL Raiders at Texans and Bills at Chiefs bars (measurement only, no broadcast pixels)',
         zoom={team: [row['before'], row['after']] for team, row in rows.items()})

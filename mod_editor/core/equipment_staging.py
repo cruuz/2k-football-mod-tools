@@ -5,8 +5,8 @@ their existing modules; one combined compile supplies the actual fit receipt.
 """
 from pathlib import Path
 import hashlib
-import tempfile
 
+from . import platform_compat
 from .errors import ValidationError
 from .nfl2k5_equipment_import import EquipmentImportResult, equipment_import_scope, _consumer_receipt
 from .nfl2k5_equipment_import_intent import (
@@ -216,7 +216,7 @@ def stage_equipment_import(session, asset, path, *, independent=None, scale=1, s
         if edit.asset_id in by_id and edit.asset_id not in consumer_ids:
             _validate_staged(edit, session)
             current[edit.asset_id] = edit.replacement_path
-    with tempfile.TemporaryDirectory(prefix="equipment-import-", dir=session.replacements) as directory:
+    with platform_compat.temporary_directory(prefix="equipment-import-", dir=session.replacements) as directory:
         canonical = with_retail_source(encode_rgba_png(target.width, target.height, rgba),
                                        retail_source(frozen, rgba), rgba)
         replacements = []
@@ -300,7 +300,7 @@ def refit_equipment(session, asset_id):
                  if key != asset_id and key in ready
                  and (by_id[key].outer_index, by_id[key].chunk_index)
                      == (target.outer_index, target.chunk_index)]
-        with tempfile.TemporaryDirectory(prefix='equipment-refit-', dir=session.replacements) as directory:
+        with platform_compat.temporary_directory(prefix='equipment-refit-', dir=session.replacements) as directory:
             def accept(png, _compiled):
                 prospective = {key: edit.replacement_path for key, edit in edits.items()}
                 prospective[asset_id] = png

@@ -97,7 +97,7 @@ class OpenDiscHookTests(unittest.TestCase):
             # a bare executable gets no invented copy name: only disc copies are suggested
             self.assertEqual(panel.target_field.text(), "")
         self.assertTrue(build.catch_check.isEnabled())
-        self.assertEqual(self.window.welcome_ready.text(), f"Disc open: {self.xbe.name}")
+        self.assertTrue(self.window.home_page.continue_button.isHidden())     # a disc is open: nothing to go on with
         # the throw page read the same file through its own reader
         deadline = time.time() + 60
         throw = self.window._throw_tuning_panel

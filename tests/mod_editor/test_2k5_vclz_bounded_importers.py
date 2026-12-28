@@ -107,6 +107,12 @@ NOT_PNG_IMPORTERS = frozenset({
     # word kept; every applied span is pinned (data/nfl2k5_modern_coaches/pins.json). Its one plain
     # quantize_levels call fills the two raw, uncompressed 128x128 portrait spans, where nothing can overflow.
     "mod_editor/core/nfl2k5_modern_coaches.py",
+    # The champions' board pictures (beta 81) have a ladder of their own: fewer colours and transparency steps until
+    # the picture fits its place, and a plain refusal when none does.
+    "mod_editor/core/nfl2k5_champion_props.py",
+    # The 2026 uniform pictures (beta 81) are fixed data with pinned results. The whole kit package is encoded again
+    # inside its own size: the tightest encoding first, a refusal when it does not fit, never a longer package.
+    "mod_editor/core/nfl2k5_uniform_art_2026.py",
 })
 
 

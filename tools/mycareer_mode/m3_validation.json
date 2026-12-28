@@ -82,7 +82,7 @@
     "tests/nfl2k5_my_career_mode4_fixture.py": "32b1d3d05cdd9c9a69c6d9be34830f9124e90f26aed6f714276a01f8fb51e956",
     "tests/nfl2k5_my_career_mode_fixture.py": "0bdea330cbc0d66c7b9211994ed2cf19fbbd1fab19654bbeb31f8cbc9060e5f6",
     "tests/nfl2k5_my_career_navigation_fixture.py": "9765086aadf9f5920700c5bd9c8112f864f621ceccebf852a388cbf29ce7e3e4",
-    "tests/nfl2k5_my_career_played_fixture.py": "0999dfe25ab7e0da7272819842d5ec66924144a1038454c959fc1f1121afd452",
+    "tests/nfl2k5_my_career_played_fixture.py": "cf516cad5a361e1357e4132d245a6e85c7eda8d1e38223e01efbcac6ff5d8915",
     "tests/nfl2k5_supersim_draft_fixture.py": "330fba26c0155df69a9c67de66aa4ee63420adcab5a6b2945346c0e6c1e2573f",
     "tools/mycareer_mode/build_disc.py": "438bd3d654de2239f78d11f982d1b0cc1c38dd1fcc59194b44de63e9aad6361f",
     "tools/mycareer_mode/build_runtime.py": "f6dfec10a9995efa05e02b89bae11e07610ea4a73b720c9e8667ac10a9aa23c1",
@@ -125,7 +125,7 @@
   },
   "bootstrap": {
     "path": "tools/mycareer_mode/m3_bootstrap_receipt.json",
-    "sha256": "aa88c7bd8067cde124009b1afc9a8b20b2736f02374f05688de7fd2fc0df3a46",
+    "sha256": "2229ee196978b1bc394057117fc9d3efe523f14dd659fed7a75414a6756e5c9a",
     "endpoint": "Year 1 Combine, native CAP completion and MyPlayer selected among 106 Senior Bowl participants."
   },
   "manifest": {

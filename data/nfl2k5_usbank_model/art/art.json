@@ -1,341 +1,418 @@
 {
- "schema": "nfl2k5_usbank_model_art/v1",
- "art": {
-  "usb_seat_front": {
-   "size": [
-    64,
-    128
-   ],
-   "sha256": "204bf1aeef0b09d7d596dc36b54c9448331843b88baa183f6b7c0c9e698fcfeb"
-  },
-  "usb_seat_mid": {
-   "size": [
-    64,
-    128
-   ],
-   "sha256": "6fd38a978c3c9c389f1cecaae15176f7cc279efe4177b96c80842603be5a603e"
-  },
-  "usb_seat_back": {
-   "size": [
-    64,
-    128
-   ],
-   "sha256": "5221d4e8c4a01257061f978af65ad8a2fbda2b8800f84f8c8320ae62157bd0d1"
-  },
-  "usb_concrete": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "5eea8cb744867719adec94c6bcd9a5981251cd1afaa5317b102c1ac10ea21a7a"
-  },
-  "usb_wall": {
-   "size": [
-    256,
-    32
-   ],
-   "sha256": "d29a4a568e4e8562da1d55c154cf3c48563a0e389ff3d1ca08cb65c4bbd9ff4d"
-  },
-  "LIGHT_usb_ribbon": {
-   "size": [
-    256,
-    64
-   ],
-   "sha256": "90ecab5bfb8a16f8f9a19c67f34a3251f0c3314bc13af2342c2547cf6f90e863"
-  },
-  "LIGHT_usb_glass": {
-   "size": [
-    128,
-    64
-   ],
-   "sha256": "bbcdea0203e8e0e11af0ff7aeaf035267bfc8f5a49cc7914ae5ce88e138fd083"
-  },
-  "LIGHT_usb_concourse": {
-   "size": [
-    128,
-    64
-   ],
-   "sha256": "9f4cb645d6a1e599a55f53e1cf9d85a40352ea42e2ccd90246e99d4bda7c38bb"
-  },
-  "usb_portal": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "dc5c07990a2d41f4a05db8cfca4269f2fe92e702e126aefa8f662c8f423fea0e"
-  },
-  "usb_dark": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "cda0ac2d0ae2974c0009f50989a79234292fd275fdf155787052445e2194db3f"
-  },
-  "usb_black": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "fef4bf464826fde41f95fcd6f0e30b5bf02021f3bd8f513d2066a9a704a17a98"
-  },
-  "usb_etfe_under": {
-   "size": [
-    128,
-    128
-   ],
-   "sha256": "a4c60fb905285a5cc9f4e92e34dfd18dc59d059bf956cbe5c80251fb88ca67f3"
-  },
-  "usb_roof_under": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "45ab2abaab79f5d376f256a80d38b9da1c2bf95a111acea9546f4347623824df"
-  },
-  "usb_truss": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "d969f8fada4bb50a1bdc2598fa0d9bb6340662be63d49a86a957eafe076d27db"
-  },
-  "usb_etfe_top": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "b3311d1642202c92ea8a1d730623e8b4192dcc9c1b2a9fcfbbdfb3105315c685"
-  },
-  "usb_zinc_top": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "9e1e1bf31c6fd7cfff468d38c1938d54bba862c0b52bb65e5b3649f75ec16af9"
-  },
-  "LIGHT_usb_lights": {
-   "size": [
-    64,
-    32
-   ],
-   "sha256": "f4b136f21be08430571f02a4ccae7e9238f7cc0eed80f4615737d73c9dd2e04b"
-  },
-  "LIGHT_usb_glasswall": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "641a4aa8601e4c3555d6897a97874ef9e21ee5f8c1baf5ee30eb85062b1a4726"
-  },
-  "LIGHT_usb_glasswall_n": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "75bfe37a5a7ea30cebb38bc49f60afee8b4ab09dfbc8e275a4013b0719a296ba"
-  },
-  "usb_zinc": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "b46e08ddba342f524324e750ebff8333b4c317040e921411e1b3f81f82758ea8"
-  },
-  "LIGHT_usb_facade_glass": {
-   "size": [
-    128,
-    64
-   ],
-   "sha256": "ca9df674eb0f66d02c1706039829a973850d3a91add775a8b198a5d707b03314"
-  },
-  "LIGHT_usb_prow_display": {
-   "size": [
-    128,
-    64
-   ],
-   "sha256": "48fcd78d9b29575fa2205b3778b78a0d1ab3c0a243bed548adf8db6d2e4c1380"
-  },
-  "LIGHT_usb_board_wing": {
-   "size": [
-    64,
-    128
-   ],
-   "sha256": "32f8e59f3e1a5d3bf48d65d6795391740f8bf9ac49c61c6953f0be42f31e3f95"
-  },
-  "usb_header": {
-   "size": [
-    256,
-    64
-   ],
-   "sha256": "a327cbaf02914ac8758660a3225fea1a99a444c32def7516b105cba92c117153"
-  },
-  "usb_letters": {
-   "size": [
-    256,
-    64
-   ],
-   "sha256": "7c2f0a7a3a1ac05481d2d3866aae9d1cbe4f4d71c44833ed0da2d255b1a2ad19"
-  },
-  "usb_prow_letters": {
-   "size": [
-    128,
-    64
-   ],
-   "sha256": "acd8d44e0a289cae559d138236daddc6fbd9d4aa5899d994cd1dffa8ae91ced5"
-  },
-  "usb_letters_back": {
-   "size": [
-    64,
-    16
-   ],
-   "sha256": "5ee6e15a4d08027dcc5b08247ec0a6c3891377b34a8d664cc96dbae3a463ede5"
-  },
-  "LIGHT_usb_signs": {
-   "size": [
-    256,
-    64
-   ],
-   "sha256": "4cb325c7e9340e9fd6a3fad62006d9938183c9a05d7fe5a90d97605409363df3"
-  },
-  "LIGHT_usb_blue_sign": {
-   "size": [
-    128,
-    64
-   ],
-   "sha256": "576bacd3e6f0a9de6d946e9a89eb4d2956581bcb9d178fb6ada4606cd6b48bd5"
-  },
-  "LIGHT_usb_panels": {
-   "size": [
-    128,
-    64
-   ],
-   "sha256": "afc03e438bc2ac412d1c19bd8dde48dbb0523a424130c31d7a48fa3ca9c702ab"
-  },
-  "LIGHT_usb_clerestory": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "a89343723644fe24310ce0d8d7949356f46277c720b42b0e83c85f57f7e53bdb"
-  },
-  "LIGHT_usb_clerestory_n": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "9876ed2f21125bd2c1bbeec52ecb5fea417d45ead90db58bd549c574b138fdf4"
-  },
-  "usb_flag": {
-   "size": [
-    128,
-    64
-   ],
-   "sha256": "215b09271134023ee88376f931d79d6a9a14ee1c2d1136b03f52a03434b67a3d"
-  },
-  "usb_plaza": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "c72ae9471227c04fc499ef39bb8f07ad43c82cb2e20ac925559681e5e6b448a8"
-  },
-  "usb_lawn": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "27b6fbc60df0e541ba667e64b3669f6453ad342ffe14d1b4a014737fad9017c7"
-  },
-  "usb_asphalt": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "92d33c54818a27536e6c9a2159bc259618908e96ea7b09092946209ab9b402f5"
-  },
-  "usb_road": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "55271dd22fe20ab9f3927d3081937a4fa342332a9e7208b66d023b56f42c5e63"
-  },
-  "usb_building": {
-   "size": [
-    32,
-    32
-   ],
-   "sha256": "ed8ca18ed255e31596ea9639eb7b6d8a65124a3b9b76826ff300ad6e78597bc9"
-  },
-  "LIGHT_usb_towers": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "8ba0678e840fa2651072ee596da7d8e8194f88ee34003fd364023a7e9c984426"
-  },
-  "LIGHT_usb_towers_n": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "90d201a907ea5379ba71856fdd0d492bd75b1059cb768db40a5a61f45acb42e6"
-  },
-  "usb_sky_d": {
-   "size": [
-    128,
-    64
-   ],
-   "sha256": "d59ca8ca7fe248af218ffdcfa26da871402d35070ecf1a86ef9c05778ee3fca8"
-  },
-  "usb_sky_a": {
-   "size": [
-    128,
-    64
-   ],
-   "sha256": "75ec96d1d8788f409ccd56549758cd88642a82b0e48a31994b06032ada9df459"
-  },
-  "usb_sky_n": {
-   "size": [
-    128,
-    64
-   ],
-   "sha256": "4d68e724893d9e8258030ae5e5199b1c211a4ac82b89d153726928e7a9a01fdc"
-  },
-  "field/usb_turf": {
-   "size": [
-    128,
-    64
-   ],
-   "sha256": "5ee6e377bdc57ba36eaed2a6a795d665873c788555e1b10ac171d0a0b35619c1"
-  },
-  "field/usb_turf_outside": {
-   "size": [
-    128,
-    128
-   ],
-   "sha256": "88d4020c9bb9c46587aa9250481200e4591d935221dd7875d3a58fb72140cb5c"
-  },
-  "LIGHT_usb_skyline_d": {
-   "size": [
-    256,
-    128
-   ],
-   "sha256": "6c3246b87a0a13e88d52947baba2dec470ea56d37e19b8af28a4e31e1b44578e"
-  },
-  "LIGHT_usb_skyline_a": {
-   "size": [
-    256,
-    128
-   ],
-   "sha256": "59995e5b3b983503f2f4aefecb23b51709ef14c8c0c4510b86bdb5212ec85901"
-  },
-  "LIGHT_usb_skyline_n": {
-   "size": [
-    256,
-    128
-   ],
-   "sha256": "b379a8c098b9ac743274abe8ed8bcc75eb896fbeef8e20b09e93a6e986b067fc"
+  "schema": "nfl2k5_usbank_model_art/v1",
+  "art": {
+    "LIGHT_usb_ads": {
+      "size": [
+        512,
+        64
+      ],
+      "sha256": "0692bb8a3a9f68194fc0ea95bcefb8f9ef7269233cd5bd13875e2c4e0d82294f"
+    },
+    "LIGHT_usb_blue_sign": {
+      "size": [
+        256,
+        128
+      ],
+      "sha256": "1f331ec7d1dfb2a7130e26a2833e2f3cb0fd160092a4b6fcf2c9f21f19a00c22"
+    },
+    "LIGHT_usb_board_wing": {
+      "size": [
+        128,
+        128
+      ],
+      "sha256": "71a4057438adc40672b97f401fc92e66a2e6f3c47ae3c8c057c9b508a034ca3d"
+    },
+    "LIGHT_usb_clerestory": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "677cd724e41e712e7aff2bdb267c9e4d98d659568d0fbe7dfa5f666ce0642056"
+    },
+    "LIGHT_usb_clerestory_n": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "da76b7231f0310eccc537a9402887f01fe2b84f701106a1cc73f4708b314b1ee"
+    },
+    "LIGHT_usb_concourse": {
+      "size": [
+        128,
+        64
+      ],
+      "sha256": "9f4cb645d6a1e599a55f53e1cf9d85a40352ea42e2ccd90246e99d4bda7c38bb"
+    },
+    "LIGHT_usb_facade_glass": {
+      "size": [
+        128,
+        64
+      ],
+      "sha256": "934401a980666d0a1339ccd78ec8434937469679bf5daf0237277cba9951d648"
+    },
+    "LIGHT_usb_glass": {
+      "size": [
+        128,
+        64
+      ],
+      "sha256": "bbcdea0203e8e0e11af0ff7aeaf035267bfc8f5a49cc7914ae5ce88e138fd083"
+    },
+    "LIGHT_usb_glasswall": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "641a4aa8601e4c3555d6897a97874ef9e21ee5f8c1baf5ee30eb85062b1a4726"
+    },
+    "LIGHT_usb_glasswall_n": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "75bfe37a5a7ea30cebb38bc49f60afee8b4ab09dfbc8e275a4013b0719a296ba"
+    },
+    "LIGHT_usb_lights": {
+      "size": [
+        64,
+        32
+      ],
+      "sha256": "f4b136f21be08430571f02a4ccae7e9238f7cc0eed80f4615737d73c9dd2e04b"
+    },
+    "LIGHT_usb_mullions": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "58cedaee6dcb0c6a39eaf0ea86f0ecd4c84e210d7fde4df71acc4ab58acd7b1d"
+    },
+    "LIGHT_usb_mural": {
+      "size": [
+        256,
+        64
+      ],
+      "sha256": "15fff398699cb4eba403ceb67f49af8de0b4a87e2e56b666cf4df508f0aca824"
+    },
+    "LIGHT_usb_panels": {
+      "size": [
+        256,
+        128
+      ],
+      "sha256": "320d3cf4f92053d37804564bc828483d5c4d01e17ca7c0bb9ef6df7b7f3beecf"
+    },
+    "LIGHT_usb_polaris": {
+      "size": [
+        128,
+        64
+      ],
+      "sha256": "4c3e8d4be52e1d90b7023693084da56121c0e167a02849763bf60bc127c20e2f"
+    },
+    "LIGHT_usb_prow_display": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "d65ebbbc6689999b9d55b9db400898e01300f7304bc6288ddd5650062386b1d3"
+    },
+    "LIGHT_usb_ribbon": {
+      "size": [
+        256,
+        64
+      ],
+      "sha256": "90ecab5bfb8a16f8f9a19c67f34a3251f0c3314bc13af2342c2547cf6f90e863"
+    },
+    "LIGHT_usb_signs": {
+      "size": [
+        512,
+        64
+      ],
+      "sha256": "9af5fd010753dbe7dbc44a870a6b9c8c92740da914ab5db6c4a563f40f1bf77a"
+    },
+    "LIGHT_usb_skyline_a": {
+      "size": [
+        256,
+        128
+      ],
+      "sha256": "59995e5b3b983503f2f4aefecb23b51709ef14c8c0c4510b86bdb5212ec85901"
+    },
+    "LIGHT_usb_skyline_d": {
+      "size": [
+        256,
+        128
+      ],
+      "sha256": "6c3246b87a0a13e88d52947baba2dec470ea56d37e19b8af28a4e31e1b44578e"
+    },
+    "LIGHT_usb_skyline_n": {
+      "size": [
+        256,
+        128
+      ],
+      "sha256": "b379a8c098b9ac743274abe8ed8bcc75eb896fbeef8e20b09e93a6e986b067fc"
+    },
+    "LIGHT_usb_tiles": {
+      "size": [
+        256,
+        128
+      ],
+      "sha256": "94eb476ba9b105c7f5e64b77ee11daba1268fe06368b81d8004dc7676dbeed58"
+    },
+    "LIGHT_usb_towers": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "8ba0678e840fa2651072ee596da7d8e8194f88ee34003fd364023a7e9c984426"
+    },
+    "LIGHT_usb_towers_n": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "90d201a907ea5379ba71856fdd0d492bd75b1059cb768db40a5a61f45acb42e6"
+    },
+    "field/usb_turf": {
+      "size": [
+        128,
+        64
+      ],
+      "sha256": "5ee6e377bdc57ba36eaed2a6a795d665873c788555e1b10ac171d0a0b35619c1"
+    },
+    "field/usb_turf_outside": {
+      "size": [
+        128,
+        128
+      ],
+      "sha256": "88d4020c9bb9c46587aa9250481200e4591d935221dd7875d3a58fb72140cb5c"
+    },
+    "usb_arcade": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "ca430e92d235a1b597f1a0d710eb6b164bcf60c672a6422adb8bfea2861a6be9"
+    },
+    "usb_asphalt": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "92d33c54818a27536e6c9a2159bc259618908e96ea7b09092946209ab9b402f5"
+    },
+    "usb_black": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "fef4bf464826fde41f95fcd6f0e30b5bf02021f3bd8f513d2066a9a704a17a98"
+    },
+    "usb_building": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "ed8ca18ed255e31596ea9639eb7b6d8a65124a3b9b76826ff300ad6e78597bc9"
+    },
+    "usb_concrete": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "5eea8cb744867719adec94c6bcd9a5981251cd1afaa5317b102c1ac10ea21a7a"
+    },
+    "usb_dark": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "cda0ac2d0ae2974c0009f50989a79234292fd275fdf155787052445e2194db3f"
+    },
+    "usb_etfe_top": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "bf45266941c04854296297893a55dbf63f7d332e3e34b410e337d9c3056fbd9f"
+    },
+    "usb_etfe_under": {
+      "size": [
+        128,
+        128
+      ],
+      "sha256": "9f787ea311cdc62e8b4bdd205c4be9be45adfcbf37e26b6c7d5ecb749959b9e4"
+    },
+    "usb_flag": {
+      "size": [
+        128,
+        64
+      ],
+      "sha256": "215b09271134023ee88376f931d79d6a9a14ee1c2d1136b03f52a03434b67a3d"
+    },
+    "usb_header": {
+      "size": [
+        256,
+        64
+      ],
+      "sha256": "4687bb72bf90f3c59f46355fb6ff774dd7abba5dbd58adacbabb2d140f90e954"
+    },
+    "usb_honor": {
+      "size": [
+        256,
+        64
+      ],
+      "sha256": "48bb2fcf9eec97a69638e35d19a756beb022a35cfe66070d048b0b1759098e56"
+    },
+    "usb_lawn": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "27b6fbc60df0e541ba667e64b3669f6453ad342ffe14d1b4a014737fad9017c7"
+    },
+    "usb_letters": {
+      "size": [
+        256,
+        64
+      ],
+      "sha256": "4687bb72bf90f3c59f46355fb6ff774dd7abba5dbd58adacbabb2d140f90e954"
+    },
+    "usb_letters_back": {
+      "size": [
+        64,
+        16
+      ],
+      "sha256": "5ee6e15a4d08027dcc5b08247ec0a6c3891377b34a8d664cc96dbae3a463ede5"
+    },
+    "usb_navy": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "b716f81d7e1dda816ea8e0893df148a1220a870323fa35b176c7aad2699cc7b2"
+    },
+    "usb_panel_in": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "1c062c476c21ef19b5e8467e305e86333930e74d2354757a4604a8192a072e5a"
+    },
+    "usb_plaza": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "c72ae9471227c04fc499ef39bb8f07ad43c82cb2e20ac925559681e5e6b448a8"
+    },
+    "usb_portal": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "dc5c07990a2d41f4a05db8cfca4269f2fe92e702e126aefa8f662c8f423fea0e"
+    },
+    "usb_prow_letters": {
+      "size": [
+        128,
+        64
+      ],
+      "sha256": "53208499fa540335867cb3ed468f572836218dea6044f7c5968e8a8fbec332c6"
+    },
+    "usb_road": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "55271dd22fe20ab9f3927d3081937a4fa342332a9e7208b66d023b56f42c5e63"
+    },
+    "usb_roof_under": {
+      "size": [
+        128,
+        128
+      ],
+      "sha256": "d8def6ace1d4746deee0043c92829c03c069fe89b33605c5fa4fb32de633c81c"
+    },
+    "usb_seat_back": {
+      "size": [
+        64,
+        128
+      ],
+      "sha256": "5221d4e8c4a01257061f978af65ad8a2fbda2b8800f84f8c8320ae62157bd0d1"
+    },
+    "usb_seat_front": {
+      "size": [
+        64,
+        128
+      ],
+      "sha256": "204bf1aeef0b09d7d596dc36b54c9448331843b88baa183f6b7c0c9e698fcfeb"
+    },
+    "usb_seat_mid": {
+      "size": [
+        64,
+        128
+      ],
+      "sha256": "6fd38a978c3c9c389f1cecaae15176f7cc279efe4177b96c80842603be5a603e"
+    },
+    "usb_ship": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "0a82338ef59908bc50f241fc1e3daea2232b48010ce17289f0c09df41d6af1c1"
+    },
+    "usb_sky_a": {
+      "size": [
+        128,
+        64
+      ],
+      "sha256": "75ec96d1d8788f409ccd56549758cd88642a82b0e48a31994b06032ada9df459"
+    },
+    "usb_sky_d": {
+      "size": [
+        128,
+        64
+      ],
+      "sha256": "d59ca8ca7fe248af218ffdcfa26da871402d35070ecf1a86ef9c05778ee3fca8"
+    },
+    "usb_sky_n": {
+      "size": [
+        128,
+        64
+      ],
+      "sha256": "4d68e724893d9e8258030ae5e5199b1c211a4ac82b89d153726928e7a9a01fdc"
+    },
+    "usb_truss": {
+      "size": [
+        128,
+        64
+      ],
+      "sha256": "03e7e2dbad1504d25fd0a752d1bf7834078071af37473dec44c4e30f9d407d32"
+    },
+    "usb_wall": {
+      "size": [
+        256,
+        128
+      ],
+      "sha256": "e3e80fcd9f924cb959fbbb0de52b4a15446c07fef0cd98bd11360e59c810a6da"
+    },
+    "usb_white": {
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "98335c311cb4f67102c096faebedc0278d06d7deee1290c19b91114a0b902c16"
+    },
+    "usb_zinc": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "fbb1c503ac54df9ed6ab1d579f7995e09bc397ff61ff7d09cbb13e350baf58d4"
+    },
+    "usb_zinc_top": {
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "56f4c9eac45e1ef49a1e13112f134395285300957c10b1bd96e1f8413928967c"
+    }
   }
- }
 }

@@ -356,8 +356,52 @@ def apply(path: Path | str, tags: Sequence[object], *, progress: Callable[[str],
             "record_offset": f"0x{TAG_RECORD_OFFSET:02x}", "bit": TAG_BIT, **receipt}
 
 
-# b76-vb3 (D4): the star rule. Noah, video 2 [6:13-6:17]: "I love that star players now have that star under them...
-# Obviously, Michael Vick should have that as well." A star player is one the game itself rates 90 or better: the
+def apply_final_image(path: Path | str, tags: Sequence[object]) -> dict[str, Any]:
+    """The same tags once more on the finished main roster of a disc image or pack folder (a copy), whatever its size.
+
+    The build runs this after the roster passes that create or replace players (free agents, the dated refresh). Before
+    them those records are not there yet or are written over, so their stars were lost: 14 of 253 on the b81 rehearsal
+    disc, Garrett and Parsons among them. ``not_on_this_roster`` names the entries that fit nobody."""
+
+    from . import nfl2k5_roster_records as records
+    wanted = normalise_tags(tags)
+    _require(bool(wanted), "no players to tag")
+    modern_ir = records.image_rules(path)[1]
+    with records._outer_image()(path, writable=True) as archive:
+        entry = records._entry(archive)
+        before = archive.read(entry.virtual_offset, entry.size)
+        _require(before[:4] == b"ROST", "the roster resource is foreign")
+        header, body = before[:RESOURCE_HEADER_SIZE], before[RESOURCE_HEADER_SIZE:]
+        after_body, receipt = apply_final_body(body, wanted, modern_ir=modern_ir)
+        after = header + after_body
+        _require(len(after) == len(before), "the roster resource size changed")
+        if after != before:
+            _require(archive.write(entry.virtual_offset, after) == len(after), "short write of the roster resource")
+            _require(archive.read(entry.virtual_offset, entry.size) == after, "read-back of the roster resource differs")
+    return {"status": "applied" if receipt["tagged"] else "retail", **receipt}
+
+
+def apply_final_body(body: bytes, tags: Sequence[object], *, modern_ir=None) -> tuple[bytes, dict[str, Any]]:
+    from . import nfl2k5_roster_records as records
+    roster = records.RosterDocument(bytes(body), modern_ir=modern_ir)
+    listed = [TaggedPlayer(pool=p.pool, index=p.index, offset=0, first=p.first, last=p.last, birth=p.record.birth_date,
+                           position=p.record.get("position"), tagged=bool(p.record.get("star_tag")))
+              for p in sorted(roster.players, key=lambda p: p.index)]
+    wanted, log = resolve(TagRoster(body=bytes(body), players=listed), tags)
+    missing = [line for line in log if "duplicate of" not in line]
+    missing += [f"#{p.index}: an empty roster place" for p in wanted if not (p.first or p.last)]
+    chosen = {(p.pool, p.index) for p in wanted if p.first or p.last}
+    had = {(p.pool, p.index) for p in listed if p.tagged}
+    for player in roster.players:
+        key = (player.pool, player.index)
+        if (key in had) != (key in chosen):
+            player.record.set("star_tag", int(key in chosen))
+    return roster.to_body(), {"tagged": len(chosen), "requested": len(tags), "restored": len(chosen - had),
+                              "not_on_this_roster": missing}
+
+
+# b76-vb3 (D4): the star rule. Star players carry a star under them, Michael
+# Vick of the older teams too. A star player is one the game itself rates 90 or better: the
 # overall its roster screens print (FUN_00246D90, ``nfl2k5_my_career_prospects.native_overall``), linemen read with
 # the1wam's lineman rating when the disc carries it. On the retail roster that is 119 of the 1,696 active club players
 # (118 without the lineman rating), Vick (90) included. Retail 2K5 has no star players; the rule is the studio's.

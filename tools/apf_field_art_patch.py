@@ -50,6 +50,7 @@ except ImportError as exc:  # pragma: no cover - exercised by the CLI error path
 
 import apf_inner  # noqa: E402
 import apf_outer  # noqa: E402
+import apf_room  # noqa: E402
 import apf_xenos_bc1_mip_layout as endzone_mips  # noqa: E402
 import apf_xenos_dxt5a as dxt5a  # noqa: E402
 
@@ -1370,7 +1371,8 @@ def build_field_art_patch_many(
                                  "optimal_available": optimal_encoder_diagnostic()["available"]})
             if overage <= 0:
                 break
-        if overage <= 0:
+        if overage <= 0 or apf_room.allowed():
+            # With moving on, full quality in a larger place beats a softer picture.
             break
     else:
         diagnostic = optimal_encoder_diagnostic()
@@ -1436,9 +1438,10 @@ def build_field_art_patch_many(
     if any(old_tail):
         raise PatchError(f"PORTME: {contract.name} outer allocation tail is nonzero")
     active = bytes(header) + bytes(body) + footer_bytes
-    if len(active) > entry.size:
+    placed = apf_room.place(active, entry)
+    if placed is None:
         raise PatchError("allocation preflight disagrees with rebuilt IFF size")
-    rebuilt_entry = active + b"\0" * (entry.size - len(active))
+    rebuilt_entry, entry = placed
 
     # Reparse gate: rebuilt entry must decode to the intended blocks and change
     # only the target pixel part.
@@ -1540,7 +1543,7 @@ def build_field_art_patch_many(
         "binary_patch_manifest": {
             "physical_volume": entry.segments[0].pack_name,
             "physical_offset": entry.segments[0].pack_offset,
-            "replacement_length": entry.size,
+            "replacement_length": len(rebuilt_entry),
             "original_sha256": sha256_bytes(original_entry),
             "replacement_sha256": sha256_bytes(rebuilt_entry),
             **_changed_extents(original_entry, rebuilt_entry),

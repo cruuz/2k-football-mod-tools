@@ -1,8 +1,8 @@
 {
   "artifacts": {
     "test_sha256": "8bf2e04f538dc77354bec3b4209721a14c153e548fb1bb3a2ab5d968c298f1c1",
-    "verifier_sha256": "a75ea25d0776fbe9dd1630ddb90ac0c0baeb067b8fd6aa7a8a2a92c8df15b5c3",
-    "writer_sha256": "0bddddff674933d2ddd94345d3a1242df4d4dbe99662f4ad8220213d8c5533d2"
+    "verifier_sha256": "c2f0b118da05dd3e1db1e19aaa6449c3f155ad17f489964eabecfcd9a43368e5",
+    "writer_sha256": "19ba514a75048805791545d660fe421f3f9f922267a5b6f072727ff2000cebc8"
   },
   "authority": {
     "path": "reports/assets/apf_logocache_roundtrip.json",

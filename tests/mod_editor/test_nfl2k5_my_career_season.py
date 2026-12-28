@@ -49,6 +49,7 @@ class SeasonTests(unittest.TestCase):
                     i = week * 17 + slot
                     m.uc.mem_write(0xE57C40 + i * 8, bytes((3, home, away, 9, 12, 4, 1, 0)))
                     m.uc.mem_write(0xE587F0 + i * 10, bytes((7, 0, 0, 0, 0, 0, 0, 0, 0, 0)))
+                    m.uc.mem_write(0xE57954 + i * 2, b'\1\1')   # both clubs known, as the native bracket sets it
             m.uc.mem_write(0xE57C40 + 20 * 136, b'\x00')
             for va, value in ((0xE576A4, 9), (0xE576B4, 20), (0xE576A8, 1)):
                 m.put(va, value)

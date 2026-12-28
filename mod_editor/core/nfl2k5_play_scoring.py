@@ -59,6 +59,32 @@ def executable_bytes(source=None):
     return _read_executable(str(source.resolve()), stat.st_size, stat.st_mtime_ns)
 
 
+def _register_reader(machine, probe):
+    """``machine.reg_read`` for the general 32-bit registers, without the binding's search for the register's class at
+    every read. A binding that is built differently, or answers differently, keeps its own reg_read."""
+    try:
+        import ctypes
+        from unicorn.unicorn_py3 import unicorn as binding
+        native, handle = binding.uclib.uc_reg_read, machine._uch
+        value = ctypes.c_uint64()
+        where = ctypes.byref(value)
+
+        def read(register):
+            value.value = 0
+            if native(handle, register, where):
+                return machine.reg_read(register)       # raises the binding's own error
+            return value.value
+        before = machine.reg_read(probe)
+        for sample in (0x89ABCDEF, 7):
+            machine.reg_write(probe, sample)
+            if read(probe) != sample or machine.reg_read(probe) != sample:
+                raise ScoringError('the register reader differs')
+        machine.reg_write(probe, before)
+        return read
+    except Exception:       # noqa: BLE001 - only a faster way to the same number
+        return machine.reg_read
+
+
 class NativeScorer:
     def __init__(self, payload):
         try:
@@ -71,7 +97,11 @@ class NativeScorer:
         self.xbe_hash = hashlib.sha256(payload).hexdigest()
         image = XbeImage(payload)
         pins = json.loads(Path(__file__).with_name('nfl2k5_play_scoring_pins.json').read_text())
+        from . import nfl2k5_run_lane as run_lane   # b81: the rewritten function reads the same table elsewhere
+        lane_rule = run_lane.lane_status(payload) == 'applied'
         for row in pins['ranges']:
+            if row['va'] == run_lane.VA and lane_rule:
+                continue
             if hashlib.sha256(image.read(row['va'], row['size'])).hexdigest() != row['sha256']:
                 raise ScoringError(f"Unsupported native scoring code/table at {row['va']:#x}")
         # Native data and BSS; no low/null page, Xbox kernel or physical-RAM alias.
@@ -126,8 +156,20 @@ class NativeScorer:
             0x2B6F50: ('ECX', 9, 'take-handoff position'),
             0x2B6F40: ('ECX', 18, 'lateral position'),
         }
-        for pc in self.guards:
-            self.m.hook_add(uc.UC_HOOK_CODE, self.guard, begin=pc, end=pc)
+        self.least = {}
+        if lane_rule:                # the rewritten function reads the table by hole + 1; hole 15 wraps to 0
+            del self.guards[0x281312], self.guards[0x281343]
+            self.guards[0x28130A] = ('EAX', 11, 'carrier slot')
+            self.guards[0x28134D] = ('EAX', 10, 'take-handoff scoring hole')
+            self.least[0x28134D] = 1
+        read = _register_reader(self.m, r.UC_X86_REG_EAX)
+        for pc, (reg, limit, _label) in self.guards.items():
+            # The check itself; ``guard`` names the fault. One book passes here 700,000 times.
+            def checked(m, address, size, data, register=getattr(r, 'UC_X86_REG_'+reg), limit=limit,
+                        least=self.least.get(pc, 0)):
+                if not least <= read(register) < limit:
+                    self.guard(m, address, size, data)
+            self.m.hook_add(uc.UC_HOOK_CODE, checked, begin=pc, end=pc)
         # Environmental player-rating and matchup inputs. No PLAY reader,
         # score function, trajectory, compatibility or decoder is stubbed.
         self.environment = {0x246A80: (1.0, 4), 0xCB2D0: (0.0, 4)}
@@ -169,9 +211,10 @@ class NativeScorer:
     def guard(self, m, pc, size, _):
         reg, limit, label = self.guards[pc]
         value = m.reg_read(getattr(self.r, 'UC_X86_REG_'+reg))
-        if value >= limit:
+        least = self.least.get(pc, 0)
+        if not least <= value < limit:
             self.problem = dict(kind='out-of-domain-read', pc=hex(pc), operand=label,
-                                value=value, valid=f'0..{limit-1}')
+                                value=value, valid=f'{least}..{limit-1}')
             m.emu_stop()
 
     def call(self, pc, *, args=(), **regs):

@@ -34,7 +34,11 @@ from mod_editor.core.build_feedback import completion  # noqa: E402
 EXTRACTED = ROOT / "extracted" / "ESPN NFL 2K5 (USA)"
 VENUES = bk.pinned_venues()
 SHA = re.compile(r"^[0-9a-f]{64}$")
-PUBLISHED = tuple(f"SOFTDRINK 2K28 v0.{n}" for n in range(1, 6))
+#: the packs read for the pins, and the scenes the editor itself wrote before the 2026 boards of beta 81
+PUBLISHED = tuple(f"SOFTDRINK 2K28 v0.{n}" for n in range(1, 6)) + (
+    "SOFTDRINK 2K28 v0.9", "SOFTDRINK 2K28 v0.9 64MB", "SOFTDRINK Editor beta 76 to 80")
+#: Soldier Field, Lambeau, Gillette and Nissan joined the kit in beta 81: no earlier pack carries boards there
+JOINED_BETA_81 = ("s05", "s10", "s16", "s28")
 
 
 def states(**by_venue):
@@ -125,7 +129,7 @@ class Planner(unittest.TestCase):
         self.assertEqual(bk.skip_notes(bk.plan_venues(states())), [])
         notes = bk.skip_notes(bk.plan_venues(states(s13="arrowhead", s02="foreign")))
         text = "\n".join(notes)
-        self.assertIn("12 of 14", text)
+        self.assertIn(f"{len(VENUES) - 2} of {len(VENUES)}", text)
         self.assertIn("Arrowhead Stadium", text)
         self.assertIn("Modern Arrowhead", text)
         self.assertIn("M&T Bank Stadium", text)
@@ -171,12 +175,15 @@ class Planner(unittest.TestCase):
 
 
 class PublishedPacks(unittest.TestCase):
-    """The published SOFTDRINK 2K28 packs (v0.1 to v0.5) are known by the hash of each stadium scene."""
+    """The published SOFTDRINK 2K28 packs and the last editor's own scenes are known by the hash of each stadium scene."""
 
     def test_every_pin_row_lists_every_published_pack_with_well_formed_hashes(self):
         for venue in VENUES:
             for row in bk.model_pins(venue)["bundles"]:
                 published = row.get("published")
+                if venue in JOINED_BETA_81:
+                    self.assertIsNone(published, row["name"])
+                    continue
                 self.assertTrue(published, row["name"])
                 labels = set()
                 for digest, names in published.items():
@@ -316,6 +323,18 @@ class BuildWiring(unittest.TestCase):
         self.assertEqual(mod_build._board_kit_options(mod_build.BuildPlan("s", "t", modern_arrowhead=True)),
                          {"owned": {"s13": "Modern Arrowhead"}})
 
+    def test_a_64_mb_build_leaves_out_the_stadiums_without_room(self):
+        from mod_editor.core import nfl2k5_stadium_light as light
+        small = mod_build._board_kit_options(mod_build.BuildPlan("s", "t", console_memory=64, modern_arrowhead=True))["owned"]
+        self.assertEqual(small, {"s10": bk.SMALL_MEMORY, "s13": "Modern Arrowhead", "s16": bk.SMALL_MEMORY})
+        self.assertEqual(set(light.original_light()), {v for v, by in small.items() if by == bk.SMALL_MEMORY})
+        states = {name: "retail" for venue in bk.pinned_venues() for name in bk.variants(venue)}
+        plan = bk.plan_venues(states, small)
+        self.assertEqual(set(plan["skip"]), {"s10", "s13", "s16"})
+        self.assertEqual(set(plan["write"]), set(bk.pinned_venues()) - set(plan["skip"]))
+        notes = " ".join(bk.skip_notes(plan))
+        self.assertEqual(notes.count("no memory left for the boards"), 2)
+
 
 class BuildPageStates(unittest.TestCase):
     """The Build page enables the boards for a partial image and names the stadiums that stay as they are."""
@@ -352,7 +371,8 @@ class BuildPageStates(unittest.TestCase):
         self.assertTrue(box.isEnabled() and not box.isChecked())
         box, badge = self.show("partial", ["Arrowhead Stadium (KC)"])
         self.assertTrue(box.isEnabled() and not box.isChecked())
-        self.assertIn("leaves Arrowhead Stadium (KC) as it is", badge)
+        self.assertEqual("Leaves Arrowhead Stadium (KC) as it is", badge)
+        self.assertFalse(self.panel._badges["modern_board_kit"].isHidden())
         box, badge = self.show("applied", ["Arrowhead Stadium (KC)"])
         self.assertTrue(box.isChecked() and not box.isEnabled())
         self.assertIn("Already in this source", badge)
@@ -366,7 +386,7 @@ class BuildPageStates(unittest.TestCase):
 
     def test_many_skipped_stadiums_are_counted_not_listed(self):
         _box, badge = self.show("partial", ["A (X)", "B (Y)", "C (Z)"])
-        self.assertIn("leaves 3 stadiums as they are", badge)
+        self.assertEqual("Leaves 3 stadiums as they are", badge)
 
 
 class _Entry:

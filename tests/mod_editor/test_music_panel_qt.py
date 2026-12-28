@@ -120,8 +120,10 @@ class MusicPanelTests(unittest.TestCase):
         events = []
         self.panel.playlist_changed.connect(events.append)
         self.assertFalse(page.enabled.isChecked())
+        self.assertEqual(len(page.selected().enabled), 54)  # spoken outtakes are left out until asked for
+        page.outtakes.setChecked(True)
         self.assertEqual(len(page.selected().enabled), 66)
-        page.enabled.setChecked(True)
+        self.assertFalse(page.enabled.isEnabled())       # b81: the shuffle itself is not offered
         page.outtakes.setChecked(False)
         self.assertEqual(len(page.selected().enabled), 54)
         page.beds.setChecked(True)

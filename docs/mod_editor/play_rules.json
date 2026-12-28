@@ -774,7 +774,7 @@
       "text": [
         "50 formations, 270 plays, 26 categories, 36 links per formation, 3,500 nodes and 15 nodes per chain. Custom names: 1 through 40 printable ASCII characters. Node/name space is finite even when replacing an existing play.",
         "Eight retail team books already have 270 plays: ARZ, BUF, CIN, HOU, JAX, NYJ, OAK and SD. Prefer replacement and check the whole staged batch. Retail CHI has 761 spare nodes before other packs.",
-        "A validator pass proves structural acceptance by the ported validator, not a gameplay witness. PROVED labels refer to bytes or static consumer flow; HYPOTHESIS labels cover inferred football semantics. Nothing in this feature is witnessed until Noah plays it.",
+        "A validator pass proves structural acceptance by the ported validator, not a gameplay witness. PROVED labels refer to bytes or static consumer flow; HYPOTHESIS labels cover inferred football semantics. Nothing in this feature is witnessed until it has been played.",
         "No dedicated authorable double-team policy, protection-slide algorithm, modern match-coverage policy, true spy opcode or general modern zone-read AI has been established in PLAY. Existing runtime code still controls those decisions.",
         "Unlinked plays can be inspected, but source bundles need a linked formation to establish personnel. Less-established defensive opcodes stay inspectable and may be refused by the existing authoring guard."
       ],

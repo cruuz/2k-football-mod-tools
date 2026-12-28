@@ -28,11 +28,15 @@ Command line (no Studio window; the archive is only read)::
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
+from functools import lru_cache
 import json
 import re
+import struct
 import sys
+import tempfile
 import time
+from .errors import COMMUNITY_DISCORD, ModEditorError
 from pathlib import Path
 from typing import Callable, Iterable
 
@@ -109,6 +113,473 @@ def _named(items: Iterable[str], limit: int = MAX_LISTED) -> str:
     items = list(items)
     shown = ", ".join(items[:limit])
     return shown + (f" and {len(items) - limit} more" if len(items) > limit else "")
+
+
+# --------------------------------------------------------------------------- your own plays and the 2026 playbooks
+#
+# A complete 2026 playbook is written for a club's original 2004 book and for nothing else. Own plays of the open project
+# (Create a Play, the designers, a copied route, an installed pack) change that book first, so the 2026 playbook was
+# refused, and only after the whole artwork stage. Said here before anything is built, and while the play is saved.
+
+PLAY_EDIT_KINDS = frozenset({"play_assignment_route", "play_formation_create", "play_create", "play_formation_link"})
+_PLAY_BOOK = re.compile(r"^nfl2k5\.resource\.o(\d{4})\.c0000\.k504c4159$", re.ASCII)
+#: The editable files of SOFTDRINK 2K28 carry a code in front of their own name (modpack_sources).
+_FILE_CODE = re.compile(r"^[0-9a-f]{20}_(?=softdrink_)", re.ASCII)
+CLUB_NICKNAMES = {
+    "ARZ": "Cardinals", "ATL": "Falcons", "BAL": "Ravens", "BUF": "Bills", "CAR": "Panthers", "CHI": "Bears",
+    "CIN": "Bengals", "CLE": "Browns", "DAL": "Cowboys", "DEN": "Broncos", "DET": "Lions", "GB": "Packers",
+    "HOU": "Texans", "IND": "Colts", "JAX": "Jaguars", "KC": "Chiefs", "MIA": "Dolphins", "MIN": "Vikings",
+    "NE": "Patriots", "NO": "Saints", "NYG": "Giants", "NYJ": "Jets", "OAK": "Raiders", "PHI": "Eagles",
+    "PIT": "Steelers", "SD": "Chargers", "SEA": "Seahawks", "SF": "49ers", "STL": "Rams", "TB": "Buccaneers",
+    "TEN": "Titans",
+}
+
+
+def pack_file_name(path) -> str:
+    """The own name of a playbook file, without the code the editable files of SOFTDRINK 2K28 have in front of it."""
+    return _FILE_CODE.sub("", Path(path).name)
+
+
+def _shipped_books() -> dict:
+    from . import mod_build
+    from .nfl2k5_playbook_pack import TEAM_BOOKS
+    return {path.name: team for team in TEAM_BOOKS for path in mod_build.softdrink_book_paths((team,))}
+
+
+@lru_cache(maxsize=64)
+def _pinned_pack(path: str, _size: int, _changed: int) -> tuple:
+    from . import nfl2k5_playbook_pack as packs
+    try:
+        pack = packs.load_pack(path)
+    except (OSError, ValueError, ModEditorError):
+        return ()                                    # an unreadable pack has its own message
+    custom_defense = pack.schema == packs.DEFENSE_SCHEMA and not any(p.option_intent or p.preset_recipe for p in pack.plays)
+    return pack.book.resolved_targets() if pack.schema == packs.OFFENSE_SCHEMA or custom_defense else ()
+
+
+def pinned_books(paths: Iterable) -> dict:
+    """{path: clubs} of the packs that fit only the book they were written for: ours, any complete offense, a custom defense."""
+    shipped, found = _shipped_books(), {}
+    for path in paths:
+        team = shipped.get(pack_file_name(path))
+        if team is not None:
+            found[str(path)] = (team,)
+            continue
+        try:
+            stat = Path(path).stat()
+        except OSError:
+            continue
+        teams = _pinned_pack(str(path), stat.st_size, stat.st_mtime_ns)
+        if teams:
+            found[str(path)] = tuple(teams)
+    return found
+
+
+def own_play_teams(edits: Iterable[dict]) -> tuple:
+    """The clubs whose playbook the project's own edits change, in the order of the books."""
+    from . import nfl2k5_playbook_pack as packs
+    entries = packs._outer_image().BOOK_ENTRIES
+    changed = set()
+    for edit in edits:
+        match = _PLAY_BOOK.match(str(edit.get("asset_id", ""))) if edit.get("kind") in PLAY_EDIT_KINDS else None
+        if match:
+            changed.add(int(match[1]))
+    return tuple(team for team in packs.TEAM_BOOKS if entries.get(team) in changed)
+
+
+def own_play_conflicts(paths: Iterable, edits: Iterable[dict]) -> tuple:
+    """The clubs with own plays in the project and a complete playbook among ``paths``: that build cannot finish."""
+    own = own_play_teams(edits)
+    if not own:
+        return ()
+    pinned = {team for teams in pinned_books(paths).values() for team in teams}
+    return tuple(team for team in own if team in pinned)
+
+
+def club_words(teams: Iterable[str]) -> str:
+    """"the Cowboys", "the Cowboys and the Giants", or "these 9 clubs"."""
+    names = ["Washington" if team == "WAS" else "the " + CLUB_NICKNAMES.get(team, team) for team in teams]
+    if len(names) > 4:
+        return f"these {len(names)} clubs"
+    return " and ".join(filter(None, (", ".join(names[:-1]), names[-1]))) if names else ""
+
+
+def own_play_words(counts) -> str:
+    """"2 own formations and 1 own play for the Cowboys, and 1 copied route for the Giants" from {club: (f, p, r)}."""
+    def some(number, what):
+        return f"{number} {what}{'' if number == 1 else 's'}" if number else ""
+    clubs = []
+    for team, (formations, plays, routes) in counts.items():
+        parts = list(filter(None, (some(formations, "own formation"), some(plays, "own play"), some(routes, "copied route"))))
+        text = " and ".join(filter(None, (", ".join(parts[:-1]), parts[-1]))) if parts else "an original play listed once more"
+        clubs.append(f"{text} for {club_words((team,))}")
+    return ", and ".join(filter(None, (", ".join(clubs[:-1]), clubs[-1]))) if clubs else ""
+
+
+def classic_button_words(teams: Iterable[str]) -> str:
+    return "Use Classic for " + club_words(teams)
+
+
+def own_plays_problem(teams: Iterable[str]) -> str:
+    clubs = club_words(teams)
+    return (f"{clubs[:1].upper() + clubs[1:]} use the 2026 playbook, and your own plays cannot go into a 2026 playbook yet.")
+
+
+def classic_choice_words(teams: Iterable[str]) -> str:
+    """What Classic gives, what it costs, and the way back."""
+    clubs = club_words(teams)
+    return (f"With Classic, {clubs} get the 2004 playbook plus your own plays and give up the 2026 plays, on offense and "
+            "defense. All other clubs keep the playbook they have now. To go back, press Modern on Playbooks & Plays; your own "
+            "plays then leave the project.")
+
+
+def require_original_books(plan, progress: Callable[..., None] | None = None) -> None:
+    """Refuse at once a build whose complete playbooks meet a book that is already changed on the disc it starts from.
+
+    A disc made by Create a Play carries the own plays in its books: the 2026 playbook of that club was then refused
+    after the artwork stage. Only the 32 books are read."""
+    from . import mod_build, nfl2k5_playbook_pack as packs
+    if not plan.playbook_packs or not plan.source or not mod_build.tt.is_disc_image(plan.source):
+        return
+    if progress:
+        progress("Checking the playbooks on your disc", 0, 0)
+    recode, changed = packs._outer_image(), []
+    with recode.OuterImage(plan.source) as archive:
+        for path, teams in pinned_books(plan.playbook_packs).items():
+            pack = packs.load_pack(path)
+            if pack.schema != packs.OFFENSE_SCHEMA:
+                continue
+            for team in teams:
+                body = archive.read_entry(recode.BOOK_ENTRIES[team])[packs.RESOURCE_HEADER_SIZE:]
+                if packs.book_fingerprint(body) != pack.base.book_fingerprint:
+                    changed.append(team)
+    if changed:
+        clubs = club_words(changed)
+        raise ValueError(
+            f"The disc you build from does not have the original playbook of {clubs} any more, and a 2026 playbook fits only "
+            f"the original one. Build from your original game disc, or choose Classic for {clubs} on Playbooks & Plays: "
+            "the playbook on your disc then stays as it is. Nothing was written.")
+
+
+# ------------------------------------------------------------------- own formations and the X / Z / SLOT playbook roles
+#
+# The role pass pins where the receivers and corners stand in every book it starts from. Own formations written with the
+# project's artwork moved them before that check, so the build stopped after the whole artwork stage. Such rows now go in
+# as what they are, a playbook pack: at the build's own step for packs, where the role pass takes authored books. It is
+# the route Export Playbook Pack and Add on the Build page always were.
+
+
+@dataclass
+class OwnBooks:
+    """The own plays of one build: the packs that carry them and the project rows they stand for."""
+    packs: list = field(default_factory=list)          # files, in the order of the books
+    rows: set = field(default_factory=set)             # keys of the project rows that the packs carry
+    expected: dict = field(default_factory=dict)       # {club: [(what, index, name)]} for the finished disc
+
+    def carries(self, edit) -> bool:
+        return _row_key(edit) in self.rows
+
+
+def _row_key(edit) -> str:
+    return json.dumps(dict(edit), sort_keys=True, default=list)
+
+
+def _own_rows(edits) -> dict:
+    """{outer index: rows} of the play edits, by book."""
+    books: dict = {}
+    for edit in edits:
+        match = _PLAY_BOOK.match(str(edit.get("asset_id", ""))) if edit.get("kind") in PLAY_EDIT_KINDS else None
+        if match:
+            books.setdefault(int(match[1]), []).append(edit)
+    return books
+
+
+def _compile_rows(resource, rows) -> bytes:
+    """``resource`` with project rows in it, as the project build writes them."""
+    from .nfl2k5_formation_play_writer import (compile_formation_play_creations, formation_request_from_mapping,
+                                               link_request_from_mapping, play_request_from_mapping)
+    of = lambda kind, read: [read(row) for row in sorted((r for r in rows if r["kind"] == kind), key=_row_key)]
+    return compile_formation_play_creations(
+        resource, of("play_formation_create", formation_request_from_mapping),
+        of("play_create", play_request_from_mapping), of("play_formation_link", link_request_from_mapping)).replacement
+
+
+def _same_reference(play, book, body):
+    """``play`` under the kind of play whose pattern in this book is the one its row names: a pack looks that pattern up again."""
+    from . import nfl2k5_play_library as lib, nfl2k5_playbook_pack as packs
+    if play.play_type == "defense" or play.option_intent:
+        return play
+    wanted, near = (play.donor.index, play.play_flags), None
+    for kind, concept in ((play.play_type, play.concept), *((k, c) for k in packs.PLAY_TYPES if k != "defense" for c in ("", "Draw"))):
+        found = lib.reference_play_for(book, body, kind, concept or None)
+        if found == wanted:
+            return replace(play, play_type=kind, concept=concept)
+        if near is None and found[1] == wanted[1]:
+            near = replace(play, play_type=kind, concept=concept)
+    return near or play
+
+
+def _with_routes(resource, routes) -> bytes:
+    """``resource`` with the project's copied routes in it: they stay in the project, so the pack meets them on the disc."""
+    from .nfl2k5_playbook_route_writer import PlayRouteCloneRequest, compile_play_route_clones
+    keys = ("asset_id", "target_play_index", "target_slot_index", "donor_play_index", "donor_slot_index")
+    return compile_play_route_clones(
+        resource, [PlayRouteCloneRequest(*(row[key] for key in keys)) for row in routes]).replacement if routes else resource
+
+
+def _staged_pack(team, resource, rows, name, exported=False):
+    """The playbook pack of these project rows; ``exported``: to the letter as Export Playbook Pack makes it."""
+    from . import nfl2k5_playbook_pack as packs, nfl2k5_play_library as lib
+    from .nfl2k5_playbook_inspector import parse_playbook_resource
+    book, body = parse_playbook_resource(resource, asset_id=f"book:{team}"), resource[packs.RESOURCE_HEADER_SIZE:]
+    formations = [dict(row) for row in rows if row["kind"] == "play_formation_create"]
+    for row in formations:
+        if row.get("slot_positions") is None:              # a copied formation: say where its players stand
+            slots = lib.formation_record(body, int(row["donor_formation_index"])).slots
+            row["slot_positions"] = [[int(s.x[0]), int(s.z[0])] for s in slots]
+    pack = packs.pack_from_staged_rows(
+        team=team, book=book, body=body, name=name, author="this project", formation_rows=formations,
+        play_rows=[row for row in rows if row["kind"] == "play_create"],
+        link_rows=[row for row in rows if row["kind"] == "play_formation_link"])
+    return pack if exported else replace(pack, plays=tuple(_same_reference(play, book, body) for play in pack.plays))
+
+
+def _exact(team, resource, rows, pack, stays=(), routes=()):
+    """``pack`` when it puts exactly ``rows`` into the club's book, or ValueError when it would do anything else. ``stays``
+    (original plays listed in one more formation) and ``routes`` are written with the project, so the pack meets them."""
+    from . import nfl2k5_playbook_pack as packs
+    from .nfl2k5_playbook_inspector import parse_playbook_resource
+    from .nfl2k5_formation_play_writer import compile_formation_play_creations
+    if stays and routes:
+        raise ValueError("an original play listed in one more formation cannot go in beside copied routes")
+    if pack.schema == packs.DEFENSE_SCHEMA and (stays or routes):
+        raise ValueError("own defense plays need the original playbook")
+    wanted = _compile_rows(_with_routes(resource, routes), [*rows, *stays])
+    resource = _compile_rows(resource, stays) if stays else _with_routes(resource, routes)
+    book, body = parse_playbook_resource(resource, asset_id=f"book:{team}"), resource[packs.RESOURCE_HEADER_SIZE:]
+    # The book has other bytes at that step, so the pack finds its places again by name. It must find the very same ones.
+    used = pack if pack.schema == packs.DEFENSE_SCHEMA else packs.retarget_pack(pack, team, book, body)[0]
+    again = compile_formation_play_creations(resource, *packs.pack_requests(used, f"book:{team}", book)).replacement
+    if again != wanted:
+        raise ValueError("it would not go in exactly as you made it")
+    return pack
+
+
+def _twin(team, resource, rows, by_hand):
+    """The pack on the Build page that is this very book (exported and added by the player), or None."""
+    from . import nfl2k5_playbook_pack as packs
+    from .nfl2k5_playbook_inspector import parse_playbook_resource
+    same = [pack for pack in by_hand if pack.schema != packs.OFFENSE_SCHEMA and pack.book.resolved_targets() == (team,)]
+    if not same:
+        return None
+    book = parse_playbook_resource(resource, asset_id=f"book:{team}")
+    try:
+        mine = [packs.pack_requests(_staged_pack(team, resource, rows, "", exported), "own", book) for exported in (True, False)]
+    except (ValueError, ModEditorError):
+        return None
+    for pack in same:
+        try:
+            if packs.pack_requests(pack, "own", book) in mine:
+                return pack
+        except (ValueError, ModEditorError, *_BROKEN):
+            continue                                         # another pack of this club; it is tried and named below
+    return None
+
+
+#: What a row or a file with a place its playbook does not have raises, somewhere below.
+_BROKEN = (LookupError, TypeError, struct.error)
+
+
+def _said(exc) -> str:
+    return "it names a play, formation or player that this playbook does not have" if isinstance(exc, _BROKEN) \
+        else str(exc).rstrip(".")
+
+
+def own_books(plan, edits, folder) -> OwnBooks:
+    """The own plays among ``edits`` that have to go in as packs for this build, written to ``folder``; said here, before
+    anything is built, when one cannot. That is a moved formation under the X / Z / SLOT roles, and own plays beside copied
+    routes of the same club. Everything else stays in the project and is built as it always was."""
+    from . import mod_build, nfl2k5_playbook_pack as packs
+    own, books = OwnBooks(), _own_rows(edits)
+    if not books or not plan.source or not mod_build.tt.is_disc_image(plan.source):
+        return own
+    recode = packs._outer_image()
+    names = {index: name for name, index in recode.BOOK_ENTRIES.items()}
+    by_hand = [(path, pack) for path in dict.fromkeys(plan.playbook_packs) if (pack := _loaded_pack(path)) is not None]
+    with recode.OuterImage(plan.source) as archive:
+        for index, rows in sorted(books.items()):
+            team = names.get(index, str(index))
+            clubs = club_words((team,)) if team in packs.TEAM_BOOKS else f"the {team} playbook"
+            try:
+                _own_book(plan, own, index, team, clubs, archive.read_entry(index), rows, by_hand, folder)
+            except _BROKEN as exc:
+                raise ValueError(
+                    f"Your own plays for {clubs} in this project cannot be read: {_said(exc)}. Revert them on Playbooks & Plays, "
+                    "or open an earlier copy of the project. Nothing was written.") from exc
+    return own
+
+
+def _own_book(plan, own, index, team, clubs, resource, rows, by_hand, folder) -> None:
+    from . import nfl2k5_depth_roles as roles, nfl2k5_playbook_pack as packs
+    from .nfl2k5_playbook_inspector import parse_playbook_resource
+    made = [row for row in rows if row["kind"] != "play_assignment_route"]
+    if not made or plan.depth_roles and roles.book_status(resource) == "foreign":
+        return                                               # the build has its own words for such a disc
+    book = parse_playbook_resource(resource, asset_id=f"book:{team}")
+    own_plays = {row["replace_index"] for row in made if row["kind"] == "play_create" and row.get("replace_index") is not None}
+    carried = [row for row in made if row["kind"] != "play_formation_link" or row["play_index"] in own_plays
+               or row["play_index"] >= len(book.plays) or row["formation_index"] >= len(book.formations)]
+    stays = [row for row in made if row not in carried]
+    routes = [row for row in rows if row["kind"] == "play_assignment_route"]     # the project writes a book once only
+    twin = _twin(team, resource, carried, [pack for _path, pack in by_hand])
+    others = [(path, pack) for path, pack in by_hand if pack is not twin]
+    no_room = (f"Your own plays for {clubs} do not fit into this build: %s. Revert one of your own formations or plays on "
+               "Playbooks & Plays, or take a playbook pack for this club off the Build page. Nothing was written.")
+    try:
+        wanted = _compile_rows(resource, made)
+    except (ValueError, ModEditorError) as exc:
+        raise ValueError(no_room % _said(exc)) from exc
+    moved = plan.depth_roles and roles.book_status(wanted) == "foreign"
+    mine = twin                                              # the pack on the Build page puts them in, once
+    if twin is None and (moved or routes):
+        try:
+            if team not in packs.TEAM_BOOKS:
+                raise ValueError("only the playbooks of the 32 clubs can take one")
+            mine = _exact(team, resource, carried, _staged_pack(team, resource, carried, f"Your own plays for {clubs}"),
+                          stays, routes)
+        except (ValueError, ModEditorError) as exc:
+            raise ValueError(
+                f"Your own formation for {clubs} cannot go into this build: {_said(exc)}. Untick X / Z / SLWR "
+                "receivers and nickel / dime corners on the Build page (and SPECIAL: 13 rows, which needs it), or revert "
+                "that formation and its plays on Playbooks & Plays. Nothing was written." if not routes else
+                f"Your own plays and your copied routes for {clubs} cannot go into one build: {_said(exc)}. "
+                "Revert the copied routes or your own plays of this club on Playbooks & Plays. Nothing was written."
+            ) from exc
+    on_disc = _with_routes(_compile_rows(resource, stays) if stays else resource, routes) if mine is not None else wanted
+    try:
+        _with_packs(team, on_disc, [*([(None, mine)] if mine is not None else []), *others], plan.source)
+    except (ValueError, ModEditorError) as exc:
+        raise ValueError(no_room % _said(exc)) from exc
+    if mine is None:
+        return
+    if twin is None:
+        own.packs.append(str(packs.save_pack(mine, Path(folder) / f"own plays {team}.2k5book")))
+    own.rows.update(_row_key(row) for row in carried)
+    # with the copied routes in: an own play that copies such a play is drawn with them on the disc
+    own.expected[index] = (clubs, _places(book, carried, _compile_rows(_with_routes(resource, routes), made)))
+
+
+def _with_packs(team, resource, chosen, source) -> None:
+    """Put the packs of one club into its book in the order of the build (option, defense, ordinary; ``None`` for a path is
+    the own one): what does not fit is said now, not hours later. A complete offense has its own question before this."""
+    from . import nfl2k5_playbook_pack as packs
+    from .nfl2k5_playbook_inspector import parse_playbook_resource
+
+    def step(pack) -> int:
+        return 0 if any(play.option_intent for play in pack.plays) else 1 if pack.schema == packs.DEFENSE_SCHEMA else 2
+
+    for path, pack in sorted(chosen, key=lambda item: step(item[1])):
+        if pack.schema == packs.OFFENSE_SCHEMA or team not in pack.book.resolved_targets():
+            continue
+        try:
+            book, body = parse_playbook_resource(resource, asset_id=f"book:{team}"), resource[packs.RESOURCE_HEADER_SIZE:]
+            same = team == pack.book.team and packs.book_fingerprint(body) == pack.base.book_fingerprint
+            use = pack if same else packs.retarget_pack(pack, team, book, body)[0]
+            resource = packs.apply_pack_to_resource(resource, use, asset_id=f"book:{team}", xbe=source).replacement
+        except (ValueError, ModEditorError, *_BROKEN) as exc:
+            if path is None:
+                raise ValueError(_said(exc)) from exc
+            raise ValueError(f"with the pack {pack.book.name} ({pack_file_name(path)}), {_said(exc)}") from exc
+
+
+def _loaded_pack(path):
+    from . import nfl2k5_playbook_pack as packs
+    try:
+        return packs.load_pack(path)
+    except (OSError, ValueError, ModEditorError, *_BROKEN):
+        return None                                          # the build names an unreadable pack itself
+
+
+def _drawn(resource, what, at):
+    """What a player sees of one place in a book: the routes of a play, or where the men of a formation stand."""
+    from . import nfl2k5_playbook_pack as packs, nfl2k5_play_library as lib
+    body = resource[packs.RESOURCE_HEADER_SIZE:]
+    if what == "play":
+        return lib.play_chains(body, at)[1]
+    return [(slot.x[0], slot.z[0]) for slot in lib.formation_record(body, at).slots]
+
+
+def _places(book, rows, wanted) -> list:
+    """[("formation" or "play", place in the book, name, what is drawn there)] of what the finished disc must have."""
+    places = []
+    for kind, what, have, donor in (("play_formation_create", "formation", book.formations, "donor_formation_index"),
+                                    ("play_create", "play", book.plays, "donor_play_index")):
+        added = len(have)
+        for row in sorted((row for row in rows if row["kind"] == kind), key=_row_key):
+            at = row.get("replace_index")
+            if at is None:
+                at, added = added, added + 1
+            places.append((what, at, row.get("custom_name") or have[row[donor]].name, _drawn(wanted, what, at)))
+    return places
+
+
+def own_books_on_disc(target, own: OwnBooks) -> str:
+    """One line for the build summary: are the own formations and plays in the books of the finished disc, as drawn."""
+    from . import nfl2k5_playbook_pack as packs
+    from .nfl2k5_playbook_inspector import parse_playbook_resource
+    found, lost, other = 0, [], []
+    with packs._outer_image().OuterImage(target) as archive:
+        for index, (clubs, places) in own.expected.items():
+            resource = archive.read_entry(index)
+            book = parse_playbook_resource(resource, asset_id=f"book:{index}")
+            for what, at, name, drawn in places:
+                have = book.formations if what == "formation" else book.plays
+                if at >= len(have) or have[at].name != name:
+                    lost.append(f"{what} {name} of {clubs}")
+                elif _drawn(resource, what, at) != drawn:
+                    other.append(f"{what} {name} of {clubs}")
+                else:
+                    found += 1
+    if not lost and not other:
+        return f"Your own formations and plays: all {found} read back from the finished disc, with their routes."
+    return ("Your own formations and plays:" + (f" not found on the finished disc: {_named(lost)}." if lost else "")
+            + (f" on the finished disc, but not drawn as you made them: {_named(other)}." if other else ""))
+
+
+class OwnBooksService:
+    """The project's build service without the rows that a pack carries for this build; nothing else differs. Each of these
+    rows has to be left out, otherwise its play would go in twice: with the project and with the pack."""
+    def __init__(self, service, own: OwnBooks):
+        self._service, self._own = service, own
+
+    def __getattr__(self, name):
+        return getattr(self._service, name)
+
+    def _all_left_out(self, left_out: set) -> None:
+        missing = len(self._own.rows - left_out)
+        if missing:
+            raise ValueError(
+                f"The build stopped so that no play goes in twice: {missing} of your own formations and plays could not be moved "
+                "from the project into their playbook pack. Save the project, open it again and build once more. "
+                "No disc was written.")
+
+    def preflight_project(self, project) -> dict:
+        document = self._service.preflight_project(project)
+        self._all_left_out({_row_key(edit) for edit in document["edits"]})
+        return dict(document, edits=[edit for edit in document["edits"] if not self._own.carries(edit)])
+
+    def build(self, *args, edit_filter=None, **kwargs):
+        left_out: set = set()
+
+        def leave_out(edit) -> bool:
+            if self._own.carries(edit):
+                left_out.add(_row_key(edit))
+                return True
+            return edit_filter is not None and edit_filter(edit)
+
+        result = self._service.build(*args, **kwargs, edit_filter=leave_out)
+        self._all_left_out(left_out)                          # still the build's own copy, nothing is published yet
+        return result
 
 
 # ------------------------------------------------------------------------------------------ the edited kit packages
@@ -211,7 +682,7 @@ def _feature_documents(plan) -> list:
     documents = []
     if getattr(plan, "espn25_more_moments", False):
         from . import nfl2k5_moment_kits as kits
-        documents.append(("Anniversary moment kits", kits.document()))
+        documents.append(("NFL Moments kits", kits.document()))
     if getattr(plan, "classic_teams", False) and getattr(plan, "historic_teams_quick_game", False):
         from . import nfl2k5_classic_teams as classic
         documents.append(("Classic teams' kits", classic.authored_kits()))
@@ -360,6 +831,21 @@ def check(plan, *, asset_ids: Iterable[str] = (), document: dict | None = None, 
             report.findings.append(Finding(STOP, "Stadium boards", head + ".", "", rest or
                                            "Untick Modern stadium boards or remove those stadium edits."))
         _step(report, "artwork recipe", started)
+        clubs = own_play_conflicts(getattr(plan, "playbook_packs", ()), document.get("edits", ()))
+        if clubs:
+            report.findings.append(Finding(
+                STOP, "Playbooks", own_plays_problem(clubs), classic_choice_words(clubs),
+                f"Press {classic_button_words(clubs)} on the Build page.", code="playbooks.own_plays"))
+        else:
+            try:                                             # what Build does first with own plays, tried and thrown away
+                with tempfile.TemporaryDirectory(prefix="2k5-own-plays-") as folder:
+                    own_books(plan, document.get("edits", ()), folder)
+            except ValueError as exc:
+                head, _, rest = str(exc).partition(". ")
+                report.findings.append(Finding(STOP, "Playbooks", head + ".", "", rest, code="playbooks.own_books"))
+            except (OSError, ModEditorError):
+                pass                                         # an unreadable disc has its own line further down
+        _step(report, "your own plays", started)
 
     refits = [r for r in fit_rows if r.get("fit_status") == "needs refit"]
     if refits:
@@ -447,8 +933,7 @@ def extract_assets(path, members: dict, wanted: Iterable[str], folder) -> dict:
 
 # ===================================================================================== the project doctor (b791 h4)
 #
-# Noah, 2026-11-02: "really make it foolproof. So if he does get another error the next time we do it, we'll know
-# exactly why, and it'll end up doing a whole dive on his file". ``doctor`` is that dive.
+# ``doctor`` looks through the whole project file, so that the next error names its exact cause (2026-11-02).
 
 DOCTOR_CHECKS = ("options", "preflight", "kits", "stadiums", "untested", "inventory")
 QUICK_CHECKS = ("options", "kits", "untested", "inventory")
@@ -475,11 +960,29 @@ OPTION_LABELS = {
     "modern_board_kit": "Modern stadium boards", "modern_practice_field": "Modern practice facility",
     "modern_practice_field_team_logo": "Team logo at the practice field's midfield",
     "modern_surfaces": "Modern playing surfaces", "modern_everbank_construction": "EverBank 2026 construction",
-    "espn25_more_moments": "25 more Anniversary moments", "espn25_named_previews": "Named Anniversary previews",
+    "espn25_more_moments": "25 more NFL Moments", "espn25_named_previews": "Named NFL Moments previews",
     "classic_teams": "Classic teams", "historic_teams_quick_game": "Historic teams in Quick Game",
     "season_2026": "2026 season", "official_marks_pack": "Official marks pack",
     "custom_intro": "Custom intro video", "playbook_packs": "Playbook packs", "roster_edits": "Roster edits",
     "weather_plan": "Stadium climate edits", "hires_pack": "High-resolution pack",
+    "practice_places": "Practice outdoors or in an indoor hall",
+    "two_minute_drill": "2-Minute Drill",
+    "new_league_settings": "Existing Injuries and Auto Save for a new MyNFL",
+    "play_call_look": "Play call screen in the broadcast look", "last_play_look": "Last play card in the broadcast look",
+    "pause_menu_look": "Pause menu in the broadcast look", "field_art_look": "Play art on the field in the broadcast look",
+    "menu_look": "Menus in the broadcast look", "field_message_look": "Messages on the field in the broadcast look",
+    "player_marker_look": "Name, ring, energy bars and kick meter in the broadcast look",
+    "audible_panel_look": "Audible panel in the broadcast look",
+    "gamecast_live": "GameCast Live and Play By Play in the broadcast look", "roster_table": "Rosters, contracts and trades as wide tables",
+    "mynfl_pages": "MyNFL pages in the broadcast look", "create_pages": "Create a player and a team in the broadcast look",
+    "player_card_look": "Player card in the broadcast look", "moments_look": "NFL Moments pages with photos",
+    "league_scores_look": "Scores around the league under the scorebar", "loading_show": "Loading pages in the broadcast look",
+    "sportscenter_look": "SportsCenter in the broadcast look", "rest_pages": "Playoff Tree, awards and plain pages in the broadcast look", "profile_pages": "VIP and Coach Profile in the broadcast look", "controller_assign": "Controller Assign in the broadcast look",
+    "fantasy_leaders": "Fantasy Leaders on ESPN.com",
+    "main_menu_film": "Main menu over a film",
+    "team_select": "Team Select in the broadcast look",
+    "stadium_sounds": "Real stadium sounds", "stadium_sound_songs": "Song openings in the stadium sounds",
+    "majestic13": "Majestic 13", "majestic13_super_bowl": "Franchise Super Bowl at Majestic 13",
 }
 
 #: option pairs that share a code path in Build (one writer composes the other's bytes); each is listed when the two
@@ -638,6 +1141,7 @@ class ProjectInputs:
     paths: dict = field(default_factory=dict)
     manifest_bytes: int = 0
     archive_bytes: int = 0
+    edit_count: int | None = None
     fit_receipt_bytes: int = 0
     uniform_colors: int = 0
     manifest_sha256: str = ""
@@ -677,6 +1181,15 @@ def project_inputs(project, *, document=None, fit_rows=None) -> ProjectInputs:
     if isinstance(project, (str, Path)):
         import zipfile
         path = Path(project)
+        if path.suffix.lower() == ".json":
+            from .nfl2k5_build_service import Nfl2k5BuildService
+            recipe = Nfl2k5BuildService().preflight_project(path)
+            rows = recipe["edits"]
+            paths = {row["target"]: path.parent / row["png"] for row in rows if row.get("target") and row.get("png")}
+            raw = path.read_bytes()
+            return ProjectInputs(name=path.name, asset_ids=[row["target"] for row in rows if row.get("target")],
+                                 document=recipe, edit_count=len(rows), paths=paths, manifest_bytes=len(raw),
+                                 manifest_sha256=hashlib.sha256(raw).hexdigest())
         data = read_archive(path)
         inputs = ProjectInputs(name=path.name, asset_ids=list(data["asset_ids"]), document=document or data["document"],
                                fit_rows=list(fit_rows if fit_rows is not None else data["fit_rows"]),
@@ -1247,13 +1760,14 @@ def doctor(project, source, settings=None, *, progress: Callable[..., None] | No
     tries); ``checks=("options", "untested", "inventory")`` takes seconds."""
     import tempfile
     import zipfile
+    from .errors import ValidationError
     started = time.monotonic()
     say = progress or (lambda *_: None)
     wanted = tuple(DOCTOR_CHECKS if checks is None else [c for c in DOCTOR_CHECKS if c in set(checks)])
     unreadable = None
     try:
         inputs = project_inputs(project, document=document, fit_rows=fit_rows)
-    except (OSError, ValueError, KeyError, zipfile.BadZipFile) as exc:   # ValidationError is a ValueError
+    except (OSError, ValueError, ValidationError, KeyError, zipfile.BadZipFile) as exc:
         unreadable = exc
         inputs = ProjectInputs(name=Path(str(project)).name if isinstance(project, (str, Path)) else "",
                                document=document, fit_rows=list(fit_rows or ()))
@@ -1265,7 +1779,8 @@ def doctor(project, source, settings=None, *, progress: Callable[..., None] | No
             f"{type(unreadable).__name__}: {str(unreadable)[:400]}",
             "Open the project in Studio and save it again (File > Save project), then check again.",
             code="project.unreadable"))
-    report.project = dict(name=inputs.name, edits=len(inputs.asset_ids), manifest_bytes=inputs.manifest_bytes,
+    report.project = dict(name=inputs.name, edits=len(inputs.asset_ids) if inputs.edit_count is None else inputs.edit_count,
+                          manifest_bytes=inputs.manifest_bytes,
                           manifest_sha256=inputs.manifest_sha256, archive_bytes=inputs.archive_bytes)
     selected = [key for key, value in _plan_options(plan).items() if value is True]
     report.options = dict(selected=selected, colour_changes=[list(row) for row in colour_lever_changes(
@@ -1310,7 +1825,8 @@ def doctor(project, source, settings=None, *, progress: Callable[..., None] | No
                 if index is None:
                     say("Reading your disc into Studio's private cache (the first time takes a few minutes)", 0, 0)
                     from .nfl2k5_source_cache import Nfl2k5SourceCache
-                    index = Nfl2k5SourceCache(source_cache).index(Path(source)).pack0
+                    from .sources import index_healing   # see facade.load_source
+                    index = index_healing(Nfl2k5SourceCache(source_cache), Path(source)).pack0
                 paths = inputs.stage(needed, folder)
             # the disc preflights are their own section (below): a preflight that crashes must not hide these findings
             quick = check(plan, asset_ids=inputs.asset_ids, document=inputs.document, fit_rows=inputs.fit_rows,
@@ -1350,19 +1866,19 @@ def doctor(project, source, settings=None, *, progress: Callable[..., None] | No
         def kit_section(section):
             if not _feature_documents(plan):
                 section.status = "skipped"
-                section.summary = "no Anniversary moment kits or classic teams' kit selected."
+                section.summary = "no NFL Moments kits or classic teams' kit selected."
                 return
             if not have_source:
                 section.status = "skipped"
                 section.summary = "the disc is not there, so the kits could not be tried."
                 return
-            say("Trying the new Anniversary and classic kits on your disc's kits", 0, 0)
+            say("Trying the new NFL Moments and classic kits on your disc's kits", 0, 0)
             found = kit_dependencies(plan, str(source), inputs)
             section.data.update(found)
             lines = []
             for kit_id, reason in sorted(found["left_out"].items()):
                 lines.append(f"- {kit_id} will be left out: {reason.split(': ', 1)[-1]}.")
-                report.findings.append(Finding(NOTE, "Anniversary moment kits",
+                report.findings.append(Finding(NOTE, "NFL Moments kits",
                                                f"The new kit {kit_id} cannot be made from the kits on your disc and "
                                                "will be left out.",
                                                f"Reason: {reason.split(': ', 1)[-1]}. Its moment sides keep the kit they "
@@ -1394,14 +1910,14 @@ def doctor(project, source, settings=None, *, progress: Callable[..., None] | No
             painted = [r for r in found["paints_your_art"] if r["changes"] is True]
             if painted and keeps_user_art:
                 report.findings.append(Finding(
-                    NOTE, "Anniversary moment kits",
+                    NOTE, "NFL Moments kits",
                     f"{len(painted)} new kit piece{'s are' if len(painted) != 1 else ' is'} made from your own art: "
                     + _named(f"{r['kit']} {r['selector']} {r['piece']}" for r in painted) + ".",
                     "Their flat-paint steps were drawn for the SOFTDRINK kits, so Build skips them on your art and keeps "
                     "your pixels (colour swaps still apply); your own kits keep your art.", code="kits.keeps_your_art"))
             elif painted:
                 report.findings.append(Finding(
-                    NOTE, "Anniversary moment kits",
+                    NOTE, "NFL Moments kits",
                     f"{len(painted)} new kit piece{'s are' if len(painted) != 1 else ' is'} made from your own art and "
                     "painted over: " + _named(f"{r['kit']} {r['selector']} {r['piece']}" for r in painted) + ".",
                     "These art steps were drawn for the SOFTDRINK kits (for example K1 paints two white boxes where the "
@@ -1410,7 +1926,7 @@ def doctor(project, source, settings=None, *, progress: Callable[..., None] | No
             followed = [o for o in found["orphans"] if not o.get("stops_build", True)]
             if followed:
                 report.findings.append(Finding(
-                    NOTE, "Anniversary moment kits",
+                    NOTE, "NFL Moments kits",
                     "The classic team file" + ("s " if len({o["file"] for o in followed}) > 1 else " ")
                     + _named(sorted({o["file"] for o in followed})) + " keep the default uniform they have, because "
                     "the new kit " + _named(sorted({o["kit"] for o in followed})) + " they would open on "
@@ -1421,20 +1937,20 @@ def doctor(project, source, settings=None, *, progress: Callable[..., None] | No
             if sure:
                 files = sorted({o["file"] for o in sure})
                 report.findings.append(Finding(
-                    STOP, "Anniversary moment kits",
+                    STOP, "NFL Moments kits",
                     f"The classic team file{'s' if len(files) > 1 else ''} {_named(files)} need"
                     f"{'' if len(files) > 1 else 's'} the left-out kit {_named(sorted({o['kit'] for o in sure}))}: Studio "
                     f"beta 79 stops about 6 minutes into the build with \"classic default {sure[0]['style']} has no year "
                     "pair in its team file\".",
                     "Studio beta 80 fixes this (a left-out kit takes its classic defaults with it).",
-                    "Untick 25 more Anniversary moments until you have beta 80.", code="kits.orphan_default"))
+                    "Untick 25 more NFL Moments until you have beta 80.", code="kits.orphan_default"))
             if unsure:
                 report.findings.append(Finding(
-                    NOTE, "Anniversary moment kits",
+                    NOTE, "NFL Moments kits",
                     "Whether the new kit " + _named(sorted({o["kit"] for o in unsure})) + " is made depends on your own "
                     "art; if it is left out, Studio beta 79 stops at the classic team file "
                     + _named(sorted({o["file"] for o in unsure})) + ".",
-                    "Studio beta 80 fixes this. With beta 79, untick 25 more Anniversary moments if the build stops "
+                    "Studio beta 80 fixes this. With beta 79, untick 25 more NFL Moments if the build stops "
                     "with \"classic default ... has no year pair\".", code="kits.orphan_maybe"))
             allocations = kit_details.get("donor_allocations") or {}
             if allocations:
@@ -1448,10 +1964,10 @@ def doctor(project, source, settings=None, *, progress: Callable[..., None] | No
                 over = [s for s, a in ranked if a["video"] > largest["video"] or a["system"] > largest["system"]]
                 if over:
                     report.findings.append(Finding(
-                        NOTE, "Anniversary moment kits",
+                        NOTE, "NFL Moments kits",
                         f"{len(over)} of your edited kits need more memory than the game's largest kit: {_named(over)}.",
                         "Your own sock, glove or shoe art in its own texture grows the kit. Those kits still work as your "
-                        "own kits; a new Anniversary or classic kit made from them takes the retail piece instead "
+                        "own kits; a new NFL Moments or classic kit made from them takes the retail piece instead "
                         "(named in the build log).", code="kits.allocation"))
             section.data["lines"] = lines
             section.summary = (f"{len(found['left_out'])} new kit{'s' if len(found['left_out']) != 1 else ''} left out, "
@@ -1512,8 +2028,8 @@ def doctor(project, source, settings=None, *, progress: Callable[..., None] | No
                     + (" This version leaves that step out of your disc instead and names it in the build log."
                        if left_out else ""),
                     f"Untick {option_label(dry.STEP_OPTIONS.get(step, step), labels)}, or set the Modern colour values "
-                    "back toward the defaults, then check again. Send this report to the SOFTDRINK Discord so the "
-                    "refit can be fixed.", code=f"stadiums.failed.{step}"))
+                    "back toward the defaults, then check again. Send this report to the SOFTDRINK Discord "
+                    f"({COMMUNITY_DISCORD}) so the refit can be fixed.", code=f"stadiums.failed.{step}"))
             kept_groups = {}
             for row in result.kept:
                 kept_groups.setdefault((row["step"], row["part"]), []).append(row)
@@ -1558,7 +2074,7 @@ def doctor(project, source, settings=None, *, progress: Callable[..., None] | No
                 report.findings.append(Finding(
                     NOTE, "Untested options",
                     f"{len(found['options'])} of your options or settings were never in a release build of this "
-                    f"Studio version ({len(risky)} of them stadium, colour or Anniversary options).",
+                    f"Studio version ({len(risky)} of them stadium, colour or NFL Moments options).",
                     "Most risky first: " + _named([i["label"] for i in risky] + [" + ".join(p["labels"])
                                                                                  for p in found["pairs"]], 8)
                     + ". Build may be the first to run them; the stadium and kit dry runs above tried what they "
@@ -1600,7 +2116,7 @@ def doctor(project, source, settings=None, *, progress: Callable[..., None] | No
 
         bodies = dict(options=("options", "Options, artwork and kit checks", options),
                       preflight=("preflight", "Disc and option preflights", preflight_section),
-                      kits=("kits", "Anniversary and classic kits", kit_section),
+                      kits=("kits", "NFL Moments and classic kits", kit_section),
                       stadiums=("stadiums", "Stadium and colour dry run", stadium_section),
                       untested=("untested", "Options no release build tried", untested_section),
                       inventory=("inventory", "Your project in numbers", inventory_section))
@@ -1693,7 +2209,7 @@ def main(argv=None) -> int:
     parser.add_argument("--settings", type=Path, help="check these saved Build options (JSON) instead of the project's own")
     parser.add_argument("--no-source-preflight", action="store_true", help="skip the disc preflights")
     parser.add_argument("--source-cache", type=Path, help="Studio's private source cache folder (default: the usual one); "
-                        "with it the check also tries your edited kits in the new Anniversary kits. The first read of "
+                        "with it the check also tries your edited kits in the new NFL Moments kits. The first read of "
                         "a disc takes a few minutes")
     parser.add_argument("--no-kit-compile", action="store_true", help="map the edited kits only, do not compile them")
     parser.add_argument("--no-cache", action="store_true", help="do not reuse or fill Build's colour refit cache")

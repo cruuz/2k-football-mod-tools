@@ -1,7 +1,7 @@
 """Which authored team-seasons ran a 3-4, and which roster rule their ROST file takes (b776-de1).
 
-Why this exists (Noah, 2026-10-18, 22 Giants classic team: "Kayvon Thibodeaux is in that middle linebacker and
-Leonard Williams is at edge even though he's a D tackle"). Under One-pool positions the roster position byte means
+Why this exists (2026-10-18).
+Under One-pool positions the roster position byte means
 EDGE (16), interior (15) or LB (11), and the books ask each pool for the right slot kind. The classic and moment files
 are compiled from retail position labels (DE / DT / OLB / ILB). The historic rule turns OLB into LB and keeps DE as
 EDGE, which is right for a 4-3 team and wrong for a 3-4 team: its OLBs are the pass rushers and its ends are the

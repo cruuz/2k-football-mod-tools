@@ -260,7 +260,7 @@ def _recognize(payload):
     va, before, _kind = defensive_try.HOOKS["season_merge"]
     before = bytes.fromhex(before)
     at = va - MERGE
-    if bytes(content[at:at + len(before)]) != before and defensive_try.status(payload) == "applied":
+    if bytes(content[at:at + len(before)]) != before and defensive_try.installed(payload):
         labels = defensive_try.assembled(payload)[3]
         if bytes(content[at:at + len(before)]) == defensive_try._hook_bytes("season_merge", labels):
             content[at:at + len(before)] = before

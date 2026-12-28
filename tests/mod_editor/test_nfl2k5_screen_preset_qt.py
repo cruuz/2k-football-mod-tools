@@ -113,7 +113,7 @@ class ScreenPresetWidgetTests(unittest.TestCase):
         assign = self.wiz.page_assign
         self.assertIsNone(assign._error)
         self.assertIn('31 nodes (248 bytes)', assign.status.text())
-        self.assertIn('UNWITNESSED', assign.status.text())
+        self.assertIn('not seen in the game yet', self.page.screen_box.title())
         self.assertEqual(assign._default_for(8).kind, 'screen_receiver')
         normal = self.wiz.book
         self.wiz.book = replace(normal, node_count=3499)

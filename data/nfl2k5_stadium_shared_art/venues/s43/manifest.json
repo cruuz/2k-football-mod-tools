@@ -6,7 +6,7 @@
       "kind": "sponsor",
       "layer": "full",
       "master": "banner_corp_4x.png",
-      "master_sha256": "206c4a1a392faa8ecc00c01fa235a16aa1d23755d34b324adc36df1d599e5732",
+      "master_sha256": "4da960e236dd70e5f7876758e4f94a8cdf3e89f905adf08891acd06db849ba3d",
       "material": "banner_corp",
       "rects": [
         [
@@ -59,7 +59,7 @@
         ]
       ],
       "scene": "stadium",
-      "sha256": "4d24b214d28d9b0c8033e0ecf768d2fc09bceb5d9fc3f2f6af500c86d542fcd4",
+      "sha256": "ebf183317c2a3f88965e0260dc083c7de50c48718e6f6bfb6a47d5740909f49f",
       "size": [
         256,
         256
@@ -198,7 +198,7 @@
       "kind": "field-logo",
       "layer": "full",
       "master": "field_logo_4x.png",
-      "master_sha256": "7be8c615fceeda3fe8974582a9d95d8c0a0ba535474035782f60a21d2976a698",
+      "master_sha256": "35a2682a31e1e9fa829e5a32c45377010b4ff7504cf9aaa321e7ebc88d4f1bc9",
       "material": "logo",
       "rects": [
         [
@@ -209,12 +209,36 @@
         ]
       ],
       "scene": "field",
-      "sha256": "7364c92b78ce1c79830836ee8bb2d39edc756ee03a6d7ac0834a68e65c5145b9",
+      "sha256": "8579ad42a2893d09a4eca9e5cc6fb6cd7df56527674a5606751b5dd1a5015c75",
       "size": [
         256,
         256
       ],
       "source_rgba_sha256": "a7e6e7699b7f2c82f3034e63956095ee55b3bc03662cd76c0d10559af3c9e882"
+    },
+    {
+      "file": "field_center_logo.png",
+      "format": "P8",
+      "kind": "field-logo",
+      "layer": "full",
+      "master": "field_center_logo_4x.png",
+      "master_sha256": "568c0e20fbafbb61c9c2172baa316a007d87a62a4ab6362cbb5f499b6f501422",
+      "material": "center_logo",
+      "rects": [
+        [
+          0,
+          0,
+          256,
+          256
+        ]
+      ],
+      "scene": "field",
+      "sha256": "1b61a7cdefadf2820128e9661e7238ada41f9505c51c76ef53e4726fd24100ea",
+      "size": [
+        256,
+        256
+      ],
+      "source_rgba_sha256": "c69a5a4bbc1b8f50501f794e81b12acacca156976b05d9fd6abcaf109b8a02ff"
     }
   ],
   "schema": "metlife_team_art/v1",

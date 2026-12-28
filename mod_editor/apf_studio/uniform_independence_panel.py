@@ -127,7 +127,6 @@ class UniformIndependencePanel(QFrame):
             )
             tip = (
                 "Uniform independence plan is not available in this build. "
-                "Click still explains — button stays clickable."
             )
             self.apply_button.setEnabled(True)
             self.apply_button.setToolTip(tip)
@@ -137,7 +136,7 @@ class UniformIndependencePanel(QFrame):
             plan = uniform_independence.describe_plan()
         except uniform_independence.UniformIndependenceError as exc:
             self.headline.setText(str(exc))
-            tip = f"{exc} Click still explains — button stays clickable."
+            tip = str(exc)
             self.apply_button.setEnabled(True)
             self.apply_button.setToolTip(tip)
             self.apply_button.setProperty("disableReason", tip)
@@ -171,12 +170,10 @@ class UniformIndependencePanel(QFrame):
         elif not source_ok:
             tip = block = (
                 "Load your APF game first. Independence writes a new 0A copy only. "
-                "Click still explains — button stays clickable."
             )
         else:
             tip = block = (
                 "All listed families are already independent — nothing to apply. "
-                "Click still explains this."
             )
         self.apply_button.setEnabled(True)
         self.apply_button.setToolTip(tip)

@@ -24,13 +24,15 @@ from pathlib import Path
 import re
 from string import Template
 
-from PyQt5.QtCore import QEvent, QPoint, QRect, QSize, Qt, pyqtSignal
-from PyQt5.QtGui import QColor, QPalette
+from PyQt5.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt, pyqtSignal
+from mod_editor.core import platform_compat
+from mod_editor.core.errors import COMMUNITY_DISCORD
+from PyQt5.QtGui import QColor, QPalette, QWheelEvent
 from PyQt5.QtWidgets import QStylePainter
 from PyQt5.QtCore import QObject
 from PyQt5.QtWidgets import (
-    QCheckBox, QLabel, QLayout, QMessageBox, QSizePolicy, QStyle, QStyleOptionButton, QToolButton,
-    QVBoxLayout, QWidget,
+    QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QCheckBox, QComboBox, QLabel, QLayout, QMessageBox,
+    QScrollBar, QSizePolicy, QStyle, QStyleOptionButton, QToolButton, QVBoxLayout, QWidget,
 )
 from PyQt5.QtWidgets import QDialog, QHBoxLayout, QPushButton, QTextBrowser  # b780-uxfix: the help window
 
@@ -41,11 +43,51 @@ XEMU_LINE = "For xemu; original Xbox support is not provided."
 XEMU_SETUP_STEPS = ("Before you play, once, in xemu: open Machine > Settings > System, set System Memory to 128 MiB "
                     "and Flash ROM (BIOS) to your Complex 4627 file, then close xemu and open it again.")
 
-#: The qualifier next to a change nobody has watched in-game yet.
-NOT_TESTED = "Not yet tested in-game"
+#: The one label for an option nobody has seen in the running game yet.
+NOT_TESTED = "Not seen in the game yet"
+
+
+def badge_words(badge: str) -> str:
+    """An option's badge in plain words; the options keep their short codes."""
+    match = re.fullmatch(r"(?:EXPERIMENTAL|ADVANCED) / (?:UNWITNESSED|LAB OBSERVED)(?: \((.+)\))?", badge)
+    if match is None:
+        return badge
+    return match.group(1)[:1].upper() + match.group(1)[1:] if match.group(1) else NOT_TESTED
+
+
+# b81 owner pass W1: a part whose bytes are neither retail nor this release's patch is
+# "not recognized by this Studio". The Studio cannot know who changed it (the release that composed it, an earlier
+# revision, or another tool), so the words say only what is always true: it is kept as it is on this disc, and a
+# rebuild from the retail disc changes it. The same words on every disc; a released disc only adds its label line.
+NOT_RECOGNIZED_BADGE = "Not recognized by this Studio"
+NOT_RECOGNIZED_TIP = ("Not recognized by this Studio. Kept as it is on this disc; rebuild from your retail disc to "
+                      "change it.")
+# b81 W4: the Keep Washington Redskins box on a disc whose Washington is not the untouched retail set (it already took
+# the Commanders conversion, or its names and executable key paths are something else). Keeping only means leaving
+# retail alone; it cannot turn a converted club back.
+KEEP_REDSKINS_FOREIGN_TIP = ("Washington is not the untouched retail Redskins on this disc (it already carries the Commanders "
+                             "conversion, or its names are something this Studio does not recognize), so it cannot be kept "
+                             "from here. Build from your retail disc with this ticked to keep the Redskins.")
+NOT_RECOGNIZED_SUMMARY = ("Not recognized by this Studio (kept as they are on this disc; rebuild from your retail disc "
+                          "to change them): ")
+# Build page, a disc whose whole image is a released SOFTDRINK disc (mod_build.released_disc_name): every part the Studio
+# cannot re-read is that release's own work, so the long list of names is replaced by this one sentence.
+RELEASED_DISC_FIXED_PARTS = ("On a released disc, the art, stadiums, rosters and presentation are part of that build and "
+                             "cannot be changed on it. To change them, build again from your own retail disc. Options "
+                             "that are not greyed out can still be changed here.")
+# Build page, a disc that a build of this Studio finished (mod_build "own_build_parts"): its options share files, so many
+# cannot be read one by one any more.
+OWN_BUILD_FIXED_PARTS = ("This disc was built with this Studio. To change its art, stadiums, rosters or presentation, build "
+                         "again from your original game disc.")
+OTHER_VERSION_DISC = ("This disc was made with another version of the Studio, so to change it, build again from your original "
+                      "game disc.")
+OWN_BUILD_BADGE = "Part of this disc's build"
+OWN_BUILD_TIP = "The build that made this disc installed it. Build again from your original game disc to change it."
+NOT_RECOGNIZED_ROWS_TIP = ("Not recognized by this Studio: the position groups, scheme names or playbook roles these "
+                           "rows depend on. Kept as they are on this disc; rebuild from your retail disc to change them.")
 
 #: Where a lost first-timer should ask.  The Help menu carries the same link.
-DISCORD_HINT = "Share that text on the Discord if you need help."
+DISCORD_HINT = f"Share that text on the Discord ({COMMUNITY_DISCORD}) if you need help."
 
 
 #: Every colour the Build & Share pages paint text on.  The two themes use the
@@ -53,46 +95,48 @@ DISCORD_HINT = "Share that text on the Discord if you need help."
 #: kept as literals because Qt stylesheets cannot read Python tokens.
 STUDIO_THEMES = {
     "dark": {
-        "canvas": "#0c1220", "surface": "#101827", "surface_alt": "#0d1624",
-        "text": "#edf3fc", "muted": "#8e9db2", "subtle": "#a2afc1",
-        "disabled_text": "#8b98ad", "disabled_bg": "#141d2a",
-        "field_disabled_text": "#8f9db2", "field_disabled_bg": "#121a27",
-        "field_bg": "#0d1624", "field_text": "#e5ecf6",
-        "selection_bg": "#2b5165", "selection_text": "#ffffff",
-        "button_bg": "#1a2940", "button_text": "#dce6f3",
-        "primary_bg": "#32d5c6", "primary_text": "#06151b",
-        "badge_text": "#f3d27a", "badge_bg": "#2a2a1c", "badge_border": "#6a5a2a",
-        "checkbox_disabled": "#9aa7b8", "checkbox_checked": "#d8ffe6",
-        "indicator_border": "#8a94a6", "indicator_bg": "#1b1f27", "indicator_checked": "#2ecc71",
-        "indicator_disabled_border": "#4a5060", "indicator_disabled_bg": "#22262e",
-        "tab_bg": "#131c30", "tab_text": "#9fb2cd",
-        "tab_selected_bg": "#0c1220", "tab_selected_text": "#6ee7c7",
-        "border": "#253249", "muted_card": "#9aabc0", "muted_card_bg": "#121f31",
-        "eyebrow": "#65e4d8", "page_title": "#ffffff", "card_text": "#a2afc1",
-        "warning": "#f0c879", "open_bg": "#193b3e", "open_text": "#75e7dc",
-        "danger_text": "#f0a0a6", "scroll_handle": "#35465f",
-        "tooltip_bg": "#192438", "tooltip_text": "#edf3fc", "tooltip_border": "#3b4d68",
+        "canvas": "#1c1e21", "surface": "#17191c", "surface_alt": "#222529",
+        "text": "#e6e8ea", "muted": "#a0a6ad", "subtle": "#b9bec4",
+        "disabled_text": "#8d949c", "disabled_bg": "#202327",
+        "field_disabled_text": "#8d949c", "field_disabled_bg": "#1d2023",
+        "field_bg": "#17191c", "field_text": "#e6e8ea",
+        "selection_bg": "#31373d", "selection_text": "#ffffff",
+        "button_bg": "#2a2e33", "button_hover": "#343940", "button_text": "#e6e8ea",
+        "primary_bg": "#37a99b", "primary_hover": "#47b9ab", "primary_text": "#071412", "link": "#5fc4b8",
+        "badge_text": "#d9b36c", "badge_bg": "#2b2720", "badge_border": "#5c4f36",
+        "checkbox_disabled": "#969da5", "checkbox_checked": "#e6e8ea",
+        "indicator_border": "#7d858e", "indicator_bg": "#17191c", "indicator_checked": "#37a99b",
+        "indicator_disabled_border": "#4a5057", "indicator_disabled_bg": "#24272b",
+        "tab_bg": "#26292d", "tab_text": "#b4bac0",
+        "tab_selected_bg": "#1c1e21", "tab_selected_text": "#e6e8ea",
+        "border": "#30343a", "border_strong": "#40464d", "track": "#2d3136",
+        "muted_card": "#a0a6ad", "muted_card_bg": "#222529",
+        "eyebrow": "#a0a6ad", "page_title": "#f3f4f5", "card_text": "#a0a6ad",
+        "warning": "#d9b36c", "open_bg": "#1c1e21", "open_text": "#5fc4b8",
+        "danger_text": "#e08e8e", "scroll_handle": "#41474e",
+        "tooltip_bg": "#2a2e33", "tooltip_text": "#e6e8ea", "tooltip_border": "#40464d",
     },
     "light": {
-        "canvas": "#f3f6fa", "surface": "#e8eef6", "surface_alt": "#ffffff",
-        "text": "#14202e", "muted": "#4a586b", "subtle": "#3f4c5e",
-        "disabled_text": "#5b6879", "disabled_bg": "#e7ebf1",
-        "field_disabled_text": "#5b6879", "field_disabled_bg": "#eef1f5",
-        "field_bg": "#ffffff", "field_text": "#14202e",
-        "selection_bg": "#cfe3f7", "selection_text": "#102a43",
-        "button_bg": "#e1e8f1", "button_text": "#14202e",
-        "primary_bg": "#0b6f63", "primary_text": "#ffffff",
-        "badge_text": "#6b4e00", "badge_bg": "#fff1c7", "badge_border": "#d3a93a",
-        "checkbox_disabled": "#5b6879", "checkbox_checked": "#0b5f57",
-        "indicator_border": "#5b6b7f", "indicator_bg": "#ffffff", "indicator_checked": "#0b6f63",
-        "indicator_disabled_border": "#aab4c2", "indicator_disabled_bg": "#e9edf2",
-        "tab_bg": "#e4ebf4", "tab_text": "#334155",
-        "tab_selected_bg": "#ffffff", "tab_selected_text": "#0b5f57",
-        "border": "#c7d2e0", "muted_card": "#334155", "muted_card_bg": "#e8eef6",
-        "eyebrow": "#0b6f63", "page_title": "#0b1520", "card_text": "#3f4c5e",
-        "warning": "#8a4b00", "open_bg": "#d9f3ef", "open_text": "#075e54",
-        "danger_text": "#9b1c2c", "scroll_handle": "#aab8c9",
-        "tooltip_bg": "#ffffff", "tooltip_text": "#14202e", "tooltip_border": "#aab8c9",
+        "canvas": "#f7f8f9", "surface": "#eef0f2", "surface_alt": "#ffffff",
+        "text": "#1d2124", "muted": "#555c63", "subtle": "#434a51",
+        "disabled_text": "#626970", "disabled_bg": "#eceef0",
+        "field_disabled_text": "#626970", "field_disabled_bg": "#f0f2f3",
+        "field_bg": "#ffffff", "field_text": "#1d2124",
+        "selection_bg": "#dde3e6", "selection_text": "#14181b",
+        "button_bg": "#ffffff", "button_hover": "#eceef0", "button_text": "#1d2124",
+        "primary_bg": "#0f766b", "primary_hover": "#0c665c", "primary_text": "#ffffff", "link": "#0b655b",
+        "badge_text": "#6b4e00", "badge_bg": "#fbf4e1", "badge_border": "#d9c28a",
+        "checkbox_disabled": "#5e656c", "checkbox_checked": "#1d2124",
+        "indicator_border": "#6b737b", "indicator_bg": "#ffffff", "indicator_checked": "#0f766b",
+        "indicator_disabled_border": "#b3b9bf", "indicator_disabled_bg": "#eceef0",
+        "tab_bg": "#e5e8ea", "tab_text": "#3d444a",
+        "tab_selected_bg": "#f7f8f9", "tab_selected_text": "#1d2124",
+        "border": "#d9dde0", "border_strong": "#bcc2c8", "track": "#dfe3e6",
+        "muted_card": "#434a51", "muted_card_bg": "#ffffff",
+        "eyebrow": "#555c63", "page_title": "#14181b", "card_text": "#555c63",
+        "warning": "#7a4a00", "open_bg": "#f7f8f9", "open_text": "#0b655b",
+        "danger_text": "#a32031", "scroll_handle": "#b7bdc3",
+        "tooltip_bg": "#ffffff", "tooltip_text": "#1d2124", "tooltip_border": "#bcc2c8",
     },
 }
 
@@ -152,7 +196,7 @@ def studio_palette(theme: str) -> QPalette:
         QPalette.Text: t["field_text"], QPalette.Button: t["button_bg"],
         QPalette.ButtonText: t["button_text"], QPalette.Highlight: t["selection_bg"],
         QPalette.HighlightedText: t["selection_text"], QPalette.ToolTipBase: t["tooltip_bg"],
-        QPalette.ToolTipText: t["tooltip_text"], QPalette.Link: t["open_text"],
+        QPalette.ToolTipText: t["tooltip_text"], QPalette.Link: t["link"], QPalette.LinkVisited: t["link"],
         QPalette.PlaceholderText: t["muted"],
     }
     for group in (QPalette.Active, QPalette.Inactive):
@@ -164,109 +208,6 @@ def studio_palette(theme: str) -> QPalette:
     result.setColor(QPalette.Disabled, QPalette.Button, QColor(t["disabled_bg"]))
     result.setColor(QPalette.Disabled, QPalette.Highlight, QColor(t["selection_bg"]))
     return result
-
-
-_BUILD_PANEL_QSS = Template("""
-    QGroupBox { font-weight: 600; margin-top: 14px; }
-    QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 4px; }
-    QCheckBox { padding: 4px 2px; spacing: 10px; }
-    QCheckBox::indicator { width: 20px; height: 20px; border: 2px solid $indicator_border; border-radius: 4px; background: $indicator_bg; }
-    QCheckBox::indicator:unchecked:hover { border-color: $text; }
-    QCheckBox::indicator:checked { background: $indicator_checked; border-color: $indicator_checked;
-        image: url(:/qt-project.org/styles/commonstyle/images/standardbutton-apply-16.png); }
-    QCheckBox::indicator:disabled { border-color: $indicator_disabled_border; background: $indicator_disabled_bg; }
-    QCheckBox:checked { color: $checkbox_checked; font-weight: 600; }
-    QCheckBox:disabled { color: $checkbox_disabled; }
-    QCheckBox::indicator:focus { border-color: $primary_bg; }
-    QLabel#optionBadge { color: $badge_text; background: $badge_bg; border: 1px solid $badge_border;
-        border-radius: 6px; padding: 1px 6px; }
-    QPushButton#presetButton { padding: 8px 14px; font-weight: 600; }
-""")
-
-
-def build_panel_stylesheet(theme: str) -> str:
-    return _BUILD_PANEL_QSS.safe_substitute(theme_tokens(theme))
-
-
-_LIGHT_SHELL_QSS = Template("""
-    QMainWindow#studioWindow, QWidget { background: $canvas; color: $text; }
-    QTabWidget::pane { border: 1px solid $border; background: $canvas; }
-    QTabBar::tab { background: $tab_bg; color: $tab_text; border: 1px solid $border; }
-    QTabBar::tab:selected { background: $tab_selected_bg; color: $tab_selected_text; border-color: $border; }
-    QTabBar::tab:hover:!selected { color: $text; }
-    QFrame#sidebar { background: $surface; border-right: 1px solid $border; }
-    QFrame#header, QFrame#footer { background: $surface; border-color: $border; }
-    QLabel#brandTitle { color: $page_title; }
-    QLabel#mutedLabel, QLabel#cardBody, QLabel#heroSubtitle, QLabel#operationStatus { color: $muted; }
-    QLabel#pageTitle, QLabel#heroTitle, QLabel#heroTitleSmall, QLabel#cardTitle, QLabel#panelTitle { color: $page_title; }
-    QLabel#eyebrow, QLabel#stepNumber { color: $eyebrow; }
-    QLabel#safetyCard { color: $muted_card; background: $muted_card_bg; border: 1px solid $border; }
-    QLabel#sourcePill { color: $muted; background: $surface_alt; border: 1px solid $border; }
-    QLabel#sourcePill[ready="true"] { color: $open_text; }
-    QLabel#teamKitWarning { color: $warning; }
-    QLabel#countPill, QLabel#editCount { color: $muted; background: $surface_alt; }
-    QLabel#findingsBanner, QLabel#findingsNote { color: $muted_card; background: $muted_card_bg; }
-    QLabel#codeLabel { color: $muted; background: $surface_alt; }
-    QListWidget#navigation::item { color: $tab_text; }
-    QListWidget#navigation::item:hover { background: $tab_bg; color: $text; }
-    QListWidget#navigation::item:selected { background: $selection_bg; color: $tab_selected_text; }
-    QListWidget#navigation:focus { border-color: $primary_bg; }
-    QFrame#stepCard, QFrame#capabilityCard, QFrame#panel, QFrame#callout, QFrame#teamKitBar {
-        background: $surface_alt; border: 1px solid $border;
-    }
-    QPushButton { background: $button_bg; color: $button_text; border: 1px solid $border; }
-    QPushButton:hover:!disabled { background: $selection_bg; border-color: $primary_bg; color: $text; }
-    QPushButton:pressed:!disabled { background: $surface; }
-    QPushButton:focus { border: 2px solid $primary_bg; }
-    QPushButton#primaryButton, QPushButton#buildButton { background: $primary_bg; color: $primary_text; border-color: $primary_bg; }
-    QPushButton#primaryButton:hover:!disabled, QPushButton#buildButton:hover:!disabled {
-        background: $open_text; border-color: $open_text; color: $primary_text;
-    }
-    QPushButton#openSourceButton { background: $open_bg; color: $open_text; border-color: $open_text; }
-    QPushButton#openSourceButton:hover:!disabled { background: $open_bg; border-color: $primary_bg; }
-    QPushButton#dangerQuietButton { background: transparent; color: $danger_text; border-color: $danger_text; }
-    QPushButton:disabled, QPushButton#primaryButton:disabled, QPushButton#openSourceButton:disabled,
-    QPushButton#dangerQuietButton:disabled, QPushButton#buildButton:disabled, QPushButton#launchButton:disabled {
-        background: $disabled_bg; color: $disabled_text; border: 1px solid $border;
-    }
-    QPushButton#launchButton { background: $surface_alt; color: $muted; border-color: $border; }
-    QPushButton#launchButton:hover:!disabled { background: $open_bg; color: $open_text; border-color: $open_text; }
-    QLineEdit, QComboBox { background: $field_bg; color: $field_text; border: 1px solid $border;
-        selection-background-color: $selection_bg; selection-color: $selection_text; }
-    QLineEdit:hover, QComboBox:hover { border-color: $indicator_border; }
-    QLineEdit:focus, QComboBox:focus { border-color: $primary_bg; }
-    QLineEdit:disabled, QComboBox:disabled { background: $field_disabled_bg; color: $field_disabled_text; border-color: $border; }
-    QComboBox QAbstractItemView { background: $field_bg; color: $field_text; selection-background-color: $selection_bg;
-        selection-color: $selection_text; border: 1px solid $border; }
-    QPlainTextEdit, QTextEdit { background: $field_bg; color: $field_text; border: 1px solid $border; }
-    QListWidget#assetList, QTreeWidget#componentTree { background: $field_bg; color: $field_text; border: 1px solid $border; }
-    QListWidget#assetList::item:hover, QTreeWidget#componentTree::item:hover { background: $tab_bg; color: $text; }
-    QListWidget#assetList::item:selected, QTreeWidget#componentTree::item:selected {
-        background: $selection_bg; color: $selection_text;
-    }
-    QListWidget#assetList:disabled { color: $disabled_text; }
-    QHeaderView::section { background: $surface; color: $text; border: 1px solid $border; }
-    QLabel#previewImage { background: $surface_alt; border: 1px solid $border; }
-    QFrame#pngPreview { background: $surface_alt; border: 1px solid $border; }
-    QScrollArea { background: transparent; }
-    QProgressBar { background: $disabled_bg; }
-    QProgressBar::chunk { background: $primary_bg; }
-    QScrollBar:vertical { background: $surface; }
-    QScrollBar:horizontal { background: $surface; }
-    QScrollBar::handle:vertical { background: $scroll_handle; }
-    QScrollBar::handle:horizontal { background: $scroll_handle; }
-    QScrollBar::handle:vertical:hover { background: $indicator_border; }
-    QScrollBar::handle:horizontal:hover { background: $indicator_border; }
-    QListWidget#navigation QScrollBar:vertical { background: $surface; }
-    QListWidget#navigation QScrollBar::handle:vertical { background: $scroll_handle; }
-    QToolTip { background: $tooltip_bg; color: $tooltip_text; border: 1px solid $tooltip_border; }
-""")
-
-
-def light_shell_stylesheet() -> str:
-    """Colour overrides appended after the dark shell sheet for the light theme."""
-
-    return _LIGHT_SHELL_QSS.safe_substitute(theme_tokens("light"))
 
 
 class WrappedLabel(QLabel):
@@ -618,12 +559,12 @@ def disc_next_steps(target: str | Path, console_memory: int = 128, next_steps_64
     page: this module also ships in the APF Studio, whose staged import closure has no console memory model."""
     text = (f"Next: in xemu, choose Machine > Load Disc and open {target}, "
             "or click Play latest disc in xemu in Studio.\n"
-            "In the game, load the disc roster, then start a fresh franchise. "
+            "In the game, start a fresh franchise: the disc's players are there from the start. "
             "An existing franchise keeps its saved roster. For SOFTDRINK, set xemu System Memory to 128 MiB.")
     if console_memory == 64:
-        text = (f"Next: load {target} on your original Xbox or in hakuX the way you load other disc images there, or in "
-                "xemu choose Machine > Load Disc.\n"
-                "In the game, load the disc roster, then start a fresh franchise. "
+        text = (f"Next: load {target} in xbased, on your original Xbox or in your Android emulator the way you load other "
+                "disc images there, or in xemu choose Machine > Load Disc.\n"
+                "In the game, start a fresh franchise: the disc's players are there from the start. "
                 "An existing franchise keeps its saved roster.\n" + next_steps_64)
     return text
 
@@ -651,7 +592,8 @@ class MarkdownHelpDialog(QDialog):
         row.addStretch(1)
         row.addWidget(close)
         layout.addLayout(row)
-        self.resize(860, 680)
+        from mod_editor.gui import first_window_usable, pointer_screen_area
+        self.resize(QSize(860, 680).boundedTo(first_window_usable(pointer_screen_area(self))))
 
     @property
     def path(self) -> Path | None:
@@ -744,8 +686,9 @@ class Details(QWidget):
         self.button = QToolButton()
         self.button.setCheckable(True)
         self.button.setAutoRaise(True)
-        self.button.setToolButtonStyle(Qt.ToolButtonTextOnly)
+        self.button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         self.button.setFocusPolicy(Qt.StrongFocus)
+        self.button.setObjectName("detailsButton")
         self.button.setAccessibleName(f"{title} (show or hide)")
         self.button.setCursor(Qt.PointingHandCursor)
         outer.addWidget(self.button, 0, Qt.AlignLeft)
@@ -760,8 +703,8 @@ class Details(QWidget):
 
     def _apply(self, expanded: bool) -> None:
         self.body.setVisible(expanded)
-        head, sep, rest = self._title.partition("\n")
-        self.button.setText(f"{head} {'▾' if expanded else '▸'}{sep}{rest}")
+        self.button.setText(self._title)
+        self.button.setArrowType(Qt.DownArrow if expanded else Qt.RightArrow)
         self.toggled.emit(expanded)
 
     def add_text(self, text: str, *, object_name: str = "throwMuted") -> QLabel:
@@ -792,6 +735,9 @@ _FIX_HINTS: tuple[tuple[str, str], ...] = (
     # profile, not beside the disc image. The message names the folder and its drive.
     ("private copy of the game's art", "Fix: free up room on the drive named above, then open the disc again."),
     ("already exists", "Fix: choose a new filename."),
+    # A finished disc whose startup movies were changed takes no other intro; the original disc does.
+    ("boot movie loop is not retail", "Fix: build again from your original game disc."),
+    ("foreign Intro movie", "Fix: build again from your original game disc."),
     ("must not be the source", "Fix: choose a different output file."),
     ("target must not be the source", "Fix: choose a different output file."),
     ("neither retail nor this patch", "Fix: start from a disc this patch recognises, or turn that change off."),
@@ -812,9 +758,16 @@ _FIX_HINTS: tuple[tuple[str, str], ...] = (
     # The Studio's own .studio-build-* folder is named for the user by what the
     # file in it was for, never by its random temporary path, so the hint is
     # about the build rather than about a file they could go and look for.
-    ("private copy of the disc", "Fix: build again. If it happens twice, copy this message and share it on the Discord."),
+    ("private copy of the disc", "Fix: build again. If it happens twice, copy this message and share it on the "
+                                 f"Discord ({COMMUNITY_DISCORD})."),
+    # A helper process of the project compiler was ended from outside; Python's sentence says neither why nor what to do.
+    ("process pool was terminated abruptly", "Fix: the computer ran short of memory, or a security program ended one of the "
+                                             "Studio's helpers. Close other programs, then build again."),
     ("Permission denied", "Fix: choose a folder you can write to."),
+    ("cannot write in the output folder", "Fix: choose a folder you can write to."),
     ("not a regular file", "Fix: choose the disc file itself."),
+    ("file is not an XBE", "This file is neither a game disc nor a game program. Fix: choose the .iso you made from your "
+     "own ESPN NFL 2K5 (USA) disc, or its default.xbe."),
     ("no longer on this computer", "Fix: open the file you want to build from, then build again."),
     ("No such file", "Fix: check that the file is still where it was."),
     # Windows words a missing file its own way, so the POSIX needle above never
@@ -850,6 +803,7 @@ def plain_error(message: object) -> str:
         if causes:
             text = "\n".join(lines[causes[-1]:])
     text = _CLASS_PREFIX.sub("", text)
+    text = text.replace("rebuild from a verified base", "build again from your original game disc")   # the build's own word for it
     return text.strip() or "The operation stopped without an explanation."
 
 
@@ -859,7 +813,8 @@ def failure_body(message: object, *, hint: str | None = None,
     cause = plain_error(message)
     step = hint or fix_hint(cause)
     if not step:
-        step = "Review the selected file and options, then try again. If it still fails, copy this message and share it on the Discord."
+        step = ("Review the selected file and options, then try again. If it still fails, copy this message and "
+                f"share it on the Discord ({COMMUNITY_DISCORD}).")
     lines = [cause, step]
     if source_unchanged and "Your original game disc was not changed." not in cause:
         lines.append("Your original game disc was not changed.")
@@ -911,7 +866,13 @@ def show_operation_error(parent: QWidget | None, operation: str, message: str,
 
 
 #: Where a failed build's diagnostic report should go (b791-h3).
-DIAGNOSTIC_DESTINATION = "the SOFTDRINK Discord"
+DIAGNOSTIC_DESTINATION = f"the SOFTDRINK Discord, {COMMUNITY_DISCORD}"
+
+
+def finished_elsewhere(message: str) -> str:
+    """The sentence of a build whose disc is complete but got another name ("" for a real failure)."""
+    start = str(message or "").find("Your disc is finished, but it could not be saved as")
+    return str(message)[start:].strip() if start >= 0 else ""
 
 
 def build_failure_texts(record: dict, message: str = "") -> tuple[str, str]:
@@ -988,6 +949,10 @@ def show_build_failure(parent: QWidget | None, record: dict, message: str = "") 
     """The dialog of a build that stopped: step, resource, reason, fix, where the log and the report are."""
 
     text, details = build_failure_texts(record, message)
+    finished = finished_elsewhere(record.get("message") or message)
+    if finished:                        # not a failure: the disc plays
+        QMessageBox.information(parent, "Your disc is finished", finished)
+        return
     box = QMessageBox(parent)
     box.setIcon(QMessageBox.Critical)
     box.setWindowTitle("Couldn't make the disc")
@@ -999,12 +964,18 @@ def show_build_failure(parent: QWidget | None, record: dict, message: str = "") 
     box.exec_()
 
 
-def suggest_copy_name(source: str | Path, *, suffix: str = "modded") -> str:
-    """``{stem} ({suffix}).xiso.iso`` next to ``source``; a numeric suffix when that exists."""
+def suggest_copy_name(source: str | Path, *, suffix: str = "modded", edition: str = "") -> str:
+    """``{stem} ({suffix}){edition}.xiso.iso`` next to ``source``; a numeric suffix when that exists.
+
+    Beside a game file in a folder this account may not write in (C:\\, a read-only drive) no copy can be made: then the
+    name is one in Downloads, or in the person's own folder (beta 81)."""
 
     path = Path(str(source))
     if not str(source).strip():
         return ""
+    if platform_compat.output_folder_problem(path.parent):
+        path = next((place / path.name for place in (Path.home() / "Downloads", Path.home())
+                     if place.is_dir() and not platform_compat.output_folder_problem(place)), path)
     name = path.name
     for ending in (".xiso.iso", ".xiso", ".iso", ".img"):
         if name.casefold().endswith(ending):
@@ -1013,10 +984,10 @@ def suggest_copy_name(source: str | Path, *, suffix: str = "modded") -> str:
     else:
         stem = path.stem
     stem = stem.strip() or "ESPN NFL 2K5"
-    candidate = path.with_name(f"{stem} ({suffix}).xiso.iso")
+    candidate = path.with_name(f"{stem} ({suffix}){edition}.xiso.iso")
     counter = 2
     while candidate.exists():
-        candidate = path.with_name(f"{stem} ({suffix} {counter}).xiso.iso")
+        candidate = path.with_name(f"{stem} ({suffix} {counter}){edition}.xiso.iso")
         counter += 1
     return str(candidate)
 
@@ -1069,6 +1040,51 @@ def make_shrinkable(button, minimum_width: int = 72):
     return button
 
 
+class _WheelScrollsThePage(QObject):
+    """The wheel over a number, a list or a slider in a scrolling page scrolls the page; the value changes only after a click
+    into the field. It is caught at the window, before Qt hands the wheel to the field and the field takes the focus from it."""
+
+    def eventFilter(self, window, event):
+        if event.type() != QEvent.Wheel or QApplication.activePopupWidget() is not None:       # an open list scrolls itself
+            return False
+        # Not by winId(): it ends the whole program for a window without a native one (seen with the Windows Qt, no screen).
+        shown = next((widget for widget in QApplication.topLevelWidgets() if widget.windowHandle() == window), None)
+        field = shown.childAt(event.pos()) if shown is not None else None
+        while field is not None and not (isinstance(field, (QAbstractSpinBox, QComboBox, QAbstractSlider))
+                                         and not isinstance(field, QScrollBar)):
+            field = field.parentWidget()
+        focus = QApplication.focusWidget()
+        if field is None or not field.isEnabled() or focus is not None and (focus is field or field.isAncestorOf(focus)):
+            return False
+        pages, above = [], field.parentWidget()
+        while above is not None:
+            if isinstance(above, QAbstractScrollArea):
+                pages.append(above.viewport())
+            above = above.parentWidget()
+        for page in pages:                                   # a table first, and the page around it when the table is at its end
+            turned = QWheelEvent(
+                QPointF(page.mapFromGlobal(event.globalPos())), event.globalPosF(), event.pixelDelta(), event.angleDelta(),
+                event.buttons(), event.modifiers(), event.phase(), event.inverted(), event.source())
+            QApplication.sendEvent(page, turned)
+            if turned.isAccepted():
+                break
+        return bool(pages)                                   # none: a toolbar, a dialog that does not scroll, as it always was
+
+
+def wheel_scrolls_the_page(shown: QWidget) -> None:
+    """For ``shown`` and every window that opens after it. One filter for the program; it sees only what a window gets."""
+    app = QApplication.instance()
+    guard = app.findChild(_WheelScrollsThePage)
+    if guard is None:
+        guard = _WheelScrollsThePage(app)
+        app.focusWindowChanged.connect(lambda window: window is not None and window.installEventFilter(guard))
+    if shown.windowHandle() is not None:
+        shown.windowHandle().installEventFilter(guard)
+
+
+SHORT_CAPTION = 26      # characters
+
+
 def fit_narrow_windows(root: QWidget, combo_chars: int = 14) -> None:
     """Nothing in ``root`` sets its width from a long text (b780 CI; the Build and Install & Share tabs).
 
@@ -1078,7 +1094,13 @@ def fit_narrow_windows(root: QWidget, combo_chars: int = 14) -> None:
     1040-px minimum window."""
     from PyQt5.QtWidgets import QAbstractButton, QCheckBox, QComboBox, QLabel, QRadioButton
     for label in root.findChildren(QLabel):
+        if label.property("ownMinimum"):
+            continue
         text = label.text().strip()
+        if not label.wordWrap() and 0 < len(text) <= SHORT_CAPTION and "<" not in text and "\n" not in text:
+            # the caption of a field stays on one line; only very large text folds it
+            label.ensurePolished()
+            label.setMinimumWidth(max(label.minimumWidth(), min(label.fontMetrics().horizontalAdvance(text) + 6, 190)))
         if not label.wordWrap() and "<" not in text and " " in text:
             label.setWordWrap(True)
         if label.wordWrap() and label.minimumWidth() == 0:
@@ -1150,5 +1172,18 @@ __all__ = [
     "DISCORD_HINT", "Details", "NOT_TESTED", "XEMU_LINE", "fix_hint", "plain_failure",
     "plain_error", "failure_body", "show_operation_error", "source_captions", "suggest_copy_name", "tab_title", "write_caption", "disc_next_steps",
     "build_failure_texts", "build_summary_lines", "show_build_failure", "DIAGNOSTIC_DESTINATION",
-    "ITEM_DIALOG_TEXT_WIDTH", "item_dialog", "get_item", "make_shrinkable", "fit_narrow_windows",
+    "ITEM_DIALOG_TEXT_WIDTH", "item_dialog", "get_item", "make_shrinkable", "fit_narrow_windows", "wheel_scrolls_the_page",
 ]
+
+
+# b81: with the shared shuffle on, the menus of the running game stay silent, so the Studio does not offer it: the box is
+# off and grayed out on every page, and a project or a playlist file saved with it on opens with it off.
+SHUFFLE_BADGE = "NOT IN THIS VERSION"
+SHUFFLE_HELP = ("With this on, the game's menus stay silent, so this version does not offer it. The game plays its own menu "
+                "music. Projects saved with it on open with it off.")
+
+
+def keep_shuffle_off(box):
+    """Off and grayed out, whatever a project, a preset or a playlist file asks for."""
+    box.setChecked(False)
+    box.setEnabled(False)

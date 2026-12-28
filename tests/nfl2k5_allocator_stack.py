@@ -384,6 +384,9 @@ def manifest_for_allocated_union(manifest, retail, allocated):
                 allowed = {"nfl2k5_position_pools"}
                 if installed.va == probowl.TAB_LIST_VA:
                     allowed.add("nfl2k5_probowl_order")
+                # b82: the wide player tables and the draft page install last and lead these two lists to their own rows
+                allowed |= {"position_filter_team_rosters": {"nfl2k5_roster_table"},
+                            "position_filter_draft": {"nfl2k5_mynfl_pages"}}.get(installed.label, set())
                 if overlap.detail.split(":", 1)[0] not in allowed:
                     raise AssertionError(f"OLB table overlaps another owner: {installed.label}")
             spans.append(dict(start=hex(installed.va), end=hex(installed.va + installed.size),

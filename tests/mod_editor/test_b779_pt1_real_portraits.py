@@ -5,6 +5,7 @@ import io
 import json
 import struct
 import sys
+from types import SimpleNamespace
 import unittest
 from pathlib import Path
 
@@ -24,7 +25,7 @@ class Manifest(unittest.TestCase):
     def test_ids_are_in_their_own_window(self):
         ids = rp.portrait_ids(self.doc)
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(sorted(ids), list(range(rp.ID_BASE, rp.ID_BASE + len(ids))))
+        self.assertEqual(min(ids), rp.ID_BASE)                          # gaps and any order are fine (b81)
         self.assertLess(max(ids), rp.ID_LIMIT)
         self.assertLess(max(ids), 65536)
 
@@ -45,7 +46,7 @@ class Manifest(unittest.TestCase):
             self.assertTrue(r["first"] and r["last"] and 1 <= r["birth_month"] <= 12 and 1 <= r["birth_day"] <= 31)
             self.assertTrue(r["source_url"].startswith(("https://static.www.nfl.com/", "https://a.espncdn.com/")))
             self.assertEqual(len(r["source_sha256"]), 64)
-            self.assertIn(r["group"], ("free_agent", "refresh_created", "created_player", "roster_player"))
+            self.assertIn(r["group"], ("free_agent", "refresh_created", "created_player", "roster_player", "classic_player"))
             self.assertIn(r["review"], ("ok", "ok_flagged"))
         self.assertEqual(len(gsis), len(self.doc["portraits"]))
 
@@ -242,18 +243,134 @@ class RosterPlayersRst2(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.doc = rp.load_manifest()
-        cls.rows = [r for r in cls.doc["portraits"] if r["group"] == "roster_player"]
+        cls.rows = [r for r in cls.doc["portraits"] if r["group"] in ("roster_player", rp.CLASSIC_GROUP)]
 
     def test_ids_follow_b9_in_a_wider_window_and_fill_a_fifth_atlas(self):
-        self.assertEqual([r["id"] for r in self.rows], list(range(30995, 30995 + len(self.rows))))
-        self.assertEqual(len(self.rows), 121)
-        self.assertLess(self.rows[-1]["id"], rp.ID_LIMIT)
-        self.assertEqual(rp.ID_LIMIT, 31200)
-        self.assertEqual({r["atlas"] for r in self.rows}, {"faces_03.png", "faces_04.png"})
+        self.assertEqual([r["id"] for r in self.rows], [*range(30995, 31411), *range(31500, 31505), *range(31411, 31449)])
+        # b780 rst2's 121 (ids 30995..31115), b81 roster-1125's 47 (31116..31162), the 9 named free agents
+        # (31163..31171), 28 round-2 long-tail free agents (31172..31199), and 142 RO3/RO8 long-tail free agents
+        # (31200..31341) in the expanded 30000..31999 window; then the 69 cards of the 12/22 rosters (31342..31410) and
+        # b81 #64's five Seamen photographs (31500..31504), and the 38 men of the 12/24 lists (31411..31448)
+        self.assertEqual(len(self.rows), 121 + 47 + 9 + 28 + 142 + 69 + 5 + 38)
+        self.assertLess(max(r["id"] for r in self.rows), rp.ID_LIMIT)
+        self.assertEqual(rp.ID_LIMIT, 32000)
+        self.assertEqual({r["atlas"] for r in self.rows}, {"faces_03.png", "faces_04.png", "faces_05.png", "faces_06.png"})
         self.assertIn("faces_04.png", {a["file"] for a in self.doc["atlases"]})
-        self.assertEqual(self.doc["additions"][-1]["job"], "b780-rst2")
+        self.assertIn("faces_05.png", {a["file"] for a in self.doc["atlases"]})
+        self.assertEqual([a["job"] for a in self.doc["additions"]][-9:],
+                         ["b780-rst2", "b81-roster-1125", "b81-roster-1125-named", "b81-roster-1125-long",
+                          "b81-roster-portraits-long", "b81-rosters", "b81-rosters-fa", "b81-seamen-photos",
+                          "b82-roster-v7"])
         every = [(r["first"], r["last"], r["birth_month"], r["birth_day"]) for r in self.doc["portraits"]]
         self.assertEqual(len(every), len(set(every)))
+
+    def test_the_11_25_refresh_adds_the_47_players_it_creates(self):
+        """b81 roster-1125: the players the 11/25 refresh creates (nflverse 53-man players the plan had no record for, among
+        them Micah Parsons, Myles Garrett and Kerby Joseph, back from injured reserve) get their official headshots,
+        under the record's own name (Nick Westbrook-Ikhine's surname is Westbrook: the 15-character buffer)."""
+        added = self.rows[121:168]
+        addition = next(a for a in self.doc["additions"] if a["job"] == "b81-roster-1125")
+        self.assertEqual({k: v for k, v in addition.items() if k != "note"},
+                         dict(job="b81-roster-1125", fetched="2026-11-25", rows=47, moved_from_wrong_faces=0))
+        # each batch describes itself (review N1: the 11/25 batches had inherited the rst2 note)
+        self.assertTrue(addition["note"].startswith("Real players on 2026 club rosters (nflverse 11/25)"))
+        notes = [a["note"] for a in self.doc["additions"][-8:]]
+        self.assertEqual(len(set(notes)), 7)             # the two 12/22 roster batches share one
+        self.assertEqual([r["id"] for r in added], list(range(31116, 31163)))
+        self.assertEqual({r["atlas"] for r in added}, {"faces_04.png"})
+        names = {(r["first"], r["last"]) for r in added}
+        for name in (("Micah", "Parsons"), ("Myles", "Garrett"), ("Kerby", "Joseph"), ("Nick", "Westbrook")):
+            self.assertIn(name, names)
+
+    def test_the_named_free_agents_have_their_official_headshots(self):
+        """b81 roster-1125: nine named free
+        agents. Manziel's NFL.com picture is the league's placeholder helmet, so his is the ESPN headshot of his espn_id."""
+        named = self.rows[168:177]
+        addition = next(a for a in self.doc["additions"] if a["job"] == "b81-roster-1125-named")
+        self.assertTrue(addition["note"].startswith("Free agents named for the default pool"))
+        self.assertEqual([r["id"] for r in named], list(range(31163, 31172)))
+        self.assertEqual({r["last"] for r in named}, {"Manziel", "Griffin", "Carr", "Bridgewater", "Bortles", "Tebow", "Hurns",
+                                                      "Walker", "Butler"})
+        manziel = next(r for r in named if r["last"] == "Manziel")
+        self.assertEqual((manziel["source_list"], manziel["source_url"]),
+                         ("espn", "https://a.espncdn.com/i/headshots/nfl/players/full/16736.png"))
+        self.assertLess(named[-1]["id"], rp.ID_LIMIT)
+
+    def test_the_long_tail_free_agents_fill_the_rest_of_the_id_window(self):
+        """b81 roster-1125 + RO3/RO8: the first 28 long-tail free agents hold ids 31172..31199; the remaining 142
+        hand-checked non-retired long-tail free agents hold ids 31200..31341 in the expanded 30000..31999 window."""
+        tail_r2 = self.rows[177:205]
+        tail_ro3 = self.rows[205:347]
+        add_r2 = next(a for a in self.doc["additions"] if a["job"] == "b81-roster-1125-long")
+        self.assertTrue(add_r2["note"].startswith("Long-tail free agents"))
+        add_ro3 = next(a for a in self.doc["additions"] if a["job"] == "b81-roster-portraits-long")
+        self.assertEqual(add_ro3["rows"], 142)
+        self.assertTrue(add_ro3["note"].startswith("Long-tail free agents (RO3/RO8)"))
+        names = {(r["first"], r["last"]) for r in tail_r2 + tail_ro3}
+        self.assertIn(("Reddy", "Steward"), names)            # 2026 snaps, now unsigned
+        self.assertIn(("Sal", "Cannella"), names)             # 2025 snaps, ESPN college cutout
+        self.assertIn(("Brad", "Wing"), names)                # ESPN combiner headshot (NFL.com was silhouette)
+        self.assertIn(("Chase", "Claypool"), names)
+        self.assertIn(("David", "Bakhtiari"), names)
+        # Round 2 + RO8 dropped retirees / coaches must hold no portrait
+        for retired in (("J.J.", "Watt"), ("Alejandro", "Villanueva"), ("Patrick", "Peterson"), ("Lawrence", "Guy"),
+                        ("Troy", "Hill"), ("Denico", "Autry"), ("Shane", "Lemieux"), ("Raekwon", "McMillan"),
+                        ("Austin", "Seibert"), ("William", "Gholston"), ("Marcus", "Peters"), ("Melvin", "Gordon"),
+                        ("Brian", "Hoyer"), ("AJ", "McCarron"), ("Mason", "Cole"), ("Logan", "Thomas"),
+                        ("Randy", "Gregory"), ("Jaylon", "Smith"), ("Kerry", "Hyder"), ("Richie", "James"),
+                        ("Willie", "Snead"), ("Amari", "Rodgers"), ("Bradley", "Roby"), ("Cody", "Davis"),
+                        ("Tyler", "Shatley"), ("Brett", "Maher"), ("Randy", "Bullock"), ("Carson", "Tinker")):
+            self.assertNotIn(retired, names)
+        self.assertEqual({r["id"]: (r["first"], r["last"]) for r in tail_r2 if r["last"] in ("Gipson", "Eifler")},
+                         {31179: ("Tashaun", "Gipson"), 31199: ("Milo", "Eifler")})
+        self.assertEqual([r["id"] for r in tail_r2], list(range(31172, 31200)))
+        self.assertEqual([r["id"] for r in tail_ro3], list(range(31200, 31342)))
+        self.assertTrue(all(r["source_url"].startswith("https://static.www.nfl.com/") for r in tail_r2))
+        wing = next(r for r in tail_ro3 if (r["first"], r["last"]) == ("Brad", "Wing"))
+        self.assertEqual(wing["source_list"], "espn")
+        cannella = next(r for r in tail_ro3 if (r["first"], r["last"]) == ("Sal", "Cannella"))
+        self.assertEqual(cannella["source_list"], "espn")
+        # Plan assignments assigns portraits >= 31200 cleanly
+        P = Assignment.P
+        doc = Assignment.Doc([P("primary", "Sal", "Cannella", rp.NO_PHOTO_REFRESH,
+                                cannella["birth_month"], cannella["birth_day"], 0x4000)])
+        plan = rp.plan_assignments(doc, self.doc)
+        self.assertEqual(plan["writes"], [(0x4000 + rp.PHOTO_FIELD, cannella["id"], "Sal Cannella")])
+        self.assertGreaterEqual(cannella["id"], 31200)
+
+    def test_the_seamen_photographs_follow_and_their_appearance_rows_name_them(self):
+        """b81 #64: AJ McCarron (a free agent of the 12/02 roster, matched by name wherever he is) and four 2006 rookies
+        of the Seamen classic team, whose appearance rows carry the portrait id themselves."""
+        rows = [r for r in self.rows if 31500 <= r["id"] <= 31504]
+        self.assertEqual([(r["id"], r["last"]) for r in rows],
+                         [(31500, "McCarron"), (31501, "Gostkowski"), (31502, "Watkins"), (31503, "Anderson"), (31504, "Smith")])
+        looks = json.loads((rp.ROOT / "data/nfl2k5_classic_teams/appearance.json").read_text(encoding="utf-8"))
+        named = {look["name"]: look.get("photo_id") for look in looks["teams"]["seamen_2006"]}
+        for r in rows[1:]:
+            self.assertEqual(named[f"{r['first']} {r['last']}"], r["id"])
+        self.assertEqual({r["group"] for r in rows[1:]}, {rp.CLASSIC_GROUP})
+        plan = rp.plan_assignments(SimpleNamespace(players=[]), self.doc)
+        self.assertIn("AJ McCarron", plan["missing"])
+        self.assertNotIn("Stephen Gostkowski", plan["missing"])          # never expected on the main roster
+
+    def test_a_picture_goes_on_the_disc_when_any_roster_names_its_id(self):
+        """b81 #64: the faces used to follow the main roster's writes only, so a card whose roster already named its id
+        (the Seamen, a roster shipped with its ids set) had no picture on the disc."""
+        from unittest import mock
+        from mod_editor.core import nfl2k5_rookie_faces as rookies, nfl2k5_roster_records as rr
+        entry = SimpleNamespace(virtual_offset=0, size=0x40)
+
+        class Archive:
+            def __init__(self, *_a, **_k): pass
+            def __enter__(self): return self
+            def __exit__(self, *_a): return False
+            def read(self, _at, size): return bytes(size)
+        for named, expected in (({7100, 304}, []), ({7100, 31501, 31504, 30000, 31499}, [30000, 31501, 31504])):
+            with mock.patch.object(rr, "_outer_image", return_value=Archive), \
+                    mock.patch.object(rr, "_entry", return_value=entry), \
+                    mock.patch.object(rr, "RosterDocument", return_value=SimpleNamespace(players=[])), \
+                    mock.patch.object(rookies, "roster_photo_ids", return_value=named):
+                self.assertEqual([i for i, _face in rp.prepare("any.iso")], expected)
 
     def test_thorson_and_masses_have_their_own_pictures_and_are_no_longer_wrong_faces(self):
         names = {(r["first"], r["last"]) for r in self.rows}
@@ -262,7 +379,24 @@ class RosterPlayersRst2(unittest.TestCase):
         wrong = {(w["first"], w["last"]) for w in self.doc["wrong_faces"]}
         self.assertNotIn(("Brett", "Thorson"), wrong)
         self.assertNotIn(("Hezekiah", "Masses"), wrong)
-        self.assertIn(("Kage", "Casey"), wrong)               # no headshot exists for him: he keeps the no-photo card
+        self.assertIn(("Kage", "Casey"), wrong)               # his stock id must be cleared before his own card lands
+        self.assertIn(("Kage", "Casey"), names)
+
+    def test_the_12_22_rosters_players_without_a_picture_have_one(self):
+        """b81 12/22: the men the dated roster gave their own number (31342..31404) are listed under that number, and
+        the others it left without a picture follow them."""
+        added = [r for r in self.rows if 31342 <= r["id"] < 31411]
+        self.assertEqual([r["id"] for r in added], list(range(31342, 31411)))
+        by_name = {(r["first"], r["last"]): r["id"] for r in added}
+        self.assertEqual(by_name[("Laremy", "Tunsil")], 31342)
+        self.assertEqual(by_name[("Mike", "Onwenu")], 31353)
+
+    def test_the_12_24_lists_men_without_a_record_have_a_picture(self):
+        """b82: 12 men of the 53-man lists, 22 of injured reserve and 4 of the practice squads who get a record with the next roster."""
+        added = [r for r in self.rows if 31411 <= r["id"] < 31500]
+        self.assertEqual([r["id"] for r in added], list(range(31411, 31449)))
+        names = {(r["first"], r["last"]) for r in added}
+        self.assertLessEqual({("Mazi", "Smith"), ("Nick", "Mullens"), ("Ricky", "Pearsall"), ("Jayden", "Higgins")}, names)
 
     def test_every_source_is_an_official_headshot(self):
         for r in self.rows:

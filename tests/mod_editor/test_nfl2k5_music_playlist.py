@@ -1,5 +1,6 @@
 """Standalone offline playlist proofs. No disc/pack is loaded; no audio runs."""
 from pathlib import Path
+import hashlib
 import os
 import shutil
 import struct
@@ -23,6 +24,7 @@ try:
         UC_X86_REG_ESP, UC_X86_REG_EIP)
 except ImportError:
     u = None
+B80_CODE_SHA256 = 'f75376397feae75880f186b34e9a32eba334e7f5638bce127db98c4b550bfdd8'
 XBE = Path(os.environ.get('NFL2K5_RETAIL_EXTRACTION', '/media/noah/Storage/for codex 1.0/extracted')) / 'ESPN NFL 2K5 (USA)/default.xbe'
 
 
@@ -146,6 +148,7 @@ class Machine:
     must reach a return sentinel with preserved callee-saved registers/stack.
     """
     STACK, STOP, DESCRIPTORS = 0x3000000, 0x3010000, 0x4000000
+    POOL, CHANNEL = 0xBA04A0, 0xB9E2B0
 
     def __init__(self, payload, selected=None):
         self.uc = u.Uc(u.UC_ARCH_X86, u.UC_MODE_32)
@@ -183,6 +186,14 @@ class Machine:
             'queue_packet', 'stop_hdd', 'game_music_switch', 'loading_start')}
         # Native modal tails dispatch through these I/O wrappers.
         self.stub_addresses.update({0xCF060: 'pause_stream', 0xCF070: 'resume_stream'})
+        # The game's one music channel in its pool, free, as 0xF6380 and 0x27F1B0 leave them. Claiming (CF0F0, 254B70) and
+        # giving back (CF120, 254D10) run for real; only the sound hardware below them is replaced.
+        self.write(self.POOL, self.CHANNEL)
+        self.write(self.CHANNEL + 0x2178, 0x7FFFFFFF)
+        self.write(0xC3CC14, self.POOL)
+        self.stub_pops = {0xD18D0: 4, 0xD1950: 4, 0xD19B0: 24, 0xD1910: 4, 0xD1930: 4}
+        self.stub_addresses.update({at: f'sound:{at:x}' for at in (0xD18A0, 0xD1840, 0xD1A80, 0xD1750, 0x245730,
+                                                                  0x245710, 0xD1C00, *self.stub_pops)})
         self.uc.hook_add(u.UC_HOOK_CODE, self._hook)
         self.uc.hook_add(u.UC_HOOK_MEM_WRITE, lambda uc, access, at, size, value, _: self.writes.append((at, size)))
 
@@ -229,7 +240,7 @@ class Machine:
             if name == 'game_music_switch':
                 # 1C4210 only stores ECX at AB16E4: the crowd controller's loop flag.
                 self.switches.append(uc.reg_read(UC_X86_REG_ECX))
-            self._return()
+            self._return(0, self.stub_pops.get(at, 0))
 
     def run(self, label, *, ecx=0, edx=0, arg=None, args=()):
         at = self.labels[label] if isinstance(label, str) else label
@@ -247,7 +258,8 @@ class Machine:
         uc.reg_write(UC_X86_REG_ESP, sp)
         uc.reg_write(UC_X86_REG_ECX, ecx)
         uc.reg_write(UC_X86_REG_EDX, edx)
-        uc.emu_start(at, self.STOP + 1, timeout=200000, count=30000)
+        # The instruction count is the bound; the wall clock only guards a hang (0.2 s failed on a busy machine).
+        uc.emu_start(at, self.STOP + 1, timeout=20000000, count=30000)
         assert uc.reg_read(UC_X86_REG_EIP) == self.STOP, 'Bound expired without return'
         assert uc.reg_read(UC_X86_REG_ESP) == sp + 4 + 4 * len(args), 'Stack ABI'
         for reg, value in preserved.items():
@@ -289,6 +301,97 @@ def retail_game_mode(payload, userlist):
     uc.emu_start(0xF6510, Machine.STOP + 1, timeout=200000, count=1000)
     assert uc.reg_read(UC_X86_REG_EIP) == Machine.STOP and uc.reg_read(UC_X86_REG_ESP) == sp + 4
     return calls, struct.unpack('<I', uc.mem_read(0xB9E290, 4))[0]
+
+
+class SoundingMachine(Machine):
+    """The song goes all the way to the channel: CF150, CEF80, CF1B0 and CEFD0 are the game's own; D1FA0 is what sounds."""
+
+    def __init__(self, payload, selected=None):
+        super().__init__(payload, selected)
+        for at in (0xCF150, 0xCEF80, 0xCF1B0, 0xCEFD0):
+            del self.stub_addresses[at]
+        self.stub_addresses.update({0xD1FA0: 'sounds', 0xD1DF0: 'sound:bank'})
+
+    @property
+    def sounding(self):
+        return self.calls.count('sounds')
+
+    @property
+    def channel(self):
+        return self.read(0xC3CC10)
+
+
+@unittest.skipUnless(XBE.is_file() and u is not None, 'USA retail XBE or Unicorn is absent; bounded native proof unavailable')
+class ChannelTests(unittest.TestCase):
+    """12/24: the menus of the running game were silent. The list queued its songs without the music channel."""
+    @classmethod
+    def setUpClass(cls):
+        cls.patched, _ = playlist.apply(XBE.read_bytes())
+
+    def test_a_song_sounds_in_the_menus_and_again_after_loading_a_film_and_the_crib(self):
+        vm = SoundingMachine(self.patched)
+        for count, (mode, held) in enumerate(((1, True), (2, False), (1, True), (0, False), (1, True)), 1):
+            vm.run('mode', ecx=mode)
+            self.assertEqual(vm.channel, vm.CHANNEL if held else 0, mode)
+            self.assertEqual(vm.sounding, (count + 1) // 2, mode)
+        vm.run('mode', ecx=3)       # the Crib keeps the song that is playing
+        self.assertEqual((vm.sounding, vm.channel), (3, vm.CHANNEL))
+        vm.run('mode', ecx=4)       # a game gives the channel back
+        self.assertEqual((vm.sounding, vm.channel), (3, 0))
+
+    def test_while_a_more_important_sound_has_the_channel_the_song_waits_for_the_next_page(self):
+        vm = SoundingMachine(self.patched)
+        vm.write(vm.CHANNEL + 0x2180, 0x123456)     # its owner; the same importance as the menu music, so it stays
+        vm.write(vm.CHANNEL + 0x2178, 0)
+        vm.run('mode', ecx=1)
+        song = vm.field(40)
+        self.assertEqual((vm.sounding, vm.channel, vm.field(28), vm.field(44)), (0, 0, 0, 3))
+        self.assertEqual(vm.read(vm.CHANNEL + 0x2180), 0x123456)
+        vm.write(vm.CHANNEL + 0x2180, 0)
+        vm.run('enqueue')
+        self.assertEqual((vm.sounding, vm.channel, vm.field(40)), (1, vm.CHANNEL, song))
+
+    def test_the_jukebox_preview_has_the_channel(self):
+        vm = SoundingMachine(self.patched)
+        vm.run('mode', ecx=1)
+        vm.stub_addresses.update({0x140140: 'busy'})
+        vm.run('preview', ecx=0)
+        self.assertEqual(vm.channel, vm.CHANNEL)
+
+    def test_the_program_of_beta_80_is_recognized_silent_and_replaced_in_place(self):
+        code, data, ro = playlist.sites(self.patched)
+        old, labels = playlist.code_for(code['va'], data['va'], ro['va'], previous=True)
+        new = playlist.code_for(code['va'], data['va'], ro['va'])[0]
+        self.assertEqual(hashlib.sha256(playlist.previous_assembly.CODE).hexdigest(), B80_CODE_SHA256)
+        payload, _ = space.install_code(self.patched, playlist.OWNER, old, previous=new)
+        image, payload = XbeImage(payload), bytearray(payload)
+        for _, va, retail, after in playlist.edits(labels):
+            at = image.offset(va, len(retail))
+            payload[at:at + len(after)] = after
+        payload = repin(payload)
+        self.assertEqual(playlist.status(payload), 'previous')
+        self.assertTrue(playlist.installed(payload))
+        vm = SoundingMachine(payload)
+        vm.labels = labels
+        vm.run('mode', ecx=1)
+        self.assertEqual((vm.sounding, vm.channel, vm.field(28)), (0, 0, 1))        # silent, and it believes it plays
+        fixed, receipt = playlist.apply(payload)
+        self.assertEqual(receipt['upgraded_from'], 'previous')
+        self.assertEqual(fixed, self.patched)
+        broken = bytearray(payload)
+        broken[image.offset(code['va'] + 100)] ^= 1
+        self.assertEqual(playlist.status(bytes(broken)), 'foreign')
+
+    @unittest.skipUnless(os.environ.get('NFL2K5_V09_RELEASED_XBE'), 'needs the executable of the released v0.9 disc')
+    def test_the_released_v09_program_gets_the_sounding_list(self):
+        released = Path(os.environ['NFL2K5_V09_RELEASED_XBE']).read_bytes()
+        self.assertEqual(playlist.status(released), 'previous')
+        fixed, receipt = playlist.apply(released)
+        self.assertEqual((playlist.status(fixed), receipt['upgraded_from']), ('applied', 'previous'))
+        self.assertEqual(playlist.read_settings(fixed)['records'], playlist.read_settings(released)['records'])
+        vm = SoundingMachine(fixed)
+        vm.run('mode', ecx=1)
+        self.assertEqual((vm.sounding, vm.channel), (1, vm.CHANNEL))
 
 
 @unittest.skipUnless(XBE.is_file() and u is not None, 'USA retail XBE or Unicorn is absent; bounded native proof unavailable')
@@ -346,9 +449,11 @@ class InstructionTests(unittest.TestCase):
         for ordinal, packet, generation in vm.queued:
             self.assertIn(struct.pack('<2I', vm.labels['completion'], generation), packet)
         allowed_globals = {0xC5D398, 0xC5D3A4, 0xC3CC0C, 0xC3AC90, 0xB9E290, 0xC3CC08}
+        # the claim itself: the player's channel, and that channel's importance, state and owner
+        channel = {0xC3CC10, vm.CHANNEL + 0x2178, vm.CHANNEL + 0x217C, vm.CHANNEL + 0x2180}
         for at, size in vm.writes:
             self.assertTrue(vm.state <= at < vm.state + 512 or vm.STACK <= at < vm.STACK + 0x20000
-                            or at in allowed_globals, f'Unexpected runtime write {at:#x}/{size}')
+                            or at in allowed_globals or at in channel, f'Unexpected runtime write {at:#x}/{size}')
 
     def test_retail_manual_advance_uses_bag_and_retains_modal_pause(self):
         vm = self.machine(2)

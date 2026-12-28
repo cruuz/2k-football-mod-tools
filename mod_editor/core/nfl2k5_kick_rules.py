@@ -66,7 +66,7 @@ reference anywhere in the image (Ghidra reference scan plus an image-wide imm32/
 its retail bytes are recorded and required.  The ``.text`` digest is recomputed.  The record
 builder, the record applier, both pick handlers, the line-up entry stub and the fixer were
 executed under unicorn on the patched retail image (see ``tests/nfl2k5_kick_rules_test.py``);
-the in-game result is Noah's to witness.
+the in-game result is the owner's to witness.
 
 **Power-only mode** (``apply(..., spots=False)``): only the field-goal distance part - the two
 ``.rdata`` curve tables and, for ``cpu_fg_range="retail"``, the four CPU-range operands plus the 80
@@ -104,6 +104,7 @@ touched.
 
 from __future__ import annotations
 
+import hashlib
 import struct
 from typing import Mapping
 
@@ -138,6 +139,10 @@ CODE_VA = CAVE_VA + 4 * FLOAT_COUNT
 PHASE_GLOBAL = 0x00E602B4       # 0 pregame/OT toss, 1 safety kick, 2 kickoff, 3 point after, 4 scrimmage
 CTX_GLOBAL = 0x00E602EC         # game context: +0x10 LOS vec, +0x30 ball-spot vec, +0x17c touchback sign
 POSSESSION_GLOBAL = 0x00E60280  # team with the ball
+PLAY_LOG_GLOBAL = 0x00B6FF68    # log entry of the play under way: [+0x10] phase, [+0x20] its line of scrimmage vec (FUN_000a82e0)
+# the cave's code as every release before beta 81's last build wrote it (LAST PLAY counted a two-point run from the 15)
+EARLIER_CAVE_CODE = "fdb9cbbc001f4b66859cb4dd2a79a66e5ef280a14971f55fe54a872f4635822b"
+TOUCHBACK_OFFSET = 0xAF         # of the touchback routine in the cave's code
 BALL_GLOBAL = 0x00E5FC00        # ball object: [0] holder, [+0x14] transform (x, y, z, 1)
 RETAIL_TOUCHBACK_CONST = 0x004F0F98   # 2743.2 (30 yd from midfield = the 20)
 RETAIL_KICKOFF_CONST = 0x004EDD24     # 1828.8
@@ -367,35 +372,30 @@ def _code(base: int) -> tuple[bytes, dict[str, int]]:
     a.b("53")                                   # push ebx
     a.b("55")                                   # push ebp
     a.jmp_abs(LINEUP_RESUME_VA)                 # jmp 0x1ceac5
-    # ---- fix_pat: preserves every register; acts only on a point-after with the retail/kick spots
+    # ---- fix_pat: preserves every register; acts only on a point-after with the retail/kick spots.
+    #      b81: the play's own log entry was opened with the kick spot before the pick, so LAST PLAY counted a
+    #      two-point run from there ("RAN UP MIDDLE FOR 15 YARDS. 2 PTS!"); its start spot now follows the pick.
     a.label("fix_pat")
     a.b("60")                                   # pushad
     a.b("803d" + imm(PHASE_GLOBAL) + "03")      # cmp byte [phase], 3
     a.j8("75", "done")                          # jne done
     a.b("8b0d" + imm(POSSESSION_GLOBAL))        # mov ecx, [possession team]
-    a.b("85c9")                                 # test ecx, ecx
-    a.j8("74", "done")
+    a.j8("e3", "done")                          # jecxz done
     a.b("8b490c")                               # mov ecx, [ecx+0xc]      play-call state
     a.b("83f9fc")                               # cmp ecx, -4             the game's "no play yet" sentinel (FUN_0013a0b0)
     a.j8("74", "done")
-    a.b("85c9")
-    a.j8("74", "done")
+    a.j8("e3", "done")
     a.b("8b4908")                               # mov ecx, [ecx+8]        formation record
-    a.b("85c9")
-    a.j8("74", "done")
-    a.b("8b4904")                               # mov ecx, [ecx+4]        formation flags
-    a.b("c1e908")                               # shr ecx, 8
-    a.b("83e13f")                               # and ecx, 0x3f           formation type
+    a.j8("e3", "done")
+    a.b("8a4905")                               # mov cl, [ecx+5]         formation flags, bits 8-15
+    a.b("80e13f")                               # and cl, 0x3f            formation type
     a.b("a1" + imm(CTX_GLOBAL))                 # mov eax, [ctx]
     a.b("8b5018")                               # mov edx, [eax+0x18]     spot z
-    a.b("83f9" + f"{FG_FORMATION_TYPE:02x}")    # cmp ecx, 12             Field Goal formation?
-    a.j8("75", "two_point")
-    a.b("8b0d" + imm(FLOAT_PAT_TWO))            # mov ecx, [pat_two]      from: the retail 2-yd spot
-    a.b("8b1d" + imm(FLOAT_PAT_KICK))           # mov ebx, [pat_kick]     to: the kick spot
-    a.j8("eb", "map")
-    a.label("two_point")
-    a.b("8b0d" + imm(FLOAT_PAT_KICK))           # from: the kick spot
-    a.b("8b1d" + imm(FLOAT_PAT_TWO))            # to: the 2-yd spot
+    a.b("80f9" + f"{FG_FORMATION_TYPE:02x}")    # cmp cl, 12              Field Goal formation?
+    a.b("8b0d" + imm(FLOAT_PAT_TWO))            # mov ecx, [pat_two]      kick: from the retail 2-yd spot
+    a.b("8b1d" + imm(FLOAT_PAT_KICK))           # mov ebx, [pat_kick]           to the kick spot
+    a.j8("74", "map")                           # je map                  (mov keeps the flags)
+    a.b("87cb")                                 # xchg ecx, ebx           two points: the other way round
     a.label("map")
     a.b("3bd1")                                 # cmp edx, ecx            +direction?
     a.j8("74", "store")
@@ -406,18 +406,25 @@ def _code(base: int) -> tuple[bytes, dict[str, int]]:
     a.label("store")
     a.b("895818")                               # mov [eax+0x18], ebx     line of scrimmage
     a.b("895838")                               # mov [eax+0x38], ebx     ball spot
+    a.b("8b0d" + imm(PLAY_LOG_GLOBAL))          # mov ecx, [play log entry]
+    a.j8("e3", "ball")                          # jecxz ball
+    a.b("83791003")                             # cmp dword [ecx+0x10], 3 the entry of this point-after?
+    a.j8("75", "ball")
+    a.b("395128")                               # cmp [ecx+0x28], edx     opened at the spot just moved?
+    a.j8("75", "ball")
+    a.b("895928")                               # mov [ecx+0x28], ebx     the play starts where the ball lies
+    a.label("ball")
     a.b("8b0d" + imm(BALL_GLOBAL))              # mov ecx, [ball]
-    a.b("85c9")
-    a.j8("74", "done")
+    a.j8("e3", "done")
     a.b("833900")                               # cmp dword [ecx], 0      nobody holds it
     a.j8("75", "done")
     a.b("8b4914")                               # mov ecx, [ecx+0x14]     transform
-    a.b("85c9")
-    a.j8("74", "done")
+    a.j8("e3", "done")
     a.b("895908")                               # mov [ecx+8], ebx        resting ball z
     a.label("done")
     a.b("61")                                   # popad
     a.b("c3")                                   # ret
+    a.b("cc" * (TOUCHBACK_OFFSET - sum(map(a._size, a.items))))  # the touchback routine keeps its place, and so its hook
     # ---- touchback: st0 = receiving direction; multiply by the kickoff touchback or the retail 20
     a.label("touchback")
     a.b("803d" + imm(PHASE_GLOBAL) + "02")      # cmp byte [phase], 2     the finished play was a kickoff
@@ -528,7 +535,8 @@ def _site_state(payload: bytes, label: str, off: int, before: bytes, after: byte
         return "retail"
     if label == "cave":
         # the floats vary with the settings; the code does not
-        return "applied" if got[4 * FLOAT_COUNT:] == after[4 * FLOAT_COUNT:] else "foreign"
+        code = got[4 * FLOAT_COUNT:]
+        return "applied" if code == after[4 * FLOAT_COUNT:] or hashlib.sha256(code).hexdigest() == EARLIER_CAVE_CODE else "foreign"
     if label.startswith("fg_"):
         # the y columns vary with the ceiling; re-derive it from the meter table and compare exactly
         ceiling = _decode_max_fg(payload)
@@ -706,7 +714,37 @@ def apply(payload: bytes, kickoff_yard: float = MODERN_KICKOFF_YARD, touchback_y
     }
 
 
-__all__ = ["KickRulesError", "STATUS_POWER_ONLY", "CAVE_VA", "CAVE_SIZE", "RETAIL_CAVE", "KICKOFF_SITES", "TOUCHBACK_SITE_VA",
+
+def refresh_try_spot(payload: bytes) -> tuple[bytes, dict[str, object]]:
+    """An installed rule pack whose spot routine is the one of the earlier releases gets today's routine.
+
+    Only when exactly the earlier routine stands there; every other payload comes back unchanged.  The settings (the
+    floats in front of the code), the hooks and the length stay; only the code and its section digest change."""
+    at = _offset(payload, CAVE_VA) + 4 * FLOAT_COUNT
+    size = _cave_tables_offset() - 4 * FLOAT_COUNT
+    before = payload[at: at + size]
+    if status(payload) != "applied" or hashlib.sha256(before).hexdigest() != EARLIER_CAVE_CODE:
+        return payload, {"status": "unchanged", "changed_bytes": 0}
+    # Two released programs (v0.4 and v0.6.1) are recognised by the checksum of the whole program, by the practice squad
+    # and by Player Progress: one changed byte, and the update refuses the disc.  They keep their routine.
+    from . import nfl2k5_player_progress_screen as player_progress, nfl2k5_practice_squad as practice_squad
+    if practice_squad.is_v04_retirement(payload) \
+            or hashlib.sha256(payload).hexdigest() == player_progress._V061_XBE_SHA256:
+        return payload, {"status": "unchanged", "changed_bytes": 0, "reason": "a release recognised as a whole"}
+    code = cave_bytes()[4 * FLOAT_COUNT: 4 * FLOAT_COUNT + size]
+    buf = bytearray(payload)
+    buf[at: at + size] = code
+    section = _section_for_offset(_sections(payload), at)
+    digest = section.header_offset + 36
+    buf[digest: digest + 20] = section_digest(bytes(buf), section)
+    patched = bytes(buf)
+    _require(status(patched) == "applied" and read_settings(patched) == read_settings(payload),
+             "post-refresh verification failed")
+    return patched, {"status": "refreshed", "va": f"0x{CODE_VA:x}",
+                     "changed_bytes": sum(1 for x, y in zip(payload, patched) if x != y)}
+
+
+__all__ = ["KickRulesError", "refresh_try_spot", "STATUS_POWER_ONLY", "CAVE_VA", "CAVE_SIZE", "RETAIL_CAVE", "KICKOFF_SITES", "TOUCHBACK_SITE_VA",
            "TRY_RECORD_SITE_VA", "PAT_STORE_SITE_VA", "PAT_PICK_SITE_VA", "PAT_AUDIBLE_SITE_VA", "PAT_LINEUP_ENTRY_VA", "PAT_HOOK_SITES",
            "RETAIL_KICKOFF_YARD",
            "MODERN_KICKOFF_YARD", "MODERN_TOUCHBACK_YARD", "TOUCHBACK_2024_YARD", "MODERN_PAT_YARD",

@@ -24,8 +24,14 @@ class IntegrationPlans(unittest.TestCase):
     def test_presets_and_explicit_recipe_values(self):
         for key in build.PRESETS:
             p = build.apply_preset(build.BuildPlan('s', 't'), key)
-            for flag in set(FLAGS) - {'modern_naming'}:
+            for flag in set(FLAGS) - {'modern_naming', 'crib_reclaim'}:
                 self.assertIs(getattr(p, flag), False, (key, flag))
+            # The main menu film replaces the Crib movies on the 128 MB build.
+            menus = key == 'softdrink_experimental' and 'menu_look' in build.MENUS_ON
+            self.assertIs(p.menu_look, menus, key)
+            self.assertIs(p.crib_reclaim, menus, key)
+            lite = build.apply_preset(build.BuildPlan('s', 't', console_memory=64), key)
+            self.assertIs(lite.crib_reclaim, False, key)
             # b773 nm1/i4: only the Experimental preset installs the sprite scorebug (the indicator-name FONT lives in it)
             self.assertIs(p.scorebug_runtime, key == 'softdrink_experimental')
             self.assertEqual(p.created_teams_extra, 0)
@@ -143,7 +149,9 @@ class ExecutableIntegration(unittest.TestCase):
         self.assertEqual(fields['momentum_collisions'],'applied')
         self.assertEqual(tt.momentum_patch.read_settings(payload)['momentum_collision_level'],37)
         self.assertEqual(tt._apply_all(payload,None,False,**settings)[0],payload)
-        self.assertEqual(tt._apply_all(self.retail,None,False,momentum_collisions=True)[0],self.retail)
+        # a request that asks for nothing still gets the always-on text fit (stream-ui-text I24/I26: b81_text_fit.apply)
+        from mod_editor.core import nfl2k5_b81_text_fit as text_fit
+        self.assertEqual(tt._apply_all(self.retail,None,False,momentum_collisions=True)[0],text_fit.apply(self.retail)[0])
 
     def test_new_dispatcher_components_compose_and_roundtrip_all_statuses(self):
         kwargs=dict(read_option_runtime=True,screen_hooks=True,my_career=True,guardian_overlay=True,
@@ -156,7 +164,7 @@ class ExecutableIntegration(unittest.TestCase):
             self.assertEqual(fields[key],'applied',key)
         self.assertEqual(fields['franchise_2026_rules'],'unavailable')
         self.assertIs(fields['senior_bowl_native_available'],False)
-        self.assertEqual(receipt['widescreen_patch']['version'],3)
+        self.assertEqual(receipt['widescreen_patch']['version'],4)
         self.assertEqual(tt._apply_all(payload,None,False,**kwargs)[0],payload)
         with tempfile.TemporaryDirectory() as folder:
             p=Path(folder)/'default.xbe'; p.write_bytes(payload)
@@ -188,7 +196,7 @@ class PairedBuildIntegration(unittest.TestCase):
             payload=build._xbe_bytes(target)
             self.assertEqual(tt.screen_hooks_patch.status(payload),'applied')
             self.assertFalse(tt.guardian_overlay_patch.read_settings(payload)['guardian_everyone_practice'])
-            self.assertEqual([row['step'] for row in receipt['steps']],['copy','guardian_overlay','xbe_space','unc_bowl_uniforms','nameplate_fixes_2026','menu_icon_orientation'])
+            self.assertEqual([row['step'] for row in receipt['steps']],['copy','guardian_overlay','xbe_space','unc_bowl_uniforms','nameplate_fixes_2026','relief_2026_b81u','menu_icon_orientation','stadium_welcome','stale_speech','moments_name','trade_story_guard'])   # kit_fixes_2026_b81s: stream-art 12/5 Seahawks touch-up
             self.assertEqual(g.image_status(source),'retail')
 
     def test_modern_naming_build_writes_both_halves_and_off_refuses_named_source(self):
@@ -218,7 +226,9 @@ class PairedBuildIntegration(unittest.TestCase):
         self.assertEqual(tt.practice_squad_screen_patch.status(payload),'applied')
         settings=tt.roster_arena_patch.read_settings(payload)
         self.assertTrue(settings['reserves_16']);self.assertEqual(settings['created_teams_extra'],2)
-        self.assertEqual([row['step'] for row in receipt['steps'][-4:]], ['roster_arena_growth','unc_bowl_uniforms','nameplate_fixes_2026','menu_icon_orientation'])
+        self.assertEqual([row['step'] for row in receipt['steps'][-10:]], ['roster_arena_growth','unc_bowl_uniforms','nameplate_fixes_2026','menu_icon_orientation','stadium_welcome','stale_speech','moments_name',
+                         'trade_story_guard',   # no save_room: without the larger capacity the save list stays the game's own
+                         'practice_club_lock','roster_refusals'])   # b81: the last one rewrites padding of the executable in place, never the roster; + stream-art's kit_fixes_2026_b81s
         self.assertEqual(writer.image_status(fixture.source),'retail')
 
 

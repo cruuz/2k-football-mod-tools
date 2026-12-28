@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """b778-rh2: put the rare-group names into the shipped prospect pool.
 
-Noah (2026-10-22): rare East Asian prospects ("every now and then") and very rare South Asian ones ("maybe one or two
-appear every few years"), each with a fitting first name and surname.
+Rare East Asian prospects and very rare South Asian ones, one or two every few years (2026-10-22), each with a fitting first name and surname.
 
 * Surnames: three adjacent replacement rows (announced by number, so no recorded call-out is lost) take the three
   most common US surnames with the highest Asian share (US Census Bureau, 2010 surname file, Names_2010Census.csv:
@@ -33,7 +32,7 @@ from mod_editor.core import nfl2k5_prospect_names as pn  # noqa: E402
 from mod_editor.core import nfl2k5_rookie_faces as rf  # noqa: E402
 
 RARE_ROW = 347            # rows 347..349 (Hairston, Heath, Herron): adjacent replacement surnames
-# Name suffixes (Noah 10/22: "Make sure some rookies are II or Jr etc"). nflverse players.parquet, players whose last
+# Name suffixes (10/22). nflverse players.parquet, players whose last
 # season is 2025 or 2026: 166 of 3,306 (5.0 %) carry a suffix: Jr. 60.8 %, III 17.5 %, II 15.7 %, IV 3.6 %, Sr. 1.8 %,
 # V 0.6 %.  The pool's fixed byte budget (162 spare bytes) holds 21 suffixed rows (4.3 % of draws), mixed like the
 # source: 13 Jr., 3 III, 3 II, 1 IV, 1 Sr.  Each goes on a modern replacement surname (announced by number, so no

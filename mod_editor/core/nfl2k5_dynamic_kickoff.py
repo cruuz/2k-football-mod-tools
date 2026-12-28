@@ -116,8 +116,18 @@ def _require(ok: bool, message: str) -> None:
         raise DynamicKickoffError(message)
 
 
-def _settings(touchback_yard=35, cpu_landing_probability=90,
-              cpu_target_yards=(5, 15), cpu_touchback_probability=90):
+# b81 sim kickoff (11/29): the CPU kicker's landing-zone aim and the CPU returner's touchback choice are nflverse 2025's own
+# decision rates (2830 kickoffs from the 35, onside left out): 2031 landed outside the end zone (71.8%: the aim), and of
+# the 799 that reached the end zone the returner took 520 touchbacks (65.1%: the choice). The earlier 90/90 gave, in a
+# headless CPU v CPU played witness on the beta 81 base disc (64 kickoffs, both random generators seeded per kick), 57
+# returned (89.1%) and 7 touchbacks to the 35 (10.9%); 72/65 gave 48 returned (75.0%, plus one touchdown) and 15
+# touchbacks (23.4%) (NFL 2025: 76.0% returned, 18.4% touchbacks to the 35).
+CPU_LANDING_PROBABILITY = 72
+CPU_TOUCHBACK_PROBABILITY = 65
+
+
+def _settings(touchback_yard=35, cpu_landing_probability=CPU_LANDING_PROBABILITY,
+              cpu_target_yards=(5, 15), cpu_touchback_probability=CPU_TOUCHBACK_PROBABILITY):
     """Probabilities are integer percentages; target is uniform whole yard lines."""
     _require(type(touchback_yard) is int and touchback_yard in (30, 35),
              "touchback_yard must be 30 (2024) or 35 (2025)")
@@ -707,8 +717,9 @@ def read_settings(payload: bytes) -> dict[str, object]:
     return {"status": state, **(_decode_settings(payload) if state in ("applied", "previous") else {})}
 
 
-def apply(payload: bytes, *, touchback_yard=35, cpu_landing_probability=90,
-          cpu_target_yards=(5, 15), cpu_touchback_probability=90) -> tuple[bytes, Mapping[str, object]]:
+def apply(payload: bytes, *, touchback_yard=35, cpu_landing_probability=CPU_LANDING_PROBABILITY,
+          cpu_target_yards=(5, 15), cpu_touchback_probability=CPU_TOUCHBACK_PROBABILITY
+          ) -> tuple[bytes, Mapping[str, object]]:
     settings = _settings(touchback_yard, cpu_landing_probability, cpu_target_yards, cpu_touchback_probability)
     state = status(payload)
     _require(state != "foreign", "dynamic kickoff sites or storage layout are foreign; rebuild from a supported base")
@@ -741,3 +752,52 @@ def apply(payload: bytes, *, touchback_yard=35, cpu_landing_probability=90,
                                "offset": _offset(payload, va, len(data)),
                                "before_sha256": hashlib.sha256(payload[_offset(payload, va, len(data)):_offset(payload, va, len(data)) + len(data)]).hexdigest(),
                                "after": data.hex()} for n, va, data in edits]}
+
+
+def retune_cpu(payload: bytes, *, cpu_landing_probability: int, cpu_touchback_probability: int
+               ) -> tuple[bytes, Mapping[str, object]]:
+    """b81 sim kickoff: re-set the CPU kicker's landing-zone aim and the CPU returner's touchback choice of an installed
+    dynamic kickoff in place (only their two immediate bytes, in the legacy cave and, when present, in the relocated
+    copy), so a disc built with other values reaches the current ones without a rebuild. Everything else is kept and
+    checked: the result must read back as applied with exactly the requested settings."""
+    from . import nfl2k5_dynamic_kickoff_relocated as relocated, nfl2k5_xbe_space as space
+    state = status(payload)
+    _require(state == "applied", f"dynamic kickoff is {state}, not applied")
+    have = _decode_settings(payload)
+    want = _settings(have["touchback_yard"], cpu_landing_probability, have["cpu_target_yards"], cpu_touchback_probability)
+    if have == want:
+        return payload, {"status": "already_applied", "changed_bytes": 0, **want}
+    current = payload
+    edits = []
+    rel_applied = relocated.status(payload) == "applied"
+    legacy_applied = _legacy_status(payload) == "applied"
+    if rel_applied:
+        code, data = relocated._sites(payload)
+        old_rel = payload[code["raw"]:code["raw"] + code["size"]]
+        new_rel, rlabels = relocated.code_for(want, code["va"], data["va"])
+        for key, value in (("aim_prob", cpu_landing_probability), ("tb_prob", cpu_touchback_probability)):
+            off = code["raw"] + rlabels["config_" + key] - code["va"]
+            edits.append({"label": "relocated_config_" + key, "va": hex(rlabels["config_" + key]),
+                          "before": payload[off], "after": value})
+        current, _ = space.install_code(current, relocated.OWNER, new_rel, previous=old_rel)
+    old_off = _offset(payload, CAVE_VA, CAVE_SIZE)
+    old_cave = payload[old_off:old_off + CAVE_SIZE]
+    if legacy_applied or (rel_applied and old_cave in (cave_bytes(**have), previous_cave_bytes(**have))):
+        buf = bytearray(current)
+        labels = cave_labels()
+        for key, value in (("aim_prob", cpu_landing_probability), ("tb_prob", cpu_touchback_probability)):
+            off = _offset(current, labels["config_" + key], 1)
+            edits.append({"label": "config_" + key, "va": hex(labels["config_" + key]), "before": buf[off], "after": value})
+            buf[off] = value
+        sections = _sections(current)
+        touched = {_section_for_offset(sections, i).index for i, (a, b) in enumerate(zip(current, buf)) if a != b}
+        for section in sections:                    # as apply(): only the sections that changed are re-digested
+            if section.index in touched:
+                buf[section.header_offset + 36:section.header_offset + 56] = section_digest(bytes(buf), section)
+        current = bytes(buf)
+    _require(edits, "no dynamic kickoff settings bytes found")
+    result = current
+    _require(status(result) == "applied" and _decode_settings(result) == want, "dynamic kickoff retune postcondition failed")
+    return result, {"status": "applied", "retuned_from": {k: have[k] for k in ("cpu_landing_probability",
+                                                                                "cpu_touchback_probability")},
+                    **want, "changed_bytes": sum(a != b for a, b in zip(payload, result)), "edits": edits}

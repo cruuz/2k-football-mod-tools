@@ -1,6 +1,6 @@
 """CPU quarterbacks throw on time and check down. EXPERIMENTAL / UNWITNESSED.
 
-b780 a-passer (research: b77_session/reports/b780_r1-cpu_RESEARCH.md, design A1). Players asked for CPU quarterbacks
+b780 a-passer (research: b780_r1-cpu_RESEARCH.md, design A1). Players asked for CPU quarterbacks
 who check the ball down to the back and do not hold it for four seconds (Ju3tinYT 10/14 and 10/29, PGaither84 9/04).
 The throwing motion is not the problem: every short and medium throw leaves the hand 1/3 s after the throw starts.
 The wait comes from the CPU passer task 0x19BB60 and its read grid. Three things change, CPU passers only:
@@ -21,11 +21,13 @@ The wait comes from the CPU passer task 0x19BB60 and its read grid. Three things
   set to now + 1.5 at 0x19BFCF and 0x19C1C0; the throw press 0x19BAE0 and the forced throw 0x19C313 wait for it),
   whoever came open. The two adds now read the retail .rdata float 0.6 at 0x4EFE14 (81 readers, no writer) instead of
   the shared 1.5 at 0x4E6D0C, and the per-tick pump roll under heavy pressure is 1 in 60 instead of 1 in 20 (0x19C194).
-* **Faster reads for weak readers** (data, the read dwell curve 0x50C548 of Pass Read Coverage, read by 0x199100 and by
-  the CPU QB reads owner's read window): 0 -> 1.0 s, 0.3 -> 0.8, 0.5 -> 0.6, 0.9 -> 0.35, 1.0 -> 0.25 (retail 2.0 / 1.0
-  / 0.5 / 0.4 / 0.2). Weak readers no longer stare at one receiver for up to 2 s; starters keep about the same pace
-  (0.05-0.1 s slower per read between 0.43 and 0.77 and above 0.95, faster between 0.77 and 0.95), so every QB has
-  time for about three reads inside the NFL's 2.4 s average pocket time.
+* **Faster reads** (data, the read dwell curve 0x50C548 of Pass Read Coverage, read by 0x199100 and by the CPU QB
+  reads owner's read window): 0 -> 1.0 s, 0.3 -> 0.6, 0.5 -> 0.4, 0.9 -> 0.25, 1.0 -> 0.16 (retail 2.0 / 1.0 / 0.5 /
+  0.4 / 0.2). Weak readers no longer stare at one receiver for up to 2 s, and starters move on faster than retail
+  (b81 I37: the first revision of this curve, 1.0 / 0.8 / 0.6 / 0.35 / 0.25, made starters slightly SLOWER than retail
+  between 0.43 and 0.77 and above 0.95, so the CPU offense held the ball; a starter now has time for three or
+  more reads inside the NFL's 2.4 s average pocket time). Discs from earlier releases carry the first curve; ``apply``
+  rewrites that one curve in place (``PRE_I37_DWELL_Y``).
 
 Human passing, ball flight, catching and the defense are not changed. The owner is a late allocator owner (256 RX bytes,
 16 RW bytes of per-play state) and composes with the CPU QB reads and CPU scrambles owners, whose verified hooks in the
@@ -46,7 +48,7 @@ HELP_TEXT = ("EXPERIMENTAL / UNWITNESSED. CPU quarterbacks only. Early in a play
              "collapses, an open back or tight end underneath becomes a real option, so he checks the ball down "
              "instead of holding it and taking the sack. A pump fake now stops him from throwing for 0.6 seconds "
              "instead of 1.5 and he pump fakes less often under pressure. Weak readers move from one receiver to the "
-             "next much faster (up to twice as fast); for starters the pace stays about the same. Downfield reads, the "
+             "next much faster (up to twice as fast) and starters read slightly faster than retail. Downfield reads, the "
              "defense and human play are unchanged.")
 
 # Tuning. The template holds the same values; code_for() writes these.
@@ -57,7 +59,7 @@ PRESSURE = 0.7       # pocket pressure (0xBE47C0) at which the factor drops to F
 PUMP_HOLDOFF = 0.6   # seconds a pump fake blocks the throw (retail 1.5)
 PUMP_CHANCE = 60     # one pump fake roll in N per QB tick under heavy pressure (retail 20)
 
-HOOK = ("checkdown", 0x00199F23, bytes.fromhex("e8b86b0100"), "short")
+HOOK = ("checkdown", 0x00199F23, bytes.fromhex("e8b86b0100"), "short_pass")
 SYMBOLS = dict(lerp=0x001B0AE0)
 RETAIL_HOLDOFF_VA = 0x004E6D0C   # .rdata 1.5, shared by 112 readers
 HOLDOFF_VA = 0x004EFE14          # .rdata 0.6, the compiler's constant (81 readers, never written)
@@ -70,8 +72,12 @@ def _curve(xs, ys):
 DWELL_CURVE_VA = 0x0050C548
 DWELL_X = (0.0, 0.3, 0.5, 0.9, 1.0)
 RETAIL_DWELL_Y = (2.0, 1.0, 0.5, 0.4, 0.2)
-DWELL_Y = (1.0, 0.8, 0.6, 0.35, 0.25)
+DWELL_Y = (1.0, 0.6, 0.4, 0.25, 0.16)
+# b81 I37: the curve every disc before this lane carries (v0.8, the beta 81 preview base). Recognized so those discs
+# still read applied and the QB reads / scrambles neighbors accept them; apply rewrites it to DWELL_Y.
+PRE_I37_DWELL_Y = (1.0, 0.8, 0.6, 0.35, 0.25)
 RETAIL_DWELL_CURVE = _curve(DWELL_X, RETAIL_DWELL_Y)
+PRE_I37_DWELL_CURVE = _curve(DWELL_X, PRE_I37_DWELL_Y)
 DWELL_CURVE = _curve(DWELL_X, DWELL_Y)
 EDITS = (
     ("pump_holdoff_target", 0x0019BFD1, struct.pack("<I", RETAIL_HOLDOFF_VA), struct.pack("<I", HOLDOFF_VA)),
@@ -147,7 +153,10 @@ def _owned(payload):
     states = set()
     for _name, va, before, after in edits:
         raw = image.read(va, len(before))
-        states.add("retail" if raw == before else "applied" if owned and raw == after else "foreign")
+        accepted = (after, PRE_I37_DWELL_CURVE) if _name == "read_dwell_curve" else (after,)
+        if _name == "read_dwell_curve" and owned and raw == before:
+            continue                                        # b81: installed with faster_reads=False
+        states.add("retail" if raw == before else "applied" if owned and raw in accepted else "foreign")
     if owned:
         c, d = owned["code"]["va"], owned["data"]["va"]
         require(image.read(d, DATA_SIZE) == bytes(DATA_SIZE), "Foreign initialized CPU passer state")
@@ -155,6 +164,7 @@ def _owned(payload):
         states.add("retail" if raw == b"\xcc" * CODE_SIZE else "applied" if raw == code_for(c, d) else "foreign")
     require(states in ({"retail"}, {"applied"}), "Foreign or mixed CPU passer sites/code")
     applied = states == {"applied"}
+    edits = [e for e in edits if image.read(e[1], len(e[2])) != e[2]] if applied else edits
     return applied, (edits if applied else [])
 
 
@@ -176,6 +186,8 @@ def _recognize(payload):
     applied, edits = _owned(payload)
     image = XbeImage(payload)
     neighbors = [(name, va, before, None) for name, va, before, _after in reads.normalized_sites(payload)]
+    from . import nfl2k5_cpu_passer_rules as rules  # b81: its hot read and throw hooks sit in the QB tick
+    neighbors += [(name, va, before, None) for name, va, before, _after in rules.normalized_sites(payload)]
     va, before = CPU_SCRAMBLES_HOOK
     if image.read(va, len(before)) != before:
         require(scrambles.status(payload) == "applied", "Foreign CPU scramble neighbor in the QB tick")
@@ -190,6 +202,8 @@ def _recognize(payload):
 
 
 def status(payload):
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     try:
         return _recognize(payload)
     except _ERRORS:
@@ -200,8 +214,9 @@ def read_settings(payload):
     return {"status": status(payload)}
 
 
-def apply(payload):
-    """Install, or replay an identical installation."""
+def apply(payload, *, faster_reads=True):
+    """Install, or replay an identical installation. ``faster_reads=False`` (b81: with CPU quarterbacks 2026, which make him
+    hold the ball) leaves the read curve 0x50C548 retail; an installed owner keeps the curve it has."""
     from . import nfl2k5_xbe_space as space
     from .nfl2k5_bump_strength import _sections, section_digest
     from .nfl2k5_cave_oracle import XbeImage
@@ -210,8 +225,29 @@ def apply(payload):
     except _ERRORS as exc:
         raise CpuPasserIqError(f"foreign/mixed CPU passer input: {exc}") from exc
     common = dict(owner=OWNER, experimental=True, runtime_witnessed=False)
-    if state == "applied":
+    from .nfl2k5_cave_oracle import XbeImage as _Image
+    legacy = _Image(payload).read(DWELL_CURVE_VA, len(PRE_I37_DWELL_CURVE)) == PRE_I37_DWELL_CURVE
+    if state == "applied" and not legacy:
         return payload, dict(common, status="already_applied", changed_bytes=0, edits=[])
+    if state == "applied" and legacy:
+        before = payload
+        image = _Image(payload)
+        buf = bytearray(payload)
+        off = image.offset(DWELL_CURVE_VA, len(PRE_I37_DWELL_CURVE))
+        require(bytes(buf[off:off + len(PRE_I37_DWELL_CURVE)]) == PRE_I37_DWELL_CURVE,
+                "CPU passer dwell curve is not the earlier revision")
+        buf[off:off + len(DWELL_CURVE)] = DWELL_CURVE
+        for section in _sections(buf):
+            buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
+        result = bytes(buf)
+        require(_recognize(result) == "applied", "CPU passer postcondition failed")
+        return result, dict(common, status="applied", upgraded=True,
+                            before_sha256=hashlib.sha256(before).hexdigest(),
+                            after_sha256=hashlib.sha256(result).hexdigest(),
+                            changed_bytes=space.count_differing_bytes(before, result), file_growth=0,
+                            allocation={},
+                            edits=[dict(label="read_dwell_curve", va=hex(DWELL_CURVE_VA),
+                                        before=PRE_I37_DWELL_CURVE.hex(), after=DWELL_CURVE.hex())])
     before = payload
     allocation_receipt = {}
     if not any(r["owner"] == OWNER for r in space.layout(payload)["allocations"]):
@@ -223,10 +259,10 @@ def apply(payload):
     owned = allocations(payload)
     c, d = owned["code"]["va"], owned["data"]["va"]
     payload, _ = space.install_code(payload, OWNER, code_for(c, d))
-    edits = sites(c)
+    edits = [e for e in sites(c) if faster_reads or e[0] != "read_dwell_curve"]
     image = XbeImage(payload)
     buf = bytearray(payload)
-    for _, va, old, new in edits:
+    for name, va, old, new in edits:
         off = image.offset(va, len(old))
         require(bytes(buf[off:off + len(old)]) == old, f"CPU passer site {va:#x} is not retail")
         buf[off:off + len(old)] = new
@@ -240,7 +276,7 @@ def apply(payload):
                         changed_bytes=space.count_differing_bytes(before, result), file_growth=len(result) - len(before),
                         allocation=allocation_receipt, code_va=hex(c), state_va=hex(d),
                         tuning=dict(fade_start=FADE_START, fade_rate=FADE_RATE, floor=FLOOR, pressure=PRESSURE,
-                                    pump_holdoff=PUMP_HOLDOFF, pump_chance=PUMP_CHANCE, read_dwell=list(DWELL_Y)),
+                                    pump_holdoff=PUMP_HOLDOFF, pump_chance=PUMP_CHANCE, read_dwell=list(DWELL_Y if faster_reads else RETAIL_DWELL_Y)),
                         edits=[dict(label=name, va=hex(va), before=old.hex(), after=new.hex()) for name, va, old, new in edits],
                         reservations=[r for r in space.reservations(result) if r["owner"] == OWNER])
 

@@ -58,7 +58,7 @@ def portrait_rows():
 # b780 c2-staff: the kernel's 32-row table (``struct Portrait portraits[32]`` in tools/nfl2k5_coach_ai.c) says, per
 # club book, which coach's profile that book may carry: identity, legacy identity, book, team asset, picture, alias
 # picture and profile name. It is one contiguous block in the kernel's read-only data with no relocation inside
-# (recompiling the kernel with other rows changes only these bytes: .b77-scratch/b780/c2-staff/tablecheck), so a build
+# (recompiling the kernel with other rows changes only these bytes: tablecheck), so a build
 # whose clubs employ other coaches writes other rows into the same kernel code. A club without a 2026 profile gets a
 # vacant row (identity 0, asset 0xFFFF, name 13 x U+FFFF): no profile tag and no VIP portrait can match it.
 TABLE_ROWS, TABLE_ROW_SIZE = 32, 44
@@ -513,6 +513,11 @@ def _recognize(payload, variant=CURRENT):
         if image.read(va, len(before)) != before:
             require(pair.status(payload) == "applied", "Foreign playbook-pair lifecycle neighbor")
             neighbors.append((name, va, before, None))
+    from . import nfl2k5_play_calling as calling          # b81: its hook sits on the publication tail this owner jumps to
+    for name, va, before, _entry in calling.HOOKS:
+        if name == "offense_publish" and image.read(va, len(before)) != before:
+            require(calling.status(payload) == "applied", "Foreign play calling neighbor")
+            neighbors.append((name, va, before, None))
     for va, size, digest in GUARDS:
         content = bytearray(image.read(va, size))
         for _, at, before, _ in edits + neighbors:
@@ -665,6 +670,15 @@ def _final_roster(archive):
     return rr.RosterDocument(archive.read_entry(5)[32:])
 
 
+def _profile_job(job):
+    """(resource, receipt) of one club, or (None, reason) for a book that cannot carry a profile."""
+    _place, original, value, row, defense = job
+    try:
+        return build_profile(original, value, row=row, defense=defense)
+    except vip.VipError as exc:
+        return None, str(exc)
+
+
 def plan_profiles(image, *, tendencies=None, progress=None, staff=None):
     """Read-only preflight of the 32 exact books and the image's FINAL coach roster.
 
@@ -685,19 +699,39 @@ def plan_profiles(image, *, tendencies=None, progress=None, staff=None):
         rows = [b.table_row() if b else vacant_row(i) for i, b in enumerate(bindings)]
         check_table(rows)
         clubs = staff_module.clubs()
+        books = [archive.read_entry(archive_module.BOOK_ENTRIES[club.book]) for club in clubs[:len(bindings)]]
+
+        def jobs():
+            for club, book, binding in zip(clubs, books, list(bindings)):
+                if binding is None:
+                    continue
+                value = json.loads((directory_path / (binding.tendency + ".json")).read_text(encoding="utf-8"))
+                if binding.profile_name == next(r["name"] for r in portrait_rows() if r["team"] == binding.tendency):
+                    require(value["coach"] == binding.coach,
+                            f"{club.team}: roster coach {binding.coach!r} differs from profile coach {value['coach']!r}")
+                yield club.place, book, value, binding.table_row(), binding.defense
+
+        # A profile depends on its club's book, coach and coordinator alone: helper processes change the time and no byte.
+        from . import nfl2k5_late_steps as late
+        compiled = late.stream_map(_profile_job, jobs(), late.worker_count(sum(map(bool, bindings)), per_worker_mb=250))
         for i, binding in enumerate(bindings):
             index = archive_module.BOOK_ENTRIES[clubs[i].book]
-            original = archive.read_entry(index)
+            original = books[i]
             if binding is None:
                 reason = next((r for r in reasons if r.startswith(clubs[i].place + ":")), "no 2026 profile")
                 prepared.append((index, original, strip_profile(original),
                                  dict(team=clubs[i].team, book_index=i, status="native", reason=reason)))
                 continue
-            value = json.loads((directory_path / (binding.tendency + ".json")).read_text(encoding="utf-8"))
-            if binding.profile_name == next(r["name"] for r in portrait_rows() if r["team"] == binding.tendency):
-                require(value["coach"] == binding.coach,
-                        f"{clubs[i].team}: roster coach {binding.coach!r} differs from profile coach {value['coach']!r}")
-            result, receipt = build_profile(original, value, row=binding.table_row(), defense=binding.defense)
+            result, receipt = next(compiled)
+            if result is None:                      # b81-playbooks: a book with too few plays of a kind (somebody's own book)
+                line = f"Custom playbook for {clubs[i].place}, original play calling"
+                bindings[i], rows[i] = None, vacant_row(i)
+                reasons.append(f"{clubs[i].place}: {line}")
+                prepared.append((index, original, strip_profile(original), dict(
+                    team=clubs[i].team, book_index=i, status="native", reason=f"{line} ({receipt})", user_note=line + ".")))
+                if progress:
+                    progress(line)
+                continue
             team = roster.teams[i]
             receipt["roster_portrait"] = struct.unpack_from("<H", roster.body, team.coach_offset + 0x40)[0]
             receipt["team"] = clubs[i].team
@@ -844,7 +878,7 @@ def write_profiles(image, prepared, table=None, *, defer_table=False):
     from . import nfl2k5_playbook_pack as packs
     archive_module = packs._outer_image()
     lo = 32 + PROFILE_OFFSET
-    rows = []
+    rows, notes = [], []
     table = getattr(prepared, "table", None) if table is None else table
     lookup = {i: r for i, r in enumerate(table)} if table is not None else None
     with archive_module.OuterImage(image, writable=True) as archive:
@@ -869,14 +903,19 @@ def write_profiles(image, prepared, table=None, *, defer_table=False):
                        readback_verified=True)
             if receipt.get("status") == "native":
                 row.update(status="native", reason=receipt["reason"])
+                if "user_note" in receipt:
+                    notes.append(receipt["user_note"])
             else:
-                row.update(profile=receipt["automatic_profile"], staff=receipt.get("staff"))
+                row.update(profile=receipt["automatic_profile"], staff=receipt.get("staff"),
+                           roster_portrait=receipt.get("roster_portrait"))
             rows.append(row)
     result = dict(schema="nfl2k5_automatic_coach_resources/v1", profiles=rows,
                   changed_bytes=sum(r["changed_bytes"] for r in rows), resource_growth=0,
                   all_preflighted=True, readback_verified=True,
                   clubs_with_profiles=sum(r.get("status") != "native" for r in rows),
                   native_clubs=[dict(team=r["team"], reason=r["reason"]) for r in rows if r.get("status") == "native"])
+    if notes:
+        result["user_notes"] = notes
     if table is not None and defer_table:
         check_table(list(table))
         result["kernel_table"] = dict(owner=OWNER, kind="table", status="deferred",
@@ -894,15 +933,47 @@ def apply_profiles_to_image(image, *, tendencies=None, progress=None, staff=None
                           defer_table=defer_table)
 
 
+def call_lists(image):
+    """Which clubs' 2026 call lists the game will use on this finished disc: {"on": [clubs], "off": {club: reason}}.
+
+    The same conditions as ``coach_validate_source`` and ``coach_prepare`` in the kernel, which drop a list without a word:
+    the exact book it was written for, the club's row in the kernel's table, and the head coach's picture in the roster."""
+    from . import nfl2k5_coach_staff as staff_module, nfl2k5_playbook_pack as packs
+    archive_module = packs._outer_image()
+    table = installed_table(_image_xbe(image))
+    result = {"on": [], "off": {}, "photos": {}, "places": {}}
+    with archive_module.OuterImage(image) as archive:
+        roster = _final_roster(archive)
+        for index, club in enumerate(staff_module.clubs()):
+            try:
+                info, row = inspect_profile(archive.read_entry(archive_module.BOOK_ENTRIES[club.book]), table), table[index]
+                require(info["book_index"] == index, f"the list was written for book {info['book_index']}")
+                photo = struct.unpack_from("<H", roster.body, roster.teams[index].coach_offset + 0x40)[0]
+                result["places"][club.team] = club.place
+                if photo not in {row["portrait"], row.get("alternate_portrait") or row["portrait"]}:
+                    result["photos"][club.team] = photo             # the only thing wrong is the picture
+                require(photo in {row["portrait"], row.get("alternate_portrait") or row["portrait"]},
+                        f"the head coach's picture is {photo}, the list wants {row['portrait']}")
+                result["on"].append(club.team)
+            except (CoachAIError, ValueError, KeyError, StopIteration) as exc:
+                result["off"][club.team] = str(exc) or type(exc).__name__
+    return result
+
+
 def main(argv=None):
-    """Development XBE component CLI; Studio also builds the PLAY resources."""
+    """Development XBE component CLI; Studio also builds the PLAY resources. ``lists DISC`` is the release check: exit 1
+    unless all 32 clubs keep their 2026 call list on the finished disc."""
     import argparse
     parser = argparse.ArgumentParser(description=HELP_TEXT)
-    parser.add_argument("operation", choices=("status", "apply"))
+    parser.add_argument("operation", choices=("status", "apply", "lists"))
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path, nargs="?")
     args = parser.parse_args(argv)
     try:
+        if args.operation == "lists":
+            lists = call_lists(args.source)
+            print(json.dumps(dict(clubs_on=len(lists["on"]), off=lists["off"])))
+            return 0 if len(lists["on"]) == 32 else 1
         with args.source.open("rb") as stream:
             payload = stream.read(12_300_289)
         require(len(payload) <= 12_300_288, "Expected a bounded XBE, not a disc")

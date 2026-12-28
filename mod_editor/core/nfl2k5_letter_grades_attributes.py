@@ -7,8 +7,7 @@ card, depth panel, weekly prep/matchups, common overlay, and fully scouted playe
 The F4b stub now selects %R for every Previous/Current row; numeric differences
 remain differences. No getter, comparator, control callback or player record changes.
 
-lg3 (Noah, 2026-10-20): "when you're editing a player's attributes, it should be
-numbers. But when you're looking in any other window, then it converts to letters."
+lg3 (2026-10-20): numbers where a player's attributes are edited, letters in every other window.
 So the screens where the player changes a value stay numeric:
 
 * the 26 attribute controls of the native player editor (``EDIT_CONTROLS``,

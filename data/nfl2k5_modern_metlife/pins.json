@@ -2,10 +2,10 @@
  "schema": "nfl2k5_modern_metlife_pins/v1",
  "venue": "MetLife Stadium (Giants s18, Jets s19)",
  "art": {
-  "art/s18/field/center_logo.png": "6b573f24ab695d8a927b332a802abe4b2a06827cd507d218493ff7d40622a224",
-  "art/s18/field/endzone_N_L.png": "3c78e0515f6a870ddd6fa580fe0abe19b007b7b7791598113be2e755465e7d71",
-  "art/s18/field/endzone_N_M.png": "dec8ba6885f917b41d35468e10a3479fda6bf123c7deee0cbbcc753aa5610368",
-  "art/s18/field/endzone_N_R.png": "263204da9f59364152b61c3c1d554d32d0bdeaedd49f5f710d8099742601c943",
+  "art/s18/field/center_logo.png": "4f1a205fe30b9c7745201ee239072dd2acb31890e2e200eca284d63a07d6f94d",
+  "art/s18/field/endzone_N_L.png": "6723676f9103f4278eb4b5d72b6ec0e5938109b9fac5ead7c8876265869320d5",
+  "art/s18/field/endzone_N_M.png": "71926a1b87b24f6f1a5152d3647521c1c1326d7fb879a6014a83870649363ab2",
+  "art/s18/field/endzone_N_R.png": "41398772b3bc56b86b52332e5948f2d6275055ba6e4e7de7641c5f7e47816ce7",
   "art/s18/stadium/ad_bb01.png": "514dd5d86d784104255538d706cb2717942334d209daff481900f307dfd55b18",
   "art/s18/stadium/ad_bb02.png": "79d74918046cc36408f9b029b14448ba3144890b2fb86a0b105771a6a806fd0d",
   "art/s18/stadium/banner01.png": "4efcf9be8a8cbace1f77ffbc663af4e306a81e5610df9d02d80dc1152f523073",
@@ -16,10 +16,10 @@
   "art/s18/stadium/banner_home_player.png": "84abf8914d5b925544077efadaf8de2282425febb4b21a51fd0bc59eb182ce96",
   "art/s18/stadium/banner_home_team.png": "0642b8d91b7e83249316c9664f137711861c063457a75925e3fe5053f8bd0376",
   "art/s18/stadium/wall01.png": "46d63b6448a015a8f64476cc8680823680b8445b033661f37bea679b106564c2",
-  "art/s19/field/center_logo.png": "070b1bdd549373d8b4ef2b700d8a35fd09530a9f6b7a5ffc36ea32b3f59dad11",
-  "art/s19/field/endzone_N_L.png": "113c92733f68c3c257d14987ff3aaa259c0dd7e66f8bdb50e813ae38f775d0e3",
-  "art/s19/field/endzone_N_M.png": "27feb8bd21ed9387b88aacb27da40b15255da9f7c68e5ef87562d60e54b1f5f0",
-  "art/s19/field/endzone_N_R.png": "ac4904f295a4ccb9cbbd9e025e744a297d8a4087912416b44fc7b5e634d34e18",
+  "art/s19/field/center_logo.png": "a37b14f235b382d67da85e129cbfe3b2249b29ffad03089a7abbcc89eb253483",
+  "art/s19/field/endzone_N_L.png": "6a496c794834f0837b33c4ba53b745770949593cbead586764affe306732dcbb",
+  "art/s19/field/endzone_N_M.png": "c01abc9cacb55b699edc8bc389b9c151e59f045da9288dbee2312fcce7e4125d",
+  "art/s19/field/endzone_N_R.png": "a2d2175d8c55b6e18c9051388c48ac54ba37af9fa997b7be077b6a46840323ba",
   "art/s19/stadium/ad_bb01.png": "0e353be9dc2bd3c98a2c42f07f1eb7edadcf33adb0a4e92e742ac0fa871056f8",
   "art/s19/stadium/ad_bb02.png": "0709a992f0e5606cac5f276d2cc97d7924f72e314c57c45d7c08047b9377de38",
   "art/s19/stadium/banner01.png": "bd10bd3fabf85c2527615dd7190325f71b6356dd169d9615cc6c097caa1470ad",
@@ -32,7 +32,7 @@
   "art/s19/stadium/wall01.png": "43fcfaf550eb401903bb11b540971bb32e3dd13d6d1267165f5f34f7c7381e7d",
   "art/s19/stadium/wall04.png": "9a005de7780c837727810c3a6611060c581c2bda0126b1159efc2b03c00463f2"
  },
- "rules_sha256": "a39ad7c9d3ed9519a9bb076d78fe7b11b02c91f1f925486c92b86e89c86fa88b",
+ "rules_sha256": "751ae5b4ca97c81bd0cbba32295db2aa58b2c69daac6b1bead76e0da75ef6d87",
  "bundles": [
   {
    "name": "s18dd.iff",
@@ -40,15 +40,15 @@
    "name_id": 2794413904,
    "size": 1573376,
    "retail_sha256": "ae901ca8001d4be6a4e1c36a5a534bfb375d1a05854fda1bae133257942e2eee",
-   "applied_sha256": "729cefb724eda1892cdf6e711fa097d59f326694e881a0327eb9d89fb9c2cd2c",
+   "applied_sha256": "055d0cc4cd6d2baebfc416404ab1754945b19209375dd72c2f9cb42838d56417",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 125344,
      "retail": "18db207f966232f4f9e065495a765072f88d8aa3d2938c2cea59e7672373aa41",
-     "applied": "5f63d41ee6506c80b8456f397942cae53ca5bdff347def82cc1520302b8c003d",
-     "encoder": "greedy",
+     "applied": "56e384c7f4c03ef0b69aec9e96dd9174184e958b4cb7d262ca9bb21a6bc5725b",
+     "encoder": "optimal",
      "padding_bytes": 0,
      "patches": [
       "center_logo"
@@ -116,15 +116,15 @@
    "name_id": 2352983807,
    "size": 1553728,
    "retail_sha256": "fa61be23b5fb4c52e5e7b58388b5f8e3773cf9dee0c008b244a6a55466c13d1d",
-   "applied_sha256": "588e7da8e827a69375088ccc973ebedadf9c26718cb99b0570ba2e4737a9442d",
+   "applied_sha256": "7c2857b61be9759b92ef9b09ab187aca43aff675f897496191d1618cf7d99c90",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 114064,
      "retail": "4263ae80837dbf231e975cfdb36644e8fa3879885b514355d15f24d384b61ce9",
-     "applied": "eca16469ebf14e361e91e36e58cac19d674241d5abd8f84f7358a8658df0187d",
-     "encoder": "greedy",
+     "applied": "66aad214fabc261df3e4a3efa403952e3482ecc206c71c8261b855be9d007d29",
+     "encoder": "optimal",
      "padding_bytes": 0,
      "patches": [
       "center_logo"
@@ -192,15 +192,15 @@
    "name_id": 1677575617,
    "size": 1545504,
    "retail_sha256": "9c02c7712c84bead9cee486c41ac26dc275084f2f0f64a27e9ecd08e9d4aa1e5",
-   "applied_sha256": "1e1b48803940cc987e470622d47a4d6865fd9ab167e7b58119a0b33b87fa2cd9",
+   "applied_sha256": "6e42b09a3a142aaf42db5f7f0ef71d82570c38d4af0566d50d37eaa37b22cc43",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 97824,
      "retail": "225f96a49f9a04a1d8eb58bf50a79e35ec84511673d637274e7d04332df0d72f",
-     "applied": "72eb055bef9fafff905dd0d612cfda3c2dec3b76d5ca0a6205c7fc8d32dcf46c",
-     "encoder": "greedy",
+     "applied": "8a125eca23d8934e6e221fbdd8bf01823a15f0662c539402e91bc1c6abe9da65",
+     "encoder": "optimal",
      "padding_bytes": 0,
      "patches": [
       "center_logo"
@@ -268,14 +268,14 @@
    "name_id": 1043081280,
    "size": 1547424,
    "retail_sha256": "820336c6248899ccac35a4e63bcc7893768cfe49db4102f6b2293479600fa4d1",
-   "applied_sha256": "e67977206476d0274143faf4621008e787447773c35521e7ae4b842a027ea1ff",
+   "applied_sha256": "700a27a7623e9ff0a5d6581af36a6c8992c99491dd299d2d8bbfeb879a0d9074",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 125424,
      "retail": "656e4c136cba8c1bf47a3f2940ba4c54b302ed646d82beaa074bc93291640d07",
-     "applied": "1812a43b862e779626a9e2b994b4c1f5102b61c35577071a86e46d6512a65c3c",
+     "applied": "98762e5c2af74d8432a12efe485ed152730dbc9c657437118ca5d288c6d1cb89",
      "encoder": "optimal",
      "padding_bytes": 0,
      "patches": [
@@ -344,16 +344,16 @@
    "name_id": 345823727,
    "size": 1543760,
    "retail_sha256": "0a2c3fcd025bd92079197d409b081e7bef055ae2cf2b29935e3e2b08af72f2a9",
-   "applied_sha256": "71a907580b6827ba7675ef1ad74f6ec55f7acf80fb1a8d3243df5c9ea4af386a",
+   "applied_sha256": "2ffccb6a26adbc77c7242d28561b2033e165211a82d5f664d47129af6e346d88",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 114144,
      "retail": "5048f2b301ec6ec6d85a045de92709e65b62f6ed968b2291dcd2e2246d59a589",
-     "applied": "53c8573ed606804f044733691dd592dc2abf4c4b6e8d25e6e48a7614525af6c7",
-     "encoder": "greedy",
-     "padding_bytes": 1,
+     "applied": "158914b0e499eb79665f9175e2b944c429bd959c8e2ae328df9a28c1fb93beb1",
+     "encoder": "optimal",
+     "padding_bytes": 2,
      "patches": [
       "center_logo"
      ],
@@ -420,16 +420,16 @@
    "name_id": 4217287377,
    "size": 1538720,
    "retail_sha256": "6582f883170e15aa8b22f4516efcf9a66bb454e2d2a7b222b04ac97e7db672f2",
-   "applied_sha256": "bf00c66bd1a81b2b739afb3eddf241c37f01f748e60028177e7818ae9393068f",
+   "applied_sha256": "cf37e6deeee43ad959ec05a1fc224b7bb9cce1132013c1563a4a9742a0df3c4a",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 97872,
      "retail": "0ec48f8bc41313ae68a4dc2c21741b3af2fbb87c5a5fc6cfee84ecef95f3e9a1",
-     "applied": "a669878c2341af11800391ceb82bb4f3b95c41e0db4b72692e16d55b547e97d0",
+     "applied": "0aa4d305b0987f3aef5a12d48082909379f6e04cdd3022052ac733da1807a73c",
      "encoder": "optimal",
-     "padding_bytes": 1,
+     "padding_bytes": 0,
      "patches": [
       "center_logo"
      ],
@@ -496,16 +496,16 @@
    "name_id": 1287173937,
    "size": 1527440,
    "retail_sha256": "32aef45cf3fdc436e9fd2819271d9e2964ccd3850300ce6a793ce3f601f6a744",
-   "applied_sha256": "64bbc7be812abe64edb157a395a1552c556084087963b2660c736050b0206f90",
+   "applied_sha256": "84f17cf2c48c1271bc2f7278d416b69545ee9d74223fb0db35a3c033ca3a6fd7",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 125344,
      "retail": "b3336fc548b44256832c9dbc3dd8dd59f49230a599c807e39df9911b75595c30",
-     "applied": "ec40139bb65c21717d0bd57de5c04b6a9e7ccb448e55977d7d6fce021c9f4233",
+     "applied": "eeb5f8368cac20e44f60c7fc43bbba018152932a8ca97cb879416027e38831bc",
      "encoder": "optimal",
-     "padding_bytes": 0,
+     "padding_bytes": 1,
      "patches": [
       "center_logo"
      ],
@@ -572,15 +572,15 @@
    "name_id": 1711818398,
    "size": 1537552,
    "retail_sha256": "450569dad28918b34184c70e3b5e626986d867aae258654e782167ba055b0a71",
-   "applied_sha256": "6b8c30b5c5e07b8ef8395fc8aa2be20d1ea96ffe121438e185dd30015481ff2c",
+   "applied_sha256": "7e4f900b9c478ade586e212b1de5d7affef1c858a7529ae6692184f5ebc37d88",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 114064,
      "retail": "87d3f11de448c7e90dcee472c7469adee7f57347ebb85f8bc9e2a09676af33ff",
-     "applied": "9519e1edf8abbef8908ab070d8a7b31e99b20a68d731d5e7eaf2d3feb163b639",
-     "encoder": "greedy",
+     "applied": "8ee95f7ec6772b8b4bfa4948163e34de1715adba617613a31da5efec6dd13cea",
+     "encoder": "optimal",
      "padding_bytes": 0,
      "patches": [
       "center_logo"
@@ -648,15 +648,15 @@
    "name_id": 2311728544,
    "size": 1528000,
    "retail_sha256": "251128e124380551b45b2ac5d6169a338fb4173b17afb22f81b4eb86bbce9610",
-   "applied_sha256": "9465d78ad86af01793967b9920fd357e2b4da5ddde234e9f05b6394a71fcbff7",
+   "applied_sha256": "ba20602ddd0a7e1043a1ef4be1189195a1fff3cd15766d4689c2c3b272c1cfea",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 97808,
      "retail": "5eaec4ef675007834104404319ac5307e9377f4ef7dcac77db05c76068ba41f7",
-     "applied": "cec63c77c44b3dcdd84a9a961ed622fa05b488aeb13f404b2549e2e2de7c9a04",
-     "encoder": "greedy",
+     "applied": "84a5df7a8eb0cd3631cc105b52be0e777366bb619c60fba242d048dc14957181",
+     "encoder": "optimal",
      "padding_bytes": 1,
      "patches": [
       "center_logo"
@@ -724,15 +724,15 @@
    "name_id": 998293030,
    "size": 1654352,
    "retail_sha256": "b65f8841cdb17d7dc361db6777bf699f6924d52f27f968cfcbb11eb1c44579c1",
-   "applied_sha256": "d6a2c07d58459f47331b7c2a64388128119e979f2257313a33ce45346965fba4",
+   "applied_sha256": "32407e65984004ba25fff9751fa58cbe6b2ee68af02cc3641f21b174e84beaf4",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 138176,
      "retail": "ed21f46e0ac9de282afb7055dce7e8832a24850c802f1dca4b0b38f043ad8640",
-     "applied": "38ac12c8ef40c54a625a7dbfdcb069f84b307bd74e1174d07327de8e42bea32d",
-     "encoder": "greedy",
+     "applied": "5056048aad73bb2863dbe708db7bb02445dfac74adfce804ccf8dbd27db20b1e",
+     "encoder": "optimal",
      "padding_bytes": 0,
      "patches": [
       "center_logo"
@@ -801,14 +801,14 @@
    "name_id": 288378761,
    "size": 1642880,
    "retail_sha256": "6a50b5b5bc79a9bbdc6467668ea4483de5203f59a8cb1273ee6921d55275482f",
-   "applied_sha256": "ece9b28fb4c3516480e88a397c316c2bbf258de054b318bcf24a04d10a1417d7",
+   "applied_sha256": "c3cf6c1f16f8c87052e060eefb7e4046399aef6c5d26ba84b430c97814aba3cc",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 137040,
      "retail": "2e1735d84540921e6bc7a62a8d1bdb14a03481259fe4a9fd27e5c437e6ededc7",
-     "applied": "01f491a891d5e804bc0e5ecbff09dcbd0cba90a33a006e9e33a838825403cdae",
+     "applied": "b67130fc6c2d00b4fe2309480879f6cf41d93a2423968a28c119cdd91ef4053b",
      "encoder": "greedy",
      "padding_bytes": 0,
      "patches": [
@@ -878,16 +878,16 @@
    "name_id": 4277281975,
    "size": 1649312,
    "retail_sha256": "bfb6b8edc6dc3e56ae904b5a546a09a01fbfd4bbbfec6e537824724b58e7dcf8",
-   "applied_sha256": "a3ffe7ffa210782777f981f887ed156b1b6874e7d5404efbcf9238dd310d5c5c",
+   "applied_sha256": "442f56b0a5f7f537117f0e3d84e3149d0dbb12af9899be85880f29ad6b5422ca",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 116160,
      "retail": "6a003ea5a6e00f90b17ff5288e836b246069f6584dca5f377c73365d487606d9",
-     "applied": "2638a590d4bb0d9850ab9b6f3cd57e08b61e880340fce5085af74c5e7f09e607",
+     "applied": "edef363b6822901897a96c2059117fe5dd184f0702776bae46c7c003de4ad66f",
      "encoder": "greedy",
-     "padding_bytes": 1,
+     "padding_bytes": 0,
      "patches": [
       "center_logo"
      ],
@@ -955,16 +955,16 @@
    "name_id": 2737031478,
    "size": 1628432,
    "retail_sha256": "16a9d20413650aa9b409b691807d6f669a3e027aa51fe000bd1b24cad4f8655a",
-   "applied_sha256": "28ef3d76de15b76da0f23ee0bef888854eb44a1da5f45ba69c63e00f2b592849",
+   "applied_sha256": "da9964bb7be46927779f970db9ac67681212c59e8b791eb9afb2df424a019c03",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 138256,
      "retail": "627d9e6f00c8f31770e7c22fe53a4d306a6aea07adf1a36f8be32ac490da7b77",
-     "applied": "294cd0b348108bf36518833dd772e7d481b5085dda2c5571452a008cd4408d27",
-     "encoder": "greedy",
-     "padding_bytes": 1,
+     "applied": "8a6973a2167a816a613b65ff2a153118ac3538074fb90a19f5a55d74320d460f",
+     "encoder": "optimal",
+     "padding_bytes": 0,
      "patches": [
       "center_logo"
      ],
@@ -1032,14 +1032,14 @@
    "name_id": 2308126873,
    "size": 1636384,
    "retail_sha256": "82646941c26e4d2ff977776c1153d1decd16b33bc897e2043346658e802c68a9",
-   "applied_sha256": "d2aa44ef1af5cfb55db7d11eafcd56a151b2fc528ea4bd305f4dafd7ac26e189",
+   "applied_sha256": "c10ac8f5b9f37345104f67d3ef309430d8a1a8c508a6a94531983223ff11a37b",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 137120,
      "retail": "bfb8c7a8675fbc2896df6a5d1159da08df72dadea5019d75016e94404a2459bc",
-     "applied": "884041917f97888ffe7c72296bca7890f9c69682789f2e054efc4ab4ab2b1461",
+     "applied": "34f678239b7db0bd285185fbc6790a5d4e9dcd1560183128a042a15c367d1f2c",
      "encoder": "greedy",
      "padding_bytes": 0,
      "patches": [
@@ -1109,14 +1109,14 @@
    "name_id": 1716605863,
    "size": 1643680,
    "retail_sha256": "8f1006b8133c1a2381a50e8361a2e2bc0858ebcd5a6439bd5f99a8579b3edec0",
-   "applied_sha256": "7d323109130841430760f26de0e5d2d007a4edeab394a49d22ebef83ebc91e7a",
+   "applied_sha256": "93e10cdbbd8379d560464c6ec92380be67e3d59af34a0c7252fac59acd129e9b",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 116208,
      "retail": "6e378b5d305a8839818300fc0a4091b1d0f2b7c537ac701ad7d690044a8c6cd8",
-     "applied": "32bffa6a788593e9b5d252aaeca1d1cf23ca96eb989f6af1c9f6db0eb120410f",
+     "applied": "d076a8d24ea1721e59918424511e6a742e44005088337a35e84337b92f865b12",
      "encoder": "greedy",
      "padding_bytes": 0,
      "patches": [
@@ -1186,15 +1186,15 @@
    "name_id": 3518453319,
    "size": 1607536,
    "retail_sha256": "40de2a89406db65487eb3a4ee87109aca404b55e8517f981bd3f97215436932c",
-   "applied_sha256": "7bb1263bbe8ed3727bba178019dd6ddb11ae58848605fadedc9b9cc10ea831b4",
+   "applied_sha256": "104784dc47c15be4ac582386e6b0b851e643b2486532d0b9942a40b5c6749e29",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 138176,
      "retail": "5b649b20c526923c3913991f396786e5ab719a5be3a1537c9f78adc7c1924512",
-     "applied": "0d75fa0171ecc8806423c817ed5d5a75735c7e7aec7dd8aa7a550498460e6fb5",
-     "encoder": "greedy",
+     "applied": "9021c84d128cad9068d75a90a2eb6698afe42322e471380d9ecb46fc0b5cf766",
+     "encoder": "optimal",
      "padding_bytes": 0,
      "patches": [
       "center_logo"
@@ -1263,14 +1263,14 @@
    "name_id": 4211582952,
    "size": 1628624,
    "retail_sha256": "16d96284ac958174bafc55b699705bbe1425bdaa4dacc70f3c859c5beeae4bf4",
-   "applied_sha256": "2a1aa6afaf5eb344019e24668f6307c3c657590cb0dc08c55a1c34cb06911b4d",
+   "applied_sha256": "e8e0e04e5d091ba6613bb0f3fadff57498397bc9c87ed380455866b044b5b8f9",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 137056,
      "retail": "59b376e6824ff07268e411bf1e39619d9cec01341fc5de7b58a21a1086b6e564",
-     "applied": "ea739e94e1ecaddddb9bc36fd30b2e65966c45f93ed18e767eee254325fcfa5a",
+     "applied": "d7877a4e2c5d7af312f04072c41909df037358fa0e023661462dca7d8307973a",
      "encoder": "greedy",
      "padding_bytes": 0,
      "patches": [
@@ -1340,15 +1340,15 @@
    "name_id": 348507350,
    "size": 1631040,
    "retail_sha256": "8f227fca73f457d79175851645c0e248d594f31cb7975ac91f03f81525dbda86",
-   "applied_sha256": "4296bb45dab138c0b1f28663b0d12a8a7a27dc102c68bc0d3b4b08b1a2df8a69",
+   "applied_sha256": "58cbd3f596bfad93bbd097578e44026588d3c590d659d038120e3d1b5387d5a0",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 116144,
      "retail": "1a97cf865a11f1696f0ffe4adf81d37d42e2e12247fb16683caf65741db20440",
-     "applied": "2e58f7e442a50a3de498dc6211251c78026234f608fc3ec2b42facd622d6feb2",
-     "encoder": "optimal",
+     "applied": "4254b2ab2eef687717205502d81d485521b1100739156fccb2fa2b22caac5fd2",
+     "encoder": "greedy",
      "padding_bytes": 0,
      "patches": [
       "center_logo"

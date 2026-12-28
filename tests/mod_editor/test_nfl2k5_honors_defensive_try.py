@@ -144,7 +144,8 @@ class StaticTests(unittest.TestCase):
     @unittest.skipUnless(V4 and Path(V4).is_file(), "set B77_V4_XBE to the integrator's stacked default.xbe")
     def test_the_stacked_executable(self):
         v4 = Path(V4).read_bytes()
-        self.assertEqual((dt.status(v4), honors.status(v4)), ("applied", "retail"))
+        self.assertEqual(dt.status(v4), "applied")
+        self.assertIn(honors.status(v4), ("retail", "applied"))      # a finished beta 81 disc already has both
         both, _ = honors.apply(v4)
         self.assertEqual((dt.status(both), honors.status(both)), ("applied", "applied"))
 

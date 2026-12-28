@@ -66,7 +66,7 @@ def native_overall(record, *, lineman=False):
 
     ``lineman=True`` is the same overall on an executable carrying the1wam's
     lineman rating (nfl2k5_lineman_rating): while a C/G/T overall is computed,
-    326 lb and up reads as 294 lb and 325 lb and below as 317 lb.
+    his weight follows the1wam's rule for that position (``substituted_weight``).
     """
     raw = record.encode()
     if lineman:

@@ -23,7 +23,7 @@
       "default_enabled": false,
       "expose": false,
       "mode": "edit",
-      "reason": "EXPERIMENTAL / UNWITNESSED. Explicit opt-in only; Noah must witness the draft, purchase, save and playable loop. Protected wiring is specified in WIRING.md."
+      "reason": "EXPERIMENTAL / UNWITNESSED. Explicit opt-in only; the owner must witness the draft, purchase, save and playable loop. Protected wiring is specified in WIRING.md."
     },
     "id": "nfl2k5.mode.my_career_inline",
     "input_constraints": [
@@ -35,7 +35,7 @@
       "Senior Bowl preparation only: the default seed-1 squads include MyPlayer. Native event transport and stat isolation are unresolved. Requests, trades and Supersim stay out."
     ],
     "portme": [
-      "Complete the Noah witness list in ASTRA_MYCAREER_DRAFT_REPORT.md."
+      "Complete the owner witness list in ASTRA_MYCAREER_DRAFT_REPORT.md."
     ],
     "public_distribution": {
       "game_data": "never-bundle-retail-data",

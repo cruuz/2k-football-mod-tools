@@ -28,7 +28,7 @@
   ],
   "portme": [
     "Wire the shared product controls and regenerate the production cave manifest as specified in WIRING.md.",
-    "Run Noah's paired-snap witness protocol in ASTRA_SCREEN_HOOKS_REPORT.md after the data-tier observations."
+    "Run the owner's paired-snap witness protocol in ASTRA_SCREEN_HOOKS_REPORT.md after the data-tier observations."
   ],
   "public_distribution": {
     "game_data": "never-bundle-retail-data",

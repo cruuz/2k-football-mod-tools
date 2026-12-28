@@ -95,7 +95,15 @@ class Recipes(unittest.TestCase):
 
     def test_untouched_teams_are_byte_identical_to_the_base_recipes(self):
         for team in ("LV", "LAC", "MIN"):
-            self.assertEqual((DATA / f"{team}.json").read_text(), base_recipe_text(team))
+            current, base = (DATA / f"{team}.json").read_text(), base_recipe_text(team)
+            if current == base:
+                continue
+            # The faces block belongs to the faces lane, which changed it after beta 77 on purpose (6575f05f3: LV's
+            # Fernando Mendoza skin tone 1 -> 0). u2c's claim is that nothing else in these recipes moved.
+            current, base = json.loads(current), json.loads(base)
+            current.pop("faces", None)
+            base.pop("faces", None)
+            self.assertEqual(current, base, team)
 
     def test_every_changed_recipe_records_what_was_checked(self):
         for team in ("MIA", "LAR", "NYJ", "NYG", "NO"):

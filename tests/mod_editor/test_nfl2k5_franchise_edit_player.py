@@ -96,6 +96,24 @@ class PatchTests(unittest.TestCase):
         self.assertEqual(edit.status(result), 'applied')
         self.assertEqual(deadline.status(result), 'applied')
 
+    def test_number_00_in_the_jersey_number_box_composes(self):
+        """Its three places lie in the popup routine 0x2B83F0 this owner checks; they pass only when that owner is whole."""
+        from mod_editor.core import nfl2k5_modern_numbers as numbers
+        both, _ = numbers.apply(self.result)
+        self.assertEqual((edit.status(both), numbers.status(both)), ('applied', 'applied'))
+        self.assertEqual(edit.apply(both)[0], both)
+        self.assertEqual(edit.status(numbers.remove(both)[0]), 'applied')
+        for va in (numbers.BOX_TEXT_CALL, numbers.BOX_DIGITS_VA, numbers.BOX_RANGE_VA):
+            row = next(r for r in numbers.list_sites(numbers.allocation(both)['va']) if r[1] == va)
+            self.assertEqual(edit.status(edit.rdata.apply(both, [(row[0], va, row[3], row[2])], numbers.OWNER)[0]), 'foreign', hex(va))
+
+    def test_the_editor_and_number_00_meet_in_the_128_mb_edition_only(self):
+        from mod_editor.core import mod_build, nfl2k5_memory_budget as budget
+        for size, meet in ((64, False), (128, True)):
+            plan = mod_build.apply_preset(mod_build.BuildPlan('s', 't', console_memory=size), 'softdrink_experimental')
+            self.assertTrue(plan.franchise_edit_player)
+            self.assertEqual('modern_numbers' in budget.owners(budget.options(plan), size), meet, size)
+
     def test_original_actions_unchanged_and_appended_action_reuses_retail_arm(self):
         image, result = XbeImage(self.retail), XbeImage(self.result)
         content = edit.read_only_bytes()

@@ -39,7 +39,8 @@ class Wiring(unittest.TestCase):
         self.assertTrue(mod_build.PRESETS["softdrink_advanced"]["play_art_routes"])
         self.assertTrue(mod_build.PRESETS["softdrink_experimental"]["play_art_routes"])
         self.assertTrue(mod_build.BuildPlan("a", "b", play_art_routes=True).wants_xbe_patch())
-        self.assertEqual(space.LATE_OWNERS[:space.LATE_OWNERS.index("nfl2k5_module_loader") + 1][-23:-5], (pa.OWNER, "nfl2k5_team_number_scale", "nfl2k5_run_blocking", "nfl2k5_qb_accuracy", "nfl2k5_formation_art_spacing", "nfl2k5_force_out", "nfl2k5_practice_injuries", "nfl2k5_ball_carrier_ai", "nfl2k5_star_retention", "nfl2k5_star_career", "nfl2k5_cpu_money_downs_late", "nfl2k5_cpu_money_downs_late_state", "nfl2k5_draft_clock", "nfl2k5_weekly_progression", "nfl2k5_player_progress_screen", "nfl2k5_contract_college_guard", "nfl2k5_sim_cb_tackles", "nfl2k5_clock_led"))  # int2: ns1 follows; int7: b777-ol1, then b777-qb3 last
+        # merge round 3: + stream-franchise I18's Front Office delegation owner right after force-out
+        self.assertEqual(space.LATE_OWNERS[:space.LATE_OWNERS.index("nfl2k5_module_loader") + 1][-24:-5], (pa.OWNER, "nfl2k5_team_number_scale", "nfl2k5_run_blocking", "nfl2k5_qb_accuracy", "nfl2k5_formation_art_spacing", "nfl2k5_force_out", "nfl2k5_front_office_delegation", "nfl2k5_practice_injuries", "nfl2k5_ball_carrier_ai", "nfl2k5_star_retention", "nfl2k5_star_career", "nfl2k5_cpu_money_downs_late", "nfl2k5_cpu_money_downs_late_state", "nfl2k5_draft_clock", "nfl2k5_weekly_progression", "nfl2k5_player_progress_screen", "nfl2k5_contract_college_guard", "nfl2k5_sim_cb_tackles", "nfl2k5_clock_led"))  # int2: ns1 follows; int7: b777-ol1, then b777-qb3 last
         self.assertIn("play_art_routes", mod_build.availability())
 
     def test_owned_code_layout(self):
@@ -81,7 +82,19 @@ class Bytes(unittest.TestCase):
         a = before.read(text.start, text.raw_size)
         b = after.read(text.start, text.raw_size)
         diff = [text.start + i for i, (x, y) in enumerate(zip(a, b)) if x != y]
-        self.assertTrue(diff and min(diff) >= pa.HOOK_VA and max(diff) < pa.HOOK_VA + 5, [hex(v) for v in diff])
+        lane = [v for v in diff if pa.LANE_VA <= v < pa.LANE_VA + len(pa.LANE_NEW)]
+        hook = [v for v in diff if pa.HOOK_VA <= v < pa.HOOK_VA + 5]
+        self.assertTrue(lane and hook)
+        self.assertEqual(sorted(lane + hook), diff, [hex(v) for v in diff])
+
+    def test_a_disc_without_the_run_arrow_is_brought_up_to_date(self):
+        from mod_editor.core import nfl2k5_rdata_sites as rdata
+        back = [(label, va, new, old) for label, va, old, new in pa.LANE_SITES]
+        older = rdata.apply(self.after, back, "older disc")[0]
+        self.assertEqual((pa.status(older), pa.lane_state(older)), ("applied", "retail"))
+        again, receipt = pa.apply(older)
+        self.assertEqual(again, self.after)
+        self.assertFalse(receipt["already_applied"])
 
     def test_appends_after_an_installed_allocator_without_moving_owners(self):
         grown, _ = space.apply(self.retail, (), scaleout=True)
@@ -181,6 +194,35 @@ class Native(unittest.TestCase):
                     changed, lengths = self._check_play(formation, play, flip)
                     self.assertTrue(changed)
                     self.assertTrue(any(v > 2 * 304.8 for v in lengths.values()))
+
+    def _filter_start(self, machine, node, following):
+        import unicorn.x86_const as X
+        uc, at, sp = machine.uc, machine.scratch, self.art.STACK + 0x20000
+        uc.mem_write(at, node + bytes(8) + following)
+        for reg, value in ((X.UC_X86_REG_ESP, sp), (X.UC_X86_REG_EBP, sp + 64), (X.UC_X86_REG_EDI, at),
+                           (X.UC_X86_REG_EBX, at + 16), (X.UC_X86_REG_ESI, 0x1234)):
+            uc.reg_write(reg, value)
+        uc.emu_start(pa.LANE_VA, pa.LANE_VA + len(pa.LANE_NEW), count=4000)
+        self.assertEqual((uc.reg_read(X.UC_X86_REG_ESP), uc.reg_read(X.UC_X86_REG_EDI),
+                          uc.reg_read(X.UC_X86_REG_EBX)), (sp - 4, at, at + 16))
+        self.assertEqual(struct.unpack("<I", uc.mem_read(sp - 4, 4))[0], 0x1234)  # the saved esi
+        return bytes(uc.mem_read(at, 8)), uc.mem_read(0xBDFC60, 1)[0]
+
+    def test_run_arrow_points_to_the_side_the_run_goes(self):
+        """Every hole, path mode and side: only holes 3..6 with a mode 0 path of 15 ft or more change."""
+        old, new = self.art.Machine(self.retail), self.art.Machine(self.after)
+        for op in (0x11, 0x15, 0x16, 0x17):
+            for next_op in (0x11, 0x15):
+                for mode in range(4):
+                    for hole in range(9):
+                        for feet in (-40, -15, -14, 0, 14, 15, 40):
+                            node = struct.pack("<II", op, hole << 28 | 0x31)
+                            following = struct.pack("<II", next_op, (feet + 0x80) << 24 | 0x40 << 16 | mode << 14)
+                            want, skip = self._filter_start(old, node, following)
+                            if op in (0x16, 0x17) and next_op == 0x15 and mode == 0 and 3 <= hole <= 6 and abs(feet) >= 15:
+                                want = struct.pack("<II", op, (1 if feet > 0 else 8) << 28 | 0x31)
+                            self.assertEqual(self._filter_start(new, node, following), (want, skip),
+                                             (hex(op), hex(next_op), mode, hole, feet))
 
     def test_runs_and_blocks_are_unchanged(self):
         for formation, play in (("Bunch", "Weak Dive"), ("Bunch", "Strong Lead T-Toss")):

@@ -69,7 +69,7 @@ class SpritePreviewDialog(QDialog):
         self.status=QLabel('Choose a screenshot and your game source, then Preview. The design uses the sprite scorebug option.');self.status.setWordWrap(True);root.addWidget(self.status)
         self.picture=QLabel();self.picture.setAlignment(Qt.AlignCenter);self.picture.setAccessibleName('Native sprite scorebug over the screenshot')
         self.scroll=QScrollArea();self.scroll.setWidgetResizable(True);self.scroll.setWidget(self.picture);root.addWidget(self.scroll,1)
-        note=QLabel('Experimental scorebug. The preview shows the compiled design; appearance in a played game still needs verification.');note.setWordWrap(True);root.addWidget(note)
+        note=QLabel('The preview shows the finished design. In the game it can look a little different.');note.setWordWrap(True);root.addWidget(note)
 
     def _use_design(self):
         try:

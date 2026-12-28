@@ -190,7 +190,7 @@ TEXT_COLOUR_SITES = {                 # .data VA -> (field, retail D3DCOLOR)
 }
 TEXT_COLOUR_NEW = 0xFFC0C0C0
 
-# Persistent bug (Noah: "should stay mid play; only vanish for replays or full-screen graphics").
+# Persistent bug: it stays during a play and goes only for replays or full-screen graphics.
 # FUN_000fc6b0 hides the bug (clears DAT_00a95524, the draw gate of FUN_000fc360, and the auto-hide
 # timer flag DAT_00a957e0).  Its eleven callers, classified from the disassembly:
 #   0xFC9F6  FUN_000fc9c0  play phase 10 (play call)               -> NOP (v5)

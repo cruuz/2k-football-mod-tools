@@ -109,7 +109,15 @@ class XbeImage:
         if any(a[1] > b[0] for a, b in zip(raws, raws[1:])):
             raise OracleError("overlapping raw sections")
         self.starts = [s.start for s in self.sections]
-        self.sha256 = hashlib.sha256(data).hexdigest()
+        if type(data) is not bytes:
+            self.sha256 = hashlib.sha256(data).hexdigest()      # the caller may change it later
+
+    def __getattr__(self, name):
+        # Most readers never ask for the digest of the whole executable: made at the first question.
+        if name != "sha256" or "data" not in self.__dict__:
+            raise AttributeError(name)
+        self.sha256 = hashlib.sha256(self.data).hexdigest()
+        return self.sha256
 
     def section(self, va: int, size: int = 1) -> Section | None:
         i = bisect_right(self.starts, va) - 1

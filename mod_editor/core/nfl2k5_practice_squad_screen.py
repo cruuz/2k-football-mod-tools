@@ -26,8 +26,8 @@ HELP_TEXT = (
     "Retail: Franchise has no practice-squad phase. Patch: Removes the incomplete "
     "Practice Squad destination and restores The Crib on Coach's Desk. Final cuts "
     "release players to free agency. Existing reserve ownership and save storage "
-    "are preserved; use the Studio save tools for those reserves. Modern practice "
-    "squad eligibility and CPU signings are unavailable. Offline checked; gameplay unwitnessed."
+    "are preserved; use the Studio save tools for those reserves. The computer's "
+    "squads are filled by the 2026 franchise economy, not by this option. Offline checked; gameplay unwitnessed."
 )
 TEMPLATES = {"descriptor": (0x555098, 48), "frame": (0x555070, 40),
              "sheet": (0x554C70, 320), "active_page": (0x554B58, 280),
@@ -65,6 +65,10 @@ def _require(ok, message):
         raise PracticeSquadScreenError(message)
 
 
+# The same length in both: the message of the retired screen as releases up to v0.9 wrote it, and as it reads now.
+NOTICE, NOTICE_V09 = "Select your own MyNFL team first.", "Select your franchise team first."
+
+
 def allocations(payload):
     found = {a["kind"]: a for a in space.layout(payload)["allocations"] if a["owner"] == OWNER}
     _require(set(found) == {"code", "data"}, "reserve the complete Practice Squad screen request union first")
@@ -99,7 +103,7 @@ def code_for(payload, code_va, data_va):
     for name, value in (("screen_text", "Practice Squad"), ("active_text", "Active"),
                         ("reserve_text", "Reserves"), ("promote_text", "Promote"),
                         ("demote_text", "Demote"), ("cancel_text", "Cancel"),
-                        ("invalid_text", "Select your franchise team first."),
+                        ("invalid_text", NOTICE),
                         ("refused_text", "Move refused. Check team ownership and your active and reserve limits.")):
         append(name, value.encode("utf-16le") + b"\0\0")
     append("promote_menu", bytes(24))
@@ -151,6 +155,8 @@ def code_for(payload, code_va, data_va):
 
 def _owned_state(payload):
     """Validate this owner's content without recursing through prerequisites."""
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     layout = space.layout(payload)  # section digests and allocator seals
     image = XbeImage(payload)
     for va, size, digest in GUARDS:
@@ -171,8 +177,11 @@ def _owned_state(payload):
             # Playlist in turn validates MyCareer's separate PUSH detour at
             # 0x6E390; MyCareer touches none of our guards or cloned templates.
             from . import nfl2k5_music_playlist as playlist
-            _require(playlist.status(payload) == "applied", "foreign music screen-dispatch hook")
+            _require(playlist.installed(payload), "foreign music screen-dispatch hook")
             content = playlist.HOOKS["screen_event"][1] + content[5:]
+        if va == 0xF40F0:
+            from . import nfl2k5_menu_look as menu_look        # b82: its two places in the list page's handler
+            content = menu_look.canonical_context(payload, va, content)
         _require(hashlib.sha256(content).hexdigest() == digest,
                  f"foreign Practice Squad screen prerequisite at {va:#x}")
     # Pin the already-composed Schedule/Practice records and other franchise
@@ -191,7 +200,9 @@ def _owned_state(payload):
         _require(pointer in (original_pointer, prior_pointer), "screen hook with empty allocation")
         return "retail", code, data
     expected, labels = code_for(payload, code["va"], data["va"])
-    _require(blob == expected and pointer in (struct.pack("<I", labels["menu"]), prior_pointer),
+    # No menu leads to this screen, so a disc of v0.9 keeps its older message; every other byte has to be ours.
+    older = expected.replace(NOTICE.encode("utf-16le"), NOTICE_V09.encode("utf-16le"))
+    _require(blob in (expected, older) and pointer in (struct.pack("<I", labels["menu"]), prior_pointer),
              "mixed/foreign Practice Squad screen code, tables or pointer")
     return "applied", code, data
 
@@ -208,18 +219,25 @@ def status(payload):
     try:
         state = _owned_state(payload)[0]
         if state == "applied":
-            _require(ps.status(payload) == pr.status(payload) == fp.status(payload) == "applied",
+            _require((ps.status(payload) == fp.status(payload) == "applied"
+                     and pr.status(payload) in ("applied", "previous")),
                      "screen prerequisites are missing")
         return state
     except (ValueError, KeyError, TypeError, IndexError, struct.error, OverflowError):
         return "foreign"
 
 
+def retirement_status(payload):
+    return "applied" if ps.is_v04_retirement(payload) else status(payload)
+
+
 def apply(payload):
     original = payload
-    state = status(payload)
+    historic = ps.is_v04_retirement(payload)
+    state = "applied" if historic else status(payload)
     _require(state != "foreign", "foreign/mixed Practice Squad screen; refusing")
-    _require(ps.status(payload) == pr.status(payload) == fp.status(payload) == "applied",
+    _require(historic or (ps.status(payload) == fp.status(payload) == "applied"
+                     and pr.status(payload) in ("applied", "previous")),
              "apply practice squads, Franchise Practice and practice reserves first")
     payload, storage_receipt = ps.apply(payload)
     common = {"owner": OWNER, "experimental": True, "runtime_witnessed": False,
@@ -233,6 +251,12 @@ def apply(payload):
         _, labels = code_for(payload, code["va"], data["va"])
         result, receipt = rdata.apply(payload, [("retire_practice_squad_menu", fp.COACH_DESK_ROWS_PTR_VA,
             struct.pack("<I", labels["menu"]), struct.pack("<I", fp.NEW_ROW_VA))], OWNER)
+        if historic:
+            _require(hashlib.sha256(result).hexdigest() in (ps.V04_RETIRED_SHA256, ps.V04_RETIRED_FIT_SHA256,
+                                                            ps.V04_RETIRED_FIXED_WORDS_SHA256,
+                                                            ps.V04_RETIRED_OLDER_WORDS_SHA256,
+                                                            ps.V04_RETIRED_SMALL_FIT_SHA256),
+                     "historical Practice Squad retirement differs from the original P1 output")
         return result, {**common, **receipt, "already_applied": result == original,
                         "changed_bytes": sum(a != b for a, b in zip(original, result))}
     if space.status(payload) == "retail":

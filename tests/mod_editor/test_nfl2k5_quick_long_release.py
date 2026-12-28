@@ -173,9 +173,22 @@ class BytesTests(unittest.TestCase):
             before, after = module.status(data), module.status(patched)
             seen[name] = before
             with self.subTest(owner=name):
+                if name == "qb_accuracy":
+                    # since December 28 the bullet change does not read v0.8's code any more, so its state says nothing
+                    # here: its own bytes must stay as they were
+                    self.assertEqual((before, after), ("foreign", "foreign"))
+                    own = [module.allocation(image)["va"] for image in (data, patched)]
+                    self.assertEqual(own[0], own[1])
+                    places = [(own[0], module.CODE_SIZE)] + [(va, len(old)) for _name, va, old, _new in module.sites(own[0])]
+                    for va, size in places:
+                        self.assertEqual(XbeImage(data).read(va, size), XbeImage(patched).read(va, size), hex(va))
+                    continue
                 self.assertNotEqual(before, "foreign")
                 self.assertEqual(before, after)
-        self.assertGreaterEqual(sum(1 for state in seen.values() if state == "applied"), 20)
+        # b81 integration: owners this release revised read their v0.8 install as "previous" or "legacy" (the overtime
+        # owner since #22, season realism since #27; b81 league-aging: progression and weekly progression read "legacy",
+        # upgraded in place by this release); still installed, unchanged by this one and never foreign
+        self.assertGreaterEqual(sum(1 for state in seen.values() if state in ("applied", "previous", "legacy")), 20)
 
     def test_composes_with_the_neighbouring_throw_owners_in_both_orders(self):
         from mod_editor.core import nfl2k5_qb_accuracy as accuracy

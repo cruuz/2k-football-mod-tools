@@ -33,11 +33,13 @@ from mod_editor.core import nfl2k5_play_codec as codec
 from mod_editor.core import nfl2k5_play_library as lib
 from mod_editor.core import nfl2k5_offense_concepts as _modern_catalog  # noqa: F401  (registers modern concepts)
 from mod_editor.core import nfl2k5_play_rules as rules
-from mod_editor.core.errors import ValidationError
-from mod_editor.core.nfl2k5_playbook_inspector import Nfl2k5Playbook
-from mod_editor.gui.play_designer_qt import FieldScene, FieldView, PlayerToken, from_scene, to_scene
+from mod_editor.core.errors import ModEditorError, ValidationError
+from mod_editor.core.nfl2k5_project_check import classic_button_words, club_words, own_plays_problem
+from mod_editor.core.nfl2k5_playbook_inspector import PLAY_CAPACITY, Nfl2k5Playbook
+from mod_editor.gui.play_designer_qt import FieldScene, FieldView, PlayerToken, from_scene, game_play_art, game_side, to_scene
 from mod_editor.gui.play_info_panel_qt import PlayInfoPanel
 from mod_editor.gui.play_rules_panel_qt import PlayRulesPanel
+from mod_editor.gui.playbook_pack_dialog_qt import ask_classic, own_play_conflicts
 
 YD = codec.YD_CM
 BIG = "font-size: 15px;"
@@ -152,6 +154,10 @@ class CreatePlayWizard(QWizard):
         self.designed: list[DesignedFormation] = []
         self.current: DesignedFormation | None = None
         self._reference_cache: dict[tuple[str, str | None], tuple[int, int]] = {}
+        #: Set by the main window: called before and after the playbook of a club is changed here.
+        self.flush_build_choices: Callable[[], object] | None = None
+        self.book_set_changed: Callable[[], object] | None = None
+        self._classic_agreed: set[str] = set()
         self.page_team = TeamPage(self)
         self.page_formation = FormationPage(self)
         self.page_type = PlayTypePage(self)
@@ -164,6 +170,54 @@ class CreatePlayWizard(QWizard):
     @property
     def is_defense(self) -> bool:
         return self.page_team.family.currentData() == "defense"
+
+    # -- own plays and the 2026 playbooks
+    def modern_team(self, book: Nfl2k5Playbook) -> str | None:
+        """The club of ``book`` when it is set to its 2026 playbook, which own plays cannot go into yet."""
+        ask = getattr(self.host, "project_softdrink_book_set", None)
+        if not callable(ask) or not callable(getattr(self.host, "use_classic_books", None)):
+            return None
+        try:
+            state = ask()["per_team"].get(book.book_name)
+        except ModEditorError:
+            return None
+        return book.book_name if state in ("modern", "incomplete") else None
+
+    def agree_classic(self, book: Nfl2k5Playbook) -> bool:
+        """Asked as soon as the club is chosen, before anything is designed; the change itself comes with the play."""
+        team = self.modern_team(book)
+        if team is None or team in self._classic_agreed:
+            return True
+        if not ask_classic(self, (team,), "Choose another club"):
+            return False
+        self._classic_agreed.add(team)
+        return True
+
+    def settle_books(self) -> str:
+        """After a play is in the project: Classic for its club, asked for here unless it was agreed before."""
+        clubs = own_play_conflicts(self.host)
+        open_clubs = tuple(team for team in clubs if team not in self._classic_agreed)
+        if open_clubs and ask_classic(self, open_clubs):
+            self._classic_agreed |= set(open_clubs)
+        agreed = tuple(team for team in clubs if team in self._classic_agreed)
+        if agreed:
+            try:
+                if self.flush_build_choices is not None:
+                    self.flush_build_choices()
+                self.host.use_classic_books(agreed)
+            except (ModEditorError, ValueError, OSError) as exc:
+                QMessageBox.warning(self, "Couldn't finish that", failure_body(exc))
+                return ""
+            if self.book_set_changed is not None:
+                self.book_set_changed()
+        left = own_play_conflicts(self.host)
+        if left:
+            return " " + own_plays_problem(left) + f" Before you make your disc, press {classic_button_words(left)} on the Build page."
+        if agreed:
+            clubs = club_words(agreed)
+            return (f" {clubs[:1].upper() + clubs[1:]} now use the 2004 playbook plus your own plays; all other clubs keep "
+                    "theirs. To go back, press Modern on Playbooks & Plays; your own plays then leave the project.")
+        return ""
 
     # -- helpers
     def load_book(self, book: Nfl2k5Playbook) -> None:
@@ -205,7 +259,7 @@ class TeamPage(QWizardPage):
         layout = QVBoxLayout(self)
         self.family = QComboBox()
         self.family.addItem("Offense", "offense")
-        self.family.addItem("Defense EXPERIMENTAL / UNWITNESSED", "defense")
+        self.family.addItem("Defense (not seen in the game yet)", "defense")
         layout.addWidget(self.family)
         self.list = QListWidget()
         self.list.setStyleSheet(HUGE)
@@ -254,7 +308,7 @@ class TeamPage(QWizardPage):
             return
         if dialog.exec_() != dialog.Accepted:
             return
-        self.pack_status.setText(getattr(dialog, "result_message", "Playbook pack staged."))
+        self.pack_status.setText(getattr(dialog, "result_message", "Playbook pack staged.") + self.wiz.settle_books())
 
     def initializePage(self) -> None:
         self.list.clear()
@@ -280,6 +334,8 @@ class TeamPage(QWizardPage):
             return False
         asset_id = items[0].data(Qt.UserRole)
         book = next(b for b in self._books if b.asset_id == asset_id)
+        if not self.wiz.agree_classic(book):
+            return False
         try:
             self.wiz.load_book(book)
         except Exception as exc:  # noqa: BLE001
@@ -361,7 +417,7 @@ class FormationPage(QWizardPage):
         self.flip = QPushButton("Flip left ↔ right")
         self.flip.clicked.connect(self._flip)
         right.addWidget(self.flip)
-        self.mug_button = QPushButton("Double A look EXPERIMENTAL")
+        self.mug_button = QPushButton("Double A look")
         self.mug_button.clicked.connect(self._double_a)
         right.addWidget(self.mug_button)
         right.addWidget(QLabel("<b>NFL alignment check</b>"))
@@ -611,7 +667,7 @@ class PlayTypePage(QWizardPage):
             ("run", "Run", "hand off (dive, zone, power, toss, draw…)"),
             ("sneak", "QB sneak / Tush push", "QB follows the center, backs push"),
             ("keeper", "QB keeper", "QB keeps it around the edge"),
-            ("option", "Option reads EXPERIMENTAL", "native speed option and fixed-opponent read experiments"),
+            ("option", "Option reads", "speed option and plays where the quarterback reads one defender"),
             ("reverse", "Reverse", "handoff to the back, who hands to a receiver going the other way"),
             ("flea", "Flea flicker", "hand off, the back pitches it back, the QB throws deep (retail script)"),
         ):
@@ -659,7 +715,7 @@ class PlayTypePage(QWizardPage):
         self.reverse_to = QComboBox()
         rl.addRow("Reverse to", self.reverse_to)
         right.addWidget(self.run_box)
-        self.defense_box = QGroupBox("Defense EXPERIMENTAL / UNWITNESSED")
+        self.defense_box = QGroupBox("Defense (not seen in the game yet)")
         dl = QVBoxLayout(self.defense_box)
         self.coverages = QComboBox()
         dl.addWidget(self.coverages)
@@ -677,7 +733,7 @@ class PlayTypePage(QWizardPage):
         right.addStretch(1)
 
     def _make_option_options(self, layout):
-        self.option_box = QGroupBox("Option reads: EXPERIMENTAL / UNWITNESSED")
+        self.option_box = QGroupBox("Option reads (not seen in the game yet)")
         form = QFormLayout(self.option_box)
         self.option_preset = QComboBox()
         self.option_preset.addItems(lib.OPTION_PRESETS)
@@ -701,8 +757,8 @@ class PlayTypePage(QWizardPage):
             "through the window to keep; release or do nothing to give. On an RPO, hold "
             "snap and press the named receiver to throw. Watch the edge marked by the "
             "snap-button icon. The selected defender is not guaranteed to remain unblocked. "
-            "Without the runtime, these are experimental retail "
-            "position-based recipes. Blocks and exchange animation need play tests.")
+            "Without Read option controls on the Build page, the play runs with the original game's own steps. "
+            "Not seen in the game yet.")
         note.setWordWrap(True); form.addRow(note)
         layout.addWidget(self.option_box)
         for combo in (self.option_preset, self.option_side, self.option_back, self.option_defense, self.option_receiver):
@@ -737,7 +793,7 @@ class PlayTypePage(QWizardPage):
             read_slot=self.option_read.value(), receiver_slot=self.option_receiver.currentData())
 
     def _make_screen_options(self, layout: QVBoxLayout) -> None:
-        self.screen_box = QGroupBox("Screen: EXPERIMENTAL / UNWITNESSED")
+        self.screen_box = QGroupBox("Screen (not seen in the game yet)")
         form = QFormLayout(self.screen_box)
         self.screen_receiver = QComboBox()
         form.addRow("Intended receiver", self.screen_receiver)
@@ -1040,6 +1096,7 @@ class AssignPage(QWizardPage):
         side.addWidget(self.add_button)
         hint = QLabel("✏ Drawing: press on a receiver, drag the route, let go. The game runs up to three moves "
                       "(stems, 30/45/60° breaks in, 45° out, ins/outs, comebacks) — what it will run shows in white.\n"
+                      "A back straight behind the quarterback has to run around him if his first move goes straight up.\n"
                       "Next ➜ adds this play and goes to Finalize. Use “Back” twice to lay out another formation.")
         hint.setWordWrap(True)
         side.addWidget(hint)
@@ -1097,7 +1154,25 @@ class AssignPage(QWizardPage):
             return self.option_design.chains
         if self.defense_design is not None:
             return self.defense_design.chains
-        return lib.build_chains(self.spec, self.scheme)
+        return self._past_the_quarterback(lib.build_chains(self.spec, self.scheme))
+
+    def _past_the_quarterback(self, chains: list[lib.Chain]) -> list[lib.Chain]:
+        """A back straight behind the quarterback goes to the flat at 45 degrees first, as the original plays send him.
+
+        ``back_flat_chain`` leads a deep back straight up, here into the quarterback's back; in the game he ran around
+        him and lost his way (12/27). The new leg ends at the same depth."""
+        spec = self.spec
+        if spec.play_type not in ("pass", "pa_pass"):
+            return chains
+        qb = spec.kinds.index(lib.QB)
+        for slot, a in spec.assignments.items():
+            x, z = spec.positions[slot]
+            if (a.kind == "route" and a.route == "Flat" and spec.kinds[slot] in lib.BACK_KINDS
+                    and abs(x - spec.positions[qb][0]) < YD and z < spec.positions[qb][1]
+                    and [(op, vals[0]) for op, vals in chains[slot][1:]] == [(0x12, 0), (0x12, 5)]):
+                up = chains[slot][1][1][2] / YD
+                chains[slot] = [chains[slot][0], lib.seg(6, up / math.cos(math.radians(45))), chains[slot][2]]
+        return chains
 
     def _refresh(self) -> None:
         if self.rule_application is not None:
@@ -1119,7 +1194,7 @@ class AssignPage(QWizardPage):
         for s in range(11):
             x0, z0 = cur.positions[s]
             nodes = [codec.Node(op, 0, list(vals)) for op, vals in chains[s]]
-            segs = codec.play_art(nodes, (float(x0), float(z0)), side=1 if x0 >= 0 else -1)
+            segs = game_play_art(nodes, (float(x0), float(z0)))
             if self.spec.screen and self.spec.assignments[s].kind == "screen_receiver":
                 # Show the proved behind-line endpoint band; lateral movement needs gameplay.
                 _x, endpoint_z = lib.screen_endpoint(x0, x0)
@@ -1142,7 +1217,7 @@ class AssignPage(QWizardPage):
             remaining = NODE_CAPACITY - self.wiz.book.node_count - staged
             if cost > remaining:
                 self._error = f"This screen needs {cost} nodes, with {remaining} remaining in this design."
-            screen_note = (f"EXPERIMENTAL / UNWITNESSED. {cost} nodes ({cost * 8} bytes); "
+            screen_note = (f"{cost} nodes ({cost * 8} bytes); "
                            f"{remaining} available before this play. Receiver: assignment slot "
                            f"{self.spec.screen.receiver_slot}. Dashed guide: endpoint 1.5 yards behind "
                            "the line, bounded laterally to 19 2/3 yards unless already outside. "
@@ -1212,7 +1287,7 @@ class AssignPage(QWizardPage):
             self._error = lib.validate_chains(application.play_flags, donor, application.chains)
             for slot, chain in enumerate(application.chains):
                 nodes = codec.encode_chain(chain, donor[slot][1])
-                self.scene.draw_art(codec.play_art(nodes, self.wiz.current.positions[slot]), QColor('#ffd54f'))
+                self.scene.draw_art(game_play_art(nodes, self.wiz.current.positions[slot]), QColor('#ffd54f'))
                 item = QListWidgetItem(self.wiz.current.labels[slot] + ': ' + ' / '.join(n.name for n in nodes))
                 item.setData(Qt.UserRole, slot)
                 item.setToolTip('\n'.join(n.describe() for n in nodes))
@@ -1240,7 +1315,7 @@ class AssignPage(QWizardPage):
                 self._error = f"This option needs {cost} nodes, with {available} remaining in this design."
             for slot, chain in enumerate(d.chains):
                 nodes = codec.encode_chain(chain)
-                self.scene.draw_art(codec.play_art(nodes, self.wiz.current.positions[slot]), QColor('#ffd54f'))
+                self.scene.draw_art(game_play_art(nodes, self.wiz.current.positions[slot]), QColor('#ffd54f'))
                 item = QListWidgetItem(f"{self.wiz.current.labels[slot]}: " + " / ".join(n.name for n in nodes))
                 item.setToolTip("\n".join(n.describe() for n in nodes)); item.setData(Qt.UserRole, slot)
                 self.jobs.addItem(item)
@@ -1298,28 +1373,27 @@ class AssignPage(QWizardPage):
     def _drawn(self, slot: int, pts: list) -> None:
         cur = self.wiz.current
         x0 = cur.positions[slot][0]
-        side = 1 if x0 >= 0 else -1
         kind = self.spec.kinds[slot]
         run = self.spec.play_type in RUN_TYPES
-        try:
+        try:                                 # a run keeps the left and right it was drawn with, wherever the man stands
             if kind == lib.QB and self.spec.play_type in ("keeper", "sneak") and not self.spec.direct_snap:
                 qb_slot = slot
                 shotgun = self.spec.positions[qb_slot][1] <= codec.SHOTGUN_DEPTH_THRESHOLD_CM
-                _lane, path, desc = lib.drawn_run_path(pts, side)
+                _lane, path, desc = lib.drawn_run_path(pts, 1)
                 chain = [lib.start(4), (0x03, [0]), (0x04, [0, 0.0, (-1.0 if shotgun else -3.0) * YD, 0]),
                          (0x15, [0, path[1] * YD, path[2] * YD, 2, 15, 0, 0])]
                 desc = "QB " + desc
             elif run and slot == self.spec.carrier_slot and self.spec.direct_snap:
-                _lane, path, desc = lib.drawn_run_path(pts, side)
+                _lane, path, desc = lib.drawn_run_path(pts, 1)
                 chain = [lib.start(4), (0x03, [0]), (0x15, [0, path[1] * YD, path[2] * YD, 2, 15, 0, 0])]
                 desc = "takes the snap, " + desc
             elif run and slot == self.spec.carrier_slot and self.spec.play_type in ("run", "reverse"):
-                lane, path, desc = lib.drawn_run_path(pts, side)
+                lane, path, desc = lib.drawn_run_path(pts, 1)
                 chain = lib.carrier_chain(lane, path)
                 desc = "BALL CARRIER, " + desc
             else:
-                # Inside / outside as the game resolves it from the alignment (half-foot deadband).
-                chain, desc = lib.quantize_drawn_route(pts, codec.route_side(x0))
+                # Inside / outside as the game resolves it from the alignment.
+                chain, desc = lib.quantize_drawn_route(pts, game_side(x0))
         except ValueError as exc:
             self.status.setText("✖ " + str(exc))
             self.status.setStyleSheet("color:#c62828;" + BIG)
@@ -1519,13 +1593,75 @@ class AssignPage(QWizardPage):
 # Step 5 — finalize
 # ---------------------------------------------------------------------------
 
+def names_in_words(names: list[str], most: int = 3) -> str:
+    """Ace, Triple and I Pro; a long list ends with how many more there are."""
+    if len(names) > most:
+        names = [*names[:most], f"{len(names) - most} more"]
+    return " and ".join(([", ".join(names[:-1])] if names[:-1] else []) + names[-1:])
+
+
+@dataclass
+class LineUp:
+    """One offensive formation of the playbook as it will be: who stands where, and the original plays in its list."""
+    name: str
+    kinds: list[int]
+    positions: list[tuple[float, float]]
+    plays: set[int]
+
+
+def runs_right_from(chains, own: LineUp, other: LineUp) -> bool:
+    """Does a play made for one formation run right from another one that lists it too?
+
+    A play keeps each man's job, and the formation decides where the man stands. Receivers may stand anywhere, as in the
+    original books. Not so the quarterback's drop, a back who would be split wide there, a middle back's side, and whoever
+    goes in motion, carries the ball or takes a handoff or a fake.
+    """
+    def in_backfield(spot) -> bool:
+        return abs(spot[0]) <= 5 * YD and spot[1] <= -3 * YD
+
+    def apart(slot: int) -> float:
+        return max(abs(a - b) for a, b in zip(own.positions[slot], other.positions[slot]))
+
+    if lib.QB not in own.kinds or own.kinds.index(lib.QB) >= len(chains):
+        return False
+    qb = own.kinds.index(lib.QB)
+    depth, there = own.positions[qb][1], other.positions[qb][1]
+    gun = codec.SHOTGUN_DEPTH_THRESHOLD_CM
+    # From the gun he drops a yard. Under center that is no drop at all: he would throw right behind the line.
+    if depth <= gun < there and any(node[0] == 0x04 and node[1][2] > there for node in chains[qb]):
+        return False
+    if any(node[0] == 0x02 and int(node[1][0]) != qb for chain in chains for node in chain) and apart(qb) > 1.5 * YD:
+        return False                                    # a direct snap goes past the quarterback, who must stand the same
+    given = {int(node[1][0]) for chain in chains for node in chain if node[0] in (0x13, 0x14)}
+    for slot, chain in enumerate(chains):
+        line = {*lib.OL_KINDS, lib.QB}
+        if (own.kinds[slot] in line or other.kinds[slot] in line) and own.kinds[slot] != other.kinds[slot]:
+            return False
+        ops = {node[0] for node in chain}
+        if 0x15 in ops and slot not in given:           # a keeper, a sneak or a direct snap
+            if apart(slot) > 1.5 * YD:
+                return False
+        elif slot != qb and in_backfield(own.positions[slot]):
+            if not in_backfield(other.positions[slot]):
+                return False
+            if 0x12 in ops and game_side(own.positions[slot][0]) != game_side(other.positions[slot][0]):
+                return False
+        elif slot != qb and (slot in given or ops & {0x15, 0x18}) and apart(slot) > 2 * YD:
+            return False
+        # A screen's receiver and a man who releases late: the blockers' way is fixed, so his side is too.
+        if (any(node[0] == 0x12 and int(node[1][0]) in (9, 10) for node in chain)
+                and game_side(own.positions[slot][0]) != game_side(other.positions[slot][0])):
+            return False
+    return True
+
+
 class FinalizePage(QWizardPage):
     def __init__(self, wizard: CreatePlayWizard):
         super().__init__()
         self.wiz = wizard
         self.setTitle("Step 5 — Put it in the playbook")
-        self.setSubTitle("Each design either replaces an outdated stock entry (suggested for you) or is added as new. "
-                         "Then Build makes a fresh disc and Launch starts xemu with it.")
+        self.setSubTitle("Each design is added as new or replaces an outdated stock entry. A suggestion is chosen for you. "
+                         "Then press “Add to project”. How to make the disc is said below the buttons.")
         layout = QVBoxLayout(self)
         self.table = QTableWidget(0, 6)
         self.table.setHorizontalHeaderLabels(
@@ -1550,7 +1686,7 @@ class FinalizePage(QWizardPage):
         row.addWidget(self.apply); row.addWidget(self.build); row.addWidget(self.launch)
         layout.addLayout(row)
         self.hint = QLabel(
-            "QB read order: experimental values; receiver-number mapping is not confirmed in-game. "
+            "QB read order: which receiver each number stands for is not seen in the game yet. "
             "Audible slot: choose a group, or keep the default (the ordinary list, group 3)."
         )
         self.hint.setWordWrap(True)
@@ -1577,6 +1713,7 @@ class FinalizePage(QWizardPage):
             used_p |= set(staged_p)
         except Exception:  # noqa: BLE001 - hosts without staging still get suggestions
             pass
+        self._used_plays = set(used_p)
         for f in self.wiz.designed:
             r = self.table.rowCount(); self.table.insertRow(r)
             self.table.setItem(r, 0, QTableWidgetItem("Formation"))
@@ -1604,12 +1741,16 @@ class FinalizePage(QWizardPage):
                 self.table.setItem(r, 1, QTableWidgetItem(p.name))
                 pc = QComboBox()
                 # plays are suggested from the donor formation's menu (the plays the new formation inherits)
-                psugg = ([(p.donor_play_index, "same defensive donor; all linked menus checked")] if p.play_type == "defense" and p.donor_play_index not in used_p else []) if self.wiz.is_defense else [(i, why) for i, why in lib.suggest_plays_to_replace(book, f.donor_formation_index) if i not in used_p]
+                psugg = [(p.donor_play_index, "same defensive donor; all linked menus checked")] if self.wiz.is_defense and p.play_type == "defense" and p.donor_play_index not in used_p else []
                 for i, why in psugg[:8]:
                     pc.addItem(f"Replace “{book.plays[i].name}”", ("play", i, why))
-                if not p.option_intent:
+                if self.wiz.is_defense:
                     pc.addItem("Add as a new play", ("play", None, "keeps every stock play"))
-                pc.currentIndexChanged.connect(lambda _i, c=pc, r=r: self.table.setItem(r, 3, QTableWidgetItem(c.currentData()[2])))
+                pc.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+                if self.wiz.is_defense:
+                    pc.currentIndexChanged.connect(lambda _i, c=pc, r=r: self.table.setItem(r, 3, QTableWidgetItem(c.currentData()[2])))
+                else:
+                    pc.currentIndexChanged.connect(lambda _i: self._offer_plays())
                 self.table.setCellWidget(r, 2, pc)
                 self.table.setItem(r, 3, QTableWidgetItem(pc.currentData()[2] if pc.currentData() else "No unused replacement remains"))
                 if psugg:
@@ -1622,10 +1763,123 @@ class FinalizePage(QWizardPage):
             self.apply.setEnabled(all(combo.currentData() is not None for _, combo in self._choices))
         self.status.setText(f"{len(self.wiz.designed)} formation(s), {sum(len(f.plays) for f in self.wiz.designed)} play(s) designed. "
                             "Replacing keeps the playbook the same size; adding grows it (50 formations / 270 plays max).")
+        if not self.wiz.is_defense:
+            for obj, combo in self._choices:
+                if isinstance(obj, DesignedFormation):
+                    combo.currentIndexChanged.connect(lambda _i: self._offer_plays())
+            self._offer_plays()
         if self.wiz.is_defense:
             for _, combo in self._choices:
                 combo.currentIndexChanged.connect(lambda _i: self._defense_preview())
             self._defense_preview()
+
+    def _line_ups(self) -> dict[object, LineUp]:
+        """Every offensive formation the playbook will have with this page's choices; own designs by their id()."""
+        book, body = self.wiz.book, self.wiz.body
+
+        def original(index: int) -> LineUp:
+            spots = lib.formation_record(body, index).slots
+            return LineUp(book.formations[index].name, group(lib.formation_category(body, index)),
+                          [(float(s.x[0]), float(s.z[0])) for s in spots], {l.play_index for l in book.formations[index].play_links})
+
+        def group(category: int) -> list[int]:
+            return [code & 0x1F for code in lib.category_positions(body, category)]
+
+        ups: dict[object, LineUp] = {index: original(index) for index in lib.offense_formations(book, body)}
+        lists = {index: set(up.plays) for index, up in ups.items()}
+        try:
+            formations = self.wiz.host.staged_own_creates(book.asset_id)[0]
+        except Exception:  # noqa: BLE001 - a host without a project has no own formations
+            formations = ()
+        own = [(r.selector, r.custom_name, r.donor_formation_index, r.replace_index,
+                None if r.category_positions is None else [c & 0x1F for c in r.category_positions],
+                r.category_index, r.slot_positions) for r in formations]
+        for obj, combo in self._choices:
+            if isinstance(obj, DesignedFormation):
+                own.append((id(obj), obj.name, obj.donor_formation_index, combo.currentData()[1], list(obj.kinds), None, obj.positions))
+        keys = {index: index for index in ups}
+        for key, name, donor, target, kinds, category, spots in own:
+            if donor not in lists:
+                continue
+            base = original(donor)
+            if kinds is None:
+                kinds = base.kinds if category is None else group(category)
+            # A new formation takes the list it is made from; one that replaces another keeps the list that is there.
+            ups.pop(target, None)
+            keys[target] = key
+            ups[key] = LineUp(name or base.name, kinds, [tuple(s) for s in spots] if spots is not None else base.positions,
+                              set(lists.get(donor if target is None else target, ())))
+        try:
+            links = self.wiz.host.staged_own_creates(book.asset_id)[2]
+        except Exception:  # noqa: BLE001 - a host without a project has no links of its own
+            links = ()
+        for link in links:                              # old plays the user has listed in another formation
+            if link.formation_index in keys and keys[link.formation_index] in ups and link.play_index < len(book.plays):
+                ups[keys[link.formation_index]].plays.add(link.play_index)
+        return ups
+
+    def _replaceable(self, play: "DesignedPlay", formation: "DesignedFormation", ups: dict[object, LineUp]) -> list[tuple[int, str]]:
+        """Old plays the new one can take the place of: it has to run right wherever the old one is listed."""
+        book = self.wiz.book
+        own = ups[id(formation)]
+        fits = {key: runs_right_from(play.chains, own, up) for key, up in ups.items() if up is not own}
+        listed: dict[int, list[object]] = {}
+        for key, up in ups.items():
+            for index in up.plays:
+                if up is not own:
+                    listed.setdefault(index, []).append(key)
+        offense = set(lib.offense_formations(book, self.wiz.body))
+        special = {link.play_index for f in book.formations if f.index not in offense for link in f.play_links}
+        rows = []
+        for index in own.plays.union(listed) - special - self._used_plays:
+            others = listed.get(index, [])
+            if not all(fits[key] for key in others) or (play.option_intent and index not in own.plays):
+                continue
+            name = book.plays[index].name
+            word = next((w for w in lib.OLD_PLAY_WORDS if w in name.lower()), None)
+            why = [f"“{word}” looks dated."] if word else []
+            why.append(f"This play is also in {names_in_words([ups[key].name for key in others])}. It is replaced there too."
+                       if others else "Only listed in this formation.")
+            rows.append(((len(others) > 0, index not in own.plays, word is None, len(others), index), index, " ".join(why)))
+        return [(index, why) for _order, index, why in sorted(rows)]
+
+    def _offer_plays(self) -> None:
+        """Fill "Put it where?" of every play; again when a choice above it changes, so no two take the same place."""
+        book, ups = self.wiz.book, self._line_ups()
+        try:
+            staged = sum(1 for r in self.wiz.host.staged_own_creates(book.asset_id)[1] if r.replace_index is None)
+        except Exception:  # noqa: BLE001 - a host without a project has no own plays
+            staged = 0
+        room = PLAY_CAPACITY - len(book.plays) - staged
+        formation, taken = None, set()
+        for row, (obj, combo) in enumerate(self._choices):
+            if isinstance(obj, DesignedFormation):
+                formation = obj
+                continue
+            kept = combo.currentData()
+            choices = [(f"Replace “{book.plays[i].name}”", ("play", i, why)) for i, why in self._replaceable(obj, formation, ups) if i not in taken][:8]
+            if not obj.option_intent and room > 0:
+                choices.insert(0, ("Add as a new play", ("play", None, "Only in your formation. Every old play stays.")))
+            if choices != [(combo.itemText(k), combo.itemData(k)) for k in range(combo.count())]:
+                combo.blockSignals(True)
+                combo.clear()
+                for text, data in choices:
+                    combo.addItem(text, data)
+                combo.setCurrentIndex(next((k for k, (_t, data) in enumerate(choices) if kept is not None and data[1] == kept[1]), 0 if choices else -1))
+                combo.blockSignals(False)
+            if choices:
+                why = combo.currentData()[2]
+                taken.add(combo.currentData()[1])
+                room -= combo.currentData()[1] is None
+            elif obj.option_intent:
+                why = "No unused replacement remains"
+            else:
+                why = "This playbook is full, and no old play can go without harm to another formation. Choose an old formation to replace instead."
+            self.table.setItem(row, 3, QTableWidgetItem(why))
+        self.table.resizeColumnsToContents()
+        self.table.setColumnWidth(3, min(self.table.columnWidth(3), 420))
+        self.table.resizeRowsToContents()
+        self.apply.setEnabled(all(combo.currentData() is not None for _, combo in self._choices))
 
     def _add_read_order(self, row: int, play: "DesignedPlay", formation: "DesignedFormation") -> None:
         """Four 1-5 spin boxes over the QB's Dropback node (pass plays only)."""
@@ -1656,11 +1910,11 @@ class FinalizePage(QWizardPage):
             spin.setToolTip(
                 "One of the Dropback node's four ordered 1-5 values — the quarterback's read "
                 "order. Retail sets them on every dropback; what each number selects is read "
-                "from the corpus, not witnessed in game."
+                "from the original plays and not seen in the game yet."
             )
             if screen:
                 spin.setToolTip("1 to 5 select assignment slots 6 to 10. First zero defaults to slot 7; "
-                                "later zeros skip reads. The final target is not forced. UNWITNESSED in play.")
+                                "later zeros skip reads. The quarterback may still throw to someone else. Not seen in the game yet.")
             box.addWidget(spin)
             spins.append(spin)
         self.table.setCellWidget(row, 4, holder)
@@ -1734,7 +1988,9 @@ class FinalizePage(QWizardPage):
         except Exception as exc:  # noqa: BLE001
             QMessageBox.warning(self, "Create a Play", f"Could not stage everything:\n\n{exc}")
             return
-        self.status.setText(f"✔ Staged {staged} item(s). Now Build the disc (about two minutes), then Launch.")
+        self.status.setText(f"✔ Staged {staged} item(s). For SOFTDRINK 2K28 with your plays, press Close and make the disc on Build & Share. "
+                            "“Make disc from project…” only puts your project's changes on the disc you opened (about two minutes)."
+                            + self.wiz.settle_books())
         self.build.setEnabled(True)
         self.apply.setEnabled(False)
 
@@ -1773,7 +2029,8 @@ class FinalizePage(QWizardPage):
         except Exception as exc:
             QMessageBox.warning(self, "Couldn't finish that", failure_body(exc))
             return
-        self.status.setText("Option reads staged with branch flags and expected opponent fixture. " + lib.OPTION_NOTICE)
+        self.status.setText("Option reads staged with branch flags and expected opponent fixture. " + lib.OPTION_NOTICE
+                            + self.wiz.settle_books())
         self.apply.setEnabled(False); self.build.setEnabled(True)
 
     def _defense_pack(self):
@@ -1827,7 +2084,8 @@ class FinalizePage(QWizardPage):
         except Exception as exc:
             QMessageBox.warning(self, "Couldn't finish that", failure_body(exc))
             return
-        self.status.setText("Defense staged with versioned Spy intent. " + lib.DEFENSE_EVIDENCE)
+        self.status.setText("Defense staged with versioned Spy intent. " + lib.DEFENSE_EVIDENCE + "."
+                            + self.wiz.settle_books())
         self.apply.setEnabled(False)
         self.build.setEnabled(True)
 

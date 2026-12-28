@@ -82,7 +82,7 @@ class RetailExecutableTests(unittest.TestCase):
 
     def test_only_site_bytes_and_section_digests_change(self) -> None:
         allowed = set()
-        for _label, off, before, _after in tr._sites(self.retail) + tr._code_sites(self.retail):
+        for _label, off, before, _after in tr._sites(self.retail) + tr._code_sites(self.retail) + tr._more(self.retail):
             allowed.update(range(off, off + len(before)))
         for section in tr._sections(self.retail):
             if section.index in self.receipt["sections_repinned"]:
@@ -90,6 +90,23 @@ class RetailExecutableTests(unittest.TestCase):
         changed = [i for i, (a, b) in enumerate(zip(self.retail, self.patched)) if a != b]
         self.assertTrue(changed)
         self.assertEqual([i for i in changed if i not in allowed], [])
+
+    def test_the_later_texts_lose_the_old_name_too(self) -> None:
+        self.assertEqual(len(tr.missing(self.retail)), len(tr.MORE_SITES))
+        self.assertEqual(tr.missing(self.patched), [])
+        for label, va, _slot, old, new in tr.MORE_SITES:
+            self.assertEqual(tr._read_text(self.retail, va), old, label)
+            self.assertEqual(tr._read_text(self.patched, va), new, label)
+            self.assertNotIn("crib", new.lower(), label)
+
+    def test_a_disc_with_only_the_first_texts_is_brought_up_to_date(self) -> None:
+        earlier = bytearray(self.patched)
+        for _label, off, before, _after in tr._more(self.retail):
+            earlier[off:off + len(before)] = before
+        self.assertEqual(tr.status(bytes(earlier)), "applied")
+        again, receipt = tr.apply(bytes(earlier))
+        self.assertEqual(again, self.patched)
+        self.assertEqual(len(receipt["edits"]), len(tr.MORE_SITES))
 
     def test_pointers_and_descriptors_are_untouched(self) -> None:
         import struct

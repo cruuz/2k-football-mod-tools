@@ -50,7 +50,16 @@ class PlanningTests(unittest.TestCase):
             'budget': {('nfl2k5_champions', 'code', 0), ('nfl2k5_scorebug_runtime', 'code', 0),
                        ('nfl2k5_star_career', 'data', 0),
                        ('nfl2k5_cpu_money_downs_late_state', 'data', 0),
-                       ('nfl2k5_module_loader', 'data', 0)},
+                       ('nfl2k5_module_loader', 'data', 0),
+                       # b81: line play and the player pieces (128 MB) are late owners; behind M3's code they no longer fit
+                       # the v3 code run and stand in the pool
+                       # (the sprint limit and easier running too, since the practice owners stand in front of them)
+                       ('nfl2k5_carrier_burst', 'code', 0), ('nfl2k5_person_runs', 'code', 0),
+                       ('nfl2k5_line_play', 'code', 0), ('nfl2k5_guardian_cap_nxt', 'code', 0),
+                       ('nfl2k5_equipment_pieces', 'code', 0), ('nfl2k5_hair_pieces', 'code', 0),
+                       ('nfl2k5_helmet_types', 'code', 0),
+                       ('nfl2k5_super_bowl_patch', 'code', 0),
+                       ('nfl2k5_qb_break', 'code', 0)},      # b81: 224 bytes, small enough for the v3 code run without M3
         }
         for label, requests in unions:
             with self.subTest(owners=sorted({r[0] for r in requests})):
@@ -100,12 +109,102 @@ class PlanningTests(unittest.TestCase):
                 #   full:   b780 pres2: 4,096 + sprite 6,336 + champions 5,632 = 16,064 -> 4 pages (was 3 with k128 + champions)
                 #   budget: b780 pres2: 4,096 + sprite 6,336 + champions 5,632 + star_career data 4,096 + the 8-byte
                 #           money-downs state word + module loader data 32 -> 5 pages (the same count as before)
+                #   Beta 81 (f2338d527, 0b04dc42c): the budget union also carries rows at fixed pool addresses, the two
+                #   gadget slots and the Coach Matchup card (space.LINEUP_SLOT_VA) and the simulated QB injury bank on
+                #   the page after the card. Those rows end the pool at 29 pages before and after the promotion, so
+                #   the directory page and the spills are measured by themselves: still 2 pages before, 5 after.
+                #   Beta 81 qb34 (90b2b7d36): the budget union also carries the quarterback room, three pages at the
+                #   fixed address space.QB_ROOM_VA after the franchise ownership page. It is now the last fixed row, so
+                #   the pool ends with it: 33 pages before and after the promotion (measured: 12,435,456 B files).
+                #   The 128 MB model already charges those pages (nfl2k5_memory_budget.xbe_resident, owner qb_room).
+                #   Beta 81 qb34 trades (C20, merge queue item 13): the trades owner's page follows the room
+                #   (space.QB_TRADES_VA); the fixed quarterback span (space.QB_FIXED_SPAN) now ends the pool: 34 pages.
+                #   Beta 81 helmet sides (53ad042ea, merge queue item 18): one fixed page for the route-5 owner right after
+                #   the quarterback span (space.HELMET_SIDES_VA), so in-place additions keep working: 35 pages.
+                #   Beta 81 sportscenter (review S1): the budget union (dormant_union) also carries SportsCenter news,
+                #   one fixed page at space.SPORTSCENTER_NEWS_VA (0x1533000, its own step-over): the pool's end,
+                #   41 pages.
+                #   Beta 81 awards (integration, #38): the award vote's fixed page (space.AWARDS_VA, 0x1531000) lies below
+                #   the news page, so the pool still ends with SportsCenter news: 41 pages.
+                #   Beta 81 integration task 7: the union also carries the modern numbers (0x1530000), simulated outcomes
+                #   (0x1534000) and franchise ownership (0x1528000) fixed pages; the outcomes page now ends the pool: 42
+                #   pages. The memory model already charges each (nfl2k5_memory_budget.BUILD_OWNER_BYTES).
+                #   Beta 81 #45: team building's pace page, seven fixed pages at space.TEAM_BUILDING_PACE_VA (0x1535000)
+                #   right after the outcomes page, now ends the pool: 49 pages (team building is 128 MB only, eb519dc5b).
                 self.assertEqual(before['regions'][:6], after['regions'][:6])
+                injury_va = -(-(space.BACKFIELD_VA + space.BACKFIELD_REQUEST[2]) // space.PAGE) * space.PAGE
+                self.assertGreaterEqual(space.QB_ROOM_VA, injury_va + space.QB_INJURY_REQUEST[2])
+                self.assertEqual(space.QB_FIXED_SPAN, (space.QB_ROOM_VA, space.QB_TRADES_VA + space.QB_TRADES_SIZE))
+                self.assertEqual(space.HELMET_SIDES_VA, space.QB_FIXED_SPAN[1])
+                self.assertEqual(space.SPORTSCENTER_NEWS_VA, 0x1533000)
+                self.assertEqual(space.SIM_OUTCOMES_VA, space.SPORTSCENTER_NEWS_VA + space.SPORTSCENTER_NEWS_SIZE)
+                self.assertEqual(space.TEAM_BUILDING_PACE_VA, space.SIM_OUTCOMES_VA + space.SIM_OUTCOMES_SIZE)
+                # merge round 3: the union's last fixed pages are now stream-art's (0x1544000, 0x1545000) and comp
+                # picks' (0x1546000, 0x1547000), six pages past the W^X tail page (0x1541000): 55 -> 61 pages
+                # b81 sim-int-tail: the interception roll's page (0x1550000) now ends the union: 61 -> 70 pages
+                # b81-playbooks: the pages below are full, so the play calling's 256 state bytes stand on the page behind it
+                # the Super Bowl sites together with Majestic 13's light tables, always the last owner, on the next one:
+                # 70 -> 72 pages. Coach's Pick stands between them, two code pages and one for its state: 75 pages; the caps
+                # of the rookies share Majestic 13's page. The 2-Minute Drill's words have a page without code (12/23): 77 pages
+                # which pushes the small code owners behind it past the last fixed page as well. The broadcast look (call screen, last play card, pause
+                # menu, play art on the field) ends the list with 16 more pages, its first bytes on Majestic 13's: 93
+                # Rain and snow, in front of Majestic 13's tables, take three more: 96. The menus end the list with thirty-five more: 131
+                behind = {'nfl2k5_carrier_burst': 1, 'nfl2k5_person_runs': 1, 'nfl2k5_line_play': 1, 'nfl2k5_guardian_cap_nxt': 1,
+                          'nfl2k5_equipment_pieces': 1, 'nfl2k5_hair_pieces': 2, 'nfl2k5_helmet_types': 1, 'nfl2k5_super_bowl_patch': 1,
+                          'nfl2k5_play_calling_state': 1, 'nfl2k5_coach_pick': 2, 'nfl2k5_coach_pick_state': 1,
+                          'nfl2k5_rookie_caps': 1, 'nfl2k5_super_bowl_sites': 1, 'nfl2k5_rain_snow': 2,
+                          'nfl2k5_rain_snow_tables': 1, 'nfl2k5_rain_snow_state': 1, 'nfl2k5_snow_ground': 1,
+                          'nfl2k5_majestic13_rig': 1,
+                          'playcall_look': 8, 'nfl2k5_last_play_look': 1, 'pause_look': 3, 'nfl2k5_field_route_look': 5,
+                          'nfl2k5_menu_look': 35}      # b82: thirty-two pages of code, three of state
+                fixed_end = space.SIM_INT_TAIL_VA + space.SIM_INT_TAIL_SIZE
+                # the areas of the menus (b82) stand behind all of these; their places follow their programs, so their pages are
+                # counted from the rows and only the owners are named. Without them the budget is still 131 pages.
+                menus = {'nfl2k5_gamecast_live', 'nfl2k5_roster_table', 'nfl2k5_mynfl_pages', 'nfl2k5_create_pages', 'nfl2k5_player_card',
+                         'nfl2k5_moments_look', 'nfl2k5_moments_look_state', 'nfl2k5_game_ticker', 'nfl2k5_loading_show', 'nfl2k5_rest_pages',
+                         'nfl2k5_profile_pages', 'nfl2k5_controller_assign', 'nfl2k5_fantasy_leaders', 'nfl2k5_team_select', 'audible_look',
+                         'nfl2k5_new_league', 'nfl2k5_new_league_state', 'nfl2k5_open_catch', 'nfl2k5_qb_break'}
+                own_end = fixed_end + 61 * space.PAGE
+                self.assertEqual(space.SCALE3_FILE_SIZE + own_end - space.POOL_VA, space.SCALE3_FILE_SIZE + 131 * space.PAGE)
+                area_rows = [row for row in after['allocations'] if row['va'] >= fixed_end and row['owner'] in menus]
+                budget_end = max([own_end] + [(max(self.pages(row)) + 1) * space.PAGE for row in area_rows])
+                budget_size = space.SCALE3_FILE_SIZE + budget_end - space.POOL_VA
+                self.assertGreater(space.AWARDS_VA, space.HELMET_SIDES_VA + space.HELMET_SIDES_SIZE - 1)
+                self.assertLess(space.AWARDS_VA, space.SPORTSCENTER_NEWS_VA)
                 expected_size = {'full': space.SCALE3_FILE_SIZE + 4 * space.PAGE,
-                                 'budget': space.SCALE3_FILE_SIZE + 5 * space.PAGE}.get(label, space.SCALE3_FILE_SIZE)
+                                 'budget': budget_size}.get(label, space.SCALE3_FILE_SIZE)
                 self.assertEqual(after['file_size'], expected_size)
                 if label == 'budget':
-                    self.assertEqual(before['file_size'], space.SCALE3_FILE_SIZE + 2 * space.PAGE)
+                    self.assertEqual(before['file_size'], budget_size)
+                    # Counted from the rows, not by hand: the promotion adds exactly the pages its spilled owners stand on,
+                    # and the pages in use before it are those of the owners that never had room in v3. The limit itself is
+                    # the file size above: past the last fixed page only the owners named there, on as many pages.
+                    grown = self.pool_pages(after) - self.pool_pages(before)
+                    self.assertTrue(grown)
+                    self.assertLessEqual(grown, {page for row in after['allocations']
+                                                 if (row['owner'], row['kind'], row.get('owner_offset', 0)) in spilled
+                                                 for page in self.pages(row)})
+                    self.assertLess(max(self.pool_pages(after)), budget_end // space.PAGE)
+                    self.assertEqual({row['owner'] for row in area_rows}, menus)
+                    last = [row for row in after['allocations'] if row['va'] >= fixed_end and row['owner'] not in menus]
+                    self.assertEqual({owner: len({page for row in last if row['owner'] == owner for page in self.pages(row)})
+                                      for owner in {row['owner'] for row in last}}, behind)
+                    self.assertEqual(len({page for row in last for page in self.pages(row)}), 61)
+                    row = next(a for a in before['allocations'] if a['owner'] == space.IR_SCREEN_STATE_OWNER)
+                    self.assertEqual((row['va'], row['size']), (0x153C000, space.IR_SCREEN_STATE_SIZE))
+                    fixed = {**space.LINEUP_SLOT_VA, space.QB_INJURY_REQUEST[:2]: injury_va,
+                             space.QB_ROOM_REQUEST[:2]: space.QB_ROOM_VA,
+                             space.QB_TRADES_REQUEST[:2]: space.QB_TRADES_VA,
+                             space.HELMET_SIDES_REQUEST[:2]: space.HELMET_SIDES_VA,
+                             space.SPORTSCENTER_NEWS_REQUEST[:2]: space.SPORTSCENTER_NEWS_VA,
+                             space.AWARDS_REQUEST[:2]: space.AWARDS_VA,
+                             space.MODERN_NUMBERS_REQUEST[:2]: space.MODERN_NUMBERS_VA,
+                             space.SIM_OUTCOMES_REQUEST[:2]: space.SIM_OUTCOMES_VA,
+                             (space.FRANCHISE_OWNERSHIP, "code"): space.FRANCHISE_OWNERSHIP_VA,
+                             (space.TEAM_BUILDING_PACE_OWNER, "code"): space.TEAM_BUILDING_PACE_VA}
+                    for report in (before, after):
+                        self.assertEqual({(a['owner'], a['kind']): a['va'] for a in report['allocations']
+                                          if (a['owner'], a['kind']) in fixed}, fixed)
                 elif label == 'full':
                     self.assertEqual(before['file_size'], space.SCALE3_FILE_SIZE)
                 else:
@@ -115,6 +214,19 @@ class PlanningTests(unittest.TestCase):
                                      ('pool', expected_size - space.SCALE3_FILE_SIZE))
                 else:
                     self.assertEqual(len(after['regions']), 6)
+
+    @staticmethod
+    def pages(row):
+        return range(row['va'] // space.PAGE, (row['va'] + row['size'] - 1) // space.PAGE + 1)
+
+    @classmethod
+    def pool_pages(cls, report):
+        """The pool pages used by the directory page and the spills, leaving out the rows at fixed pool addresses."""
+        # b81 integration: every owner at a fixed pool address (the lanes' pages included), not a hand-kept list
+        fixed = {*space.LINEUP_SLOT_VA, space.QB_INJURY_REQUEST[:2]}
+        fixed |= {(owner, kind) for owner in space.FIXED_PAGE_OWNERS for kind in ("code", "data", "read_only")}
+        return {page for a in report['allocations'] if a['va'] >= space.POOL_VA and (a['owner'], a['kind']) not in fixed
+                for page in cls.pages(a)}
 
     def test_separate_rw_request_is_fixed_and_capacity_is_not_borrowed(self):
         for request in ((mode.EXTRA_OWNER, 'data', 8192, 16),

@@ -53,7 +53,7 @@ Not in the engine at all (no detector, no record): illegal formation, illegal sh
 field, illegal contact, illegal use of hands, horse collar, taunting. Excessive crowd noise (idx 22)
 and the second fair-catch record (idx 17) have no call site and never fire.
 
-Calibration (Noah, in game, retail defaults): six CPU-vs-CPU games (coach or demo mode; Practice ->
+Calibration (the owner, in game, retail defaults): six CPU-vs-CPU games (coach or demo mode; Practice ->
 Scrimmage does not count, penalties are disabled when the mode word 0xE5FF80 < 4), tally flags by
 type from the play log / referee announcements, then scale each table's 0.5 knot by
 ``nfl_rate / measured_rate`` (clamped to the 1.0 knot). NFL 2024 per team-game (nflpenalties.com):

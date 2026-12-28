@@ -18,6 +18,7 @@ from unicorn.x86_const import (UC_X86_REG_EAX, UC_X86_REG_EBX, UC_X86_REG_ECX, U
 
 STOP = 0x03000000
 STACK = 0x02F00004  # deliberately unaligned entry; runtime must align its material
+STACK_BASE, STACK_SIZE = 0x02EF0000, 0x11000
 HEAP = 0x02000000
 ENTITIES = 0x00B3EF60
 MODEL = HEAP + 0x1000
@@ -26,6 +27,7 @@ MATERIAL = HEAP + 0x3000
 POWER_MATERIAL = HEAP + 0x4000
 INSTANCE = HEAP + 0x5000
 CONTEXT = HEAP + 0x6000
+CAMERA = HEAP + 0x8000
 PUSH_BUFFER = HEAP + 0x10000
 
 
@@ -35,7 +37,9 @@ class Machine:
         self.uc.mem_map(0x10000, 0x1000000)
         for s in _sections(payload):
             self.uc.mem_write(s.virtual_address, payload[s.raw_offset:s.raw_offset+s.raw_size])
-        self.uc.mem_map(HEAP, 0x1100000)
+        self.uc.mem_map(HEAP, 0xE00000)
+        # the thread's stack with nothing mapped behind it, as on the console: a store past the frame stops the run
+        self.uc.mem_map(STACK_BASE, STACK_SIZE)
         self.uc.mem_protect(0x11000, 0x40F000, UC_PROT_READ | UC_PROT_EXEC)
         self.uc.reg_write(UC_X86_REG_FPCW, 0x37F)
         self.uc.reg_write(UC_X86_REG_ESP, STACK)
@@ -47,7 +51,8 @@ class Machine:
         self.strips = []
         self.trace = []
         self._pending = None
-        self._star_entity = None
+        self._draws = []
+        self.instructions = 0
         self.set32(0xE5FC50, 1)
         self.set32(0xE5FF80, 4)
         self.set32(0xE602B8, 0xC)
@@ -63,7 +68,16 @@ class Machine:
         self.set32(MATERIAL + 0x30, HEAP + 0x7000)
         self.set32(MATERIAL + 0x60, 0x245F0008)
         self.set32(MATERIAL + 0x70, 0x02060203)
+        self.camera()
         self.uc.hook_add(UC_HOOK_CODE, self._hook)
+
+    def camera(self, area=900.0, matrix=None):
+        """The scene camera's world-to-screen matrix (row vectors): by default straight down, with a square metre of
+        turf covering ``area`` pixels."""
+        scale = area ** .5 / 100
+        self.set32(0xA6AFB4, CAMERA)
+        self.uc.mem_write(CAMERA + 0xF0, struct.pack('<16f', *(matrix or (
+            scale, 0, 0, 0,  0, 0, 0, 0,  0, scale, 0, 0,  320, 240, 0, 1))))
 
     def set32(self, address, value):
         self.uc.mem_write(address, struct.pack('<I', value & 0xFFFFFFFF))
@@ -81,10 +95,13 @@ class Machine:
         self.uc.reg_write(UC_X86_REG_EIP, self.u32(sp))
 
     def _hook(self, uc, address, size, _):
+        self.instructions += 1
         if address in (ps.GATE_VA, 0xF9030, 0xF9320, 0xF8880, *ps.SYMBOLS.values()):
             self.trace.append(address)
         if address == ps.SYMBOLS['star_draw']:
-            self._star_entity = uc.reg_read(UC_X86_REG_ESI)
+            # (entity, pass, first vertex): one batch holds every star, so each player's run is found by its start
+            self._draws.append((uc.reg_read(UC_X86_REG_ESI), uc.reg_read(UC_X86_REG_EBX),
+                                self.u32(0xA6B284) if self._pending is not None else 0))
         if address == 0x83940:
             self.ret(int(self.replay_camera))  # replay predicate; real caller branch executes
         elif address == ps.DRAW_CALL_VA + 5:
@@ -115,7 +132,7 @@ class Machine:
             self._pending = {'primitive': self.u32(sp + 4), 'transform': self.u32(sp + 12),
                              'vertex_mode': uc.reg_read(UC_X86_REG_ECX),
                              'world_mode': uc.reg_read(UC_X86_REG_EDX),
-                             'entity': self._star_entity, 'material_address': material,
+                             'material_address': material,
                              'material': bytes(uc.mem_read(material, 128)), 'vertices': []}
             self.set32(CONTEXT + 0x318, 4)
             self.set32(0xA6B274, CONTEXT)
@@ -126,16 +143,35 @@ class Machine:
             self.ret(0, 12)
         elif address == 0x2CA00 and self._pending is not None:
             count = self.u32(0xA6B284)
-            raw = bytes(uc.mem_read(PUSH_BUFFER, count * 28))
+            # The writer closes a packet of 0x1818 method data past 0x7F1 dwords and starts the next one after its header.
+            stop, at, raw = self.u32(0xA6B27C), PUSH_BUFFER, b''
+            open_packet = self.u32(0xA6B280)
+            while at < stop:
+                words = (stop - at) // 4 if at == open_packet else self.u32(at - 4) >> 18 & 0x7FF
+                raw += bytes(uc.mem_read(at, words * 4))
+                at += words * 4 + 4
+            assert len(raw) == count * 28, 'push-buffer packets do not add up'
             for i in range(count):
                 x, y, z, marker, color, u, v = struct.unpack_from('<3f4I', raw, i * 28)
                 self._pending['vertices'].append((x, y, z, color))
+            ends = [d[2] for d in self._draws[1:]] + [count]
+            self._pending['stars'] = [{'entity': e, 'pass': p, 'vertices': self._pending['vertices'][a:b]}
+                                      for (e, p, a), b in zip(self._draws, ends)]
+            self._pending['push_bytes'] = stop - PUSH_BUFFER
+            self._draws = []
             self.strips.append(self._pending)
             self._pending = None
             # Execute the actual end/flush too; its RDTSC timing helper is pure.
 
-    def entities(self, tags, *, controlled=(), mode=4, inactive=(), missing_record=(), missing_body=(), cycle=False):
+    def entities(self, tags, *, controlled=(), mode=4, inactive=(), missing_record=(), missing_body=(), cycle=False,
+                 away=(), clubs=(('00', 0), ('30', 0))):
+        """``away``: indices on side 1; ``clubs``: the (art code or None, team kind) of the home and away records."""
         tags = list(tags)
+        for side, (code, kind) in enumerate(clubs):
+            team, text = 0xB30864 + 500 * side, HEAP + 0x90000 + 0x20 * side
+            self.uc.mem_write(text, (code or '').encode('utf-16le') + b'\0\0')
+            self.set32(team+0x10C, text if code is not None else 0)
+            self.set32(team+0x128, kind)
         if len(tags) > ps.ENTITY_LIMIT:
             raise ValueError('the retail entity array has 22 slots')
         self.set32(0xE5FF80, mode)
@@ -154,7 +190,7 @@ class Machine:
             self.set32(e+0x10, stats)
             self.uc.mem_write(e+0x2C, b'\x06')
             self.set32(e+0x30, e+0x50 if i+1 < len(tags) else (ENTITIES if cycle else 0))
-            self.set32(e+0x38, HEAP + 0x80000)  # pure is-user-body predicate misses
+            self.set32(e+0x38, 0xE5FC60 if i in away else 0xE5FC20)  # the match side; its user field is zero
             self.set32(e+0x3C, record if i not in missing_record else 0)
             self.set32(e+0x48, int(i in inactive))
             self.uc.mem_write(record+0x53, bytes([int(tag)]))
@@ -165,7 +201,7 @@ class Machine:
             self.uc.mem_write(body+0x230, struct.pack('<3f', x+4, 0, z+6))
         return [ENTITIES+0x50*i for i in range(len(tags))]
 
-    def run(self, entry, *, ecx=0, edx=0, eax=0, args=(), budget=100000):
+    def run(self, entry, *, ecx=0, edx=0, eax=0, args=(), budget=2_000_000):
         self.uc.reg_write(UC_X86_REG_ECX, ecx)
         self.uc.reg_write(UC_X86_REG_EDX, edx)
         self.uc.reg_write(UC_X86_REG_EAX, eax)

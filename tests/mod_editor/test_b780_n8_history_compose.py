@@ -21,10 +21,14 @@ own reroute still works, and with a career active the History screen still opens
 and quits natively; the playlist queues music on events 1 and 3 of the History screens; the playlist's 24 named native
 routes (``test_nfl2k5_music_playlist_contexts``) run in the composed executable.
 
-``NFL2K5_N8_BUILT_XBE`` (optional): the default.xbe of a real Studio build; the same status and native checks run on it.
+``NFL2K5_N8_BUILT_XBE`` takes the real all-owner build's default.xbe for the strict status and native checks.
+``NFL2K5_N8_STANDARD_RECEIPT`` takes a standard Studio build receipt. Its recorded image and final PLAY scores
+identify the executable for the standard profile and, when the all-owner XBE is absent, the shared native checks.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import struct
 import sys
@@ -86,6 +90,40 @@ def compose(order=BUILD_ORDER, *, reserve_history=None) -> bytes:
     return payload
 
 
+def w5_sites(payload) -> list:
+    """(label, VA, retail bytes, W5 bytes) of the stream-history W5 Comeback Player of the Year sites (the vote hook at
+    0x115A30 and the six Season Awards menu table sites) when this release's History screen is installed, else [].
+    stream-history's review (REVIEW_fizz.txt, W5: MERGE) is the record that those bytes are intended: the vote replaces
+    retail 0x115A30 and the menu grows from seven to eight entries. A previous-release or absent screen keeps all of them
+    retail, so it returns nothing and the guarded spans must read as retail."""
+    if hist.status(payload) != "applied":
+        return []
+    found = hist.allocations(payload)
+    ro = XbeImage(payload).read(found["read_only"]["va"], found["read_only"]["size"])
+    names = {label for label, *_ in hist.CPOY_SITE_TABLE}
+    return [row for row in hist.sites(found["code"]["va"], found["read_only"]["va"], hist.ro_rows_offset(ro))
+            if row[0] in names]
+
+
+def assert_guarded_spans_are_retail(test, payload, retail, companions):
+    """Every History screen guarded span reads as retail once the hooks that are allowed there are put back: the
+    screen's own two sites, the companions' exact hooks and, exactly when W5 is applied, W5's seven sites. W5 bytes
+    anywhere else, or W5 sites that are only partly written, are not accepted."""
+    image = XbeImage(payload)
+    w5 = w5_sites(payload)
+    for label, va, before, after in w5:                       # all seven are applied, none half-written
+        test.assertEqual(image.read(va, len(after)), after, label)
+        test.assertNotEqual(before, after, label)
+    own = [(label, va, before, None) for label, va, before, _kind in hist.SITE_TABLE] + [(l, v, b, None) for l, v, b, _ in w5]
+    for name, va, size in hist.GUARDS:
+        raw = bytearray(image.read(va, size))
+        for _label, at, before, _after in companions + own:
+            if va <= at < va + size:
+                raw[at - va:at - va + len(before)] = before
+        test.assertEqual(bytes(raw), retail.read(va, size), name)
+    return w5
+
+
 def expected_status(name, order):
     return "hosted" if name == "player_progress" and "footer" in order else "applied"
 
@@ -99,6 +137,40 @@ def built_xbe() -> bytes:
     if len(data) > 16 * 1024 ** 2:
         raise AssertionError("NFL2K5_N8_BUILT_XBE must be a default.xbe, not a disc image")
     return data
+
+
+def built_without_playlist(payload) -> bool:
+    """True when the disc's own receipt (NFL2K5_B81_FINAL_RECEIPT) says the menu playlist was not chosen, as in the
+    release (the original menu music). The executable must then hold none of it; without a receipt the playlist is
+    expected, so a chosen playlist that is missing still fails."""
+    path = os.environ.get("NFL2K5_B81_FINAL_RECEIPT")
+    if not path or json.loads(Path(path).read_text(encoding="utf-8"))["plan"]["music_shuffle"] is not False:
+        return False
+    state = _modules()["playlist"].status(payload)
+    if state != "retail":
+        raise AssertionError(f"The receipt has the menu playlist off, but the executable reads {state!r}")
+    return True
+
+
+def standard_build():
+    from mod_editor.core import mod_build
+    path = os.environ.get("NFL2K5_N8_STANDARD_RECEIPT")
+    if not path:
+        raise unittest.SkipTest("NFL2K5_N8_STANDARD_RECEIPT (the standard Studio build receipt) is not set")
+    receipt = json.loads(Path(path).read_text(encoding="utf-8"))
+    payload = mod_build._xbe_bytes(Path(receipt["target"]))
+    scores = receipt["playbook_scoring"]
+    if not (receipt["result"]["container"] == "xiso" and scores["status"] == "applied" and scores["faults"] == 0
+            and scores["books"] == len(scores["results"]) and scores["results"]
+            and {row["xbe_sha256"] for row in scores["results"]} == {hashlib.sha256(payload).hexdigest()}):
+        raise AssertionError("The Studio receipt must identify the scored executable in its final image")
+    return receipt["plan"], payload
+
+
+def built_native_xbe():
+    if not os.environ.get("NFL2K5_N8_BUILT_XBE") and os.environ.get("NFL2K5_N8_STANDARD_RECEIPT"):
+        return standard_build()[1]
+    return built_xbe()
 
 
 class CompositionTests(unittest.TestCase):
@@ -153,15 +225,33 @@ class CompositionTests(unittest.TestCase):
                       [tuple(s) for s in m["my_career"].sites(code["va"], data["va"])])
         self.assertEqual(m["module_loader"].sites(m["module_loader"].allocation(self.full)[0]["va"])[0][1:],
                          found[1][1:])
-        # the guarded spans hold nothing else that differs from retail
+        # the guarded spans hold nothing else that differs from retail, except W5's seven sites (applied here)
+        w5 = assert_guarded_spans_are_retail(self, self.full, XbeImage(self.retail), found)
+        self.assertEqual([label for label, *_ in w5], [label for label, *_ in hist.CPOY_SITE_TABLE])
+        self.assertEqual(w5[0][3][0], 0xE9)                                   # the vote is a jump into the owner's code
+        self.assertEqual([row[3] for row in w5 if row[0].endswith("_max")], [b"\x07", b"\x07"])   # eight entries, not seven
+        self.assertEqual(w5[0][1], 0x115A30)
+
+    def test_w5_bytes_are_accepted_only_when_w5_is_applied(self):
+        """The guard stays strict: with no History screen (or a half-written W5) the same spans must be retail."""
         retail = XbeImage(self.retail)
-        own = [(label, va, before, None) for label, va, before, _kind in hist.SITE_TABLE]
-        for name, va, size in hist.GUARDS:
-            raw = bytearray(image.read(va, size))
-            for _label, at, before, _after in found + own:
-                if va <= at < va + size:
-                    raw[at - va:at - va + len(before)] = before
-            self.assertEqual(bytes(raw), retail.read(va, size), name)
+        no_history = compose(("playlist",))
+        self.assertEqual(w5_sites(no_history), [])
+        assert_guarded_spans_are_retail(self, no_history, retail, hist.companion_sites(no_history))
+        w5 = w5_sites(self.full)
+        for label, va, _before, after in w5:
+            with self.subTest(label):
+                # W5's bytes on an image where W5 is not applied are a foreign change, not an accepted hook
+                stray = repin_edit(no_history, va, after)
+                self.assertEqual(w5_sites(stray), [])
+                with self.assertRaises(AssertionError):
+                    assert_guarded_spans_are_retail(self, stray, retail, hist.companion_sites(stray))
+                # and one W5 site back to retail on the applied image makes the screen foreign: never half applied
+                half = repin_edit(self.full, va, _before)
+                self.assertEqual(hist.status(half), "foreign")
+                self.assertEqual(w5_sites(half), [])
+                with self.assertRaises(AssertionError):
+                    assert_guarded_spans_are_retail(self, half, retail, hist.companion_sites(half))
 
     def test_replay_is_a_no_op(self):
         again, receipt = hist.install(self.full, seed=hist.load_seed(), xtnd_ptr_va=hist.footer_pointer_va(self.full))
@@ -256,6 +346,10 @@ class NativeTests(unittest.TestCase):
         return compose()
 
     @classmethod
+    def without_playlist(cls) -> bool:
+        return False
+
+    @classmethod
     def setUpClass(cls):
         from tests.mod_editor.test_nfl2k5_my_career_frontend import retail_roster
         cls.image_bytes = cls.payload()
@@ -269,9 +363,11 @@ class NativeTests(unittest.TestCase):
         cls.history_descriptor = ro + hist.ro_history_descriptor(content)
         cls.box_descriptor = ro + hist.ro_field(content, "box_descriptor")
         cls.loader_code, cls.loader_data = (a["va"] for a in m["module_loader"].allocation(cls.image_bytes))
-        code, data, read_only = m["playlist"].sites(cls.image_bytes)
-        cls.playlist_state = data["va"]
-        cls.playlist_labels = m["playlist"].code_for(code["va"], data["va"], read_only["va"])[1]
+        cls.with_playlist = not cls.without_playlist()
+        if cls.with_playlist:
+            code, data, read_only = m["playlist"].sites(cls.image_bytes)
+            cls.playlist_state = data["va"]
+            cls.playlist_labels = m["playlist"].code_for(code["va"], data["va"], read_only["va"])[1]
         cls.header = m["module_loader"].header_va(cls.image_bytes)
 
     def machine(self):
@@ -289,7 +385,8 @@ class NativeTests(unittest.TestCase):
                                          begin=va, end=va))
         count("mycareer_push", m.labels["mode_dispatch"])
         count("loader_gate", self.loader_code)
-        count("playlist_event", self.playlist_labels["screen_event"])
+        if self.with_playlist:
+            count("playlist_event", self.playlist_labels["screen_event"])
         count("hist_enter", self.at["hist_enter"])
         count("hist_input", self.at["hist_input"])
         m.uc.mem_map(self.FAKE_KERNEL, 0x1000)
@@ -298,20 +395,30 @@ class NativeTests(unittest.TestCase):
         m.loads = []
         m.stubs.append(m.uc.hook_add(m.u.UC_HOOK_CODE, lambda *_: m.loads.append(m.get(m.reg("ESP") + 4)),
                                      begin=self.FAKE_KERNEL, end=self.FAKE_KERNEL))
-        m.put(self.playlist_state, 1)                                    # the playlist has started
         m.queued = []
-        m.replace_stub(self.playlist_labels["enqueue"], lambda: (m.queued.append(m.top()), m.ret()))
+        if self.with_playlist:
+            m.put(self.playlist_state, 1)                                # the playlist has started
+            m.replace_stub(self.playlist_labels["enqueue"], lambda: (m.queued.append(m.top()), m.ret()))
         return m
+
+    def history_row(self, m):
+        """TEAM HISTORY is the last row of ESPN.com: the thirteenth, or the fourteenth on a disc with Fantasy Leaders."""
+        rows = m.get(hist.ESPN_ROWS_FIELD)
+        found = [n for n in range(hist.ESPN_RETAIL_ROWS + 2) if m.get(rows + n * hist.ESPN_ROW_SIZE + 8) == self.history_descriptor]
+        self.assertEqual(len(found), 1)
+        self.assertIn(found[0], (hist.ESPN_RETAIL_ROWS, hist.ESPN_RETAIL_ROWS + 1))
+        self.assertEqual(m.get(rows + (found[0] + 1) * hist.ESPN_ROW_SIZE), 3)      # nothing stands behind it
+        return found[0]
 
     def test_team_history_row_opens_through_mycareer_the_loader_and_the_playlist(self):
         m = self.machine()
         m.call(0x6E390, ecx=m.manager, edx=hist.ESPN_DESCRIPTOR, budget=5_000_000)
         self.assertEqual((m.depth(), m.top()), (1, hist.ESPN_DESCRIPTOR))
         self.assertEqual((m.hits["mycareer_push"], m.hits["loader_gate"]), (1, 1))
-        m.select(hist.ESPN_RETAIL_ROWS, budget=5_000_000)              # A on TEAM HISTORY: the game's own row push
+        m.select(self.history_row(m), budget=5_000_000)                # A on TEAM HISTORY: the game's own row push
         self.assertEqual((m.depth(), m.top()), (2, self.history_descriptor))
         self.assertEqual((m.hits["mycareer_push"], m.hits["loader_gate"], m.hits["hist_enter"]), (2, 2, 1))
-        self.assertEqual(m.queued.count(self.history_descriptor), 2)    # events 1 and 3 of the History screen
+        self.assertEqual(m.queued.count(self.history_descriptor), 2 if self.with_playlist else 0)    # events 1 and 3 of the History screen
         self.assertEqual(m.get(self.state), 0)
         m.frame(0x1000)                                                 # Black: the next page
         self.assertEqual(m.get(self.state), 1)
@@ -334,7 +441,7 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(m.call(self.at["hist_schedule_x"], ecx=m.manager, edx=0, budget=5_000_000), 1)
         self.assertEqual((m.depth(), m.top()), (1, self.box_descriptor))
         self.assertEqual((m.hits["mycareer_push"], m.hits["loader_gate"]), (1, 1))
-        self.assertEqual(m.queued, [self.box_descriptor] * 2)
+        self.assertEqual(m.queued, [self.box_descriptor] * 2 if self.with_playlist else [])
         self.assertEqual([m.get(self.state + 4 * i) for i in (5, 6, 7)], [2, 3, 0])
         m.frame(0x200)
         self.assertEqual((m.depth(), m.top()), (0, 0x515660))
@@ -350,7 +457,7 @@ class NativeTests(unittest.TestCase):
         m.replace_stub(m.labels["inline_active"], lambda: m.ret(1))
         depth = m.depth()
         m.call(0x6E390, ecx=m.manager, edx=hist.ESPN_DESCRIPTOR, budget=5_000_000)
-        m.select(hist.ESPN_RETAIL_ROWS, budget=5_000_000)
+        m.select(self.history_row(m), budget=5_000_000)
         self.assertEqual((m.depth(), m.top()), (depth + 2, self.history_descriptor))
         m.frame(0x200)
         m.frame(0x200)
@@ -419,27 +526,102 @@ class BuiltExecutableTests(unittest.TestCase):
     def test_every_owner_of_the_group_reads_applied(self):
         m = _modules()
         got = {name: m[name].status(self.payload) for name in BUILD_ORDER}
-        self.assertEqual(got, {n: expected_status(n, BUILD_ORDER) for n in BUILD_ORDER})
+        plain = built_without_playlist(self.payload)
+        wanted = {n: expected_status(n, BUILD_ORDER) for n in BUILD_ORDER}
+        self.assertEqual(got, {**wanted, "playlist": "retail"} if plain else wanted)
+        from mod_editor.core import nfl2k5_scorebug_runtime as scorebar
+        pause = ["scorebar_pause_background"] if scorebar.status(self.payload) == "applied" else []
         self.assertEqual([label for label, *_ in hist.companion_sites(self.payload)],
-                         ["mycareer_screen_push", "module_loader_screen_push", "playlist_screen_event"])
+                         ["mycareer_screen_push", "module_loader_screen_push",
+                          *([] if plain else ["playlist_screen_event"]), *pause])
+
+
+class BuiltStandardExecutableTests(unittest.TestCase):
+    def test_selected_owners_and_pause_scorebar_match_the_standard_build(self):
+        plan, payload = standard_build()
+        plain = built_without_playlist(payload)      # the release keeps the original menu music
+        self.assertIs(plan["music_shuffle"], not plain)
+        for option in ("my_career", "defensive_try", "honors_page", "my_career_home",
+                       "player_progress", "module_loader", "history_screen", "scorebug_runtime", "k128_memory"):
+            self.assertIs(plan[option], True, option)
+        footer = plan["franchise_history"]           # the saved season history: off in the October standard, on since beta 81
+        self.assertIsInstance(footer, bool)
+        owners = _modules()
+        expected = {name: expected_status(name, BUILD_ORDER) if footer else "applied" for name in BUILD_ORDER}
+        expected.update(**({} if footer else {"footer": "retail", "capture": "retail"}), **({"playlist": "retail"} if plain else {}))
+        self.assertEqual({name: owners[name].status(payload) for name in BUILD_ORDER}, expected)
+        (self.assertGreater if footer else self.assertEqual)(hist.footer_pointer_va(payload), 0)
+        self.assertEqual([label for label, *_ in hist.companion_sites(payload)],
+                         ["mycareer_screen_push", "module_loader_screen_push",
+                          *([] if plain else ["playlist_screen_event"]), "scorebar_pause_background"])
 
 
 class BuiltNativeTests(NativeTests):
     @classmethod
     def payload(cls) -> bytes:
-        return built_xbe()
+        return built_native_xbe()
+
+    @classmethod
+    def without_playlist(cls) -> bool:
+        return built_without_playlist(cls.image_bytes)
 
 
 class BuiltPlaylistRoutes(_playlist_routes()):
     @classmethod
     def setUpClass(cls):
-        cls.patched = built_xbe()
+        cls.patched = built_native_xbe()
+        if built_without_playlist(cls.patched):
+            raise unittest.SkipTest("this disc has the original menu music (its receipt: music_shuffle off), so there is no playlist to run")
 
-    @unittest.skip("its context matrix pins the retail Franchise desk table (0x522190), which Franchise Practice "
-                   "repoints in every SOFTDRINK build (event list 0x522194, rows 0x5221A0); the 24 routes run on the "
-                   "composed executable in PlaylistRoutesInTheComposedExecutable")
+    def assert_screen_descriptor(self, image, table, expected_sha256):
+        from mod_editor.core import nfl2k5_franchise_practice as practice, nfl2k5_pause_look as pause
+        if table in pause.MENUS and pause.status(self.patched) == "applied":
+            # the pause menu design owns one pointer of these two menus, nothing else in them
+            row = pause._allocation(self.patched)
+            before, after = next((old, new) for _label, at, old, new in pause._hooks(row["va"]) if at == table + 8)
+            screen = image.read(table, 40)
+            self.assertEqual(screen[8:12], after)
+            self.assertEqual(hashlib.sha256(screen[:8] + before + screen[12:]).hexdigest(), expected_sha256)
+            return
+        if table != practice.COACH_DESK_DESCRIPTOR_VA:
+            return super().assert_screen_descriptor(image, table, expected_sha256)
+        state = practice.status(self.patched)
+        if state == "retail":
+            return super().assert_screen_descriptor(image, table, expected_sha256)
+        self.assertEqual(state, "applied")
+        expected = bytearray(XbeImage(retail_xbe()).read(table, 40))
+        self.assertEqual(hashlib.sha256(expected).hexdigest(), expected_sha256)
+        owned = {"coach_desk_hook_pointer", "coach_desk_row_pointer"}
+        descriptor_sites = [(key, at, before, after) for key, at, before, after in practice.sites()
+                            if table <= at < table + len(expected)]
+        self.assertEqual({key for key, *_ in descriptor_sites}, owned)
+        for _, at, before, after in descriptor_sites:
+            offset = at - table
+            self.assertEqual(expected[offset:offset + len(before)], before)
+            expected[offset:offset + len(before)] = after
+        self.assertEqual(image.read(table, len(expected)), expected)
+
     def test_each_named_policy_transition(self):
-        pass
+        self.patched = built_xbe()
+        super().test_each_named_policy_transition()
+
+    def test_standard_build_named_policy_transitions(self):
+        _, self.patched = standard_build()
+        super().test_each_named_policy_transition()
+
+    def test_standard_desk_rejects_changed_title_pointers_and_events(self):
+        from mod_editor.core import nfl2k5_franchise_practice as practice
+        _, standard = standard_build()
+        image = XbeImage(standard)
+        table = practice.COACH_DESK_DESCRIPTOR_VA
+        pin = hashlib.sha256(XbeImage(retail_xbe()).read(table, 40)).hexdigest()
+        for at in (table, practice.COACH_DESK_HOOKS_PTR_VA, practice.COACH_DESK_ROWS_PTR_VA, practice.CAVE_HOOKS_VA):
+            with self.subTest(address=hex(at)):
+                changed = bytearray(standard)
+                changed[image.offset(at)] ^= 1
+                self.patched = bytes(changed)
+                with self.assertRaises(AssertionError):
+                    self.assert_screen_descriptor(XbeImage(self.patched), table, pin)
 
 
 if __name__ == "__main__":

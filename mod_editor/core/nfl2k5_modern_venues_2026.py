@@ -3,8 +3,7 @@
 Every NFL team has its own home venue record in the retail main ROST (+0x114 of the team record), and each venue
 has nine archive bundles, ``<prefix>{d,a,n}{d,r,s}.iff`` (day, afternoon, night; dry, rain, snow). A bundle holds
 a field scene (end zones, midfield mark, yard numbers, turf) and a stadium scene (the bowl, its walls, boards, ribbons, signs and
-fan banners). Noah, 2026-09-23: "the field art should be updated for every team. The stadium wall art should be
-updated for every team. We can keep the same stadiums for now". So this option keeps every stadium and writes each
+fan banners). The buildings stay for now (2026-09-23). This option keeps every stadium and writes each
 team's 2026 art into its home venue:
 
 * the end zones are composited over each variant's own retail turf (north and, where a venue has separate south
@@ -24,7 +23,7 @@ Arrowhead must be off (one writer per bundle); its reviewed art fills what the K
 except the sideline yard markers, which stay retail.
 
 Venue names: where the 2004 building is still the team's home, its stadium record in the main ROST takes the 2026
-name (name and display name; ``data/nfl2k5_modern_venues_2026/names.json``, twelve venues); teams that moved keep
+name (name and display name, and for Washington the town; ``data/nfl2k5_modern_venues_2026/names.json``, twelve venues); teams that moved keep
 the retail name, because the model is the old building.
 
 Every changed scene is refit inside its fixed VC-LZ span with the retail wrapper (loader scratch word included)
@@ -50,6 +49,8 @@ import os
 import struct
 from pathlib import Path
 
+from .nfl2k5_keep_redskins import WASHINGTON_VENUE
+
 OWNER = "nfl2k5_modern_venues_2026"
 LABEL = "EXPERIMENTAL / UNWITNESSED"
 REQUESTS = CAVES = RUNTIME_GLOBALS = ()
@@ -61,11 +62,12 @@ HELP_TEXT = (
     "are; where the building is the same, it takes its 2026 name (Acrisure Stadium, Empower Field, Lumen Field ...). "
     "Choose the folder of team art made with the 2026 team tools (one <team>/venue folder per team). Giants and "
     "Jets are Modern MetLife's; Kansas City needs Modern Arrowhead off. Every scene is refit inside its fixed span. "
-    "Special event fields use yearless Super Bowl and Pro Bowl type; SoFi keeps its LXI art. "
+    "Special event fields carry the real Super Bowl and Pro Bowl logos; SoFi keeps its LXI art. "
     "Off in every preset; needs a disc image. Appearance in game is unwitnessed."
 )
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "data" / "nfl2k5_modern_venues_2026"
+REDSKINS_DIR = ROOT / "data" / "nfl2k5_keep_redskins_2026" / "venue"      # Keep Washington Redskins: the art of s29
 TABLE_PATH = DATA_DIR / "venues.json"
 NAMES_PATH = DATA_DIR / "names.json"
 NAMES_SCHEMA = "nfl2k5_modern_venues_2026_names/v1"
@@ -93,6 +95,9 @@ CODES = tuple(t + w for t in TIMES for w in WEATHERS)
 SCENES = ("field", "stadium")
 END_ZONE_PARTS = ("L", "M", "R")
 ENDZONE_KEYS = tuple(f"endzone_{end}_{part}" for end in "NS" for part in END_ZONE_PARTS)
+# Homes whose real 2026 end zones are (partly) bare turf. The old end-zone texture carries 2004 paint, which would show
+# through as a dark or off-green block, so the letters go over the field's own turf instead.
+FIELD_TURF_VENUES = {"s00", "s01", "s10", "s12", "s13", "s14", "s16", "s17", "s22", "s25", "s27", "s29", "s30"}
 FIELD_KEYS = ENDZONE_KEYS + ("center_logo", "numbers")
 # Classes of the team-art targets (see the table): walls and pads take the retail snow drift in snow bundles.
 DRIFT_CLASSES = ("wall", "colour")
@@ -194,15 +199,28 @@ def names():
     return _NAMES
 
 
-def renames():
-    return {code: row for code, row in names()["venues"].items() if row.get("rename")}
+def renames(*, keep_washington: bool = False):
+    """Every same-building venue rename; with ``keep_washington`` Washington's (s29) keeps retail's name and takes only
+    today's town (Raljon was a name of the nineties)."""
+    rows = {code: row for code, row in names()["venues"].items() if row.get("rename")}
+    if keep_washington:
+        row = rows.pop(WASHINGTON_VENUE, None)
+        if row and row["rename"].get("location"):
+            rows[WASHINGTON_VENUE] = dict(row, rename={"location": row["rename"]["location"]})
+    return rows
 
 
 def _renamed_texts(row):
-    return dict(row["retail"], name=row["rename"]["name"], display_name=row["rename"]["display_name"])
+    return dict(row["retail"], **row["rename"])
 
 
-def rost_rename(resource):
+def _older_texts(row):
+    """What a disc renamed before a row got its own ``location`` carries: today's name over retail's town (the retail
+    record itself for Washington's kept form, whose name never changes)."""
+    return dict(_renamed_texts(row), location=row["retail"]["location"])
+
+
+def rost_rename(resource, *, keep_washington: bool = False):
     """(ROST resource, receipt): the same-building venues take their 2026 name and display name.
 
     Modern MetLife's method for each record: its five strings form one contiguous block of the string pool, which
@@ -220,12 +238,12 @@ def rost_rename(resource):
     by_code = {fields["asset_code"][1]: (offset, fields) for offset, fields in records}
     text_spans = [(t, t + 2 * len(txt) + 2) for _o, fs in records for t, txt in fs.values()]
     receipt = dict(records=[])
-    for code, row in sorted(renames().items()):
+    for code, row in sorted(renames(keep_washington=keep_washington).items()):
         require(code in by_code, f"the ROST has no {code} stadium record")
         offset, fields = by_code[code]
         texts = {name: text for name, (_t, text) in fields.items()}
         wanted = _renamed_texts(row)
-        if texts == wanted:
+        if texts == wanted or (texts != row["retail"] and texts == _older_texts(row)):
             receipt["records"].append(dict(venue=code, state="already_applied"))
             continue
         require(texts == row["retail"], f"{code}: stadium strings are not retail ({texts})")
@@ -238,7 +256,7 @@ def rost_rename(resource):
         layout = [("name", wanted["name"])]
         if wanted["display_name"] != wanted["name"]:
             layout.append(("display_name", wanted["display_name"]))
-        layout += [("location", texts["location"]), ("asset_code", texts["asset_code"]),
+        layout += [("location", wanted["location"]), ("asset_code", texts["asset_code"]),
                    ("secondary_label", texts["secondary_label"])]
         payload, at = bytearray(), {}
         for key, text in layout:
@@ -257,7 +275,7 @@ def rost_rename(resource):
     return bytes(resource[:header]) + bytes(body), receipt
 
 
-def rost_state(resource):
+def rost_state(resource, *, keep_washington: bool = False):
     """retail / applied / foreign for the renamed stadium records of one ROST resource."""
     mm = _mm()
     try:
@@ -265,18 +283,26 @@ def rost_state(resource):
         records = {f["asset_code"][1]: f for _o, f in mm._stadium_records(resource[rr.RESOURCE_HEADER_SIZE:])}
     except Exception:  # noqa: BLE001 - a ROST this module cannot read is foreign to it
         return "foreign"
-    states = set()
-    for code, row in renames().items():
+    states, kept = set(), None
+    for code, row in renames(keep_washington=keep_washington).items():
         fields = records.get(code)
         if fields is None:
             return "foreign"
         texts = {name: text for name, (_t, text) in fields.items()}
         if texts == row["retail"]:
-            states.add("retail")
-        elif texts == _renamed_texts(row):
-            states.add("applied")
+            state = "retail"
+        elif texts in (_renamed_texts(row), _older_texts(row)):
+            state = "applied"
         else:
-            return "foreign"
+            return "foreign"        # a ROST that already took the Commanders venue rename is not the kept form (b81 W4)
+        if keep_washington and code == WASHINGTON_VENUE:
+            kept = state
+        else:
+            states.add(state)
+    if kept == "applied" and states == {"retail"}:
+        return "foreign"
+    # Washington's kept record beside renamed ones: retail's town is what the kept form wrote before 12/25, so the disc
+    # counts as applied either way
     return states.pop() if len(states) == 1 else "foreign"
 
 
@@ -285,14 +311,14 @@ def _read_rost(archive):
     return entry, archive.read(entry.virtual_offset, entry.size)
 
 
-def apply_rost(archive):
+def apply_rost(archive, *, keep_washington: bool = False):
     """Rename the same-building venues in the image's main ROST; returns the receipt."""
     entry, data = _read_rost(archive)
-    state = rost_state(data)
+    state = rost_state(data, keep_washington=keep_washington)
     require(state in ("retail", "applied"), f"the venue names in the ROST are {state}; rebuild from a supported base")
     if state == "applied":
         return dict(state="already_applied")
-    after, receipt = rost_rename(data)
+    after, receipt = rost_rename(data, keep_washington=keep_washington)
     require(len(after) == len(data), "the venue rename changed the ROST size")
     archive.write(entry.virtual_offset, after)
     require(archive.read(entry.virtual_offset, entry.size) == after, "the venue rename read-back differs")
@@ -508,7 +534,7 @@ def _rects_ok(rects, width, height):
 
 
 def default_numbers(prefix):
-    """Reviewed native atlas defaults for the four measured modern venues.
+    """Reviewed native atlas defaults: the real 2026 yard numbers of the homes in the manifest, one picture per home.
 
     Explicit user numbers art takes precedence. Historical and moment fields
     never use this home-venue manifest. The atlas replaces its full alpha layer,
@@ -516,11 +542,13 @@ def default_numbers(prefix):
     """
     path = DATA_DIR / "numbers" / "manifest.json"
     doc = json.loads(path.read_text(encoding="utf-8"))
-    require(doc.get("schema") == "nfl2k5_modern_venue_numbers/v1", "unsupported yard-number manifest")
+    require(doc.get("schema") == "nfl2k5_modern_venue_numbers/v2", "unsupported yard-number manifest")
     if prefix not in doc["venues"]:
         return []
     out = []
     for raw in doc["items"]:
+        if raw["venue"] != prefix:
+            continue
         require(raw["scene"] == "field" and raw["material"] == "numbers" and raw["layer"] == "full"
                 and raw["size"] == [256, 256], "invalid native yard-number item")
         file = (path.parent / raw["file"]).resolve()
@@ -532,6 +560,14 @@ def default_numbers(prefix):
         out.append(dict(scene="field", key="numbers", layer="full", size=[256, 256], rgba=rgba,
                         master=None, rects=None, sha256=raw["sha256"], source="team"))
     return out
+
+
+def whole_zero_numbers(prefix):
+    """The home's number atlas when its manifest item says the 0 cell holds a whole 0, otherwise None."""
+    doc = json.loads((DATA_DIR / "numbers" / "manifest.json").read_text(encoding="utf-8"))
+    if not any(raw["venue"] == prefix and raw.get("whole_zero") is True for raw in doc["items"]):
+        return None
+    return default_numbers(prefix)[0]["rgba"]
 
 
 def load_art(root):
@@ -628,11 +664,12 @@ def load_art(root):
         endzone_turf = doc.get("endzone_turf_from_field", False)
         require(type(endzone_turf) is bool, f"{path}: endzone_turf_from_field must be a boolean")
         if endzone_turf:
-            require(prefix in {"s27", "s29"}, f"{path}: field turf donor is reviewed only for s27/s29")
-            required = set(ENDZONE_KEYS if prefix == "s27" else ENDZONE_KEYS[:3])
-            require(required <= {i["key"] for i in items if i["scene"] == "field"},
+            require(prefix in FIELD_TURF_VENUES, f"{path}: field turf donor is not reviewed for {prefix}")
+            present = {i["key"] for i in items if i["scene"] == "field"}
+            independent = prefix == "s27" or any(k.startswith("endzone_S_") for k in present)
+            require(set(ENDZONE_KEYS if independent else ENDZONE_KEYS[:3]) <= present,
                     f"{path}: field turf donor needs " +
-                    ("all six end-zone panels" if prefix == "s27" else "all three shared North end-zone panels"))
+                    ("all six end-zone panels" if independent else "all three shared North end-zone panels"))
             digest = sha((digest + ":endzone_turf_from_field").encode("ascii"))
         midfield = doc.get("add_missing_midfield", False)
         require(type(midfield) is bool, f"{path}: add_missing_midfield must be a boolean")
@@ -934,7 +971,12 @@ def plan_venue(prefix, art, bundles, league=None):
     return result
 
 
-def _endzone_painter(name, plan, base):
+#: Homes whose own turf picture has bright flecks that the few grass colours of an end zone picture turn into blotches: the
+#: grass under the paint starts one step calmer there (see ``calm_turf``). Seen at Cleveland only.
+CALM_FROM = {"s30": 1}
+
+
+def _endzone_painter(name, plan, base, turf=None, calm=0):
     """A full-resolution painter shared by fixed-span and prefix-loan routes."""
     tx = _tools()[0]
     def painter(decoded, system, video):
@@ -942,7 +984,7 @@ def _endzone_painter(name, plan, base):
         chunk = tx.parse_chunks(raw, allow_trailing=True)[0]
         rec, check = _mm()._scene(raw, chunk)
         require(check == decoded, "independent-end raw scene readback differs")
-        return paint_scene(decoded, rec, name[:3], code_of(name), plan, base, cap=256)
+        return paint_scene(decoded, rec, name[:3], code_of(name), plan, base, cap=256, turf=turf, calm=calm)
     return painter
 
 
@@ -955,17 +997,19 @@ def _split_shared_endzones(span, name, plan, base):
     return endzone_art.split_span(span, name, painter=painter)
 
 
-def field_prefix_loan_prefixes(art_root):
-    """Explicit source-manifest selections needing full normals in the final pass."""
+def field_prefix_loan_prefixes(art_root, *, keep_washington=False):
+    """Explicit source-manifest selections needing full normals in the final pass (Washington's, when kept, is not
+    written by the venue art, so it has no loan)."""
     return tuple(sorted(prefix for prefix, art in load_art(art_root)["venues"].items()
-                        if art.get("field_prefix_loan")))
+                        if art.get("field_prefix_loan") and not (keep_washington and prefix == WASHINGTON_VENUE)))
 
 
-def field_normal_loan_prefixes(art_root):
-    """WAS's explicit clean donor keeps full surface detail within its bundle."""
+def field_normal_loan_prefixes(art_root, *, keep_washington=False):
+    """WAS's explicit clean donor keeps full surface detail within its bundle; kept, Washington has no 2026 donor."""
     art = load_art(art_root)
     return tuple(prefix for prefix in ("s29",)
-                 if art["venues"].get(prefix, {}).get("endzone_turf_from_field"))
+                 if art["venues"].get(prefix, {}).get("endzone_turf_from_field")
+                 and not (keep_washington and prefix == WASHINGTON_VENUE))
 
 
 def midfield_normal_loan_prefixes(art_root):
@@ -1037,12 +1081,26 @@ def _prepare_field_prefix(data, name, plan, base, *, settings=None):
     restored_span, restore_fit = um.fit_keep_scratch(restored, chunk.system_bytes, chunk.video_bytes,
                                                    mm.scene_span(surfaced, chunk))
     surfaced = surfaced[:chunk.offset] + restored_span + surfaced[chunk.end_offset:]
-    prepared, receipt = endzone_art.split_bundle(surfaced, name, painter=_endzone_painter(name, plan, base))
+    turf = None
+    if plan.get("endzone_turf_from_field"):
+        old_rec, old_check = mm._scene(data, old_chunk)
+        require(old_check == old_decoded, "field turf donor readback differs")
+        turf_index = rows_by_material(old_rec).get("color_premipped")
+        require(turf_index is not None, "Field turf donor texture is missing")
+        turf = read_texture(old_decoded, old_rec, p8_rows(old_rec)[turf_index])
+    from . import nfl2k5_scne_builder as scene_builder
+    for calm in (range(CALM_FROM.get(name[:3], 0), 3) if turf is not None else (0,)):      # the turf under the paint gives way, never the paint
+        try:
+            prepared, receipt = endzone_art.split_bundle(surfaced, name, painter=_endzone_painter(name, plan, base, turf, calm))
+            break
+        except (scene_builder.ScneBuildError, _tools()[0].TxtrError):
+            if calm == 2 or turf is None:
+                raise
     # The normal surface step still owns divots and Fldd. Keep their current
     # graded bytes until that final pass, which processes them once.
     end = receipt["scope_size"]
     prepared = prepared[:end] + data[end:]
-    return prepared, dict(receipt, pre_surface=surface_receipt,
+    return prepared, dict(receipt, pre_surface=surface_receipt, endzone_turf_calm=calm,
                           restored_weather_texture_indices=sorted(indices),
                           restored_outside_palette_index=outside,
                           restored_surface_materials=["color_premipped", "grass_outside_premipped"],
@@ -1174,6 +1232,41 @@ def clean_turf(rgba, neighbours=()):
     return result
 
 
+def flat_grass(decoded, rec):
+    """The field with its grass colour picture laid flat at its own mean (Modern surfaces draws the real one later)."""
+    import numpy as np
+    mm = _mm()
+    index = rows_by_material(rec).get("color_premipped")
+    if index is None:
+        return bytes(decoded)
+    row = p8_rows(rec)[index]
+    out = bytearray(decoded)
+    picture, _raw = mm.read_p8(out, int(rec["system_bytes"]), row)
+    flat = np.empty_like(picture)
+    flat[...] = np.rint(picture.reshape(-1, 4).mean(axis=0)).astype(np.uint8)
+    mm.write_p8(out, int(rec["system_bytes"]), row, flat)
+    return bytes(out)
+
+
+def calm_turf(rgba, level):
+    """The turf laid under bare end zone paint, simplified so the paint keeps its colours: 1 keeps a soft three-tone grain,
+    2 is the turf's own mean colour. 0 leaves it alone."""
+    import numpy as np
+    if not level:
+        return rgba
+    mean = np.rint(rgba.reshape(-1, 4).astype(float).mean(axis=0))
+    out = np.empty_like(rgba)
+    out[...] = mean.astype(np.uint8)
+    if level == 1:
+        small = resample(rgba, max(8, rgba.shape[1] // 4), max(8, rgba.shape[0] // 4))
+        soft = resample(small, rgba.shape[1], rgba.shape[0])[..., :3].astype(float)
+        light = soft.mean(axis=2) - mean[:3].mean()
+        step = max(1.0, float(light.std()))
+        tone = np.clip(np.rint(light / (1.5 * step)), -1, 1) * step
+        out[..., :3] = np.clip(np.rint(mean[:3] + tone[..., None]), 0, 255).astype(np.uint8)
+    return out
+
+
 def compose(item, base, current, art, weather, cls=None, canvas=None, neighbours=(), endzone_base=None):
     """One texture of one bundle: the authored dry-day art carried to this bundle's look.
 
@@ -1245,7 +1338,7 @@ def scale_existing_midfield(out, rec, prefix, scale_xz):
     return ranges
 
 
-def paint_scene(decoded, rec, prefix, code, plan, base, *, cap=256):
+def paint_scene(decoded, rec, prefix, code, plan, base, *, cap=256, turf=None, calm=0):
     """Author one decoded scene of the bundle ``<prefix><code>`` in place. Returns (bytes, receipt).
 
     Items that land on the same texture are applied in order: league marks, then reviewed fallback art, then
@@ -1260,10 +1353,13 @@ def paint_scene(decoded, rec, prefix, code, plan, base, *, cap=256):
                 for key, index in rows_by_material(rec).items() if key.startswith("endzone_")} if scene == "field" else {}
     turf_donor = None
     if scene == "field" and plan.get("endzone_turf_from_field"):
-        require(prefix in {"s27", "s29"}, "Field turf donor belongs to reviewed s27/s29 end zones")
+        require(prefix in FIELD_TURF_VENUES, "Field turf donor belongs to reviewed turf end zones, not " + prefix)
         index = rows_by_material(rec).get("color_premipped")
         require(index is not None, "Field turf donor texture is missing")
-        turf_donor = clean_turf(read_texture(decoded, rec, rows[index]))
+        # ``turf`` is the bundle's own field before a loan venue's early surface pass: the colour step still has to grade
+        # these pixels, exactly as it grades them in every other home.
+        turf_donor = clean_turf(read_texture(decoded, rec, rows[index]) if turf is None else turf)
+        turf_donor = calm_turf(turf_donor, calm)
     receipt = dict(scene=scene, textures=[], skipped=[], palette_cap=cap)
     groups = {}
     for item in plan["items"]:
@@ -1288,7 +1384,7 @@ def paint_scene(decoded, rec, prefix, code, plan, base, *, cap=256):
             dry = resample(dry, width, height) if dry.shape[:2] != (height, width) else dry
             target = _target_row(prefix, item["key"]) if scene == "stadium" else None
             layered = compose(item, dry, current, _art_at(item, width, height), code[1],
-                              cls=(target or {}).get("class"), canvas=canvas,
+                              cls=(target or {}).get("class", item.get("class")), canvas=canvas,   # b81-seamen: s48 walls
                               neighbours=tuple(a for key, a in endzones.items()
                                                if key != item["key"] and key.rsplit("_", 1)[0] == item["key"].rsplit("_", 1)[0]),
                               endzone_base=(resample(turf_donor, width, height)
@@ -1307,6 +1403,10 @@ def paint_scene(decoded, rec, prefix, code, plan, base, *, cap=256):
         from . import nfl2k5_midfield_centre as midfield_centre
         logo_row = midfield_centre.logo_row(rows, rows_by_material(rec))
         if logo_row is not None:
+            if any(i["key"] == "center_logo" for items in groups.values() for i in items):
+                sized, receipt["midfield_size"] = midfield_centre.place(edited, rec, prefix)      # b81: the measured 2026 size
+                if sized:
+                    receipt["midfield_size"]["position_ranges"] = [list(r) for r in sized]
             texture = read_texture(edited, rec, logo_row)
             moved, receipt["midfield_centre"] = midfield_centre.recentre(edited, rec, bytes(edited), texture)
             if moved:
@@ -1413,14 +1513,23 @@ def combined_bundle(retail, graded, name, plan, base, *, outer_index, settings=N
             else:
                 template, split_receipt = _split_shared_endzones(before, name, plan, base)
             attempts = []
-            for cap in ((256,) if plan.get("split_shared_endzones") else mm.PALETTE_CAPS):
-                def painter(span, field_chunk, cap=cap):
+            # The grass gives way before any paint does: the field colour picture is redrawn by the surface steps, so when
+            # the full-colour paint does not fit, it is laid flat first, then the turf under bare end zone paint is simplified.
+            # Fewer colours for the paint are the last resort.
+            top, calmer = mm.PALETTE_CAPS[0], (1, 2) if plan.get("endzone_turf_from_field") else ()
+            least = CALM_FROM.get(prefix, 0) if calmer else 0
+            ladder = [(256, False, 0)] if plan.get("split_shared_endzones") else (
+                [(top, False, least), (top, True, least)] + [(top, True, c) for c in calmer if c > least]
+                + [(c, True, max(calmer, default=0)) for c in mm.PALETTE_CAPS[1:]])
+            for cap, flat, calm in ladder:
+                def painter(span, field_chunk, cap=cap, flat=flat, calm=calm):
                     rec, decoded = mm._scene(span, field_chunk)
-                    return paint_scene(decoded, rec, prefix, code, plan, base, cap=cap)
+                    painted, receipt = paint_scene(decoded, rec, prefix, code, plan, base, cap=cap, calm=calm)
+                    return (flat_grass(painted, rec), receipt) if flat else (painted, receipt)
                 try:
                     after, detail = colour.modern_field_scene(template, outer_index=outer_index, settings=settings,
                                                               painter=None if split_receipt and split_receipt.get("added") else painter)
-                    detail = dict(detail, palette_cap=cap, fit_attempts=attempts)
+                    detail = dict(detail, palette_cap=cap, flat_grass=flat, endzone_turf_calm=calm, fit_attempts=attempts)
                     if split_receipt is not None:
                         detail["split_endzones"] = split_receipt
                     break
@@ -1479,8 +1588,9 @@ def _save_receipt(target, receipt):
 def _entry(archive, pin):
     if pin["outer"] >= len(archive.entries):
         return None
+    from . import nfl2k5_stadium_room as room    # b81: a stadium bundle may have its pinned full size instead
     entry = archive.entries[pin["outer"]]
-    if entry.name_id != pin["name_id"] or entry.size != pin["size"]:
+    if entry.name_id != pin["name_id"] or not room.known_size(pin["name"], entry.size, pin["size"]):
         return None
     return entry
 
@@ -1662,7 +1772,9 @@ def bundle_state(archive, pin, receipt, colour_receipt):
         return "venues" if sha(data) == rows[pin["name"]].get("applied_sha256") else "foreign"
     # Model writers retain their checked fan composition pins in the venue sidecar.
     # Delegate to the owner so parent model, span and final hash are all verified.
-    fan = ((receipt or {}).get("model_fan_art") or {}).get(pin["name"])
+    # A finished build's own row (later steps work in the model too) takes the place of the fan art's, as in receipt_rows.
+    fan = (((receipt or {}).get("model_finished") or {}).get(pin["name"])
+           or ((receipt or {}).get("model_fan_art") or {}).get(pin["name"]))
     colour_row = ((colour_receipt or {}).get("bundle_pins") or {}).get(pin["name"]) or {}
     colour_sites = {s.get("kind"): s for s in colour_row.get("sites", ()) if isinstance(s, dict)}
     for site in pin["sites"]:
@@ -1705,11 +1817,12 @@ def bundle_state(archive, pin, receipt, colour_receipt):
     return "retail"
 
 
-def image_report(source):
+def image_report(source, *, keep_washington: bool = False):
     """State and individual bundle results, grouped by venue, plus the ROST names.
 
     Later model owners validate their pinned spans, including recorded fan art.
     Full-bundle venue receipts remain authoritative for the bundles they own.
+    ``keep_washington`` leaves Washington's bundles and ROST name out of the report.
     """
     receipt = read_receipt(source)
     colour_receipt = _colour_receipt(source)
@@ -1717,10 +1830,12 @@ def image_report(source):
     results = {}
     with _outer_image()(source) as archive:
         for prefix, row in venues().items():
+            if keep_washington and prefix == WASHINGTON_VENUE:
+                continue
             bundles = {pin["name"]: bundle_state(archive, pin, receipt, colour_receipt) for pin in row["bundles"]}
             results[prefix] = dict(team=row["team"], bundles=bundles)
             states.update(bundles.values())
-        names_state = rost_state(_read_rost(archive)[1])
+        names_state = rost_state(_read_rost(archive)[1], keep_washington=keep_washington)
     if "foreign" in states or names_state == "foreign":
         state = "foreign"
     else:
@@ -1739,16 +1854,22 @@ def readback_details(report):
     return "; ".join(problems)
 
 
-def image_status(source):
+def is_redskins_build(source) -> bool:
+    """True when this image's venue art was written with Washington's old marks (its receipt says so): its stadium is
+    then one of the written ones, not a retail one."""
+    return bool((read_receipt(source) or {}).get("redskins"))
+
+
+def image_status(source, *, keep_washington: bool = False):
     """retail / applied / foreign across the venue table, later owners and names."""
-    return image_report(source)["state"]
+    return image_report(source, keep_washington=keep_washington)["state"]
 
 
 status = image_status
 
 
-def verify(source, *, enabled=True):
-    report = image_report(source)
+def verify(source, *, enabled=True, keep_washington=False):
+    report = image_report(source, keep_washington=keep_washington)
     state = report["state"]
     require(state == ("applied" if enabled else "retail"),
             f"the venue bundles do not match the requested option ({state}): {readback_details(report)}")
@@ -1777,7 +1898,7 @@ def coverage(art):
 
 def venues_to_write(art, *, modern_arrowhead=False, sofi=False, highmark=False, att=False, levis=False,
                     allegiant=False, mercedes_benz=False, usbank=False, lucas_oil=False, state_farm=False,
-                    hard_rock=False, gillette=False, lambeau=False, everbank=False):
+                    hard_rock=False, gillette=False, lambeau=False, everbank=False, keep_washington=False):
     """[(prefix, team art or None)]: every venue with team art, plus every other venue when the art root carries
     league marks (their 2004 shields and conference marks); Kansas City stays Modern Arrowhead's when that
     option is on and the art has no Kansas City venue; the Rams and Chargers venues (s23, s24) are SoFi Stadium's
@@ -1789,6 +1910,8 @@ def venues_to_write(art, *, modern_arrowhead=False, sofi=False, highmark=False, 
     Lambeau Field's and the Jaguars' (s12) EverBank Stadium's when their options are on (the same way)."""
     out = []
     for prefix in sorted(venues()):
+        if keep_washington and prefix == WASHINGTON_VENUE:
+            continue
         if sofi and prefix in SOFI_VENUES:
             continue
         if highmark and prefix in HIGHMARK_VENUES:
@@ -1828,7 +1951,7 @@ def venues_to_write(art, *, modern_arrowhead=False, sofi=False, highmark=False, 
 
 def check_request(source, art_root, *, modern_arrowhead=False, sofi=False, highmark=False, att=False, levis=False,
                   allegiant=False, mercedes_benz=False, usbank=False, lucas_oil=False, state_farm=False,
-                  hard_rock=False, gillette=False, lambeau=False, everbank=False):
+                  hard_rock=False, gillette=False, lambeau=False, everbank=False, keep_washington=False):
     """The build's quick check, before any copy: the art folder reads (every file matches its manifest), the
     Kansas City rule holds, the source carries no venue art yet and every venue this build writes is retail in
     its field and stadium scenes (colour-graded fields count as retail). Keys are resolved at write time;
@@ -1839,7 +1962,7 @@ def check_request(source, art_root, *, modern_arrowhead=False, sofi=False, highm
                            levis=levis, allegiant=allegiant, mercedes_benz=mercedes_benz,
                            usbank=usbank, lucas_oil=lucas_oil, state_farm=state_farm,
                            hard_rock=hard_rock, gillette=gillette, lambeau=lambeau,
-                           everbank=everbank)
+                           everbank=everbank, keep_washington=keep_washington)
     require(read_receipt(source) is None, "this source already carries the 2026 venue art; build from the original retail disc")
     colour_receipt = _colour_receipt(source)
     with _outer_image()(source) as archive:
@@ -1847,7 +1970,7 @@ def check_request(source, art_root, *, modern_arrowhead=False, sofi=False, highm
             for pin in venues()[prefix]["bundles"]:
                 state = bundle_state(archive, pin, None, colour_receipt)
                 require(state == "retail", f"{pin['name']} is {state}; build from a supported retail source")
-        names_state = rost_state(_read_rost(archive)[1])
+        names_state = rost_state(_read_rost(archive)[1], keep_washington=keep_washington)
         require(names_state == "retail", f"the venue names in the main ROST are {names_state}; build from a supported retail source")
     return dict(venues=[prefix for prefix, _team in todo], team_art=sorted(art["venues"]), league=sorted(art["league"]),
                 skipped=art["skipped"])
@@ -1855,7 +1978,8 @@ def check_request(source, art_root, *, modern_arrowhead=False, sofi=False, highm
 
 def preflight(source, art_root, *, modern_arrowhead=False, sofi=False, highmark=False, att=False, levis=False,
               allegiant=False, mercedes_benz=False, usbank=False, lucas_oil=False, state_farm=False,
-              hard_rock=False, gillette=False, lambeau=False, everbank=False, progress=None):
+              hard_rock=False, gillette=False, lambeau=False, everbank=False, progress=None,
+              keep_washington=False):
     """Check the art folder against the source's retail venue bundles without writing anything.
 
     Returns {"venues": {prefix: {"items", "notes", "uncovered"}}, "skipped": [...]}.
@@ -1867,7 +1991,7 @@ def preflight(source, art_root, *, modern_arrowhead=False, sofi=False, highmark=
                            levis=levis, allegiant=allegiant, mercedes_benz=mercedes_benz,
                            usbank=usbank, lucas_oil=lucas_oil, state_farm=state_farm,
                            hard_rock=hard_rock, gillette=gillette, lambeau=lambeau,
-                           everbank=everbank)
+                           everbank=everbank, keep_washington=keep_washington)
     receipt = read_receipt(source)
     require(receipt is None, "this source already carries the 2026 venue art; build from the original retail disc")
     colour_receipt = _colour_receipt(source)
@@ -1973,8 +2097,22 @@ def _stream(jobs, workers):
             remember(key, job, result)
             yield result
         return
-    from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
-    with ProcessPoolExecutor(max_workers=count) as pool:
+    from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
+    from concurrent.futures.process import BrokenProcessPool
+    lost = False      # a worker process ended by itself (out of memory, a security program): go on in this process
+
+    def submit(job):
+        nonlocal lost
+        if not lost:
+            try:
+                return pool.submit(_compile_job, job)
+            except (BrokenProcessPool, OSError, RuntimeError):
+                lost = True
+        future = Future()
+        future.set_exception(BrokenProcessPool("compiled in this process"))
+        return future
+
+    with late.shared_memory(), ProcessPoolExecutor(max_workers=count) as pool:
         pending = {}
         ready = []
         iterator = iter(jobs)
@@ -1991,7 +2129,7 @@ def _stream(jobs, workers):
                 if hit is not None:
                     ready.append(hit)
                     continue
-                pending[pool.submit(_compile_job, job)] = (key, job)
+                pending[submit(job)] = (key, job)
             yield from ready
             ready = []
             if not pending:
@@ -2001,14 +2139,19 @@ def _stream(jobs, workers):
             done, _ = wait(set(pending), return_when=FIRST_COMPLETED)
             for future in done:
                 key, job = pending.pop(future)
-                result = future.result()
+                try:
+                    result = future.result()
+                except BrokenProcessPool:
+                    lost = True
+                    result = _compile_job(job)
                 remember(key, job, result)
                 yield result
 
 
 def apply_to_image(target, art_root, *, progress=None, retail_source=None, modern_arrowhead=False, workers=None,
                    sofi=False, highmark=False, att=False, levis=False, allegiant=False, mercedes_benz=False,
-                   usbank=False, lucas_oil=False, state_farm=False, hard_rock=False, gillette=False, lambeau=False, everbank=False):
+                   usbank=False, lucas_oil=False, state_farm=False, hard_rock=False, gillette=False, lambeau=False,
+                   everbank=False, keep_washington=False, redskins=False):
     """Build-only: write the venue art into ``target`` (the caller's disposable output image or loose folder).
 
     Without Modern colour the bundles are read from ``target`` itself (their field and stadium scenes must be
@@ -2022,11 +2165,13 @@ def apply_to_image(target, art_root, *, progress=None, retail_source=None, moder
     say = progress or (lambda message, done, total: None)
     art = load_art(art_root)
     require(art["venues"] or art["league"], f"no venue art (metlife_team_art/v1 manifests) or league marks under {art_root}")
+    if redskins and WASHINGTON_VENUE in art["venues"]:      # Keep Washington Redskins: the same venue with the old marks
+        art["venues"][WASHINGTON_VENUE] = load_art(REDSKINS_DIR)["venues"][WASHINGTON_VENUE]
     todo = venues_to_write(art, modern_arrowhead=modern_arrowhead, sofi=sofi, highmark=highmark, att=att,
                            levis=levis, allegiant=allegiant, mercedes_benz=mercedes_benz,
                            usbank=usbank, lucas_oil=lucas_oil, state_farm=state_farm,
                            hard_rock=hard_rock, gillette=gillette, lambeau=lambeau,
-                           everbank=everbank)
+                           everbank=everbank, keep_washington=keep_washington)
     require(read_receipt(target) is None, "the output already carries the 2026 venue art")
     colour_receipt = _colour_receipt(target)
     combined = colour_receipt is not None
@@ -2036,6 +2181,10 @@ def apply_to_image(target, art_root, *, progress=None, retail_source=None, moder
                 "colour bytes differ from their receipt; rebuild from the original retail disc")
     receipt = dict(schema=RECEIPT_SCHEMA, label=LABEL, runtime_witnessed=False, table_sha256=sha(TABLE_PATH.read_bytes()),
                    combined_colour=combined, art_root=art["root"], skipped=art["skipped"], venues={}, bundles={})
+    if keep_washington:
+        receipt["keep_washington"] = True   # later owners (Modern surfaces) read the image the same way
+    if redskins:
+        receipt["redskins"] = True
     from . import nfl2k5_stadium_shared_art as shared
     receipt["shared_art_table_sha256"] = sha(shared.TABLE_PATH.read_bytes())
     receipt["event_fields_sha256"] = sha(shared.EVENT_PATH.read_bytes())
@@ -2103,7 +2252,7 @@ def apply_to_image(target, art_root, *, progress=None, retail_source=None, moder
             new_colour["bundle_pins"][name] = dict(crow, applied_sha256=sha(after), sites=[dict(
                 site, applied=sha(after[site["offset"]:site["offset"] + site["size"]])) for site in crow["sites"]])
     with _outer_image()(target, writable=True) as output:
-        receipt["venue_names"] = apply_rost(output)
+        receipt["venue_names"] = apply_rost(output, keep_washington=keep_washington)
     for prefix in order:
         venue, plan = art["venues"].get(prefix), plans[prefix]
         receipt["venues"][prefix] = dict(team=venues()[prefix]["team"], manifest=venue["manifest"] if venue else None,
@@ -2120,7 +2269,7 @@ def apply_to_image(target, art_root, *, progress=None, retail_source=None, moder
         colour._save_image_receipt(target, new_colour)
     _save_receipt(target, receipt)
     say("2026 venue art: done", 1, 1)
-    result = verify(target, enabled=True)
+    result = verify(target, enabled=True, keep_washington=keep_washington)
     return dict(result, venues=len(receipt["venues"]), bundles_written=written, combined_colour=combined,
                 skipped=art["skipped"], coverage={p: v["uncovered"] for p, v in receipt["venues"].items()},
                 venue_names=receipt["venue_names"])
@@ -2422,6 +2571,42 @@ del _prefix, _key, _rects
 CIN_SIGNSA1_RECTS = ((86, 83, 169, 126),)
 TABLE_EXTRAS["s06"] = TABLE_EXTRAS.get("s06", ()) + (
     ("stadium", "signsA1", "full", "extras/s06_signsA1.png", CIN_SIGNSA1_RECTS, "over"),)
+
+
+# Lincoln Financial Field's player picture (b81, seen on the finished disc, 12/24): the corner tower draws only a narrow
+# strip of two of its four players (u .695 to .881 and .149 to .365), which cut the names to "CARTE" and "HURT". The two
+# name strips are set again, narrow enough for the tower, with the letters of the picture itself; over the team's art,
+# whose portraits stay as they are.
+PHI_POSTER_RECTS = ((0, 107, 128, 128), (128, 213, 256, 256))
+TABLE_EXTRAS["s21"] = TABLE_EXTRAS.get("s21", ()) + (
+    ("stadium", "poster", "full", "extras/s21_poster.png", PHI_POSTER_RECTS, "over"),)
+
+
+# Caesars Superdome (b81, finished disc, 12/24): two signs of 2004 (three names on blue, two yellow title banners) hang on
+# the wall behind the big end boards, and their upper edges still showed above them. Both take the wall behind them, an
+# ochre band over a dark face, in flat tones of our own.
+NO_WALL_RECTS = ((0, 0, 64, 64),)
+TABLE_EXTRAS["s17"] = TABLE_EXTRAS["s17"] + (
+    ("stadium", "lambert49", "full", "extras/s17_lambert49.png", NO_WALL_RECTS),
+    ("stadium", "lambert50", "full", "extras/s17_lambert50.png", NO_WALL_RECTS))
+
+
+# Raymond James Stadium's ship and the Texans' LED ribbon (b81, finished disc, 12/24). The big sail behind the end zone
+# still had the skull of before 2014: it takes the club's mark of today, straightened as it hangs on the sail in August
+# 2026, on a cloth of our own. The ribbon's small golden shield was the league's old one: the shield of today.
+TB_SAIL_RECTS = ((0, 0, 128, 128),)
+HOU_SHIELD_RECTS = ((128, 116, 183, 183),)
+TABLE_EXTRAS["s27"] = TABLE_EXTRAS.get("s27", ()) + (
+    ("stadium", "lambert18", "full", "extras/s27_lambert18.png", TB_SAIL_RECTS),)
+TABLE_EXTRAS["s37"] = TABLE_EXTRAS["s37"] + (
+    ("stadium", "texscore01", "full", "extras/s37_texscore01_shield.png", HOU_SHIELD_RECTS),)
+
+# The Texans' LED ribbon again (12/24): the team art's two navy panels lie beside the windows the
+# ribbon draws (u 0 to 165, v 112 to 147 and u 193 to 256, v 173 to 204), so HOUSTON was cut off above TEXANS and lines of
+# the old sheet stood under it. Both names are set again inside their window, in the ribbon's own lettering and cloth.
+HOU_RIBBON_RECTS = ((0, 113, 166, 152), (163, 152, 167, 175), (0, 170, 163, 175), (167, 168, 256, 174), (189, 174, 256, 206))
+TABLE_EXTRAS["s37"] = TABLE_EXTRAS["s37"] + (
+    ("stadium", "texscore02", "full", "extras/s37_texscore02_panels.png", HOU_RIBBON_RECTS, "over"),)
 
 
 # --- command line --------------------------------------------------------------------------------------------

@@ -274,7 +274,7 @@ Changes are staged and committed on `astra/r62-play-rules-editor` with the 18
 explicit paths listed by the commit. The normal Git operation is available;
 no bundle fallback is needed. `ASTRA_BRIEF.md` and `.scratch/` are excluded.
 
-## Noah's witness list
+## the owner's witness list
 
 1. In the integrated Studio, open Info before loading a game and search for
    opcodes, 31 records and capacity; follow local report links.

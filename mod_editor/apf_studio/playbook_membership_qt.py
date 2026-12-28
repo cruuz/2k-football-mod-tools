@@ -1412,17 +1412,18 @@ class ApfPlaybookMembershipPanel(QFrame):
         dialog.setWindowTitle(title)
         dialog.setModal(True)
         layout = QVBoxLayout(dialog)
-        layout.addWidget(
-            QLabel(
-                "Changes which formation this record lines up in, and which "
-                "personnel package it joins. The game resolves a requested "
-                "personnel row through the book's package mask, and a stored "
-                "play per record entry — a play this record shares with other "
-                "records can still resolve there. Which row the CPU requests, "
-                "when, and which record it finally uses is runtime-unproved. "
-                "Check it in Xenia."
-            )
+        explanation = QLabel(
+            "Changes which formation this record lines up in, and which "
+            "personnel package it joins. The game resolves a requested "
+            "personnel row through the book's package mask, and a stored "
+            "play per record entry — a play this record shares with other "
+            "records can still resolve there. Which row the CPU requests, "
+            "when, and which record it finally uses is runtime-unproved. "
+            "Check it in Xenia."
         )
+        explanation.setWordWrap(True)  # one line of 2,200 pixels: the window became as wide as the screen and cut it off
+        dialog.setMinimumWidth(640)
+        layout.addWidget(explanation)
         form = QVBoxLayout()
         formation_combo = QComboBox()
         formation_combo.setAccessibleName("MASTER formation")

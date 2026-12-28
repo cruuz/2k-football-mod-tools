@@ -1104,7 +1104,7 @@
     },
     {
       "path": "ASTRA_DEFENSE_PLAY_REPORT.md",
-      "sha256": "e7139d2c3c71df253a3f9a3c66dcf6c9c24100bf197968a960802090e468443a",
+      "sha256": "51b591f9440439913d055813a94be57d6ba46a1e4ab922fd758ef973cb95e6b3",
       "headings": [
         "# ASTRA defense play report",
         "## Delivered",
@@ -1224,7 +1224,7 @@
     },
     {
       "path": "ASTRA_GAMEPLAY_LEVERS_REPORT.md",
-      "sha256": "fef14392379e06515c0d92bd1eb6498477cb2c2486ec95ec8b374f52a177b6eb",
+      "sha256": "b39f3d53f3521e887ae0169ab03a51b903d8e8747882779039595e53d9974bef",
       "headings": [
         "# r62 gameplay levers",
         "## Delivered and integration boundary",
@@ -1537,7 +1537,7 @@
     },
     {
       "path": "ASTRA_PLAY_RULES_REPORT.md",
-      "sha256": "4bacc20e6849415c319f6655509107aa83c74340f6cfbb311a177064dd97a93c",
+      "sha256": "47343b53e4cc8705f899591c96c23b44cde6fcc2ae821f5d9d402f31453d5064",
       "headings": [
         "# Astra play rules editor report",
         "## Completed work",
@@ -1591,7 +1591,7 @@
     },
     {
       "path": "ASTRA_QB_SPY_RUNTIME_REPORT.md",
-      "sha256": "8eb179f4eb1cb0b37654c4092c6e94fce79d2a08366f218dd6788db4297201cf",
+      "sha256": "1e6d063f9eac10f2d431fc284964fa1ae172e7a9348c9661472964f6c745fc45",
       "headings": [
         "# Dedicated zone QB spy runtime, beta 62",
         "## Delivered",
@@ -1618,7 +1618,7 @@
     },
     {
       "path": "ASTRA_READ_OPTION_BUILD_REPORT.md",
-      "sha256": "9c771ed311cc40aaf454a9c1cb5af1eb2be80cb7bc59025cb773a2a238a4082f",
+      "sha256": "0fa531109b58c4614b0d1e90581d44a7cd2f56532a0e47978c24a7f13b3e2081",
       "headings": [
         "# Read option / RPO build continuation, 2026-09-05",
         "## What was built and verified",
@@ -1832,7 +1832,7 @@
     },
     {
       "path": "ASTRA_SCREEN_PASS_REPORT.md",
-      "sha256": "917b741cce656199ddf89d53802ff6b57e90f593237da228a08118fe27a35538",
+      "sha256": "9a93f1839d1d79fb229186894f4b05d82cee12e2841687e31f91c2f32bbb231a",
       "headings": [
         "# r61b screen-pass report, 2026-09-05",
         "## What was built and proved",
@@ -1987,7 +1987,7 @@
     },
     {
       "path": "ASTRA_ZONE_DROP_REPORT.md",
-      "sha256": "982f578fcd05b3b4d3c53e83757e63ab63d66216bd02efc30e446f0014cc8cbd",
+      "sha256": "962a9fd046181bd370a686781c811e058aa594e652ea190e9924dfa91b78b5d5",
       "headings": [
         "# Initial corner deep-zone drop cap",
         "## Implementation and decisions",

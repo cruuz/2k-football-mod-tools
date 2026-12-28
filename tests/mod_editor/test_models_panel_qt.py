@@ -169,8 +169,8 @@ class ModelsPanelTests(unittest.TestCase):
         window = StudioMainWindow(eager_pages=False)
         try:
             rows = [window.navigation.item(i).text().strip() for i in range(window.navigation.count())]
-            self.assertIn("★ Models", rows)
-            row = rows.index("★ Models")
+            self.assertIn("Models", rows)
+            row = rows.index("Models")
             self.assertEqual(window.navigation.item(row).data(Qt.UserRole), "models")
             window.navigation.setCurrentRow(row)
             self.app.processEvents()

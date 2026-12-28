@@ -1,0 +1,3776 @@
+{
+ "schema": "nfl2k5_captain_patch/captains/v3",
+ "count": 377,
+ "captains": [
+  {
+   "first": "Chris",
+   "last": "Jones",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0bc37000",
+   "club": "KC",
+   "hash": "0x004ca3ad"
+  },
+  {
+   "first": "Joe",
+   "last": "Alt",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x007c2000",
+   "club": "LAC",
+   "hash": "0x01313956"
+  },
+  {
+   "first": "Derek",
+   "last": "Carr",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0b7c3000",
+   "club": "FA",
+   "hash": "0x039497cc"
+  },
+  {
+   "first": "Drake",
+   "last": "Maye",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x005e8000",
+   "club": "NE",
+   "hash": "0x03b9f0f6"
+  },
+  {
+   "first": "C.J.",
+   "last": "Stroud",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0023a000",
+   "club": "HOU",
+   "hash": "0x03efd603"
+  },
+  {
+   "first": "Joe",
+   "last": "Thuney",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0b92b000",
+   "club": "CHI",
+   "hash": "0x04469852"
+  },
+  {
+   "first": "Mike",
+   "last": "Evans",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0bb58000",
+   "club": "SF",
+   "hash": "0x051f5f4a"
+  },
+  {
+   "first": "Kendall",
+   "last": "Fuller",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bed2000",
+   "club": "FA",
+   "hash": "0x0616f680"
+  },
+  {
+   "first": "Harrison",
+   "last": "Smith",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0b222000",
+   "club": "MIN",
+   "hash": "0x063f9a88"
+  },
+  {
+   "first": "Taysom",
+   "last": "Hill",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0b578000",
+   "club": "FA",
+   "hash": "0x06613473"
+  },
+  {
+   "first": "James",
+   "last": "Conner",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0be55000",
+   "club": "ARI",
+   "hash": "0x07538d2c"
+  },
+  {
+   "first": "Christian",
+   "last": "Wilkins",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bf4c000",
+   "club": "FA",
+   "hash": "0x078b4d45"
+  },
+  {
+   "first": "Chris",
+   "last": "Lindstrom",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0c3c2000",
+   "club": "ATL",
+   "hash": "0x084b1948"
+  },
+  {
+   "first": "Justin",
+   "last": "Herbert",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0c4a3000",
+   "club": "LAC",
+   "hash": "0x098da130"
+  },
+  {
+   "first": "Justin",
+   "last": "Fields",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0c653000",
+   "club": "KC",
+   "hash": "0x0a57750f"
+  },
+  {
+   "first": "Isaiah",
+   "last": "Williams",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x003d1000",
+   "club": "NYJ",
+   "hash": "0x0aa46c08"
+  },
+  {
+   "first": "J.J.",
+   "last": "Jansen",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0ad41000",
+   "club": "CAR",
+   "hash": "0x0b5c65b2"
+  },
+  {
+   "first": "Evan",
+   "last": "McPherson",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c757000",
+   "club": "CIN",
+   "hash": "0x0b69f8ec"
+  },
+  {
+   "first": "Dexter",
+   "last": "Lawrence",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0c2cb000",
+   "club": "CIN",
+   "hash": "0x0b961316"
+  },
+  {
+   "first": "Nick",
+   "last": "Bosa",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0c37a000",
+   "club": "SF",
+   "hash": "0x0b9eacc7"
+  },
+  {
+   "first": "Roquan",
+   "last": "Smith",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c284000",
+   "club": "BAL",
+   "hash": "0x0bd72f14"
+  },
+  {
+   "first": "Terrel",
+   "last": "Bernard",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0c675000",
+   "club": "BUF",
+   "hash": "0x0bfe7083"
+  },
+  {
+   "first": "Tristan",
+   "last": "Wirfs",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0c781000",
+   "club": "TB",
+   "hash": "0x0c511ac1"
+  },
+  {
+   "first": "Myles",
+   "last": "Garrett",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0bfdc000",
+   "club": "LAR",
+   "hash": "0x0d56f496"
+  },
+  {
+   "first": "Deshaun",
+   "last": "Watson",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0bee9000",
+   "club": "CLE",
+   "hash": "0x0df44843"
+  },
+  {
+   "first": "Brock",
+   "last": "Purdy",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0c7bc000",
+   "club": "SF",
+   "hash": "0x105b7238"
+  },
+  {
+   "first": "DJ",
+   "last": "Turner",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0009b000",
+   "club": "CIN",
+   "hash": "0x105f1e37"
+  },
+  {
+   "first": "Nico",
+   "last": "Collins",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c733000",
+   "club": "HOU",
+   "hash": "0x11cfc180"
+  },
+  {
+   "first": "Alijah",
+   "last": "Vera-Tucker",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c716000",
+   "club": "NE",
+   "hash": "0x12066dd1"
+  },
+  {
+   "first": "Aaron",
+   "last": "Jones",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0bc2c000",
+   "club": "MIN",
+   "hash": "0x123bb227"
+  },
+  {
+   "first": "Bijan",
+   "last": "Robinson",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x005e1000",
+   "club": "ATL",
+   "hash": "0x12e81699"
+  },
+  {
+   "first": "Josh",
+   "last": "Hines-Allen",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0c2d7000",
+   "club": "JAX",
+   "hash": "0x133701f5"
+  },
+  {
+   "first": "DJ",
+   "last": "Moore",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0c2e4000",
+   "club": "BUF",
+   "hash": "0x136abe79"
+  },
+  {
+   "first": "Corey",
+   "last": "Bojorquez",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c0d9000",
+   "club": "CLE",
+   "hash": "0x138764b2"
+  },
+  {
+   "first": "Josh",
+   "last": "Metellus",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0c551000",
+   "club": "MIN",
+   "hash": "0x13da4e66"
+  },
+  {
+   "first": "Devon",
+   "last": "Key",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c3ca000",
+   "club": "DEN",
+   "hash": "0x152df2e6"
+  },
+  {
+   "first": "Chase",
+   "last": "Young",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0c6e4000",
+   "club": "NO",
+   "hash": "0x177476fb"
+  },
+  {
+   "first": "Dalvin",
+   "last": "Cook",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0bea8000",
+   "club": "FA",
+   "hash": "0x17ba243f"
+  },
+  {
+   "first": "Jordyn",
+   "last": "Brooks",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c35a000",
+   "club": "MIA",
+   "hash": "0x17cd6177"
+  },
+  {
+   "first": "Divine",
+   "last": "Deablo",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c518000",
+   "club": "ATL",
+   "hash": "0x198e6e79"
+  },
+  {
+   "first": "Pat",
+   "last": "Surtain",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x000e4000",
+   "club": "DEN",
+   "hash": "0x1a479b24"
+  },
+  {
+   "first": "Arik",
+   "last": "Armstead",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0bafb000",
+   "club": "JAX",
+   "hash": "0x1a7a69d9"
+  },
+  {
+   "first": "Quandre",
+   "last": "Diggs",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0bb61000",
+   "club": "FA",
+   "hash": "0x1ae7d241"
+  },
+  {
+   "first": "Ross",
+   "last": "Matiscik",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c0d9000",
+   "club": "JAX",
+   "hash": "0x1ae94ef1"
+  },
+  {
+   "first": "Deatrich",
+   "last": "Wise",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0bda7000",
+   "club": "WAS",
+   "hash": "0x1b310a05"
+  },
+  {
+   "first": "Antoine",
+   "last": "Winfield",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0c508000",
+   "club": "TB",
+   "hash": "0x1bf84e1d"
+  },
+  {
+   "first": "Najee",
+   "last": "Harris",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c493000",
+   "club": "FA",
+   "hash": "0x1bfed30d"
+  },
+  {
+   "first": "Joe",
+   "last": "Cardona",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0b904000",
+   "club": "LAR",
+   "hash": "0x1c9b169d"
+  },
+  {
+   "first": "Justin",
+   "last": "Houston",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0b351000",
+   "club": "FA",
+   "hash": "0x1c9b696e"
+  },
+  {
+   "first": "Rashawn",
+   "last": "Slater",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c7a3000",
+   "club": "LAC",
+   "hash": "0x1cc8506c"
+  },
+  {
+   "first": "Sam",
+   "last": "Franklin",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c022000",
+   "club": "BUF",
+   "hash": "0x1d257bd5"
+  },
+  {
+   "first": "De'Von",
+   "last": "Achane",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x002da000",
+   "club": "MIA",
+   "hash": "0x1d788144"
+  },
+  {
+   "first": "Derrick",
+   "last": "Brown",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0c4f4000",
+   "club": "CAR",
+   "hash": "0x1ea19045"
+  },
+  {
+   "first": "Ja'Whaun",
+   "last": "Bentley",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0c188000",
+   "club": "FA",
+   "hash": "0x203688bb"
+  },
+  {
+   "first": "J.T.",
+   "last": "Gray",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0c121000",
+   "club": "FA",
+   "hash": "0x207f76be"
+  },
+  {
+   "first": "Casey",
+   "last": "Kreiter",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0b4d8000",
+   "club": "ARI",
+   "hash": "0x20cbb36a"
+  },
+  {
+   "first": "DeAndre",
+   "last": "Hopkins",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0b866000",
+   "club": "FA",
+   "hash": "0x210d0102"
+  },
+  {
+   "first": "Coleman",
+   "last": "Shelton",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0bfc7000",
+   "club": "LAR",
+   "hash": "0x21d2b9bd"
+  },
+  {
+   "first": "Patrick",
+   "last": "Paul",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0021b000",
+   "club": "MIA",
+   "hash": "0x2329622f"
+  },
+  {
+   "first": "Jeremy",
+   "last": "Chinn",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c5a2000",
+   "club": "LV",
+   "hash": "0x232a5403"
+  },
+  {
+   "first": "Bradley",
+   "last": "Pinion",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0bc16000",
+   "club": "MIA",
+   "hash": "0x25394267"
+  },
+  {
+   "first": "Lane",
+   "last": "Johnson",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0b485000",
+   "club": "PHI",
+   "hash": "0x262bd1ac"
+  },
+  {
+   "first": "Devin",
+   "last": "White",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0c512000",
+   "club": "DET",
+   "hash": "0x277afdca"
+  },
+  {
+   "first": "Alex",
+   "last": "Singleton",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0ba7c000",
+   "club": "DEN",
+   "hash": "0x28755a40"
+  },
+  {
+   "first": "Gardner",
+   "last": "Minshew",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0c105000",
+   "club": "ARI",
+   "hash": "0x28e54761"
+  },
+  {
+   "first": "Aidan",
+   "last": "Hutchinson",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x00098000",
+   "club": "DET",
+   "hash": "0x28e94483"
+  },
+  {
+   "first": "Adoree'",
+   "last": "Jackson",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0bf29000",
+   "club": "FA",
+   "hash": "0x2990cb17"
+  },
+  {
+   "first": "Cole",
+   "last": "Kmet",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c6a3000",
+   "club": "CHI",
+   "hash": "0x299babef"
+  },
+  {
+   "first": "Robert",
+   "last": "Spillane",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0beec000",
+   "club": "NE",
+   "hash": "0x2a0f0205"
+  },
+  {
+   "first": "Jordan",
+   "last": "Stout",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c448000",
+   "club": "NYG",
+   "hash": "0x2b390d76"
+  },
+  {
+   "first": "Mike",
+   "last": "Hilton",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0bc93000",
+   "club": "FA",
+   "hash": "0x2bed8415"
+  },
+  {
+   "first": "Chuba",
+   "last": "Hubbard",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c6b6000",
+   "club": "CAR",
+   "hash": "0x2c4c3960"
+  },
+  {
+   "first": "Jonathan",
+   "last": "Taylor",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0c731000",
+   "club": "IND",
+   "hash": "0x2d620b2d"
+  },
+  {
+   "first": "Tyrod",
+   "last": "Taylor",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0b238000",
+   "club": "GB",
+   "hash": "0x2e6d8a4a"
+  },
+  {
+   "first": "Baker",
+   "last": "Mayfield",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0bee4000",
+   "club": "TB",
+   "hash": "0x2f2c1df7"
+  },
+  {
+   "first": "Yannick",
+   "last": "Ngakoue",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0bff3000",
+   "club": "FA",
+   "hash": "0x2f859c9a"
+  },
+  {
+   "first": "Vonn",
+   "last": "Bell",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0bccc000",
+   "club": "FA",
+   "hash": "0x2ff91a41"
+  },
+  {
+   "first": "Jonathan",
+   "last": "Allen",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0bf01000",
+   "club": "CIN",
+   "hash": "0x307b6cec"
+  },
+  {
+   "first": "Ladd",
+   "last": "McConkey",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x002bb000",
+   "club": "LAC",
+   "hash": "0x308642b3"
+  },
+  {
+   "first": "Charley",
+   "last": "Hughlett",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0b505000",
+   "club": "FA",
+   "hash": "0x30f95154"
+  },
+  {
+   "first": "George",
+   "last": "Fant",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0b937000",
+   "club": "FA",
+   "hash": "0x3134ebed"
+  },
+  {
+   "first": "Bradley",
+   "last": "Chubb",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0c186000",
+   "club": "BUF",
+   "hash": "0x3150380c"
+  },
+  {
+   "first": "Deommodore",
+   "last": "Lenoir",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c66a000",
+   "club": "SF",
+   "hash": "0x31a39f57"
+  },
+  {
+   "first": "DaQuan",
+   "last": "Jones",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0b7bc000",
+   "club": "NE",
+   "hash": "0x33cf5f78"
+  },
+  {
+   "first": "Kirk",
+   "last": "Cousins",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0b138000",
+   "club": "MIN",
+   "hash": "0x34233858"
+  },
+  {
+   "first": "Zach",
+   "last": "Wilson",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0c638000",
+   "club": "NO",
+   "hash": "0x34c68cef"
+  },
+  {
+   "first": "Danielle",
+   "last": "Hunter",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0bdda000",
+   "club": "HOU",
+   "hash": "0x34dc362b"
+  },
+  {
+   "first": "DeMarcus",
+   "last": "Lawrence",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0b9c4000",
+   "club": "SEA",
+   "hash": "0x353c6d00"
+  },
+  {
+   "first": "Dennis",
+   "last": "Gardeck",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0bc98000",
+   "club": "JAX",
+   "hash": "0x3662331b"
+  },
+  {
+   "first": "Rashan",
+   "last": "Gary",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c23c000",
+   "club": "DAL",
+   "hash": "0x38280a4b"
+  },
+  {
+   "first": "Khalil",
+   "last": "Mack",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0b762000",
+   "club": "LAC",
+   "hash": "0x3849ebd2"
+  },
+  {
+   "first": "Foye",
+   "last": "Oluokun",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0be28000",
+   "club": "JAX",
+   "hash": "0x38686195"
+  },
+  {
+   "first": "Kobie",
+   "last": "Turner",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0c7a4000",
+   "club": "LAR",
+   "hash": "0x3898481d"
+  },
+  {
+   "first": "Calvin",
+   "last": "Ridley",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bd4c000",
+   "club": "TEN",
+   "hash": "0x39030f1d"
+  },
+  {
+   "first": "Melvin",
+   "last": "Ingram",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0b3a4000",
+   "club": "FA",
+   "hash": "0x3ad044d6"
+  },
+  {
+   "first": "Marvin",
+   "last": "Jones",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0b4c3000",
+   "club": "FA",
+   "hash": "0x3d56e5dd"
+  },
+  {
+   "first": "Maxx",
+   "last": "Crosby",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0c368000",
+   "club": "LV",
+   "hash": "0x3e8471f1"
+  },
+  {
+   "first": "Eric",
+   "last": "Kendricks",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0b9d2000",
+   "club": "LAR",
+   "hash": "0x3e9c5458"
+  },
+  {
+   "first": "Mack",
+   "last": "Wilson",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c4e2000",
+   "club": "ARI",
+   "hash": "0x3f6b0079"
+  },
+  {
+   "first": "Adrian",
+   "last": "Amos",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bbd4000",
+   "club": "FA",
+   "hash": "0x3fb1171e"
+  },
+  {
+   "first": "Jeffery",
+   "last": "Simmons",
+   "status": "left_club_this_season",
+   "seasons": 5,
+   "code": 14,
+   "birth": "0x0c3c7000",
+   "club": "CHI",
+   "hash": "0x3fd7202a"
+  },
+  {
+   "first": "Justin",
+   "last": "Reid",
+   "status": "left_club_this_season",
+   "seasons": 2,
+   "code": 11,
+   "birth": "0x0c2f2000",
+   "club": "FA",
+   "hash": "0x411a5f2c"
+  },
+  {
+   "first": "Marcus",
+   "last": "Jones",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c56a000",
+   "club": "NE",
+   "hash": "0x4138241d"
+  },
+  {
+   "first": "Tua",
+   "last": "Tagovailoa",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0c423000",
+   "club": "ATL",
+   "hash": "0x419f1ad2"
+  },
+  {
+   "first": "Taylor",
+   "last": "Decker",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bb78000",
+   "club": "FA",
+   "hash": "0x426f18e0"
+  },
+  {
+   "first": "Will",
+   "last": "Anderson",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x00229000",
+   "club": "HOU",
+   "hash": "0x436a13db"
+  },
+  {
+   "first": "Nick",
+   "last": "Folk",
+   "status": "left_club_this_season",
+   "seasons": 1,
+   "code": 10,
+   "birth": "0x0a85b000",
+   "club": "FA",
+   "hash": "0x43d56bb8"
+  },
+  {
+   "first": "Brian",
+   "last": "Burns",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0c574000",
+   "club": "NYG",
+   "hash": "0x4419b7ab"
+  },
+  {
+   "first": "James",
+   "last": "Winchester",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0b268000",
+   "club": "KC",
+   "hash": "0x4512c38f"
+  },
+  {
+   "first": "Jayron",
+   "last": "Kearse",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0bcb2000",
+   "club": "FA",
+   "hash": "0x45429b43"
+  },
+  {
+   "first": "Blake",
+   "last": "Cashman",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c0a5000",
+   "club": "MIN",
+   "hash": "0x4640eab1"
+  },
+  {
+   "first": "Ted",
+   "last": "Karras",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0baf3000",
+   "club": "CIN",
+   "hash": "0x469f0d72"
+  },
+  {
+   "first": "Quinn",
+   "last": "Meinerz",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0c4fb000",
+   "club": "DEN",
+   "hash": "0x47beb80e"
+  },
+  {
+   "first": "Marcus",
+   "last": "Epps",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c1b1000",
+   "club": "PHI",
+   "hash": "0x480cb714"
+  },
+  {
+   "first": "Denzel",
+   "last": "Perryman",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0b85c000",
+   "club": "LAC",
+   "hash": "0x4833c011"
+  },
+  {
+   "first": "Cameron",
+   "last": "Heyward",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0b265000",
+   "club": "PIT",
+   "hash": "0x499e7a7a"
+  },
+  {
+   "first": "AJ",
+   "last": "Cole",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0bfbb000",
+   "club": "LV",
+   "hash": "0x4a05036d"
+  },
+  {
+   "first": "Evan",
+   "last": "Engram",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0bc29000",
+   "club": "DEN",
+   "hash": "0x4b5c340d"
+  },
+  {
+   "first": "Tyler",
+   "last": "Matakevich",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0b96c000",
+   "club": "FA",
+   "hash": "0x4b5d1208"
+  },
+  {
+   "first": "Reed",
+   "last": "Blankenship",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c623000",
+   "club": "HOU",
+   "hash": "0x4bf134d2"
+  },
+  {
+   "first": "Travis",
+   "last": "Kelce",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0b25a000",
+   "club": "KC",
+   "hash": "0x4c250c20"
+  },
+  {
+   "first": "Alim",
+   "last": "McNeill",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x000b5000",
+   "club": "DET",
+   "hash": "0x4c2b73aa"
+  },
+  {
+   "first": "Maliek",
+   "last": "Collins",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0be84000",
+   "club": "CLE",
+   "hash": "0x4e4e4faa"
+  },
+  {
+   "first": "Carson",
+   "last": "Wentz",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0b9ec000",
+   "club": "MIN",
+   "hash": "0x4ec83695"
+  },
+  {
+   "first": "Bryce",
+   "last": "Young",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x00397000",
+   "club": "CAR",
+   "hash": "0x4ecea76c"
+  },
+  {
+   "first": "Reid",
+   "last": "Ferguson",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0bd83000",
+   "club": "BUF",
+   "hash": "0x4f1d6f10"
+  },
+  {
+   "first": "Jalen",
+   "last": "Pitre",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c636000",
+   "club": "HOU",
+   "hash": "0x50ccbbcd"
+  },
+  {
+   "first": "Za'Darius",
+   "last": "Smith",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0b889000",
+   "club": "ATL",
+   "hash": "0x50f3abc0"
+  },
+  {
+   "first": "Davis",
+   "last": "Mills",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c55a000",
+   "club": "HOU",
+   "hash": "0x52f4c645"
+  },
+  {
+   "first": "Jayden",
+   "last": "Daniels",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0012c000",
+   "club": "WAS",
+   "hash": "0x536db402"
+  },
+  {
+   "first": "Trey",
+   "last": "Hendrickson",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0bc5c000",
+   "club": "BAL",
+   "hash": "0x53bade85"
+  },
+  {
+   "first": "Azeez",
+   "last": "Al-Shaair",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0c248000",
+   "club": "HOU",
+   "hash": "0x53ef690c"
+  },
+  {
+   "first": "Tyler",
+   "last": "Higbee",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0ba11000",
+   "club": "LAR",
+   "hash": "0x53f68c29"
+  },
+  {
+   "first": "Kenny",
+   "last": "Pickett",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c466000",
+   "club": "CAR",
+   "hash": "0x542ed2cc"
+  },
+  {
+   "first": "Fred",
+   "last": "Warner",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0c13b000",
+   "club": "SF",
+   "hash": "0x54bb457d"
+  },
+  {
+   "first": "DeVonta",
+   "last": "Smith",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c4eb000",
+   "club": "PHI",
+   "hash": "0x560c3033"
+  },
+  {
+   "first": "David",
+   "last": "Edwards",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c343000",
+   "club": "NO",
+   "hash": "0x5667ac3f"
+  },
+  {
+   "first": "Ernest",
+   "last": "Jones",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c76b000",
+   "club": "SEA",
+   "hash": "0x5779fa51"
+  },
+  {
+   "first": "Jessie",
+   "last": "Bates",
+   "status": "left_club_this_season",
+   "seasons": 5,
+   "code": 14,
+   "birth": "0x0c3a2000",
+   "club": "JAX",
+   "hash": "0x5788f745"
+  },
+  {
+   "first": "Germaine",
+   "last": "Pratt",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c155000",
+   "club": "FA",
+   "hash": "0x57e4a29e"
+  },
+  {
+   "first": "Aaron",
+   "last": "Brewer",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c3ca000",
+   "club": "MIA",
+   "hash": "0x58056e87"
+  },
+  {
+   "first": "Patrick",
+   "last": "Mahomes",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0bf19000",
+   "club": "KC",
+   "hash": "0x5897b3ed"
+  },
+  {
+   "first": "Jake",
+   "last": "Elliott",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0bf51000",
+   "club": "PHI",
+   "hash": "0x5a27e241"
+  },
+  {
+   "first": "Donovan",
+   "last": "Wilson",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0bf52000",
+   "club": "FA",
+   "hash": "0x5ac3d3a4"
+  },
+  {
+   "first": "Tyler",
+   "last": "Boyd",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0bcfb000",
+   "club": "FA",
+   "hash": "0x5b795f77"
+  },
+  {
+   "first": "Mack",
+   "last": "Hollins",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bb09000",
+   "club": "NE",
+   "hash": "0x5c948ae2"
+  },
+  {
+   "first": "Graham",
+   "last": "Gano",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0ae94000",
+   "club": "FA",
+   "hash": "0x5e47d5ee"
+  },
+  {
+   "first": "Josh",
+   "last": "Woods",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c017000",
+   "club": "ATL",
+   "hash": "0x60bca701"
+  },
+  {
+   "first": "Josh",
+   "last": "Jacobs",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0c4b2000",
+   "club": "GB",
+   "hash": "0x62e15f5d"
+  },
+  {
+   "first": "John",
+   "last": "Johnson",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0bf3c000",
+   "club": "FA",
+   "hash": "0x62fdcfe9"
+  },
+  {
+   "first": "Taylor",
+   "last": "Moton",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0bce8000",
+   "club": "CAR",
+   "hash": "0x632f8c15"
+  },
+  {
+   "first": "Thomas",
+   "last": "Morstead",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0ac83000",
+   "club": "TEN",
+   "hash": "0x633c0726"
+  },
+  {
+   "first": "Caleb",
+   "last": "Williams",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0032b000",
+   "club": "CHI",
+   "hash": "0x63e192de"
+  },
+  {
+   "first": "Brandon",
+   "last": "Aubrey",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0bee3000",
+   "club": "DAL",
+   "hash": "0x63e5dcf7"
+  },
+  {
+   "first": "Jerry",
+   "last": "Hughes",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0b0d8000",
+   "club": "FA",
+   "hash": "0x63f9c7a3"
+  },
+  {
+   "first": "Eddie",
+   "last": "Jackson",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0baac000",
+   "club": "FA",
+   "hash": "0x6433d53d"
+  },
+  {
+   "first": "Donte",
+   "last": "Jackson",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0be8b000",
+   "club": "LAC",
+   "hash": "0x646d4dd4"
+  },
+  {
+   "first": "T.J.",
+   "last": "Watt",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0bcba000",
+   "club": "PIT",
+   "hash": "0x64b054af"
+  },
+  {
+   "first": "Rayshawn",
+   "last": "Jenkins",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0bd91000",
+   "club": "BAL",
+   "hash": "0x64f679f4"
+  },
+  {
+   "first": "Davante",
+   "last": "Adams",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0b98c000",
+   "club": "LAR",
+   "hash": "0x6560dea8"
+  },
+  {
+   "first": "Gabe",
+   "last": "Davis",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c613000",
+   "club": "FA",
+   "hash": "0x66b05609"
+  },
+  {
+   "first": "Garrett",
+   "last": "Wilson",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x00167000",
+   "club": "NYJ",
+   "hash": "0x66f3dfd8"
+  },
+  {
+   "first": "Brandon",
+   "last": "McManus",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0b797000",
+   "club": "LAR",
+   "hash": "0x6721263d"
+  },
+  {
+   "first": "Zach",
+   "last": "Sieler",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0be79000",
+   "club": "MIA",
+   "hash": "0x686b2e21"
+  },
+  {
+   "first": "Bryan",
+   "last": "Cook",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c679000",
+   "club": "CIN",
+   "hash": "0x6896f7f3"
+  },
+  {
+   "first": "Riley",
+   "last": "Reiff",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0b01c000",
+   "club": "FA",
+   "hash": "0x693f894a"
+  },
+  {
+   "first": "Erik",
+   "last": "McCoy",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0c3b8000",
+   "club": "NO",
+   "hash": "0x6b7b9985"
+  },
+  {
+   "first": "Jalen",
+   "last": "Thompson",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c527000",
+   "club": "DAL",
+   "hash": "0x6bf6ae37"
+  },
+  {
+   "first": "Raheem",
+   "last": "Mostert",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0b894000",
+   "club": "FA",
+   "hash": "0x6c495493"
+  },
+  {
+   "first": "Bo",
+   "last": "Nix",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x00192000",
+   "club": "DEN",
+   "hash": "0x6d7cef93"
+  },
+  {
+   "first": "Bryan",
+   "last": "Anger",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0b06a000",
+   "club": "DAL",
+   "hash": "0x6e663808"
+  },
+  {
+   "first": "Harrison",
+   "last": "Phillips",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c191000",
+   "club": "NYJ",
+   "hash": "0x6fa9d8b6"
+  },
+  {
+   "first": "Quay",
+   "last": "Walker",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x00085000",
+   "club": "LV",
+   "hash": "0x700f2d43"
+  },
+  {
+   "first": "Tyreek",
+   "last": "Hill",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0bc13000",
+   "club": "FA",
+   "hash": "0x7047727e"
+  },
+  {
+   "first": "Jevon",
+   "last": "Holland",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x00033000",
+   "club": "NYG",
+   "hash": "0x70cdbaa3"
+  },
+  {
+   "first": "Payton",
+   "last": "Wilson",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x00154000",
+   "club": "PIT",
+   "hash": "0x714e823a"
+  },
+  {
+   "first": "Marcelino",
+   "last": "McCrary-Ball",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c773000",
+   "club": "NYJ",
+   "hash": "0x71b6eaf8"
+  },
+  {
+   "first": "A.J.",
+   "last": "Terrell",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c579000",
+   "club": "ATL",
+   "hash": "0x724bde14"
+  },
+  {
+   "first": "Anthony",
+   "last": "Richardson",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x00565000",
+   "club": "IND",
+   "hash": "0x740abfe5"
+  },
+  {
+   "first": "Jacoby",
+   "last": "Brissett",
+   "status": "left_club_this_season",
+   "seasons": 3,
+   "code": 12,
+   "birth": "0x0b8bc000",
+   "club": "BAL",
+   "hash": "0x74216c4b"
+  },
+  {
+   "first": "Brandin",
+   "last": "Cooks",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bb99000",
+   "club": "FA",
+   "hash": "0x74302300"
+  },
+  {
+   "first": "Julian",
+   "last": "Love",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c533000",
+   "club": "SEA",
+   "hash": "0x7470fa10"
+  },
+  {
+   "first": "Amon-Ra",
+   "last": "St. Brown",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0c78a000",
+   "club": "DET",
+   "hash": "0x74871f7d"
+  },
+  {
+   "first": "Budda",
+   "last": "Baker",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0c0a1000",
+   "club": "ARI",
+   "hash": "0x7528c972"
+  },
+  {
+   "first": "Cairo",
+   "last": "Santos",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0b6cb000",
+   "club": "CHI",
+   "hash": "0x7560d3ff"
+  },
+  {
+   "first": "Zack",
+   "last": "Baun",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c1ec000",
+   "club": "PHI",
+   "hash": "0x784de37c"
+  },
+  {
+   "first": "Taiwan",
+   "last": "Jones",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0b1a7000",
+   "club": "FA",
+   "hash": "0x786b3b5e"
+  },
+  {
+   "first": "Cam",
+   "last": "Brown",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c414000",
+   "club": "FA",
+   "hash": "0x79177984"
+  },
+  {
+   "first": "D.J.",
+   "last": "Humphries",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0bbcc000",
+   "club": "FA",
+   "hash": "0x79beff4c"
+  },
+  {
+   "first": "Tremaine",
+   "last": "Edmunds",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0c425000",
+   "club": "NYG",
+   "hash": "0x79caacf4"
+  },
+  {
+   "first": "DeForest",
+   "last": "Buckner",
+   "status": "left_club_this_season",
+   "seasons": 5,
+   "code": 14,
+   "birth": "0x0bd13000",
+   "club": "SF",
+   "hash": "0x7a9641cd"
+  },
+  {
+   "first": "Tress",
+   "last": "Way",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0b524000",
+   "club": "WAS",
+   "hash": "0x7aa0b5d9"
+  },
+  {
+   "first": "Joe",
+   "last": "Tippmann",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x00383000",
+   "club": "NYJ",
+   "hash": "0x7b9ac3b2"
+  },
+  {
+   "first": "Wil",
+   "last": "Lutz",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0bc77000",
+   "club": "DEN",
+   "hash": "0x7ba15098"
+  },
+  {
+   "first": "Tucker",
+   "last": "Kraft",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0003b000",
+   "club": "GB",
+   "hash": "0x7bd7802f"
+  },
+  {
+   "first": "Leonard",
+   "last": "Williams",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0bd46000",
+   "club": "SEA",
+   "hash": "0x7d9b504a"
+  },
+  {
+   "first": "Jack",
+   "last": "Fox",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c019000",
+   "club": "DET",
+   "hash": "0x7e4efad9"
+  },
+  {
+   "first": "Laremy",
+   "last": "Tunsil",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0bc28000",
+   "club": "WAS",
+   "hash": "0x7f3f754e"
+  },
+  {
+   "first": "Jimmy",
+   "last": "Garoppolo",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0b62b000",
+   "club": "FA",
+   "hash": "0x8003f960"
+  },
+  {
+   "first": "Jonathan",
+   "last": "Greenard",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c395000",
+   "club": "PHI",
+   "hash": "0x80e29c08"
+  },
+  {
+   "first": "Tracy",
+   "last": "Walker",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0be12000",
+   "club": "FA",
+   "hash": "0x82b86040"
+  },
+  {
+   "first": "Josh",
+   "last": "Allen",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0c155000",
+   "club": "BUF",
+   "hash": "0x82cf78f7"
+  },
+  {
+   "first": "Penei",
+   "last": "Sewell",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0009a000",
+   "club": "DET",
+   "hash": "0x83727692"
+  },
+  {
+   "first": "Daniel",
+   "last": "Jones",
+   "status": "left_club_this_season",
+   "seasons": 5,
+   "code": 14,
+   "birth": "0x0c3b5000",
+   "club": "FA",
+   "hash": "0x83aff4d7"
+  },
+  {
+   "first": "Zach",
+   "last": "Wood",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0baa1000",
+   "club": "NO",
+   "hash": "0x8400c8dc"
+  },
+  {
+   "first": "Tyler",
+   "last": "Shough",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c7c9000",
+   "club": "NO",
+   "hash": "0x85d27119"
+  },
+  {
+   "first": "Tony",
+   "last": "Pollard",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c3e4000",
+   "club": "TEN",
+   "hash": "0x86703f45"
+  },
+  {
+   "first": "Elandon",
+   "last": "Roberts",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0bd64000",
+   "club": "PIT",
+   "hash": "0x86d00f7b"
+  },
+  {
+   "first": "Talanoa",
+   "last": "Hufanga",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x00012000",
+   "club": "DEN",
+   "hash": "0x8892225f"
+  },
+  {
+   "first": "Dalvin",
+   "last": "Tomlinson",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0bd22000",
+   "club": "LAC",
+   "hash": "0x8ab81aba"
+  },
+  {
+   "first": "Michael",
+   "last": "Pittman",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c25a000",
+   "club": "PIT",
+   "hash": "0x8aba8c1d"
+  },
+  {
+   "first": "Nick",
+   "last": "Bolton",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x000a3000",
+   "club": "KC",
+   "hash": "0x8b2923d4"
+  },
+  {
+   "first": "Trent",
+   "last": "Williams",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0b137000",
+   "club": "SF",
+   "hash": "0x8bb95a42"
+  },
+  {
+   "first": "Nate",
+   "last": "Landman",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c53b000",
+   "club": "LAR",
+   "hash": "0x8c423b98"
+  },
+  {
+   "first": "Kyzir",
+   "last": "White",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0c183000",
+   "club": "FA",
+   "hash": "0x8c538551"
+  },
+  {
+   "first": "De'Vondre",
+   "last": "Campbell",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0ba17000",
+   "club": "FA",
+   "hash": "0x8cc5903f"
+  },
+  {
+   "first": "Denzel",
+   "last": "Ward",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0c3c4000",
+   "club": "CLE",
+   "hash": "0x8d775611"
+  },
+  {
+   "first": "Jordan",
+   "last": "Love",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c42b000",
+   "club": "GB",
+   "hash": "0x8dd2d56f"
+  },
+  {
+   "first": "Andrew",
+   "last": "Van Ginkel",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0be17000",
+   "club": "MIN",
+   "hash": "0x8e8c1a4f"
+  },
+  {
+   "first": "Marcus",
+   "last": "Maye",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0ba93000",
+   "club": "FA",
+   "hash": "0x8e9aa4b4"
+  },
+  {
+   "first": "Marcus",
+   "last": "Mariota",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0bbea000",
+   "club": "WAS",
+   "hash": "0x8f4d7af1"
+  },
+  {
+   "first": "Demario",
+   "last": "Davis",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0b2b1000",
+   "club": "NYJ",
+   "hash": "0x8fcb8b77"
+  },
+  {
+   "first": "Andrew",
+   "last": "Wingard",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c05c000",
+   "club": "ARI",
+   "hash": "0x90173668"
+  },
+  {
+   "first": "Deion",
+   "last": "Jones",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bc4b000",
+   "club": "FA",
+   "hash": "0x9049788d"
+  },
+  {
+   "first": "Cody",
+   "last": "Whitehair",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0b8b7000",
+   "club": "FA",
+   "hash": "0x909a603f"
+  },
+  {
+   "first": "Keenan",
+   "last": "Allen",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0b9b4000",
+   "club": "SF",
+   "hash": "0x91579d87"
+  },
+  {
+   "first": "Duke",
+   "last": "Riley",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bc98000",
+   "club": "FA",
+   "hash": "0x91b16101"
+  },
+  {
+   "first": "Jordan",
+   "last": "Davis",
+   "status": "left_club_this_season",
+   "seasons": 1,
+   "code": 10,
+   "birth": "0x000c1000",
+   "club": "JAX",
+   "hash": "0x929a213c"
+  },
+  {
+   "first": "Justin",
+   "last": "Jones",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c1c8000",
+   "club": "FA",
+   "hash": "0x93858985"
+  },
+  {
+   "first": "Tyler",
+   "last": "Lockett",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0b9c9000",
+   "club": "FA",
+   "hash": "0x93ea938d"
+  },
+  {
+   "first": "Jake",
+   "last": "Matthews",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0b8b2000",
+   "club": "ATL",
+   "hash": "0x93f07d25"
+  },
+  {
+   "first": "Justin",
+   "last": "Hardee",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0bc72000",
+   "club": "FA",
+   "hash": "0x943f273d"
+  },
+  {
+   "first": "Logan",
+   "last": "Cooke",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0bfc7000",
+   "club": "JAX",
+   "hash": "0x94880263"
+  },
+  {
+   "first": "Darren",
+   "last": "Waller",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0b8d9000",
+   "club": "CAR",
+   "hash": "0x96786de8"
+  },
+  {
+   "first": "Stefon",
+   "last": "Diggs",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0bbdb000",
+   "club": "WAS",
+   "hash": "0x96c7af16"
+  },
+  {
+   "first": "Jabrill",
+   "last": "Peppers",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0be4a000",
+   "club": "FA",
+   "hash": "0x988f3fba"
+  },
+  {
+   "first": "Minkah",
+   "last": "Fitzpatrick",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c11b000",
+   "club": "NYJ",
+   "hash": "0x9937d23e"
+  },
+  {
+   "first": "Teddy",
+   "last": "Bridgewater",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0b8ab000",
+   "club": "FA",
+   "hash": "0x9af48a23"
+  },
+  {
+   "first": "Kamu",
+   "last": "Grugier-Hill",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bd05000",
+   "club": "FA",
+   "hash": "0x9c092058"
+  },
+  {
+   "first": "J.J.",
+   "last": "McCarthy",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x00741000",
+   "club": "NYG",
+   "hash": "0x9c17089e"
+  },
+  {
+   "first": "Calais",
+   "last": "Campbell",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0ac19000",
+   "club": "BAL",
+   "hash": "0x9c201092"
+  },
+  {
+   "first": "Mike",
+   "last": "McGlinchey",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bec1000",
+   "club": "DEN",
+   "hash": "0x9c9d14c4"
+  },
+  {
+   "first": "Miles",
+   "last": "Killebrew",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0baa5000",
+   "club": "TB",
+   "hash": "0x9da8e81a"
+  },
+  {
+   "first": "DJ",
+   "last": "Reader",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bc17000",
+   "club": "NYG",
+   "hash": "0x9db672c2"
+  },
+  {
+   "first": "Darius",
+   "last": "Slayton",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c2c1000",
+   "club": "FA",
+   "hash": "0x9e4be493"
+  },
+  {
+   "first": "Case",
+   "last": "Keenum",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0b112000",
+   "club": "CHI",
+   "hash": "0x9e711a4e"
+  },
+  {
+   "first": "Chris",
+   "last": "Godwin",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c1b2000",
+   "club": "TB",
+   "hash": "0x9ec452d8"
+  },
+  {
+   "first": "Devin",
+   "last": "Lloyd",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c5e9000",
+   "club": "CAR",
+   "hash": "0xa0436221"
+  },
+  {
+   "first": "T.J.",
+   "last": "Edwards",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c0c8000",
+   "club": "CHI",
+   "hash": "0xa12984bd"
+  },
+  {
+   "first": "Tuli",
+   "last": "Tuipulotu",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x00439000",
+   "club": "LAC",
+   "hash": "0xa1fb2802"
+  },
+  {
+   "first": "Grady",
+   "last": "Jarrett",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0bbc4000",
+   "club": "CHI",
+   "hash": "0xa358e1dc"
+  },
+  {
+   "first": "Robert",
+   "last": "Hainsey",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c4c8000",
+   "club": "JAX",
+   "hash": "0xa4495262"
+  },
+  {
+   "first": "D.J.",
+   "last": "Jones",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0bf31000",
+   "club": "DEN",
+   "hash": "0xa4d7da84"
+  },
+  {
+   "first": "A.J.",
+   "last": "Brown",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0c3e6000",
+   "club": "NE",
+   "hash": "0xa4f3f756"
+  },
+  {
+   "first": "Kaden",
+   "last": "Elliss",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0bea6000",
+   "club": "NO",
+   "hash": "0xa51fb954"
+  },
+  {
+   "first": "Joey",
+   "last": "Bosa",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0beb7000",
+   "club": "FA",
+   "hash": "0xa548ca05"
+  },
+  {
+   "first": "Harold",
+   "last": "Landry",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c056000",
+   "club": "NE",
+   "hash": "0xa56425ad"
+  },
+  {
+   "first": "Kenny",
+   "last": "Moore",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0bf78000",
+   "club": "PHI",
+   "hash": "0xa5fd1758"
+  },
+  {
+   "first": "Kevin",
+   "last": "Byard",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0bb18000",
+   "club": "NE",
+   "hash": "0xa6a62648"
+  },
+  {
+   "first": "Brian",
+   "last": "O'Neill",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0bef9000",
+   "club": "MIN",
+   "hash": "0xa6bc2e17"
+  },
+  {
+   "first": "Austin",
+   "last": "Ekeler",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0bf15000",
+   "club": "WAS",
+   "hash": "0xa72a3fc5"
+  },
+  {
+   "first": "Matthias",
+   "last": "Farley",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0b8f7000",
+   "club": "FA",
+   "hash": "0xa77f911b"
+  },
+  {
+   "first": "David",
+   "last": "Long",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c0ca000",
+   "club": "FA",
+   "hash": "0xa96fdbf7"
+  },
+  {
+   "first": "Frankie",
+   "last": "Luvu",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c139000",
+   "club": "WAS",
+   "hash": "0xa9f52253"
+  },
+  {
+   "first": "Foley",
+   "last": "Fatukasi",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0be43000",
+   "club": "LV",
+   "hash": "0xaa1ea4fa"
+  },
+  {
+   "first": "Jordan",
+   "last": "Fuller",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0c443000",
+   "club": "FA",
+   "hash": "0xaa8464e5"
+  },
+  {
+   "first": "Daiyan",
+   "last": "Henley",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c72b000",
+   "club": "LAC",
+   "hash": "0xab7b3d52"
+  },
+  {
+   "first": "Morgan",
+   "last": "Cox",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0ada4000",
+   "club": "TEN",
+   "hash": "0xac9dfb59"
+  },
+  {
+   "first": "Chris",
+   "last": "Rumph",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c53a000",
+   "club": "NO",
+   "hash": "0xae2e27ec"
+  },
+  {
+   "first": "Dion",
+   "last": "Dawkins",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bda4000",
+   "club": "BUF",
+   "hash": "0xaead4e98"
+  },
+  {
+   "first": "Elijah",
+   "last": "Molden",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c7e1000",
+   "club": "LAC",
+   "hash": "0xb0047843"
+  },
+  {
+   "first": "Daniel",
+   "last": "Carlson",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0bf71000",
+   "club": "MIA",
+   "hash": "0xb0ab4d7c"
+  },
+  {
+   "first": "Jakobi",
+   "last": "Meyers",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c09b000",
+   "club": "JAX",
+   "hash": "0xb1b42c52"
+  },
+  {
+   "first": "Sam",
+   "last": "Howell",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x00109000",
+   "club": "DAL",
+   "hash": "0xb253333b"
+  },
+  {
+   "first": "Morgan",
+   "last": "Moses",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0b633000",
+   "club": "NE",
+   "hash": "0xb341e5ac"
+  },
+  {
+   "first": "Cody",
+   "last": "Barton",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c0db000",
+   "club": "TEN",
+   "hash": "0xb34b28ae"
+  },
+  {
+   "first": "Charles",
+   "last": "Harris",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0be63000",
+   "club": "FA",
+   "hash": "0xb3b38486"
+  },
+  {
+   "first": "Sebastian",
+   "last": "Joseph-Day",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bf53000",
+   "club": "PIT",
+   "hash": "0xb3d3b945"
+  },
+  {
+   "first": "Alvin",
+   "last": "Kamara",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0bf97000",
+   "club": "NO",
+   "hash": "0xb41970f0"
+  },
+  {
+   "first": "Jamien",
+   "last": "Sherwood",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x000c1000",
+   "club": "NYJ",
+   "hash": "0xb4262e52"
+  },
+  {
+   "first": "Mac",
+   "last": "Jones",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0c459000",
+   "club": "SF",
+   "hash": "0xb71dc891"
+  },
+  {
+   "first": "Jalen",
+   "last": "Hurts",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0c478000",
+   "club": "PHI",
+   "hash": "0xb792e123"
+  },
+  {
+   "first": "Jeremy",
+   "last": "Reaves",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0c1d8000",
+   "club": "WAS",
+   "hash": "0xb8c32451"
+  },
+  {
+   "first": "Cooper",
+   "last": "Kupp",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0baf6000",
+   "club": "SEA",
+   "hash": "0xba2b39a3"
+  },
+  {
+   "first": "Jordan",
+   "last": "Mailata",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0c3f3000",
+   "club": "PHI",
+   "hash": "0xbace1f06"
+  },
+  {
+   "first": "Kenny",
+   "last": "Clark",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0be4a000",
+   "club": "DAL",
+   "hash": "0xbc33fd73"
+  },
+  {
+   "first": "Cameron",
+   "last": "Jordan",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0b2a7000",
+   "club": "NO",
+   "hash": "0xbfd9a0f4"
+  },
+  {
+   "first": "Kolton",
+   "last": "Miller",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0be9a000",
+   "club": "LV",
+   "hash": "0xbfdee6a1"
+  },
+  {
+   "first": "Orlando",
+   "last": "Brown",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0c025000",
+   "club": "CIN",
+   "hash": "0xc07f896a"
+  },
+  {
+   "first": "Kyle",
+   "last": "Hamilton",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x00303000",
+   "club": "BAL",
+   "hash": "0xc1969d3e"
+  },
+  {
+   "first": "Vita",
+   "last": "Vea",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0be52000",
+   "club": "TB",
+   "hash": "0xc19aba99"
+  },
+  {
+   "first": "Bobby",
+   "last": "Okereke",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0c1d7000",
+   "club": "CAR",
+   "hash": "0xc1ced787"
+  },
+  {
+   "first": "Saquon",
+   "last": "Barkley",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0c292000",
+   "club": "PHI",
+   "hash": "0xc22a171a"
+  },
+  {
+   "first": "Cam",
+   "last": "Ward",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x00595000",
+   "club": "TEN",
+   "hash": "0xc22c8c8e"
+  },
+  {
+   "first": "Quentin",
+   "last": "Lake",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0c7d1000",
+   "club": "LAR",
+   "hash": "0xc344003e"
+  },
+  {
+   "first": "Amani",
+   "last": "Hooker",
+   "status": "left_club_this_season",
+   "seasons": 2,
+   "code": 11,
+   "birth": "0x0c4e6000",
+   "club": "BUF",
+   "hash": "0xc3d459cf"
+  },
+  {
+   "first": "Jourdan",
+   "last": "Lewis",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0bff8000",
+   "club": "JAX",
+   "hash": "0xc4d8d37c"
+  },
+  {
+   "first": "Kyle",
+   "last": "Juszczyk",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0b774000",
+   "club": "SF",
+   "hash": "0xc5b962a9"
+  },
+  {
+   "first": "Joe",
+   "last": "Mixon",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0c187000",
+   "club": "FA",
+   "hash": "0xc62e79ce"
+  },
+  {
+   "first": "Quenton",
+   "last": "Nelson",
+   "status": "left_club_this_season",
+   "seasons": 5,
+   "code": 14,
+   "birth": "0x0c133000",
+   "club": "SEA",
+   "hash": "0xc70238da"
+  },
+  {
+   "first": "Jimmie",
+   "last": "Ward",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0b727000",
+   "club": "FA",
+   "hash": "0xc75d53c6"
+  },
+  {
+   "first": "Jalen",
+   "last": "Reeves-Maybin",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0bff1000",
+   "club": "FA",
+   "hash": "0xc75ecf6c"
+  },
+  {
+   "first": "Jordan",
+   "last": "Poyer",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0b794000",
+   "club": "FA",
+   "hash": "0xc81f905c"
+  },
+  {
+   "first": "Geno",
+   "last": "Smith",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0b4aa000",
+   "club": "NYJ",
+   "hash": "0xc8450f4b"
+  },
+  {
+   "first": "Hjalte",
+   "last": "Froholdt",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c148000",
+   "club": "ARI",
+   "hash": "0xc906cea9"
+  },
+  {
+   "first": "Derwin",
+   "last": "James",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0c038000",
+   "club": "LAC",
+   "hash": "0xc9cb814a"
+  },
+  {
+   "first": "Harrison",
+   "last": "Butker",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0bee7000",
+   "club": "KC",
+   "hash": "0xca2b17ea"
+  },
+  {
+   "first": "Justin",
+   "last": "Jefferson",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0c706000",
+   "club": "MIN",
+   "hash": "0xcd66c522"
+  },
+  {
+   "first": "Kyle",
+   "last": "Van Noy",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0b7a3000",
+   "club": "MIN",
+   "hash": "0xcdacc4fb"
+  },
+  {
+   "first": "Ben",
+   "last": "Skowronek",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c3b6000",
+   "club": "PIT",
+   "hash": "0xcded6b43"
+  },
+  {
+   "first": "Kyler",
+   "last": "Murray",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0c278000",
+   "club": "MIN",
+   "hash": "0xce845430"
+  },
+  {
+   "first": "Xavier",
+   "last": "McKinney",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0c698000",
+   "club": "GB",
+   "hash": "0xcec4f29e"
+  },
+  {
+   "first": "Andrew",
+   "last": "Thomas",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0c761000",
+   "club": "NYG",
+   "hash": "0xcf370b2c"
+  },
+  {
+   "first": "Derrick",
+   "last": "Henry",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0bc41000",
+   "club": "BAL",
+   "hash": "0xcff4be67"
+  },
+  {
+   "first": "B.J.",
+   "last": "Hill",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0bf44000",
+   "club": "CIN",
+   "hash": "0xd08e9010"
+  },
+  {
+   "first": "Dak",
+   "last": "Prescott",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0bbd7000",
+   "club": "DAL",
+   "hash": "0xd18fe287"
+  },
+  {
+   "first": "Sam",
+   "last": "Darnold",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0c256000",
+   "club": "SEA",
+   "hash": "0xd21447bc"
+  },
+  {
+   "first": "Jaxson",
+   "last": "Dart",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x006d5000",
+   "club": "NYG",
+   "hash": "0xd2f2834f"
+  },
+  {
+   "first": "Terry",
+   "last": "McLaurin",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0bef9000",
+   "club": "WAS",
+   "hash": "0xd3b5a5f8"
+  },
+  {
+   "first": "Chris",
+   "last": "Manhertz",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0b8a4000",
+   "club": "NYG",
+   "hash": "0xd55888b7"
+  },
+  {
+   "first": "Jack",
+   "last": "Campbell",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x00168000",
+   "club": "DET",
+   "hash": "0xd55c9126"
+  },
+  {
+   "first": "Lamar",
+   "last": "Jackson",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c271000",
+   "club": "BAL",
+   "hash": "0xd56410a9"
+  },
+  {
+   "first": "Jason",
+   "last": "Myers",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0b6c5000",
+   "club": "SEA",
+   "hash": "0xd60b61e2"
+  },
+  {
+   "first": "Ja'Marr",
+   "last": "Chase",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x00013000",
+   "club": "CIN",
+   "hash": "0xd630e0ab"
+  },
+  {
+   "first": "Josh",
+   "last": "Harris",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0b3b4000",
+   "club": "LAC",
+   "hash": "0xd6a874f4"
+  },
+  {
+   "first": "Grant",
+   "last": "Stuard",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c4fa000",
+   "club": "LAR",
+   "hash": "0xd6bb1d90"
+  },
+  {
+   "first": "Kyren",
+   "last": "Williams",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x001a8000",
+   "club": "LAR",
+   "hash": "0xd73f19e8"
+  },
+  {
+   "first": "Malik",
+   "last": "Willis",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c795000",
+   "club": "MIA",
+   "hash": "0xd7f4e769"
+  },
+  {
+   "first": "Jaylon",
+   "last": "Johnson",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c734000",
+   "club": "CHI",
+   "hash": "0xd8acc499"
+  },
+  {
+   "first": "Riley",
+   "last": "Dixon",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0bb88000",
+   "club": "TB",
+   "hash": "0xd8c572e2"
+  },
+  {
+   "first": "Jared",
+   "last": "Goff",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0bcea000",
+   "club": "DET",
+   "hash": "0xd94b36a1"
+  },
+  {
+   "first": "Aaron",
+   "last": "Donald",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0b775000",
+   "club": "LAR",
+   "hash": "0xda03bad2"
+  },
+  {
+   "first": "Michael",
+   "last": "Penix",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x00085000",
+   "club": "ATL",
+   "hash": "0xda6a18e4"
+  },
+  {
+   "first": "Hunter",
+   "last": "Henry",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0bc7c000",
+   "club": "NE",
+   "hash": "0xdafe66b7"
+  },
+  {
+   "first": "Isaiah",
+   "last": "McDuffie",
+   "status": "captain",
+   "seasons": 2,
+   "code": 2,
+   "birth": "0x0c757000",
+   "club": "GB",
+   "hash": "0xdbd1df2d"
+  },
+  {
+   "first": "Trent",
+   "last": "McDuffie",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x000d9000",
+   "club": "LAR",
+   "hash": "0xdc213b0b"
+  },
+  {
+   "first": "Andrew",
+   "last": "DePaola",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0afc7000",
+   "club": "MIN",
+   "hash": "0xdd091efa"
+  },
+  {
+   "first": "Deebo",
+   "last": "Samuel",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0c0f1000",
+   "club": "SF",
+   "hash": "0xddb7137b"
+  },
+  {
+   "first": "Younghoe",
+   "last": "Koo",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bc38000",
+   "club": "FA",
+   "hash": "0xde70880a"
+  },
+  {
+   "first": "Jameis",
+   "last": "Winston",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0bc61000",
+   "club": "NYG",
+   "hash": "0xe254bc46"
+  },
+  {
+   "first": "Zaire",
+   "last": "Franklin",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0c027000",
+   "club": "GB",
+   "hash": "0xe388e86b"
+  },
+  {
+   "first": "Von",
+   "last": "Miller",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0b3a3000",
+   "club": "DAL",
+   "hash": "0xe510df8f"
+  },
+  {
+   "first": "Trevor",
+   "last": "Lawrence",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0c66a000",
+   "club": "JAX",
+   "hash": "0xe554327e"
+  },
+  {
+   "first": "Quinnen",
+   "last": "Williams",
+   "status": "captain",
+   "seasons": 4,
+   "code": 4,
+   "birth": "0x0c35c000",
+   "club": "DAL",
+   "hash": "0xe5645283"
+  },
+  {
+   "first": "Aaron",
+   "last": "Rodgers",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0a62c000",
+   "club": "PIT",
+   "hash": "0xe69840f0"
+  },
+  {
+   "first": "Andy",
+   "last": "Dalton",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0afda000",
+   "club": "ATL",
+   "hash": "0xe7120c3f"
+  },
+  {
+   "first": "Camryn",
+   "last": "Bynum",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c537000",
+   "club": "IND",
+   "hash": "0xe832589a"
+  },
+  {
+   "first": "Jerome",
+   "last": "Baker",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c19c000",
+   "club": "FA",
+   "hash": "0xe8c424b4"
+  },
+  {
+   "first": "Linval",
+   "last": "Joseph",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0b0aa000",
+   "club": "FA",
+   "hash": "0xe9ae2f16"
+  },
+  {
+   "first": "Jalen",
+   "last": "Ramsey",
+   "status": "former",
+   "seasons": 3,
+   "code": 8,
+   "birth": "0x0bd8a000",
+   "club": "PIT",
+   "hash": "0xe9c6f806"
+  },
+  {
+   "first": "Matthew",
+   "last": "Stafford",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0b072000",
+   "club": "LAR",
+   "hash": "0xea6132fe"
+  },
+  {
+   "first": "Dare",
+   "last": "Ogunbowale",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bc45000",
+   "club": "HOU",
+   "hash": "0xea8dcda0"
+  },
+  {
+   "first": "Kenneth",
+   "last": "Murray",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c50b000",
+   "club": "HOU",
+   "hash": "0xea9cf408"
+  },
+  {
+   "first": "Cam",
+   "last": "Newton",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0b2b5000",
+   "club": "FA",
+   "hash": "0xeaaadd25"
+  },
+  {
+   "first": "Bobby",
+   "last": "Wagner",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0b5b6000",
+   "club": "FA",
+   "hash": "0xeb3a1c03"
+  },
+  {
+   "first": "Akeem",
+   "last": "Davis-Gaither",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c359000",
+   "club": "IND",
+   "hash": "0xebc5e424"
+  },
+  {
+   "first": "Nick",
+   "last": "Gates",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0bfbb000",
+   "club": "FA",
+   "hash": "0xebfb5b4a"
+  },
+  {
+   "first": "Alec",
+   "last": "Ingold",
+   "status": "former",
+   "seasons": 4,
+   "code": 9,
+   "birth": "0x0c097000",
+   "club": "LAC",
+   "hash": "0xeddf45cf"
+  },
+  {
+   "first": "Osa",
+   "last": "Odighizuwa",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c4d8000",
+   "club": "SF",
+   "hash": "0xee5b3ae9"
+  },
+  {
+   "first": "Alex",
+   "last": "Anzalone",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0bd69000",
+   "club": "TB",
+   "hash": "0xef2887f3"
+  },
+  {
+   "first": "Johnny",
+   "last": "Hekker",
+   "status": "former",
+   "seasons": 5,
+   "code": 9,
+   "birth": "0x0b482000",
+   "club": "FA",
+   "hash": "0xf0208207"
+  },
+  {
+   "first": "Joe",
+   "last": "Burrow",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0c0ac000",
+   "club": "CIN",
+   "hash": "0xf2162b08"
+  },
+  {
+   "first": "Trey",
+   "last": "McBride",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c76b000",
+   "club": "ARI",
+   "hash": "0xf241bb07"
+  },
+  {
+   "first": "Courtland",
+   "last": "Sutton",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0beaa000",
+   "club": "DEN",
+   "hash": "0xf2c24d6e"
+  },
+  {
+   "first": "Lloyd",
+   "last": "Cushenberry",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c36b000",
+   "club": "BUF",
+   "hash": "0xf48073ad"
+  },
+  {
+   "first": "Brenden",
+   "last": "Schooler",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c3e5000",
+   "club": "NE",
+   "hash": "0xf53c3fd8"
+  },
+  {
+   "first": "Ethan",
+   "last": "Evans",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x00337000",
+   "club": "LAR",
+   "hash": "0xf56409e6"
+  },
+  {
+   "first": "Bobby",
+   "last": "McCain",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bb28000",
+   "club": "FA",
+   "hash": "0xf5947714"
+  },
+  {
+   "first": "Blake",
+   "last": "Grupe",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c45b000",
+   "club": "LAR",
+   "hash": "0xf62e7e9b"
+  },
+  {
+   "first": "Craig",
+   "last": "James",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c1d4000",
+   "club": "FA",
+   "hash": "0xf909c6e1"
+  },
+  {
+   "first": "George",
+   "last": "Kittle",
+   "status": "captain",
+   "seasons": 5,
+   "code": 5,
+   "birth": "0x0ba9a000",
+   "club": "SF",
+   "hash": "0xfa7bc3a5"
+  },
+  {
+   "first": "Dylan",
+   "last": "Cole",
+   "status": "former",
+   "seasons": 2,
+   "code": 7,
+   "birth": "0x0bd35000",
+   "club": "FA",
+   "hash": "0xfb01a21a"
+  },
+  {
+   "first": "Dawson",
+   "last": "Knox",
+   "status": "captain",
+   "seasons": 1,
+   "code": 1,
+   "birth": "0x0c0eb000",
+   "club": "BUF",
+   "hash": "0xfb55320b"
+  },
+  {
+   "first": "Kelvin",
+   "last": "Beachum",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0b286000",
+   "club": "FA",
+   "hash": "0xfccc9b97"
+  },
+  {
+   "first": "Christian",
+   "last": "McCaffrey",
+   "status": "captain",
+   "seasons": 3,
+   "code": 3,
+   "birth": "0x0c076000",
+   "club": "SF",
+   "hash": "0xfd2dd24c"
+  },
+  {
+   "first": "Cole",
+   "last": "Holcomb",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c1e7000",
+   "club": "PIT",
+   "hash": "0xfe394caa"
+  },
+  {
+   "first": "CeeDee",
+   "last": "Lamb",
+   "status": "former",
+   "seasons": 1,
+   "code": 6,
+   "birth": "0x0c684000",
+   "club": "DAL",
+   "hash": "0xff4a8f96"
+  }
+ ]
+}

@@ -38,7 +38,7 @@ Where a fix needs the next Studio release, it says so. Nothing here is a gamepla
   this order. (1) The new image is the file you load: in xemu use **Machine, Load Disc**
   and pick the new image, or press **Play latest disc in xemu** in Studio. (2) You started
   from your **unmodified** USA disc image and the `.2k5patch` file itself, not an already
-  patched image. (3) You started a **fresh franchise** after loading the disc roster; an
+  patched image. (3) You started a **fresh franchise** on the new disc; an
   existing franchise or a roster saved on the xemu hard disk keeps its own players. (4)
   xemu System Memory is 128 MiB. The `.sha256` file next to a download is only for
   checking the download; Studio does not need it.

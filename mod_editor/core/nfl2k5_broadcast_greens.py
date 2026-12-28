@@ -5,7 +5,7 @@ indices, every mip, alpha, paint textures, geometry, light rigs and shadows.
 Only named, exclusively owned grass materials are eligible. A receipt makes
 image replay idempotent; the pure bundle operation intentionally has no marker.
 
-gr4 (Noah, 2026-10-18, after the b775 playtest video): the turf gain gives the
+gr4 (2026-10-18, after the b775 playtest): the turf gain gives the
 10/13 turf look a little more forest green (not more saturated); the end-zone
 turf takes the field's gain too (it stayed at the pre-gain colour, so end zones
 drew 9 percent lighter than the field on grass and 50 percent lighter in red on
@@ -14,11 +14,10 @@ layer darkens it and the end zones have none); and the Anniversary aliases, whos
 fields are the retail s25 grass colour map, take the grass gain whatever surface
 their venue has today.
 
-b778 gr2 (Davy, 10/21, v0.6.1 at Gillette as the Patriots: "the color of the field seemed a little too light green";
-Noah: "darken Gillette a bit and other stadiums using the same surface as Gillette"): the home fields whose venue
+b778 gr2 (10/21, v0.6.1: the field at Gillette was a little too light): the home fields whose venue
 table look is FieldTurf (``synthetic_fieldturf``: ATL, CAR, CIN, DET, MIN, NE, NO, NYG, NYJ, SEA) take their own
 family, ``fieldturf``: the turf gain times one uniform shade, so the turf is a little deeper with its hue and
-saturation kept. Noah (10/22 livestream, Nissan Stadium at night): "The grass is too vibrant ... It's too green": the
+saturation kept. The turf of Nissan Stadium was too vivid at night (10/22): the
 Hellas Helix home fields (``synthetic_helix``: DAL, IND, LAR, LAC, TEN, HOU) take ``helix``: the turf gain times the
 same shade, and a slight desaturation toward their own luma (hue kept). Natural grass, the Anniversary aliases, the
 other synthetic fields (neutral venues, rows 24 and 25) and every stadium scene keep their bytes.
@@ -40,10 +39,10 @@ SCHEMA = "nfl2k5_broadcast_greens/v1"
 # (88, 108, 64)) go to (74, 102, 60): the 10/13 turf with red pulled down by 16 percent and green and blue by 6, so it
 # is 7 percent deeper in luma, turns about 10 degrees toward forest green (hue 89 to 100) and is NOT more saturated
 # (the blue-over-green ratio is kept, S 0.41 against 0.44). gr1's (58/87, 102/111, 56/62) drew (61, 103, 60) at MetLife
-# in Noah's video (hue 120, "artificial", "way too green"). The turf model needs no extra correction: gr1's own
+# in the owner's video (hue 120, "artificial", "way too green"). The turf model needs no extra correction: gr1's own
 # prediction (58.7, 99.2, 57.8) drew (61, 103, 60) there, within 5 percent.
 SYNTHETIC_GAIN = (74 / 88, 102 / 108, 102 / 108)
-# Noah also requested darker natural grass. Preserve its measured warmer hue
+# the owner also requested darker natural grass. Preserve its measured warmer hue
 # with the common green-channel reduction. This is an extrapolation, not a
 # claim that grass broadcasts were too bright in the playtest.
 GRASS_GAIN = (102 / 111,) * 3
@@ -56,7 +55,7 @@ FIELDTURF_SHADE = 0.93
 FIELDTURF_GAIN = tuple(k * FIELDTURF_SHADE for k in SYNTHETIC_GAIN)
 #: the gain each surface family takes
 #: b778 gr2: the Hellas Helix home fields: the same shade, then their chroma times HELIX_SATURATION around their own
-#: Rec. 601 luma, so they are a little darker and a little less vivid with the same hue (Noah, 10/22, Nissan at night)
+#: Rec. 601 luma, so they are a little darker and a little less vivid with the same hue (10/22)
 HELIX_LOOK = "synthetic_helix"
 HELIX_SHADE = FIELDTURF_SHADE
 HELIX_SATURATION = 0.88
@@ -71,19 +70,19 @@ FIELD_MATERIALS = frozenset(("color_premipped", "grass_outside_premipped"))
 END_ZONE_MATERIALS = frozenset([f"endzone_{e}_{p}" for e in "NS" for p in "LMR"]
                                + [f"era_end_{e}_{p}" for e in "NS" for p in "LMR"])
 #: gr4: how much the end-zone turf is multiplied by BESIDES the family gain, per channel, so it draws like the field. Per
-#: texture value the end zone draws (1.11, 1.07, 1.15) times the field in game (Lambeau day, Noah's b775 video: end zone
+#: texture value the end zone draws (1.11, 1.07, 1.15) times the field in game (Lambeau day, the owner's b775 video: end zone
 #: (68, 111, 49) against field (56, 96, 37) in one frame at 10:10 while the textures differ by 1.091, 1.086, 1.084 only;
 #: (67, 115, 46) against (53..58, 96..101, 35..40) at 9:50): the field's detail layer darkens the field by that much and
 #: the end zones carry no detail layer. MEASURED on grass only; turf end zones take the same factor (UNPROVED, see the
-#: gr4 report for the shot Noah should check).
+#: gr4 report for the shot the owner should check).
 END_ZONE_MATCH = (1 / 1.11, 1 / 1.07, 1 / 1.15)
-#: the Anniversary fields that keep their venue's own retail field instead of the retail s25 colour map
-#: (nfl2k5_espn25_fields._row_job: rows 24 and 25)
-RETAIL_FIELD_ROWS = (24, 25)
 STADIUM_MATERIALS = {
     "pf_ground": "grass", "pf_field_strip": "grass",
     "pf_turf_strip": "synthetic", "env_grass": "grass",
 }
+#: a surface that may draw the grass picture of the stadium scene although it is no grass: the creek beside Levi's Stadium, which its
+#: planted banks hide (nfl2k5_levis_model.MATERIALS). Every other sharing is refused.
+STADIUM_GRASS_GUESTS = frozenset(("env_water",))
 
 
 def require(ok, message):
@@ -137,6 +136,7 @@ def paint_scene(decoded, rec, family, end_zones_too=True):
     out = bytearray(decoded)
     allowed = ({name: family for name in FIELD_MATERIALS} if rec["name"] == "field"
                else STADIUM_MATERIALS if rec["name"] == "stadium" else {})
+    may_share = set(allowed) | (STADIUM_GRASS_GUESTS if rec["name"] == "stadium" else frozenset())
     ranges, palettes, words = [], [], []
     textures = {int(r["index"]): r for r in rec["embedded_textures"]}
     owners = {}
@@ -163,7 +163,7 @@ def paint_scene(decoded, rec, family, end_zones_too=True):
             continue
         index = int(index)
         require(index in textures, "missing grass texture")
-        require(set(owners[index]) <= set(allowed), "grass texture shared with paint: " + str(owners[index]))
+        require(set(owners[index]) <= may_share, "grass texture shared with paint: " + str(owners[index]))
         row = textures[index]
         require(row["format_name"] == "P8", "unsupported grass texture format")
         at = rec["system_bytes"] + row["palette_offset"]
@@ -174,7 +174,7 @@ def paint_scene(decoded, rec, family, end_zones_too=True):
         # descriptors, including those not reached through the selected material.
         for other in textures.values():
             if other["palette_offset"] == row["palette_offset"]:
-                require(set(owners.get(int(other["index"]), ())) <= set(allowed),
+                require(set(owners.get(int(other["index"]), ())) <= may_share,
                         "grass palette shared with paint")
         before = bytes(decoded[at:at + 1024])
         after, selected = palette_transform(before, allowed[name])
@@ -412,13 +412,14 @@ def families(archive):
     result.update({p: LOOK_FAMILIES[v["look"]] for p, v in ms.venues().items()
                    if v["surface"] == "synthetic" and v.get("look") in LOOK_FAMILIES})
     from . import nfl2k5_espn25_fields as fields
+    from .nfl2k5_super_bowl_fields import keeps_retail_field
     for row in fields.catalog():
         # gr4: an Anniversary alias draws the RETAIL s25 grass colour map (nfl2k5_espn25_fields._field, whatever venue
-        # it sits in), so it takes the grass gain: the XLII moment field Noah called "how outdoor grass should look" is
+        # it sits in), so it takes the grass gain: the XLII moment field, the model for outdoor grass, is
         # exactly that. Until gr1 an alias took its source venue's surface, which gave the retail grass map of a turf
-        # venue the turf gain (MetLife, U.S. Bank, SoFi, Unc Bowl: the minty (47, 93, 49) look). Rows 24 and 25 keep the
-        # venue's own retail field, so they follow that field's ROST surface word.
-        result[f"a{row['row'] - 1:02}"] = retail[row["source_prefix"]] if row["row"] in RETAIL_FIELD_ROWS else "grass"
+        # venue the turf gain (MetLife, U.S. Bank, SoFi, Unc Bowl: the minty (47, 93, 49) look). A moment that keeps
+        # its venue's own retail field follows that field's ROST surface word.
+        result[f"a{row['row'] - 1:02}"] = retail[row["source_prefix"]] if keeps_retail_field(row["row"]) else "grass"
     return result
 
 

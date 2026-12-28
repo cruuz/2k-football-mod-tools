@@ -1,0 +1,166 @@
+[
+ {
+  "index": 680,
+  "first": "Travis",
+  "last": "Hunter",
+  "why": "listed as CB in all 14 games of 2026 and LCB 1 on the 12/22 depth chart (WR 5); nflverse roster still says WR; no season deduction on a defensive back (coverage and tackle back); no season deduction on a defensive back (coverage and tackle back); no season deduction on a defensive back (coverage and tackle back); no season deduction on a defensive back (coverage and tackle back); no season deduction on a defensive back (coverage and tackle back); no season deduction on a defensive back (coverage and tackle back); no season deduction on a defensive back (coverage and tackle back); no season deduction on a defensive back (coverage and tackle back)",
+  "position": 4,
+  "chart_order": 0,
+  "ratings": {
+   "pass_arm_strength": 20,
+   "stamina": 90,
+   "kick_power": 12,
+   "durability": 64,
+   "strength": 26,
+   "coverage": 82,
+   "run_route": 84,
+   "tackle": 66,
+   "break_tackle": 67,
+   "pass_accuracy": 20,
+   "pass_read_coverage": 11,
+   "catch": 85,
+   "run_blocking": 24,
+   "pass_blocking": 28,
+   "hold_onto_ball": 71,
+   "pass_rush": 14,
+   "run_coverage": 40,
+   "kick_accuracy": 15,
+   "kicking_style": 49,
+   "leadership": 40,
+   "power_run_style": 1,
+   "composure": 84,
+   "scramble": 5,
+   "consistency": 57,
+   "aggressiveness": 17
+  }
+ },
+ {
+  "index": 904,
+  "first": "Jordan",
+  "last": "Howden",
+  "why": "listed there by his club",
+  "position": 6,
+  "chart_order": 0
+ },
+ {
+  "index": 141,
+  "first": "Kyle",
+  "last": "Hamilton",
+  "why": "listed there by his club",
+  "position": 6,
+  "chart_order": 0,
+  "ratings": {
+   "coverage": 99,
+   "run_coverage": 62,
+   "tackle": 71
+  }
+ },
+ {
+  "index": 1415,
+  "first": "Nick",
+  "last": "Emmanwori",
+  "why": "listed there by his club",
+  "position": 6,
+  "chart_order": 0
+ },
+ {
+  "index": 1681,
+  "first": "Jalen",
+  "last": "Pitre",
+  "why": "as a safety he would bench a chart starter: stays the third corner",
+  "position": 4,
+  "chart_order": 2
+ },
+ {
+  "index": 568,
+  "first": "Javon",
+  "last": "Bullard",
+  "why": "as a safety he would bench a chart starter: stays the third corner",
+  "position": 4,
+  "chart_order": 2
+ },
+ {
+  "index": 939,
+  "first": "Jonas",
+  "last": "Sanker",
+  "why": "as a safety he would bench a chart starter: stays the third corner",
+  "position": 4,
+  "chart_order": 2
+ },
+ {
+  "index": 1257,
+  "first": "Quentin",
+  "last": "Lake",
+  "why": "as a safety he would bench a chart starter: stays the third corner",
+  "position": 4,
+  "chart_order": 2
+ },
+ {
+  "index": 2471,
+  "first": "Kenny",
+  "last": "Moore",
+  "why": "listed there by his club; NB 3 on the chart",
+  "position": 4,
+  "chart_order": 5
+ },
+ {
+  "index": 1291,
+  "first": "Logan",
+  "last": "Taylor",
+  "why": "LG 1 on the 12/22 chart",
+  "position": 13,
+  "chart_order": 0,
+  "ratings": {
+   "run_blocking": 61,
+   "pass_blocking": 67,
+   "strength": 80
+  }
+ },
+ {
+  "index": 1117,
+  "first": "Michael",
+  "last": "Carter",
+  "why": "Philadelphia keeps two free safeties with Kenny Moore at corner",
+  "position": 5,
+  "chart_order": 1,
+  "ratings": {
+   "coverage": 62
+  }
+ },
+ {
+  "index": 1151,
+  "first": "Mac",
+  "last": "McWilliams",
+  "why": "Philadelphia keeps two strong safeties at 64 MB; the lowest backup corner",
+  "position": 6,
+  "chart_order": 9
+ },
+ {
+  "index": 2643,
+  "first": "Matthew",
+  "last": "Hayball",
+  "why": "#39 is worn by a 53-man player",
+  "jersey": 1
+ },
+ {
+  "index": 3274,
+  "first": "Reddy",
+  "last": "Steward",
+  "why": "#27 is worn by a 53-man player",
+  "jersey": 2
+ },
+ {
+  "index": 2511,
+  "first": "Pierre",
+  "last": "Strong",
+  "why": "#22 is worn by a 53-man player",
+  "jersey": 1
+ },
+ {
+  "index": 2808,
+  "first": "James",
+  "last": "Proche",
+  "why": "#13 is worn by a 53-man player",
+  "jersey": 2
+ }
+]

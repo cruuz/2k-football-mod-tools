@@ -10,7 +10,7 @@ names the new building:
 * +0x04, the capacity: 65,000 seats (Wikipedia; retail 63,026);
 * +0x18, the indoor word, becomes 1: the roof is fixed (a translucent ETFE roof), so rain and snow never fall on the
   field, as the model draws it (SoFi's precedent at s24; main approved it 2026-09-25);
-* +0x1C, the surface word, stays 1 (the natural grass tray, Wikipedia; the grass word is Noah's call and stays retail);
+* +0x1C, the surface word, stays 1 (the natural grass tray, Wikipedia; the grass word is the owner's call and stays retail);
 * the climate floats are untouched.
 
 EXPERIMENTAL and UNWITNESSED in game unless a report says otherwise.

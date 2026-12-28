@@ -78,6 +78,10 @@ def edits():
                  for va, old, new, label in rows)
 
 
+# b81: the full picture (nfl2k5_full_picture) sends these two camera set-ups to FUN_00066930; its own status checks them
+FULL_PICTURE_CALLS = [(0x71BED, bytes.fromhex("e86ea0fbff")), (0xAC3EE, bytes.fromhex("e86df8f7ff"))]
+
+
 def valid(payload, *, applied, strip=True):
     """Pins plus exact six-word state; normalization never accepts a mixed edit.
 
@@ -92,6 +96,7 @@ def valid(payload, *, applied, strip=True):
     if strip:
         normal.append((STRIP_HOOK[0], STRIP_HOOK[1]))
         normal.append((STRIP_ENTRY_HOOK[0], STRIP_ENTRY_HOOK[1]))
+    normal += FULL_PICTURE_CALLS
     for start, size, digest, _ in GUARDS:
         buf = bytearray(image.read(start, size))
         for va, old in normal:

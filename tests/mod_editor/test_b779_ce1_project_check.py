@@ -100,7 +100,7 @@ class KitMap(unittest.TestCase):
             {"id": "K1", "team": "NYG", "code": "18", "style": 9,
              "sides": {"H": {"base": "18H8"}, "A": {"base": "18A8", "chunks": {"4": "18A0", "13-14": "18A0"}}}},
             {"id": "K2", "team": "DAL", "code": "07", "style": 10, "sides": {"H": {"base": "07H0"}, "A": {"base": "07A0"}}}]}
-        notes = pc.moment_kit_notes([("Anniversary moment kits", doc)], {("18A0", 4): ["x"], ("18A0", 20): ["y"]})
+        notes = pc.moment_kit_notes([("NFL Moments kits", doc)], {("18A0", 4): ["x"], ("18A0", 20): ["y"]})
         self.assertEqual(len(notes), 1)
         self.assertEqual(notes[0].severity, pc.NOTE)
         self.assertIn("K1", notes[0].title)
@@ -116,7 +116,7 @@ class KitMap(unittest.TestCase):
 
     def test_the_shipped_documents_produce_notes_only_for_edited_donors(self):
         from mod_editor.core import nfl2k5_moment_kits as kits
-        notes = pc.moment_kit_notes([("Anniversary moment kits", kits.document())], {("18A0", 4): ["x"]})
+        notes = pc.moment_kit_notes([("NFL Moments kits", kits.document())], {("18A0", 4): ["x"]})
         self.assertEqual(len(notes), 1)
         self.assertIn("K1", notes[0].title)
 
@@ -208,7 +208,7 @@ class DryRun(unittest.TestCase):
 
         retail = self.kits.RetailPackages("unused")
         retail.update(self.retail)
-        with mock.patch.object(pc, "_feature_documents", return_value=[("Anniversary moment kits", self.doc)]), \
+        with mock.patch.object(pc, "_feature_documents", return_value=[("NFL Moments kits", self.doc)]), \
                 mock.patch("mod_editor.core.nfl2k5_uniform_equipment_writer.build_unified_uniform_equipment_imports",
                            compile_group), \
                 mock.patch.object(self.kits, "RetailPackages", return_value=retail):

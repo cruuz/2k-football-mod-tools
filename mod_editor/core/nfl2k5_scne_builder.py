@@ -356,8 +356,49 @@ def _texture_size(tex):
     return sum(max(1, w >> k) * max(1, h >> k) for k in range(m))
 
 
-def serialize(scene):
+MATRIX = 64                      # bytes of one joint matrix
+
+
+def node_rooms(buf, system_bytes: int) -> list[dict]:
+    """Per node: its shape, the shape's joints (+0x50), where the node's matrices start (+0x14) and the room up to the next
+    thing any record points to."""
+    desc = _rel(buf, 0x14)
+    joints, taken = {}, {system_bytes}
+    shapes, first = struct.unpack_from("<I", buf, desc + 0x2C)[0], _rel(buf, desc + 0x30)
+    for at in range(first or 0, (first or 0) + shapes * 0x100, 0x100):
+        name = _rel(buf, at + 0x40)
+        joints[_utf16z(buf, name) if name is not None else None] = struct.unpack_from("<H", buf, at + 0x50)[0]
+        taken |= {_rel(buf, at + field) for field in (0x40, 0x64, 0x70) + SHAPE_STREAMS}
+        if struct.unpack_from("<H", buf, at + 0x52)[0]:
+            taken.add(_rel(buf, at + 0x60))
+    nodes, first = struct.unpack_from("<I", buf, desc + 0x24)[0], _rel(buf, desc + 0x28)
+    rows = []
+    for at in range(first or 0, (first or 0) + nodes * 0x60, 0x60):
+        name, start = _rel(buf, at + 4), _rel(buf, at + 0x14)
+        taken |= {at, _rel(buf, at), name, start}
+        shape = _utf16z(buf, name) if name is not None else None
+        rows.append(dict(record=at, shape=shape, joints=joints.get(shape, 0), start=start))
+    for row in rows:
+        after = [p for p in taken if p is not None and p > row["start"]]
+        row["room"] = min(after) - row["start"] if after else 0
+    return rows
+
+
+def require_joint_room(buf, system_bytes: int) -> None:
+    """The game writes one 64-byte matrix per joint at every node's +0x14 (0x233C0). Too little room there builds and reads
+    back fine, then overwrites the joint table and crashes the real game while it loads (the referees, 2026-12-22)."""
+    for row in node_rooms(buf, system_bytes):
+        need = row["joints"] * MATRIX
+        require(row["joints"] <= 1 or row["room"] >= need,
+                f"{row['shape']} has {row['joints']} joints and room for {row['room'] // MATRIX} of their matrices ({row['room']} "
+                f"bytes, {need} needed): the game would overwrite what follows and crash. serialize() lays out shapes "
+                "without joints; see nfl2k5_officials_model.serialize_skinned for a jointed one")
+
+
+def serialize(scene, *, joint_room_follows: bool = False):
     """(decoded bytes, system bytes, video bytes) of a scene laid out from scratch.
+
+    A shape with joints is refused (``require_joint_room``) unless the caller makes the room itself and checks it afterwards.
 
     Layout (as retail stadium scenes): header area, descriptor, the node, marker, texture, material and shape
     tables, the node matrices, per shape its transforms, submesh records, push words and streams, then the
@@ -490,6 +531,8 @@ def serialize(scene):
         video += t.palette
         struct.pack_into("<II", w.buf, tex_at + i * 0x20 + 4, pix, pal)
     video += bytes(align(len(video), 128) - len(video))
+    if not joint_room_follows:
+        require_joint_room(w.buf, system_bytes)
     return bytes(w.buf) + bytes(video), system_bytes, len(video)
 
 

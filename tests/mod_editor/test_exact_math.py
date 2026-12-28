@@ -227,7 +227,7 @@ def floats(values, shape=None):
 
 
 #: the pinned stadium compiles and the helpers their geometry and light go through
-MODEL_MODULES = ("nfl2k5_allegiant_model", "nfl2k5_att_model", "nfl2k5_board_kit", "nfl2k5_everbank_model",
+MODEL_MODULES = ("nfl2k5_allegiant_model", "nfl2k5_att_model", "nfl2k5_board_kit", "nfl2k5_board_kit_parts", "nfl2k5_everbank_model",
                  "nfl2k5_gillette_model", "nfl2k5_hard_rock_model", "nfl2k5_highmark_model", "nfl2k5_lambeau_model",
                  "nfl2k5_levis_model", "nfl2k5_lucas_oil_model", "nfl2k5_mercedes_benz_model", "nfl2k5_metlife_model",
                  "nfl2k5_practice_field_model", "nfl2k5_sofi_model", "nfl2k5_stadium_environment",

@@ -1,24 +1,27 @@
-# 2025-26 NFL officials (Build option `modern_officials`)
+# 2026 NFL officials (Build option `modern_officials`)
 
-Authored textures for `mod_editor/core/nfl2k5_modern_officials.py`. EXPERIMENTAL / UNWITNESSED.
+Authored data for `mod_editor/core/nfl2k5_modern_officials.py` and `nfl2k5_officials_model.py`. EXPERIMENTAL / UNWITNESSED.
 
 | File | Slot (gamedata.iff) | Size | What it is |
 |---|---|---|---|
-| `shirt.png` | scene `referee`, material `shirt` | 256x256 | the shirt used since 2006: wide white and thin black stripes flaring into a black shoulder yoke, black collar and centre placket, white number panel across the upper back, NFL shield on the wearer's left chest, long black sleeves with one white stripe down the outside of the arm, black cuff; black shoes with a white midsole line |
-| `pants.png` | scene `referee`, material `pants` | 256x256 | black long pants, a thin white stripe down the outside of each leg, black belt and silver buckle, small NFL shield on the wearer's right hip |
-| `hat_white.png` | TSET `rhat_white` | 64x64 | the referee's white cap |
-| `hat_black.png` | TSET `rhat_black` | 64x64 | the other officials' black cap, white piping on the panel seams |
-| `numbers/ref_*.png` | TXTR `ref_R`, `ref_U`, `ref_HL`, `ref_LJ`, `ref_FJ`, `ref_SJ`, `ref_BJ` | 128x128 | black role letter(s) above the number on the white back panel; `ref_HL` reads `DJ` (head linesman renamed down judge in 2017); the numbers are the game's own |
+| `model.json` | scene `referee`, shapes `ref_high`, `ref_low` | | the body: for every vertex the number of a vertex on the user's own disc and whole-number edits to it, texture coordinates, bone groups and draw lists |
+| `shirt.png` | scene `referee`, material `shirt` | 512x256 | striped shirt: front, back and sleeve, each half painted once and mirrored on the model |
+| `pants.png` | scene `referee`, material `pants` | 256x256 | left half: trouser leg with the white side stripe; right half: shield, shoe, chest pocket, belt, microphone pack, bean bag, flag, watch |
+| `hat_white.png`, `hat_black.png` | TSET `rhat_white`, `rhat_black` | 64x64 | the referee's white cap and the others' black cap with white piping (one index image, two palettes, so both have the same structure) |
+| `numbers/ref_*.png` | TXTR `ref_R` ... `ref_BJ` | 128x64 | number on the left half, position letters on the right half; `ref_HL` reads `DJ` (down judge since 2017) |
+| `faces/rface_00.png` | TXTR `rface_00` | 256x128 | the referee's face; columns 195 and up colour the bare arms |
+| `faces/ef_*.png` | TSET in the chunk of `rface_02` | 128x64 | the six other faces, named after the numbers (`ref_U` wears `ef_U`); `rface_02` stays as a second name of `ef_HL` |
+| `crew.json` | | | the real 2026 crew whose numbers the officials wear, whose faces they are, and the tones that match the hands to the faces |
 
-The two caps share one index image in the game (two palettes), so the PNGs have identical structure. Rows 0-50 of
-the number textures are clear: the 2004 front-chest number patch samples there after the module's UV plan.
+No retail position or pixel is in these files. `model.json` names the vertices of `c50.iff` (a created-team coach no option
+changes: same skeleton, same pose) and of the referee's own hands; the build reads them from the user's disc and refuses
+a coach file whose digest differs from the pin. The skeleton and the 36 officials' animations are the game's.
 
-Every texel was painted from the 3D point of the retail referee model it lands on (bind pose; the model only supplies
-geometry and UV layout); no retail pixel is in these files. Sources for the look (photos stay private, never in the
-repo): Wikimedia Commons photos of NFL officials from the 2025 and 2026 seasons (CC BY-SA 4.0), ESPN (2006 redesign:
-wide white and thin black stripes flaring at the shoulders), Football Zebras (black pants since 2012, referee white
-cap and black caps for the others, the 2017 head linesman to down judge rename) and NFL Football Operations (the seven
-positions R, U, DJ, LJ, FJ, SJ, BJ). Stripe widths are estimated from the photos (no published measurement).
+Every shield is the league's own logo file, reduced. The numbers are set in Michroma (SIL Open Font License), narrowed;
+only the rendered characters ship. The uniform was measured on photos of this season's games (Football Zebras' weekly
+albums, September to December 2026, and Wikimedia Commons). The faces are drawn on the game's own head shading:
+skin colour, brows, eyes, lips and lines follow photos of the named officials; the photos stay private.
 
-Authoring tool: `tools/b77/rf1_officials_art.py` (4x masters, area-downscaled). Pins: `tools/b77/rf1_record_pins.py`
-from a retail USA image. Native application on a disc copy: `tools/b77/rf1_repair.py`.
+`mod_editor/core/nfl2k5_officials_faces.py` changes 0x96883..0x96900 of the program so that each man wears his own face.
+
+Pins: `python3 tools/b77/rf1_record_pins.py --retail RETAIL.iso --earlier PINS_OF_THE_RELEASED_VERSION.json --earlier-image A_DISC_BUILT_BY_IT.iso`.

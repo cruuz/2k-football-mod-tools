@@ -1,0 +1,2545 @@
+{
+ "executable": "fc613b09ccf74f020e3e0b0fbba6c1a41f42eef9ff7ff81c66a22efd40e6a0f7",
+ "pages": {
+  "0x4e8d70": {
+   "title": "Paused",
+   "buttons": {}
+  },
+  "0x4e9078": {
+   "title": "Paused",
+   "buttons": {}
+  },
+  "0x4e935c": {
+   "title": "End Of Game",
+   "buttons": {}
+  },
+  "0x4f8ab8": {
+   "title": "Crib Cheats",
+   "buttons": {}
+  },
+  "0x4faa90": {
+   "title": "Defensive Matchup",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "changes"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x4ff6f8": {
+   "title": "Crib Tally",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "BLACK": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x5005a8": {
+   "title": "League Members",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "BACK": {
+     "does": "page",
+     "word": "to enter Online User Card",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x500908": {
+   "title": "Situation Settings",
+   "buttons": {
+    "START": {
+     "does": "acts"
+    },
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x500dc8": {
+   "title": "Franchise Options",
+   "buttons": {
+    "START": {
+     "does": "acts",
+     "word": " to Advance"
+    },
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x501298": {
+   "title": "Situation Settings",
+   "buttons": {
+    "START": {
+     "does": "page",
+     "to": "0x5265f0"
+    },
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x501434": {
+   "title": "Tournament Options",
+   "buttons": {
+    "START": {
+     "does": "acts"
+    },
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x5015cc": {
+   "title": "Game Modes",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x500dc8"
+    }
+   }
+  },
+  "0x501834": {
+   "title": "Scrimmage Settings",
+   "buttons": {
+    "START": {
+     "does": "page",
+     "to": "0x5275f8"
+    },
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x501a74": {
+   "title": "Scrimmage Settings",
+   "buttons": {
+    "START": {
+     "does": "page",
+     "to": "0x522190"
+    },
+    "B": {
+     "does": "page",
+     "to": "0x522190"
+    }
+   }
+  },
+  "0x501e48": {
+   "title": "Game Options",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x5023cc": {
+   "title": "Difficulty Settings",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x50292c": {
+   "title": "Presentation Settings",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x502a9c": {
+   "title": "Weather Settings",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x503054": {
+   "title": "Penalty Settings",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x503288": {
+   "title": "Options",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x501e48"
+    }
+   }
+  },
+  "0x503458": {
+   "title": "Options",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x52bdd8"
+    }
+   }
+  },
+  "0x503628": {
+   "title": "Options",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x501e48"
+    }
+   }
+  },
+  "0x5038c8": {
+   "title": "Options",
+   "buttons": {}
+  },
+  "0x503a54": {
+   "title": "Auto Substitutions",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x503bdc": {
+   "title": "Auto Substitutions",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x503d6c": {
+   "title": "Gameplan",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x532d14"
+    }
+   }
+  },
+  "0x503f5c": {
+   "title": "Game Plan",
+   "buttons": {}
+  },
+  "0x504024": {
+   "title": "Game Plan",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x533470"
+    }
+   }
+  },
+  "0x504120": {
+   "title": "Game Plan",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "acts"
+    }
+   }
+  },
+  "0x504248": {
+   "title": "",
+   "buttons": {}
+  },
+  "0x508cf0": {
+   "title": "Save",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x507970"
+    }
+   }
+  },
+  "0x508df0": {
+   "title": "Load Save",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x506ec0"
+    }
+   }
+  },
+  "0x508f8c": {
+   "title": "Load Save",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x507ec8"
+    }
+   }
+  },
+  "0x5090bc": {
+   "title": "Load Save",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x507ec8"
+    }
+   }
+  },
+  "0x509710": {
+   "title": "Basic Training",
+   "buttons": {
+    "START": {
+     "does": "page",
+     "to": "0x509a04"
+    },
+    "A": {
+     "does": "stops",
+     "why": "needs the play book of the practice, loaded on the way there"
+    }
+   }
+  },
+  "0x509844": {
+   "title": "Basic Training Paused",
+   "buttons": {}
+  },
+  "0x509a04": {
+   "title": "Basic Training Paused",
+   "buttons": {}
+  },
+  "0x515660": {
+   "title": "Main Menu",
+   "buttons": {
+    "A": {
+     "does": "acts"
+    }
+   }
+  },
+  "0x518008": {
+   "title": "Audibles Manager",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x517bc8"
+    }
+   }
+  },
+  "0x5181b0": {
+   "title": "Audibles Manager",
+   "buttons": {}
+  },
+  "0x519ae0": {
+   "title": "Manage Playbooks",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522190"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x5193b0"
+    }
+   }
+  },
+  "0x519c30": {
+   "title": "Load A Playbook",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522190"
+    },
+    "A": {
+     "does": "acts"
+    }
+   }
+  },
+  "0x51b908": {
+   "title": "Controller Assign",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "LEFT CLICK": {
+     "does": "changes"
+    },
+    "BLACK": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x4e7ec0"
+    },
+    "Y": {
+     "does": "page",
+     "word": "for Team Options",
+     "to": "0x526f28"
+    }
+   }
+  },
+  "0x51bb70": {
+   "title": "Controller Assign",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "LEFT CLICK": {
+     "does": "changes"
+    },
+    "BLACK": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x4e7ec0"
+    }
+   }
+  },
+  "0x51bdd8": {
+   "title": "Controller Assign",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "LEFT CLICK": {
+     "does": "changes"
+    },
+    "BLACK": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x4e7ec0"
+    }
+   }
+  },
+  "0x51c4f8": {
+   "title": "GameCast Options",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x51c940": {
+   "title": "VIP",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x51f4b0": {
+   "title": "Opponent Match-Up",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x553170"
+    }
+   }
+  },
+  "0x51f630": {
+   "title": "Passing Offense",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x51f758": {
+   "title": "Rushing Offense",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x51f880": {
+   "title": "Passing Defense",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x51f9a8": {
+   "title": "Rushing Defense",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x51fadc": {
+   "title": "Opponent Analysis",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x51f630"
+    }
+   }
+  },
+  "0x51fbb0": {
+   "title": "Primetime Performers",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x51fce4": {
+   "title": "Weekly Report",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x51f4b0"
+    }
+   }
+  },
+  "0x51fee4": {
+   "title": "Weekly Preparation",
+   "buttons": {
+    "START": {
+     "does": "acts",
+     "word": "To Advance Time"
+    },
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x51fce4"
+    }
+   }
+  },
+  "0x520088": {
+   "title": "Preparation Results",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x5203c4": {
+   "title": "Daily Preparation",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x520d7c"
+    }
+   }
+  },
+  "0x52054c": {
+   "title": "Preparation Focus",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x5203c4"
+    }
+   }
+  },
+  "0x520648": {
+   "title": "Position Select",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x5203c4"
+    }
+   }
+  },
+  "0x52071c": {
+   "title": "Set Schedule",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "word": " to select an activity",
+     "to": "0x52054c"
+    },
+    "Y": {
+     "does": "changes",
+     "word": " to toggle regimen"
+    }
+   }
+  },
+  "0x5225e8": {
+   "title": "Favorite Team",
+   "buttons": {
+    "A": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x52533c": {
+   "title": "The Front Office",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "nothing",
+     "why": "its rows are filled on the way from the desk; opened straight it has none"
+    }
+   }
+  },
+  "0x525664": {
+   "title": "ESPN.com",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x522a68"
+    }
+   }
+  },
+  "0x525830": {
+   "title": "Features",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x574bf8"
+    }
+   }
+  },
+  "0x525930": {
+   "title": "Features",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x574bf8"
+    }
+   }
+  },
+  "0x525b00": {
+   "title": "Online Desk",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x5262d0": {
+   "title": "Team Select",
+   "buttons": {}
+  },
+  "0x5265f0": {
+   "title": "Team Select",
+   "buttons": {}
+  },
+  "0x526948": {
+   "title": "Team Select",
+   "buttons": {}
+  },
+  "0x526c10": {
+   "title": "Team Options",
+   "buttons": {
+    "B": {
+     "does": "acts"
+    }
+   }
+  },
+  "0x526f28": {
+   "title": "Team Options",
+   "buttons": {
+    "B": {
+     "does": "acts"
+    }
+   }
+  },
+  "0x52728c": {
+   "title": "Team Select",
+   "buttons": {}
+  },
+  "0x5275f8": {
+   "title": "Team Select",
+   "buttons": {}
+  },
+  "0x527950": {
+   "title": "Team Select",
+   "buttons": {}
+  },
+  "0x527cc0": {
+   "title": "Team Select",
+   "buttons": {}
+  },
+  "0x529090": {
+   "title": "My Leagues",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "BLACK": {
+     "does": "nothing",
+     "word": "to refresh menu",
+     "why": "dead in the original game too (My Leagues, online)"
+    },
+    "Y": {
+     "does": "changes",
+     "word": "to leave / delete league"
+    }
+   }
+  },
+  "0x529344": {
+   "title": "Practice",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x4f6708"
+    }
+   }
+  },
+  "0x52a43c": {
+   "title": "Tournament Setup",
+   "buttons": {
+    "START": {
+     "does": "page",
+     "word": "To Advance",
+     "to": "0x52a880"
+    },
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "changes",
+     "word": "To Modify Team"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x52a5b0": {
+   "title": "Tournament Tree",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x52a6b0": {
+   "title": "Setup Names",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "changes"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x52a880": {
+   "title": "Tournament",
+   "buttons": {
+    "A": {
+     "does": "page",
+     "to": "0x52a5b0"
+    }
+   }
+  },
+  "0x52b8a0": {
+   "title": "Camera",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x52bae0": {
+   "title": "Coaching Gameplan",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x52bdd8": {
+   "title": "Franchise Settings",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x52c6fc": {
+   "title": "Controller Setup",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "nothing",
+     "word": "for Offensive Assignments",
+     "why": "needs a second controller"
+    },
+    "Y": {
+     "does": "changes",
+     "word": "for Defensive Assignments"
+    }
+   }
+  },
+  "0x52d080": {
+   "title": "Injuries",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    }
+   }
+  },
+  "0x52d270": {
+   "title": "Injuries",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "acts"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x52d478": {
+   "title": "Injuries",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "acts",
+     "word": "for Injured Reserve options"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x52d578": {
+   "title": "Injuries",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "changes"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x52d718": {
+   "title": "Injuries",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    }
+   }
+  },
+  "0x52d8d0": {
+   "title": "Injuries",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "word": "To Select Player",
+     "to": "0x520d7c"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    }
+   }
+  },
+  "0x52d9f8": {
+   "title": "Coach's Card",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x52dc20": {
+   "title": "Challenge Menu",
+   "buttons": {}
+  },
+  "0x52fa50": {
+   "title": "Create Clip",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x52fb50"
+    }
+   }
+  },
+  "0x52fb50": {
+   "title": "Create Clip",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x52fd04"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x52ff34": {
+   "title": "Stadium Music",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "word": "to select clip for event",
+     "to": "0x52fa50"
+    },
+    "Y": {
+     "does": "changes",
+     "word": "for clip options"
+    }
+   }
+  },
+  "0x533470": {
+   "title": "Depth Charts",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x532d14"
+    }
+   }
+  },
+  "0x536d24": {
+   "title": "Edit Text",
+   "buttons": {}
+  },
+  "0x537b7c": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x4e7ec0"
+    }
+   }
+  },
+  "0x537bd0": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "BLACK": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "changes"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x537c24": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "changes"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x53be3c": {
+   "title": "The Big Board",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "0x53c5f0"
+    }
+   }
+  },
+  "0x53bed0": {
+   "title": "Rookie Scouting",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x53be3c"
+    }
+   }
+  },
+  "0x53c258": {
+   "title": "Scouting Manager",
+   "buttons": {
+    "START": {
+     "does": "changes"
+    },
+    "B": {
+     "does": "page",
+     "to": "0x4e7ec0"
+    }
+   }
+  },
+  "0x53c450": {
+   "title": "NFL Combine",
+   "buttons": {
+    "START": {
+     "does": "page",
+     "word": "to review scouting targets",
+     "to": "0x53c258"
+    },
+    "B": {
+     "does": "page",
+     "to": "0x4e7ec0"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "BLACK": {
+     "does": "page",
+     "to": "0x583230"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "page",
+     "to": "0x583230"
+    }
+   }
+  },
+  "0x53c51c": {
+   "title": "The Combine",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x53c450"
+    }
+   }
+  },
+  "0x53c5f0": {
+   "title": "Rookie Card",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x53c7f4": {
+   "title": "Rookie Report",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "changes"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "0x53c5f0"
+    }
+   }
+  },
+  "0x53c9f4": {
+   "title": "Rookie Report",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x4e7ec0"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x53ec38": {
+   "title": "Free-Agent Wire",
+   "buttons": {
+    "START": {
+     "does": "page",
+     "to": "0x53edd8"
+    },
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x557dbc"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x540650": {
+   "title": "Player Contracts",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "BLACK": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "acts"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x5406d8": {
+   "title": "Game Registration",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x5408a8": {
+   "title": "Extras",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "acts"
+    }
+   }
+  },
+  "0x542998": {
+   "title": "Select Players",
+   "buttons": {}
+  },
+  "0x542c88": {
+   "title": "",
+   "buttons": {}
+  },
+  "0x54a3e4": {
+   "title": " NFL Gamecast Live",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x54a5a8": {
+   "title": "Player Stats",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "BLACK": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "changes"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x54a770": {
+   "title": "Player Season Stats",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "BLACK": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "changes"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x54a910": {
+   "title": "League Leaders",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "changes"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x54aad8": {
+   "title": "Rookie Watch",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "BLACK": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x54ac78": {
+   "title": "ProBowl Votes",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "BLACK": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "changes"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x54cacc": {
+   "title": "Team Stats",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "changes"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x54cc3c": {
+   "title": " NFL GameCast Live",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x54cea0": {
+   "title": "Team Standings",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x54d7b8": {
+   "title": " NFL Gamecast Live",
+   "buttons": {}
+  },
+  "0x54f9fc": {
+   "title": "Online MatchFinder",
+   "buttons": {}
+  },
+  "0x55005c": {
+   "title": "OptiMatch",
+   "buttons": {
+    "START": {
+     "does": "stops",
+     "word": "to Find Matches",
+     "why": "online; the console's own part is not in the picture"
+    },
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x550270": {
+   "title": "Challenge",
+   "buttons": {}
+  },
+  "0x551800": {
+   "title": "Player Progress",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "BLACK": {
+     "does": "nothing",
+     "why": "steps through the stored weeks; none is stored in this league yet"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x551a40": {
+   "title": "Preparation Results",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x553170": {
+   "title": "Opposition Study",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "changes"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x55373c": {
+   "title": "Choose Participants",
+   "buttons": {
+    "START": {
+     "does": "stops",
+     "word": "To Finalize",
+     "why": "needs the drill chosen on Set Schedule"
+    },
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "nothing",
+     "word": "To Isolate Player",
+     "why": "needs the drill chosen on Set Schedule"
+    },
+    "A": {
+     "does": "changes"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    }
+   }
+  },
+  "0x555098": {
+   "title": "Team Rosters",
+   "buttons": {
+    "B": {
+     "does": "acts"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "BLACK": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "acts"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x555200": {
+   "title": "Roster Manager",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x555098"
+    }
+   }
+  },
+  "0x5557c0": {
+   "title": "Team Rosters",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "BLACK": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "acts"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x55a0f0": {
+   "title": "Player Trade",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "BLACK": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "changes"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x55a31c": {
+   "title": "Trading Block",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "acts"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x55a544": {
+   "title": "Trading Block",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "BLACK": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x55c1d0": {
+   "title": "Select QB",
+   "buttons": {
+    "B": {
+     "does": "nothing",
+     "why": "only the pad of the side whose pick it is; pressed with that pad on 12/24, it works"
+    }
+   }
+  },
+  "0x55c3c0": {
+   "title": "Select RB",
+   "buttons": {
+    "B": {
+     "does": "nothing",
+     "why": "only the pad of the side whose pick it is; pressed with that pad on 12/24, it works"
+    }
+   }
+  },
+  "0x55c5b0": {
+   "title": "Select RB/WR",
+   "buttons": {
+    "B": {
+     "does": "nothing",
+     "why": "only the pad of the side whose pick it is; pressed with that pad on 12/24, it works"
+    }
+   }
+  },
+  "0x55c7a0": {
+   "title": "Select WR",
+   "buttons": {
+    "B": {
+     "does": "nothing",
+     "why": "only the pad of the side whose pick it is; pressed with that pad on 12/24, it works"
+    }
+   }
+  },
+  "0x55c990": {
+   "title": "Select WR",
+   "buttons": {
+    "B": {
+     "does": "nothing",
+     "why": "only the pad of the side whose pick it is; pressed with that pad on 12/24, it works"
+    }
+   }
+  },
+  "0x55cb80": {
+   "title": "Select TE",
+   "buttons": {
+    "B": {
+     "does": "nothing",
+     "why": "only the pad of the side whose pick it is; pressed with that pad on 12/24, it works"
+    }
+   }
+  },
+  "0x55cd70": {
+   "title": "Select K",
+   "buttons": {
+    "B": {
+     "does": "nothing",
+     "why": "only the pad of the side whose pick it is; pressed with that pad on 12/24, it works"
+    }
+   }
+  },
+  "0x55cf10": {
+   "title": "Select Defense",
+   "buttons": {
+    "B": {
+     "does": "nothing",
+     "why": "only the pad of the side whose pick it is; pressed with that pad on 12/24, it works"
+    },
+    "A": {
+     "does": "nothing",
+     "why": "only the pad of the side whose pick it is; pressed with that pad on 12/24, it works"
+    }
+   }
+  },
+  "0x55d2c8": {
+   "title": "Player Lineup",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x55d4b8": {
+   "title": "Scramble Starters",
+   "buttons": {
+    "A": {
+     "does": "nothing",
+     "why": "the page's own first window takes only CONTINUE; pressed with it closed on 12/24, it works"
+    }
+   }
+  },
+  "0x55d6a8": {
+   "title": "Fantasy Football",
+   "buttons": {
+    "A": {
+     "does": "nothing",
+     "why": "the page's own first window takes only CONTINUE; pressed with it closed on 12/24, it works"
+    }
+   }
+  },
+  "0x56001c": {
+   "title": "Draft Board",
+   "buttons": {}
+  },
+  "0x56060c": {
+   "title": "Draft Recap",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "BLACK": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x560dc0": {
+   "title": "Playoff Picture",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x561448": {
+   "title": "Power Rankings",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x561910": {
+   "title": "Statistics",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x54cacc"
+    }
+   }
+  },
+  "0x5623c0": {
+   "title": "Transactions",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "BLACK": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x56e9c4": {
+   "title": "Create Player",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "word": "to Add / Edit a Player",
+     "to": "0x56f050"
+    }
+   }
+  },
+  "0x57173c": {
+   "title": "Team Slots",
+   "buttons": {
+    "B": {
+     "does": "acts"
+    },
+    "A": {
+     "does": "acts",
+     "word": "to Add / Edit a Team"
+    },
+    "Y": {
+     "does": "changes",
+     "word": "to Delete a Team"
+    }
+   }
+  },
+  "0x572018": {
+   "title": "Choose Playbook",
+   "buttons": {}
+  },
+  "0x5725c8": {
+   "title": "Load Historic Team",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "BLACK": {
+     "does": "changes"
+    },
+    "WHITE": {
+     "does": "changes"
+    },
+    "A": {
+     "does": "acts"
+    }
+   }
+  },
+  "0x5726ec": {
+   "title": "Team Slots",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "word": "to Add / Edit a Team",
+     "to": "0x5725c8"
+    },
+    "Y": {
+     "does": "changes",
+     "word": "to Delete a Team"
+    }
+   }
+  },
+  "0x572a38": {
+   "title": "VIP Profile",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "page",
+     "to": "0x572bb0"
+    },
+    "LT": {
+     "does": "page",
+     "to": "0x5738e8"
+    }
+   }
+  },
+  "0x573ab0": {
+   "title": "Coach Profile",
+   "buttons": {}
+  },
+  "0x5745f8": {
+   "title": "Select Profile",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x572a38"
+    }
+   }
+  },
+  "0x5747e0": {
+   "title": "Stat Book",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x574bf8": {
+   "title": "VIP",
+   "buttons": {
+    "B": {
+     "does": "acts"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x5745f8"
+    }
+   }
+  },
+  "0x577a28": {
+   "title": "Team Select",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x577bc8": {
+   "title": "Team Select",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x5783e0": {
+   "title": "Downloadable Content",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x57ba0c": {
+   "title": "Administrator Options",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "page",
+     "to": "0x57cea8"
+    }
+   }
+  },
+  "0x57c4a8": {
+   "title": "Offered Trades",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x57c5a8": {
+   "title": "Player Trades",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "A": {
+     "does": "acts"
+    }
+   }
+  },
+  "0x57d8a0": {
+   "title": "Standings",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "BACK": {
+     "does": "page",
+     "word": "to enter Online User Card",
+     "to": "0x522828"
+    },
+    "Y": {
+     "does": "changes",
+     "word": "to sort columns"
+    }
+   }
+  },
+  "0x581540": {
+   "title": "Suggested Picks",
+   "buttons": {}
+  },
+  "0x5818a0": {
+   "title": "Combine Targets",
+   "buttons": {
+    "START": {
+     "does": "acts"
+    }
+   }
+  },
+  "0x582ea0": {
+   "title": "Team Needs",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x583040": {
+   "title": "Team Needs",
+   "buttons": {
+    "START": {
+     "does": "acts"
+    },
+    "RT": {
+     "does": "changes"
+    },
+    "LT": {
+     "does": "changes"
+    },
+    "RIGHT CLICK": {
+     "does": "page",
+     "to": "a page of ours"
+    },
+    "Y": {
+     "does": "changes"
+    }
+   }
+  },
+  "0x583950": {
+   "title": "Credits",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x583ce0": {
+   "title": "Reference",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x58412c": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x584ba8": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x585048": {
+   "title": "V.I.P. Coaches",
+   "buttons": {
+    "B": {
+     "does": "acts"
+    },
+    "A": {
+     "does": "acts"
+    }
+   }
+  },
+  "0x5852d8": {
+   "title": "NFL Coaches",
+   "buttons": {
+    "B": {
+     "does": "acts"
+    },
+    "A": {
+     "does": "acts"
+    }
+   }
+  },
+  "0x585474": {
+   "title": "Coach Match Up",
+   "buttons": {
+    "B": {
+     "does": "acts"
+    },
+    "A": {
+     "does": "stops",
+     "why": "releases the picture the page before it loads (Coach Match Up in the original too)"
+    }
+   }
+  },
+  "0x5858a0": {
+   "title": "Favorite Playbook",
+   "buttons": {
+    "A": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x589ad8": {
+   "title": "Playoff Tree",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x589d80": {
+   "title": "Team Select",
+   "buttons": {}
+  },
+  "0x58d3ac": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x58d400": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x58d454": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x58d4a8": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x58d4fc": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x58d550": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x58d5a4": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x58d5f8": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x58d64c": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x58d6a0": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x58d6f4": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x58d748": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x58d79c": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x58d7f0": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  },
+  "0x58d844": {
+   "title": "",
+   "buttons": {
+    "B": {
+     "does": "page",
+     "to": "0x522828"
+    }
+   }
+  }
+ }
+}

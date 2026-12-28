@@ -17,7 +17,6 @@ import os
 from pathlib import Path
 import shutil
 import re
-import tempfile
 import threading
 import zipfile
 import uuid
@@ -241,7 +240,7 @@ class MusicService:
             raise ValueError("Choose at least one song.")
         if len(self._songs)+len(paths)+66 > 200:
             raise ValueError("The game can hold 200 songs here, including its 66; remove a song before adding more.")
-        directory = Path(tempfile.mkdtemp(prefix="songs-", dir=self.root)).resolve()
+        directory = Path(platform_compat.temporary_folder(prefix="songs-", dir=self.root)).resolve()
         rows = []
         cancel = lambda: bool(cancelled and cancelled()) or token != self.token()
         try:
@@ -433,7 +432,7 @@ class MusicService:
             if sha(_wav_info(preview.read_bytes())[3]) == checked.decoded_pcm_sha256 and sha(input_path.read_bytes()) == key:
                 return input_path, encoded_path, preview, checked
             raise ValueError("Music preview cache changed; reopen the source")
-        with tempfile.TemporaryDirectory(prefix="encode-", dir=self.root) as folder:
+        with platform_compat.temporary_directory(prefix="encode-", dir=self.root) as folder:
             folder = Path(folder).resolve()
             encoded = folder/"encoded.bin"
             with encoded.open("w+b") as out:
@@ -464,7 +463,7 @@ class MusicService:
         if not assignments or len({key for key, _ in assignments}) != len(assignments):
             raise ValueError("Music batch needs unique slot assignments")
         token = self.token()
-        directory = Path(tempfile.mkdtemp(prefix="import-", dir=self.root)).resolve()
+        directory = Path(platform_compat.temporary_folder(prefix="import-", dir=self.root)).resolve()
         replacements, rows = [], []
         try:
             for number, (row_id, source) in enumerate(assignments):
@@ -607,7 +606,7 @@ class MusicService:
         token = self.token()
         source = self.playback_path(row_id, original=original, mono=mono, cancelled=cancelled, progress=progress)
         destination = Path(destination).expanduser().absolute().resolve()
-        with tempfile.TemporaryDirectory(prefix=".music-export-", dir=destination.parent) as folder:
+        with platform_compat.temporary_directory(prefix=".music-export-", dir=destination.parent) as folder:
             stage = Path(folder).resolve()/"audio.wav"
             shutil.copyfile(source, stage)
             self._check(token, cancelled)
@@ -667,7 +666,7 @@ class MusicService:
                 self._check(token, cancelled)
                 if progress:
                     progress(stage, done, total)
-            with tempfile.TemporaryDirectory(prefix=".songs-build-", dir=destination.parent) as directory:
+            with platform_compat.temporary_directory(prefix=".songs-build-", dir=destination.parent) as directory:
                 directory = Path(directory).resolve()
                 fixed = directory/"fixed.iso"
                 fixed_receipt = build_copy(source, fixed, edits, progress=report,
@@ -687,7 +686,7 @@ class MusicService:
         token = self.token()
         edits = self.encoded_edits(cancelled=cancelled, progress=progress)
         cancel = lambda: bool(cancelled and cancelled()) or self.token() != token
-        with tempfile.TemporaryDirectory(prefix="music-patch-", dir=self.root) as folder:
+        with platform_compat.temporary_directory(prefix="music-patch-", dir=self.root) as folder:
             built = Path(folder).resolve()/"music.iso"
             build_copy(source, built, edits, cancelled=cancel, progress=progress, **self.policy)
             return export_patch(source, built, destination, edits, cancelled=cancel,
@@ -704,7 +703,7 @@ class MusicService:
         from mod_editor.core import nfl2k5_music_playlist as playlist
         choices = playlist.copy_options(playlist_options if playlist_options is not None else self.library_playlist)
         destination = Path(destination).expanduser().absolute().resolve()
-        with tempfile.TemporaryDirectory(prefix=".music-project-", dir=destination.parent) as folder:
+        with platform_compat.temporary_directory(prefix=".music-project-", dir=destination.parent) as folder:
             stage = Path(folder).resolve()/"project.zip"
             with zipfile.ZipFile(stage, "w", compression=zipfile.ZIP_DEFLATED) as archive:
                 for row in self.catalog.rows:
@@ -759,7 +758,7 @@ class MusicService:
 
     def load_project(self, source, *, cancelled=None, progress=None):
         token, replacements, metadata = self.token(), [], []
-        with tempfile.TemporaryDirectory(prefix="project-", dir=self.root) as folder, ExitStack() as cleanup:
+        with platform_compat.temporary_directory(prefix="project-", dir=self.root) as folder, ExitStack() as cleanup:
             folder = Path(folder).resolve()
             with zipfile.ZipFile(source, "r") as archive:
                 infos = archive.infolist()
@@ -790,7 +789,7 @@ class MusicService:
                     records = document["songs"]
                     if not isinstance(records, list) or len(records) > 134:
                         raise ValueError("Music project contains too many songs")
-                    song_dir = Path(tempfile.mkdtemp(prefix="restored-songs-", dir=self.root)).resolve()
+                    song_dir = Path(platform_compat.temporary_folder(prefix="restored-songs-", dir=self.root)).resolve()
                     cleanup.callback(shutil.rmtree, song_dir, ignore_errors=True)
                     for number, record in enumerate(records):
                         self._check(token, cancelled)

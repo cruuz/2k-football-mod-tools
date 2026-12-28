@@ -107,6 +107,90 @@ IS_MACOS = sys.platform == "darwin"
 IS_LINUX = sys.platform.startswith("linux")
 
 
+#: Python tries another random name whenever Windows refuses one, 2,147,483,647 times: in a folder this account may not
+#: write in, mkstemp and mkdtemp never came back (beta 81). A hundred is plenty: the names are eight random characters out of 37
+#: (3.5 million million), so even in a folder with 100,000 such files one try in 35 million meets a taken name.
+TEMPORARY_NAME_TRIES = 100
+if IS_WINDOWS:
+    tempfile.TMP_MAX = min(tempfile.TMP_MAX, TEMPORARY_NAME_TRIES)      # also for every module that calls tempfile itself
+
+
+class FolderNotWritable(PermissionError):
+    """A folder this account may not write in, in words for the person."""
+
+
+def folder_not_writable(folder: str | os.PathLike[str], reason: str = "") -> str:
+    return (f"The Studio may not write in this folder: {absolute_path(folder)}{f' ({reason})' if reason else ''}. Windows keeps some "
+            "folders for administrators, a drive can be read-only, and a security program can block a folder. Choose another "
+            "folder, for example a new one in Downloads. Nothing was written."
+            if IS_WINDOWS else
+            f"The Studio may not write in this folder: {absolute_path(folder)}{f' ({reason})' if reason else ''}. Choose another folder, "
+            "for example in your home folder. Nothing was written.")
+
+
+def output_folder_problem(folder: str | os.PathLike[str]) -> str:
+    """Why no new file can be made in ``folder``, or "". Makes one empty file and removes it: on Windows only a try says.
+
+    A file and not a folder, because everyone may make folders in C:\\ but only an administrator files.
+    A folder that does not exist is left to the caller's own words.
+    """
+
+    folder = os.fspath(folder)
+    if not os.path.isdir(long_path(folder)):
+        return ""
+    for pause in ((0.3, None) if IS_WINDOWS else (None,)):      # a virus scanner can refuse for a moment: asked twice
+        probe = os.path.join(long_path(absolute_path(folder)), f".2k5-{uuid4().hex[:12]}.check")
+        try:
+            os.close(os.open(probe, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0), 0o600))
+            break
+        except OSError as exc:
+            if exc.errno not in (errno.EACCES, errno.EPERM, errno.EROFS):
+                return ""               # a full drive and the rest have their own checks
+            if pause is None or exc.errno == errno.EROFS:
+                return folder_not_writable(folder, "read-only drive" if exc.errno == errno.EROFS else "")
+        time.sleep(pause)
+    for pause in (0.1, 0.5, None):
+        try:
+            os.unlink(probe)
+            break
+        except OSError:                 # a virus scanner looks at the new file
+            if pause is None:
+                break
+            time.sleep(pause)
+    return ""
+
+
+def _in_folder(make, folder):
+    """``make()``, with a refused folder told at once and in words."""
+    try:
+        return make()
+    except (PermissionError, FileExistsError) as exc:
+        problem = output_folder_problem(folder) if folder is not None else ""
+        if problem:
+            raise FolderNotWritable(problem) from exc
+    return make()                       # the folder takes files after all, so the refusal has passed; a second one is told as it is
+
+
+def temporary_file(suffix=None, prefix=None, dir=None) -> tuple[int, str]:  # noqa: A002 -- tempfile's own name
+    """``tempfile.mkstemp`` for a folder a person chose: a refused folder is a :class:`FolderNotWritable`, at once."""
+    return _in_folder(lambda: tempfile.mkstemp(suffix, prefix, dir), dir)
+
+
+def temporary_folder(suffix=None, prefix=None, dir=None) -> str:  # noqa: A002
+    """``tempfile.mkdtemp`` with the same promise."""
+    return _in_folder(lambda: tempfile.mkdtemp(suffix, prefix, dir), dir)
+
+
+def temporary_directory(suffix=None, prefix=None, dir=None, **options) -> tempfile.TemporaryDirectory:  # noqa: A002
+    """``tempfile.TemporaryDirectory`` with the same promise."""
+    return _in_folder(lambda: tempfile.TemporaryDirectory(suffix, prefix, dir, **options), dir)
+
+
+def temporary_stream(*args, dir=None, **options):  # noqa: A002
+    """``tempfile.NamedTemporaryFile`` with the same promise."""
+    return _in_folder(lambda: tempfile.NamedTemporaryFile(*args, dir=dir, **options), dir)
+
+
 def temporary_sibling(path: Path, *, suffix: str = ".tmp") -> Path:
     """Return a short random sibling without creating or reserving a file.
 
@@ -2525,6 +2609,147 @@ def fchmod(fd: int, mode: int, path: str | os.PathLike[str] | None = None) -> No
         return
     if path is not None:
         os.chmod(path, mode)
+
+
+#: What Linux and macOS answer when a drive has no per-file permissions to change (exFAT, FAT, many NTFS mounts).
+_MODES_NOT_STORED_ERRNOS = frozenset(
+    value for value in (getattr(errno, name, None) for name in ("EPERM", "ENOTSUP", "EOPNOTSUPP", "ENOSYS", "EINVAL"))
+    if value is not None)
+
+
+def drive_ignores_file_modes(fd: int, mode: int) -> bool:
+    """Whether the drive holding this file, just created by the caller, has no per-file permissions at all.
+
+    exFAT and FAT drives, and NTFS drives as most Linux systems mount them, show one fixed mode for every file. Such
+    a file cannot be made private, and nobody changed it either. Asks by setting ``mode`` again: a drive that stores
+    modes then shows it, so a file somebody else changed is still reported as changed. Windows always answers False;
+    its private files are judged by :func:`private_file_mode` alone, as before.
+    """
+
+    if IS_WINDOWS:
+        return False
+    fchmod = getattr(os, "fchmod", None)
+    if fchmod is None:
+        return False
+    try:
+        fchmod(fd, mode)
+    except OSError as exc:
+        if exc.errno in _MODES_NOT_STORED_ERRNOS:
+            return True
+        raise
+    return stat.S_IMODE(os.fstat(fd).st_mode) != mode
+
+
+def restrict_new_directory(path: str | os.PathLike[str], mode: int = 0o700) -> None:
+    """``os.chmod`` for a folder the caller just made; a drive without per-file permissions is no error (not Windows)."""
+
+    try:
+        os.chmod(path, mode)
+    except OSError as exc:
+        if IS_WINDOWS or exc.errno not in _MODES_NOT_STORED_ERRNOS:
+            raise
+
+
+def _largest_file_limit(fd: int, size: int) -> bool:
+    """Whether the drive refuses a file of ``size`` bytes (FAT32 stops just below 4 GiB). Writes nothing."""
+
+    if IS_MACOS:
+        try:
+            bits = os.fpathconf(fd, "PC_FILESIZEBITS")
+        except (OSError, ValueError):
+            return False
+        return 1 < bits < 64 and size >= 1 << (bits - 1)
+    try:
+        os.lseek(fd, size, os.SEEK_SET)     # Linux refuses a position past the drive's largest file
+    except OSError as exc:
+        return exc.errno in (errno.EINVAL, errno.EFBIG, errno.EOVERFLOW)
+    return False
+
+
+#: One file on these file systems ends just below 4 GiB (FAT32; the older FATs end earlier still).
+_FAT_FILE_SYSTEMS = frozenset({"FAT", "FAT12", "FAT16", "FAT32"})
+
+
+def windows_file_system(path: str | os.PathLike[str]) -> str:
+    """The name Windows gives the file system of the drive holding ``path`` ("NTFS", "FAT32", "EXFAT"), or "".
+
+    Only asks: nothing is written and no file is opened. Empty off Windows and when Windows does not say (a missing
+    folder, some network drives), so a caller never refuses a drive it knows nothing about.
+    """
+
+    windll = getattr(ctypes, "windll", None)
+    if not IS_WINDOWS or windll is None:
+        return ""
+    try:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        root, name = ctypes.create_unicode_buffer(1024), ctypes.create_unicode_buffer(64)
+        if not kernel32.GetVolumePathNameW(ctypes.c_wchar_p(os.path.abspath(os.fspath(path))), root, 1024):
+            return ""
+        if not kernel32.GetVolumeInformationW(root, None, 0, None, None, None, name, 64):
+            return ""
+    except (OSError, ValueError, AttributeError, ctypes.ArgumentError):
+        return ""
+    return name.value.upper()
+
+
+def renumbers_moved_files(path: str | os.PathLike[str]) -> bool:
+    """Whether a file on this drive gets a new number (``st_ino``) when it moves to another folder.
+
+    Windows makes the number of a file on FAT and exFAT from its place in its folder. A build moves its finished disc
+    out of its working folder, so there the number before and after the move says nothing. False everywhere else.
+    """
+
+    return IS_WINDOWS and windows_file_system(path) in _FAT_FILE_SYSTEMS | {"EXFAT"}
+
+
+def large_output_problem(folder: str | os.PathLike[str], size: int) -> str:
+    """Why a finished file of ``size`` bytes cannot be made in ``folder``, or "".
+
+    A disc is written beside its final place and gets its name in one step at the very end. A drive that cannot do
+    that, or cannot hold one file that large, used to be noticed only after the whole build. This does the same steps
+    with a few bytes first. A folder that cannot be written at all is named here too (beta 81): every way to a new disc
+    asks this before it starts. Windows says which file system the drive has, so a FAT32 drive is refused without a write.
+    """
+
+    folder = os.fspath(folder)
+    if IS_WINDOWS:
+        system = windows_file_system(folder)
+        if system not in _FAT_FILE_SYSTEMS or size < 4 * 1024**3:
+            return output_folder_problem(folder)
+        return (f"The drive of this folder is formatted as {system}, which cannot hold one file of "
+                f"{size / 1024**3:.1f} GiB (its limit is 4 GiB): {folder}. Choose a folder on another drive, for example "
+                "a new folder on drive C:, then try again. Nothing was written.")
+    try:
+        probe = tempfile.mkdtemp(prefix=".2k5-check-", dir=folder)
+    except OSError:
+        return output_folder_problem(folder)
+    try:
+        staged, final = os.path.join(probe, "staged"), os.path.join(probe, "final")
+        with open(staged, "xb") as stream:
+            stream.write(b"2K5")
+            stream.flush()
+            if _largest_file_limit(stream.fileno(), size):
+                return (f"The drive of this folder cannot hold one file of {size / 1024**3:.1f} GiB: {folder}. It is "
+                        "too small, or formatted as FAT32, which stops at 4 GiB. Choose a folder on another drive, for example in your home "
+                        "folder, then try again. Nothing was written.")
+        try:
+            for pause in (0.2, 1.0, None):
+                try:
+                    publish_no_replace(staged, final)
+                    break
+                except PermissionError:      # another program may hold the new file for a moment; a drive that cannot do it
+                    if pause is None:        # says the same every time
+                        raise
+                    time.sleep(pause)
+        except (OSError, NoReplacePublishUnavailable) as exc:
+            return (f"The drive of this folder cannot finish a disc safely: {folder} ({exc.__class__.__name__}: "
+                    f"{getattr(exc, 'strerror', None) or exc}). This happens on some USB and network drives. Choose a "
+                    "folder on another drive, for example in your home folder, then try again. Nothing was written.")
+        return ""
+    except OSError:
+        return ""
+    finally:
+        shutil.rmtree(probe, ignore_errors=True)
 
 
 def supports_descriptor_times() -> bool:
@@ -4952,6 +5177,79 @@ def _renameat2_noreplace(
     raise OSError(value, os.strerror(value), os.fspath(destination))
 
 
+def _link_file_state(name: str, dir_fd: int | None) -> tuple[int, ...] | None:
+    try:
+        info = os.stat(name, dir_fd=dir_fd, follow_symlinks=False)
+    except FileNotFoundError:
+        return None
+    return info.st_dev, info.st_ino, stat.S_IFMT(info.st_mode), info.st_size, info.st_mtime_ns
+
+
+def _undo_failed_link(staging, destination, dir_fd, installed, cause) -> bool:
+    """Withdraw the link safely. Return True if the staging name was in fact already consumed."""
+    spare = os.path.join(os.path.dirname(destination), ".2k5-link-recovery-" + uuid4().hex)
+    captured = os.path.join(spare, "entry")
+    have_spare = False
+    retained = False
+    problem = None
+    try:
+        output_state = _link_file_state(destination, dir_fd)
+        source_state = _link_file_state(staging, dir_fd)
+        if installed is not None and output_state == installed and source_state is None:
+            return True
+        if source_state != installed or (output_state is not None and output_state != installed):
+            raise OSError(errno.EIO, "a pathname changed before the link could be withdrawn")
+        if output_state is None:
+            return False
+        os.mkdir(spare, mode=0o700, dir_fd=dir_fd)
+        have_spare = True
+        # A name can change even after lstat. Capture it first and inspect that actual entry.
+        os.rename(destination, captured, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+        captured_state = _link_file_state(captured, dir_fd)
+        if captured_state == installed and _link_file_state(staging, dir_fd) == installed:
+            os.unlink(captured, dir_fd=dir_fd)
+        else:
+            if captured_state is None:
+                raise OSError(errno.EIO, "the captured entry disappeared")
+            if stat.S_ISDIR(captured_state[2]):
+                publish_no_replace(captured, destination, dir_fd=dir_fd, is_directory=True)
+            else:
+                # Return the other entry only to a vacant name. Avoid re-entering this recovery.
+                if stat.S_ISLNK(captured_state[2]) and not _LINK_SUPPORTS_FOLLOW_SYMLINKS:
+                    raise OSError(errno.EIO, "the replacement symlink cannot be returned with a no-follow link")
+                options = {"follow_symlinks": False} if _LINK_SUPPORTS_FOLLOW_SYMLINKS else {}
+                os.link(captured, destination, src_dir_fd=dir_fd, dst_dir_fd=dir_fd, **options)
+                if _link_file_state(destination, dir_fd) != captured_state:
+                    raise OSError(errno.EIO, "the restored name no longer identifies the captured entry")
+                os.unlink(captured, dir_fd=dir_fd)
+            raise OSError(errno.EIO, "the captured entry changed and was returned to its name")
+    except (OSError, NoReplacePublishUnavailable) as exc:
+        problem = exc
+    finally:
+        if have_spare:
+            try:
+                os.rmdir(spare, dir_fd=dir_fd)
+            except OSError as exc:
+                retained = True
+                problem = problem or exc
+    if problem is not None:
+        def describe(name):
+            try:
+                state = _link_file_state(name, dir_fd)
+            except OSError as error:
+                return f"unreadable ({error})"
+            if state is None:
+                return "absent"
+            return "the original linked file" if state == installed else "a different entry"
+
+        detail = (f"Could not remove the staging name {staging!r}. {cause}. {problem}. "
+                  f"The staging entry is {describe(staging)}. The destination {destination!r} is {describe(destination)}.")
+        if retained:
+            detail += f" The recovery directory is {spare!r}. Its entry {captured!r} is {describe(captured)}."
+        raise OSError(errno.EIO, detail) from problem
+    return False
+
+
 def _publish_file_via_link(
     staging: str,
     destination: str,
@@ -4983,13 +5281,19 @@ def _publish_file_via_link(
     # abstraction the consumers will; the borrowed handle issues the identical
     # dir_fd= link+unlink on POSIX, so Linux/macOS behaviour is byte-for-byte
     # unchanged.
+    installed = _link_file_state(staging, dir_fd)
     if dir_fd is not None:
         handle = DirHandle._borrow_posix_fd(dir_fd)
         handle.link(staging, destination)
-        handle.unlink(staging)
+        unlink = handle.unlink
     else:
         os.link(staging, destination)
-        os.unlink(staging)
+        unlink = os.unlink
+    try:
+        unlink(staging)
+    except OSError as exc:
+        if not _undo_failed_link(staging, destination, dir_fd, installed, exc):
+            raise
     return NoReplacePublication(
         mechanism=PUBLISH_POSIX_LINK,
         kind="file",
@@ -5778,7 +6082,7 @@ def create_private_staging_file(
         return _win_create_share_delete_staging_file(
             directory, prefix=prefix, suffix=suffix
         )
-    return tempfile.mkstemp(prefix=prefix, suffix=suffix, dir=directory)
+    return temporary_file(prefix=prefix, suffix=suffix, dir=directory)
 
 
 def existing_publish_open_mechanism() -> str:
@@ -5912,6 +6216,7 @@ __all__ = [
     "directory_transaction_guarantee",
     "exclusive_nonblocking_lock",
     "existing_publish_open_mechanism",
+    "drive_ignores_file_modes",
     "fchmod",
     "fchmod_readonly",
     "fsync_directory",
@@ -5926,6 +6231,15 @@ __all__ = [
     "is_private_file_mode",
     "is_reparse_point",
     "is_within_user_private_root",
+    "FolderNotWritable",
+    "large_output_problem",
+    "output_folder_problem",
+    "temporary_directory",
+    "temporary_file",
+    "temporary_folder",
+    "temporary_stream",
+    "renumbers_moved_files",
+    "windows_file_system",
     "no_replace_publish_mechanism",
     "open_no_follow",
     "open_dir_handle",

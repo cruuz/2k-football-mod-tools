@@ -14,6 +14,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 
+import hashlib
 import os
 import struct
 import unittest
@@ -35,21 +36,33 @@ SCENE, MATS, STACK, RET = 0x200000, 0x210000, 0x300000, 0x0FFFF0
 L_IDX, M_IDX, R_IDX, N_MATS = 2, 3, 4, 8
 
 
+#: what the releases up to beta 80 wrote for the option
+BETA80_BLOCK = bytes.fromhex(
+    "33d23dff000000742b3b411c7c0433c0eb06c1e007034120836008fe8b4c2404894830c7402000008040c740240000004089"
+    "5028c2040090909090909090909083ea0c538b5c2414578b7c241083fa020f87a900000083f80a7d2c8d14928d04508d1443"
+    "03c28b0485046ca800c1e1048d147f500fb6840a6d6da8008b4c2410e87bffffffeb7883f8637e0233c055568d349299bd0a"
+    "000000f7fdc1e104d1e68bea8d147f8d3c0a03c633d283f8017505ba3333b3bd8d0c4303c1ff3485046ca8000fb6876c6da8"
+    "008b4c2418e830ffffff8d042e33d283f8017505ba3333b33d8d0c4303c1ff3485046ca8000fb6876e6da8008b4c2418e805"
+    "ffffff5e5d5f5bc21000909090909090909090909090")
+
+
 def texture(family, digit, slot):
-    return 0x70000000 + family * 100 + digit * 10 + slot
+    return 0x700000 + ((family * 10 + digit) * 3 + slot) * 0x80
 
 
-def bind(block, number, family=0xC, slot=0):
+def bind(block, number, family=0xC, slot=0, shifts=None, missing=False):
     """Run the selector on ``block`` and return {L, M, R: (texture, u scale, v scale, u offset, flags)} and the
     callee-saved registers and stack pointer after the return."""
     mu = Uc(UC_ARCH_X86, UC_MODE_32)
     mu.mem_map(0x8E000, 0x2000)
     mu.mem_write(nk.BLOCK_VA, block)
     mu.mem_map(0xA86000, 0x1000)
+    mu.mem_map(0x700000, 0x4000)
     for fam in range(3):
         for digit in range(10):
             for s in range(3):
-                mu.mem_write(nk.TEXTURES + 4 * (3 * (fam * 10 + digit) + s), struct.pack("<I", texture(fam, digit, s)))
+                mu.mem_write(nk.TEXTURES + 4 * (3 * (fam * 10 + digit) + s), struct.pack("<I", 0 if missing else texture(fam, digit, s)))
+                mu.mem_write(texture(fam, digit, s) + 0x18, struct.pack("<I2f", 0x1FFFF, *(shifts or {}).get((fam, digit, s), (0, 0))))
     for row in range(4):
         for lod in range(4):
             mu.mem_write(nk.MATS_L + row * 3 + lod * 16, bytes([L_IDX, M_IDX, R_IDX]))
@@ -94,8 +107,9 @@ class BlockTests(unittest.TestCase):
         self.assertEqual(block[:2], bytes.fromhex("33d2"))                      # retail entry: U offset 0
         at = nk.SELECTOR_VA - nk.BLOCK_VA
         self.assertEqual(block[at:at + 3], bytes.fromhex("83ea0c"))             # selector entry kept
-        self.assertEqual(nk.build_block(nk.KERN), block)
-        self.assertNotEqual(nk.build_block(0.05), block)
+        self.assertEqual(nk.SPACING_BLOCK[:2] + nk.SPACING_BLOCK[at:at + 3], bytes.fromhex("33d283ea0c"))
+        self.assertEqual({len(b) for b in (block, nk.SPACING_BLOCK, BETA80_BLOCK)}, {nk.BLOCK_SIZE})
+        self.assertEqual(hashlib.sha256(BETA80_BLOCK).hexdigest(), nk.BETA80_SHA256)
 
 
 @unittest.skipIf(Uc is None, "unicorn is not installed")
@@ -143,8 +157,57 @@ class EmulatedKerningTests(unittest.TestCase):
             self.assertEqual(saved, (0x11, 0x22, 0x33, 0x44, STACK - 0x100 + 4 + 16))
 
 
+@unittest.skipIf(Uc is None, "unicorn is not installed")
+class OwnSpacingTests(unittest.TestCase):
+    SHIFTS = {(0, d, 1): (-(d + 1) / 64, (d + 2) / 64) for d in range(10)}   # slot 1 wears a kit with its own spacing
+
+    def test_the_digits_own_shift_goes_to_its_cell(self):
+        for block, one in ((nk.SPACING_BLOCK, 0.0), (nk.APPLIED_BLOCK, K)):
+            for number in range(10, 100):
+                tens, ones = divmod(number, 10)
+                cells, saved = bind(block, number, slot=1, shifts=self.SHIFTS)
+                self.assertEqual((cells["L"][3], cells["R"][3]), (self.SHIFTS[0, tens, 1][0], self.SHIFTS[0, ones, 1][1]))
+                self.assertEqual(saved, (0x11, 0x22, 0x33, 0x44, STACK - 0x100 + 4 + 16))
+                cells, _ = bind(block, number, slot=0, shifts=self.SHIFTS)   # the other team on the field
+                self.assertEqual((cells["L"][3], cells["R"][3]), (-one if tens == 1 else 0.0, one if ones == 1 else 0.0))
+
+    def test_single_digits_and_shoulder_and_helmet_numbers_stay(self):
+        for number in range(10):
+            self.assertEqual(bind(nk.SPACING_BLOCK, number, slot=1, shifts=self.SHIFTS)[0]["M"][3], 0.0)
+        for family in (0xD, 0xE):
+            cells, _ = bind(nk.SPACING_BLOCK, 43, family, slot=1, shifts=self.SHIFTS)
+            self.assertEqual({cells[c][3] for c in "LMR"}, {0.0})
+
+    def test_a_missing_picture_is_bound_as_before(self):
+        for block in (nk.SPACING_BLOCK, nk.APPLIED_BLOCK):
+            cells, _ = bind(block, 43, missing=True)
+            self.assertEqual((cells["L"], cells["R"]), ((0, 4.0, 2.0, 0.0, 0),) * 2)
+
+
 @unittest.skipIf(Uc is None or not XBE.is_file(), "needs unicorn and the extracted retail game")
 class RetailEquivalenceTests(unittest.TestCase):
+    def test_the_two_uses_in_any_order_and_on_a_beta_80_disc(self):
+        retail = XBE.read_bytes()
+        spaced, receipt = nk.apply_spacing(retail)
+        self.assertEqual((nk.status(spaced), nk.spacing_status(spaced), nk.spacing_status(retail)), ("retail", "applied", "retail"))
+        self.assertEqual(sum(a != b for a, b in zip(retail, spaced)), receipt["changed_bytes"])
+        self.assertEqual(nk.apply_spacing(spaced)[0], spaced)
+        both = nk.apply(spaced, enabled=True)[0]
+        self.assertEqual((nk.status(both), nk.spacing_status(both)), ("applied", "applied"))
+        self.assertEqual(both, nk.apply_spacing(nk.apply(retail, enabled=True)[0])[0])
+        old = nk._write(retail, BETA80_BLOCK)[0]
+        self.assertEqual((nk.status(old), nk.spacing_status(old)), ("applied", "retail"))
+        self.assertEqual((nk.apply_spacing(old)[0], nk.apply(old, enabled=True)[0]), (both, both))
+        with self.assertRaises(ValueError):
+            nk.apply(old, enabled=False)
+
+    def test_the_spacing_alone_binds_everything_as_retail_when_no_kit_carries_a_shift(self):
+        retail = retail_block()
+        for family in (0xC, 0xD, 0xE, 0xF):
+            for number in list(range(100)) + [100, 150, -3]:
+                for slot in (0, 1):
+                    self.assertEqual(bind(retail, number, family, slot), bind(nk.SPACING_BLOCK, number, family, slot))
+
     def test_status_apply_verify(self):
         from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
         retail = XBE.read_bytes()

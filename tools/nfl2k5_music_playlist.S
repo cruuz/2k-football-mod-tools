@@ -119,6 +119,9 @@ next_done:
 
 /* Replaces 0x2801a0/0x280450. Validate before binding or queueing. Native
  * packet helpers retain channel, volume, completion event and loop=0 ABI.
+ * Retail 0x280450 first claims the one music channel for the player (CF0F0,
+ * EDX 0) and 0x27FEC0 gives it back (CF120), so loading, halftime and films can
+ * use it. A song queued without the channel never sounds and never ends.
  */
 enqueue:
     call init
@@ -177,6 +180,11 @@ selected:
     cmp edx, DWORD PTR [esi+eax*4+0x5c]
     jae enqueue_bad
     push eax
+    call claim_channel
+    test eax, eax
+    pop eax
+    jnz enqueue_busy
+    push eax
     lea edx, [esp+0x10]
     mov ecx, esi
     call range_copy
@@ -210,6 +218,11 @@ packet:
     mov ecx, 0xc3cc10
     call queue_packet
     jmp enqueue_exit
+/* Someone more important holds the channel: keep this song for the next page. */
+enqueue_busy:
+    mov DWORD PTR [state_data+36], 1
+    mov DWORD PTR [state_data+44], 3
+    jmp enqueue_exit
 enqueue_bad:
     mov DWORD PTR [state_data+44], 1
 enqueue_empty:
@@ -223,6 +236,12 @@ enqueue_exit:
     pop ebp
 enqueue_return:
     ret
+
+/* EAX = 0 when the player holds the music channel. Retail 280452-280458. */
+claim_channel:
+    xor edx, edx
+    mov ecx, 0xc3cc10
+    jmp retail_claim
 
 /* Own callbacks carry a generation cookie. A cancelled/late callback must
  * never consume another record. Event 1 is retail cancellation, not finish.
@@ -291,6 +310,8 @@ stop_hdd_player:
     call stop_hdd
 stop_direct:
     call retail_stop_direct
+    mov ecx, 0xc3cc10
+    call retail_release
     mov DWORD PTR [0xc3ac90], 0
     ret
 
@@ -317,6 +338,9 @@ preview:
     pop ecx
     mov DWORD PTR [state_data+52], 1
 native_preview:
+    push ecx
+    call claim_channel
+    pop ecx
     push ebp
     mov ebp, esp
     and esp, -8

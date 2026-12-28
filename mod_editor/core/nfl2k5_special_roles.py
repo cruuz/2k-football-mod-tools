@@ -18,7 +18,7 @@ from . import nfl2k5_play_library as lib
 from . import nfl2k5_playbook_inspector as insp
 
 WR, CB, HB, FB, TE, C = 9, 18, 10, 11, 8, 6
-# b780 sub1 (Noah 11/03: a special-row pick never starts somewhere else): the punt gunners read rank row 3 of the WR and
+# b780 sub1 (11/03: a special-row pick never starts somewhere else): the punt gunners read rank row 3 of the WR and
 # CB orders (ordinal 6, the SPECIAL LGUN / RGUN rows), which no other club formation asks for; before, WR/CB ordinal 3
 # made the left gunner the 4th WR in four- and five-WR sets and the right gunner the dime corner. GADGET_ORDINAL (7,
 # WR side row 3) is the SPECIAL GAD row; no book group carries it (the gadget player comes in per play).

@@ -1,6 +1,5 @@
 """The shared stadium environment kit (st3, 2026-09-28): real surroundings round every modern stadium, so no flyover or
-exterior shot looks out over a void (Noah, 2026-09-28: "The stadiums need better environments outside of them so it
-doesn't look like an endless void").
+exterior shot looks out over a void (2026-09-28).
 
 Each stadium calls ``dress`` with its venue record; the kit reads the venue's layout (data/nfl2k5_stadium_environment/
 VENUE.json, built from OpenStreetMap and the Terrain Tiles elevation set by tools/nfl2k5_stadium_environment_osm.py) and
@@ -160,17 +159,21 @@ HAZE = {
 }
 NIGHT_HAZE = (30, 34, 48)
 WEATHER_HAZE = {"r": (0.74, 0.76, 0.80), "s": (0.92, 0.94, 0.98)}
-#: pass 3 (env lab 1, 2026-09-28: MetLife's far ground met the band in a hard white strip): the sky texture's colour at
-#: the horizon (its rows 238 to 250, the same "sky" TXTR in every bundle of a time of day and weather; PROVED OFFLINE on
-#: the nine s00 bundles and the day, afternoon and night ones of s03, s07, s20, s24 and s25). A venue whose STYLE row
-#: sets "sky_haze" fades its far ground, haze ring and band foot into these, and keeps the family haze above as the
-#: band's own light, so the silhouettes keep their look
-SKY_HAZE = {("d", "d"): (62, 87, 116), ("d", "r"): (58, 64, 70), ("d", "s"): (130, 134, 138),
-            ("a", "d"): (99, 56, 27), ("a", "r"): (75, 63, 59), ("a", "s"): (185, 161, 146),
-            ("n", "d"): (38, 38, 45), ("n", "r"): (38, 38, 41), ("n", "s"): (50, 50, 52)}
+#: where the ground, the haze ring and the foot of the horizon drawing end: one colour with the lowest rows of the sky
+#: picture as nfl2k5_stadium_light.haze_sky makes them. (Until 12/25 these were the retail picture's own rows 238 to 250,
+#: a dark foot the game stretches down over the whole horizon: a gray band with a blue strip and a white line under it.)
+#: DESIGN: the picture's sky above that foot, paler, as haze is; at night no lighter than the night drawing's own foot
+SKY_HAZE = {("d", "d"): (152, 176, 200), ("d", "r"): (88, 94, 101), ("d", "s"): (194, 203, 213),
+            ("a", "d"): (204, 154, 122), ("a", "r"): (110, 94, 91), ("a", "s"): (206, 176, 166),
+            ("n", "d"): (31, 35, 49), ("n", "r"): (32, 35, 44), ("n", "s"): (32, 36, 51)}
+#: the stadiums that carry a sky of their own (the domes' retail files have none): that picture's colour at the horizon
+_OWN = {"mb": {"d": (101, 111, 119), "a": (120, 101, 79), "n": (32, 30, 32), "wet": (95, 97, 99)},
+        "clear": {"d": (195, 213, 231), "a": (237, 205, 170), "n": (25, 33, 55)},
+        "sofi": {"d": (206, 223, 238), "a": (226, 196, 165), "n": (32, 33, 44), "wet": (187, 192, 197)}}
+OWN_SKY = {"s01": "mb", "s11": "clear", "s15": "clear", "s23": "sofi", "s24": "sofi", "s40": "sofi"}
 #: the top of the band drawing's white foot (metres over the street: the art draws its haze from HAZE_H down): a
-#: sky_haze band has a row here in the haze and one a metre higher in its own light, so the white foot meets the haze
-#: ring at the sky's colour and the silhouettes above keep the band's light
+#: sky_haze band has a row here and one a metre higher, both in the haze, so the foot goes over into the ring and the sky;
+#: the silhouettes above go from the haze into the band's own light
 BAND_MID = HAZE_H
 #: land use tints (the layout's classes) on the far ground
 LANDUSE_TINT = {".": (1.0, 1.0, 1.0), "r": (1.0, 1.0, 1.0), "u": (0.95, 0.95, 0.97), "i": (0.92, 0.92, 0.94),
@@ -277,11 +280,23 @@ def master_name(material, venue, tod, weather="d"):
     return texture_name(key, tod) + ".png"
 
 
+def _bleed(arr):
+    """The drawing with every clear texel in the colour of the silhouette under it: the picture is filtered between a drawn
+    and a clear texel, and a dark clear one drew a line along the foot."""
+    a = arr.copy()
+    for y in range(a.shape[0] - 2, -1, -1):
+        clear = a[y, :, 3] == 0
+        a[y, clear, :3] = a[y + 1, clear, :3]
+    return a
+
+
 def textures(venue, tod, weather):
     out = {}
     for key, _cls in materials(venue).values():
         if key not in out:
             out[key] = _weathered(key, _png(texture_name(key, tod)), weather)
+            if key.startswith("env_band_") and STYLE[venue].get("sky_haze"):
+                out[key] = _bleed(out[key])
     return out
 
 
@@ -294,9 +309,12 @@ def band_light(venue, tod, weather):
 
 
 def haze_colour(venue, tod, weather):
-    """The colour the far ground, the haze ring and the band's foot fade into: the sky's own horizon for a venue whose
+    """The colour the far ground, the haze ring and the band's foot fade into: the sky's horizon for a venue whose
     STYLE row sets sky_haze, else the family haze."""
     if STYLE[venue].get("sky_haze"):
+        own = _OWN.get(OWN_SKY.get(venue))
+        if own:
+            return np.array(own["wet"] if weather in ("r", "s") and tod != "n" and "wet" in own else own[tod], float)
         return np.array(SKY_HAZE[(tod, weather if weather in ("r", "s") else "d")], float)
     return band_light(venue, tod, weather)
 
@@ -324,6 +342,14 @@ def _landuse_tint(venue, P):
         if cnt:
             out[k] = acc / cnt
     return out
+
+
+def _far_end(fmean, haze):
+    """What the far ground shows at HAZE_END: as near the haze as its picture's mean gets (a vertex only darkens), and no
+    greener than it is red or blue, so no bright green rim stands under the haze."""
+    end = fmean * np.clip(haze * 255.0 / fmean, 0, 255) / 255.0
+    end[1] = min(end[1], 1.08 * max(end[0], end[2]))
+    return end
 
 
 def _smooth(t):
@@ -358,17 +384,18 @@ def light(mat, P, N, tod, weather, venue):
         own = np.full(3, 255.0) if tod == "n" else band_light(venue, tod, weather)
         out[:, :3] = np.clip(own, 0, 255)
         if STYLE[venue].get("sky_haze") and n:
-            # the band's two foot rows (at -BAND_FOOT and BAND_MID) take the haze, so the drawing's white foot meets the
-            # haze ring at the sky's horizon colour; the rows above keep the band's own light
-            foot = P[:, 1] <= P[:, 1].min() + BAND_FOOT + BAND_MID + 0.5
-            out[foot, :3] = np.clip(haze, 0, 255)
+            # the three foot rows (at -BAND_FOOT, BAND_MID and a metre over it) show the haze: the light is the haze over
+            # the drawing's own foot, white by day and dark blue by night
+            foot = P[:, 1] <= P[:, 1].min() + BAND_FOOT + BAND_MID + 1.5
+            drawn = np.maximum(_png(texture_name(materials(venue)["env_band"][0], tod))[-1, :, :3].mean(axis=0), 1.0)
+            out[foot, :3] = np.clip(haze * 255.0 / drawn, 0, 255)
         return out
     if mat == "env_haze":
         # from the colour the far ground reaches at HAZE_END (its texture's mean times its clamped vertex colour) to the
         # haze itself at the band's foot: no seam where one meets the other
         fkey = texture_name(materials(venue)["env_far"][0], tod)
         fmean = np.maximum(_tex_mean(fkey, weather), 1.0)
-        c0 = fmean * np.clip(haze * 255.0 / fmean, 0, 255) / 255.0
+        c0 = _far_end(fmean, haze) if STYLE[venue].get("sky_haze") else fmean * np.clip(haze * 255.0 / fmean, 0, 255) / 255.0
         r = math.np_hypot(P[:, 0], P[:, 2])
         k = _smooth((r - HAZE_END) / (BAND_RADIUS - HAZE_END))[:, None]
         out[:, :3] = np.clip(c0[None, :] * (1 - k) + haze[None, :] * k, 0, 255)
@@ -402,6 +429,8 @@ def light(mat, P, N, tod, weather, venue):
     key = materials(venue)[mat][0]
     mean = np.maximum(_tex_mean(texture_name(key, tod), weather), 1.0)
     target = np.clip(haze * 255.0 / mean, 0, 255)
+    if mat == "env_far" and STYLE[venue].get("sky_haze"):
+        target = _far_end(mean, haze) * 255.0 / mean
     k = _smooth((r - HAZE_START) / (HAZE_END - HAZE_START))[:, None]
     rgb = rgb * (1 - k) + target[None, :] * k
     out[:, :3] = np.clip(rgb, 0, 255)

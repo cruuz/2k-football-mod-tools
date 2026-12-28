@@ -28,7 +28,9 @@ in the st2 report. The scene:
 Geometry is in metres here (x across, +x plan east-south-east; y up from the field; z along, +z the south end zone
 toward azimuth 205 degrees: Levi's frame, so the Raiders' bench and the press box are on -x, where every retail stadium
 keeps the home sideline props and s20 its press box) and centimetres in the game. The row's indoor word becomes 1 (the
-roof is fixed). EXPERIMENTAL and UNWITNESSED in game unless a report says otherwise.
+roof is fixed), so the helmet shells take the stadium's reflection cube at full weight, as in every dome: the nine
+bundles carry SoFi's interior cube in place of the retail Oakland sky (see ``REFLECTION``; b81, the pink helmets).
+EXPERIMENTAL and UNWITNESSED in game unless a report says otherwise.
 """
 from __future__ import annotations
 
@@ -50,9 +52,11 @@ class _LazyNumpy:
 np = _LazyNumpy()
 
 from . import nfl2k5_metlife_model as mm
+from . import nfl2k5_official_marks as official
 from . import nfl2k5_scne_builder as sb
 from . import nfl2k5_sofi_model as sm
 from . import nfl2k5_stadium_environment as env
+from . import nfl2k5_stadium_places as stadium_places
 
 OWNER = "nfl2k5_allegiant_model"
 LABEL = "EXPERIMENTAL / UNWITNESSED"
@@ -186,6 +190,8 @@ PARAMS = dict(
     #: ALG pass 3 (DESIGN, the I-15 and exterior photos: the drum rounds over into the roof): the black glass leaves the
     #: outline this far under the drum's top and meets the roof's skin this fraction of the way in
     shoulder=dict(drop=12.0, inset=0.06),
+    roof_name=dict(w=138.0, outer=0.075, inner=0.300, v=(0.15, 0.95)),   # on the rim, east and west (2024 and 2026 aerials)
+    greeting=dict(angle=133.0, w=34.0, y=6.2, h=2.1),                               # over the south-west doors
     #: the lanai at the north end: the tall glass wall over the club tier facing the Strip, and the Al Davis torch (85 ft,
     #: Wikipedia) in front of it
     #: pass 2: the glass is the drum's north face (the North Entry photo: the curved glass in the black drum), along the
@@ -241,6 +247,7 @@ def _side_blend(lp, key, p):
 # ------------------------------------------------------------------------------------------------ the model
 
 class Allegiant(sm.SoFi):
+    CLEAR_AISLES = True
     SECTORS = 12
 
     def __init__(self, params=None, venue=VENUE):
@@ -412,7 +419,7 @@ class Allegiant(sm.SoFi):
     #: ``mm.place_cutaway``): in free air over the front of the +x lower bowl, where every fan of the 180 retail crowd
     #: cutscenes stands clear of the stands and every cutscene camera clear of the model (chosen by the sd2 search, 0.5 m
     #: over the lowest clear point; held by test_b778_crowd_cutaway). It stood on an upper-deck row: the fans stood in
-    #: the seats (Noah's 2026-10-21 stream at Lucas Oil Stadium).
+    #: the seats (seen 2026-10-21 at Lucas Oil Stadium).
     CUTAWAY = (49.0, 7.5, 0.00)
 
     def build(self):
@@ -548,7 +555,7 @@ class Allegiant(sm.SoFi):
     def _portals(self, m, loop, secs, key, row):
         q = self.p["portals"]
         if not q.get("draw", False):
-            # b778 sd1: the flat dark opening read as a black square in the crowd (Noah's 2026-10-21 stream at
+            # b778 sd1: the flat dark opening read as a black square in the crowd (seen 2026-10-21 at
             # EverBank, also Gillette, AT&T and MetLife), so no model draws it; "draw": True brings it back
             return
         every = q["every_m"]
@@ -626,6 +633,10 @@ class Allegiant(sm.SoFi):
             ring_u, ring_t, uv = [], [], []
             for x, z in E:
                 px, pz = x * (1 - f), z * (1 - f * 0.985)
+                if f >= 1.0 - 1e-9:
+                    # One apex for the fan. Retaining the eccentricity at
+                    # radius zero folded the last triangles over each other.
+                    px, pz = 0., 0.
                 y = self.roof_height(px, pz)
                 ring_u.append((px, y, pz))
                 ring_t.append((px, self.roof_top(px, pz), pz))
@@ -645,9 +656,16 @@ class Allegiant(sm.SoFi):
         plan = [[(px / ROOF_GRID_M, pz / ROOF_GRID_M) for px, _y, pz in row] for row in rows_u[2:]]
         und.grid("ag_roof_under", rows_u[2:], plan, facing=down)
         top = self.meshes.setdefault("ag_roof_top", Mesh("ag_roof_top"))
-        ks = [0, 2] + list(range(4, len(fs), 2)) + ([len(fs) - 1] if (len(fs) - 1) % 2 else [])
-        top.grid("ag_roof_top", [[r[j] for j in list(range(0, len(r), 2)) + [len(r) - 1]] for r in (rows_t[i] for i in ks)],
-                 [[u[j] for j in list(range(0, len(u), 2)) + [len(u) - 1]] for u in (uvs[i] for i in ks)], facing=up)
+        ks = [0, 2, 3, 6, len(fs) - 1]
+        self.rim_f, self.rim_y = fs[3], (rows_t[2][0][1], rows_t[3][0][1])
+        self._roof_edge = rows_t[0][::2]
+        # from above (the October 2026 aerial): a wide grey rim, and the ETFE inside it, blue grey under the sky
+        for mat, band in (("ag_roof_edge", ks[:3]), ("ag_roof_top", ks[2:])):
+            js = list(range(0, len(E), 2)) + ([] if (len(E) - 1) % 2 == 0 else [len(E) - 1])
+            grid = [[rows_t[i][j] for j in js] for i in band]
+            # the cushions run across the field in even rows, eight to the picture; the rim's sheets run round it
+            top.grid(mat, grid, [[(p_[0] / 48.0, p_[2] / 26.0) for p_ in r] for r in grid] if mat == "ag_roof_top" else
+                     [[uvs[i][j] for j in js] for i in band], facing=up)
 
     def _trusses(self):
         """ALG pass 1: the white roof trusses hanging under the ETFE (the 2022 Las Vegas Bowl photo: deep white trusses run
@@ -741,7 +759,7 @@ class Allegiant(sm.SoFi):
         ym = y0 + SKYLINE_LIT * (y1 - y0)
         m.grid("LIGHT_ag_skyline", [[(x, y, z - 0.08) for x, z in arc] for y in (y0, ym, y1)],
                [[(uu, v) for uu in su] for v in (1.0, 1.0 - SKYLINE_LIT, 0.0)], facing=inward)
-        m.grid("ag_glass_out", [[(x, y0, z - 0.15) for x, z in arc], [(x, y1, z - 0.15) for x, z in arc]],
+        m.grid("LIGHT_ag_glass_out", [[(x, y0, z - 0.15) for x, z in arc], [(x, y1, z - 0.15) for x, z in arc]],
                [[(uu, 1.0) for uu in u], [(uu, 0.0) for uu in u]], facing=outward)
         m.grid("ag_black", [[(x, y1, z + 0.05) for x, z in arc], [(x, h, z + 0.05) for (x, z), h in zip(arc, hy)]],
                [[(uu, 1.0) for uu in u], [(uu, 0.0) for uu in u]], facing=inward)
@@ -1020,7 +1038,7 @@ class Allegiant(sm.SoFi):
             return out
         rings = [grow(0.0), grow(12.0), grow(36.0)]
         uv = lambda P: [(x / 20.0, z / 20.0) for x, _y, z in P]  # noqa: E731
-        m.grid("ag_plaza", rings, [uv(r) for r in rings], facing=up)
+        m.grid("ag_plaza", rings[::2], [uv(r) for r in rings[::2]], facing=up)
         # beyond the plaza, the shared environment kit (st3, 2026-09-28): the lots with their cars, the roads, grass,
         # trees and blocks from OpenStreetMap, the far ground to the haze and the horizon band (the Spring Mountains and
         # the ranges round the valley at their true elevation angles, which _hills drew by hand before); the Strip's
@@ -1035,12 +1053,17 @@ class Allegiant(sm.SoFi):
         """The Las Vegas Strip's towers beyond the lanai (OSM heights, 60 m and taller within 3.5 km): lit glass boxes,
         the Luxor's pyramid and the Mandalay Bay's gold (the view through the lanai, the torch photo)."""
         m = self.meshes.setdefault("ag_strip", Mesh("ag_strip"))
+        caps = []
         for b in footprint().get("strip", []):
             P = [tuple(p) for p in b["points"]]
             if len(P) < 3:
                 continue
             A = np.array(P, float)
             if float(np.max(np.abs(A[:, 0]))) < 130.0 and float(np.max(np.abs(A[:, 1]))) < 150.0:
+                continue
+            # Only the second exterior pan sees Strip towers. Keep whole footprints
+            # with a margin beyond both ends of that pan. The lanai uses its own skyline.
+            if all(x < -295. and z < -460. for x, z in P):
                 continue
             name = (b.get("name") or "").lower()
             h = float(b["height"])
@@ -1054,7 +1077,14 @@ class Allegiant(sm.SoFi):
                     m.quad("ag_pyramid", a_, b_, apex, apex, (0, 1), (1, 1), (0.5, 0), (0.5, 0),
                            facing=lambda p_, cc=(c[0], c[1]): np.array([p_[0] - cc[0], 0.2, p_[2] - cc[1]]))
                 continue
-            self._extrude(m, _min_rect(A), GRADE, GRADE + h, "LIGHT_ag_strip", "ag_concrete", uscale=1 / 30.0)
+            rect = _min_rect(A)
+            # Rectangular approximations to adjoining hotel wings can
+            # overlap. Keep their roof finishes on distinct planes.
+            lo, hi = np.min(rect,axis=0), np.max(rect,axis=0)
+            while any(abs(h-y)<.03 and (lo<b1).all() and (hi>b0).all() for b0,b1,y in caps):
+                h -= .06
+            caps.append((lo,hi,h))
+            self._extrude(m, rect, GRADE, GRADE + h, "LIGHT_ag_strip", "ag_concrete", uscale=1 / 30.0)
 
     def _hills(self):
         """The ranges round the valley on the horizon: the Spring Mountains to the west (highest), the McCullough Range
@@ -1096,8 +1126,1118 @@ def _min_rect(A):
     return [tuple(c + u * a + v * b) for a, b in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
 
 
+# ------------------------------------------------------------------------------------------------ the measured building
+
+#: b81: the inside measured on three solved photographs (2021 from both ends, 2022 from the south; 2 to 3 px) by triangulation:
+#: plan curves of one quarter, metres from the field's centre (x across, z along), the same at all four corners. ``ribbon``: the
+#: lower LED ribbon's face, ``upper``: the upper deck's front
+PLAN = {"ribbon": ((62.6, 0.0), (62.6, 25.0), (62.0, 40.0), (60.8, 54.0), (58.6, 62.0), (54.0, 69.0), (48.0, 73.5), (38.7, 77.5), (24.0, 80.5), (12.0, 81.7), (0.0, 82.0)),
+        "upper": ((70.8, 0.0), (70.8, 25.0), (70.3, 40.0), (67.8, 53.0), (63.3, 60.5), (56.0, 70.0), (48.0, 79.5), (37.2, 89.9), (20.0, 94.5), (0.0, 96.0))}
+HOUSE = dict(
+    ribbon_y=(15.5, 16.75), upper_y=(25.6, 26.85), club_z=58.5, upper_x=37.4,           # LED bands; where suites end; where the lanai starts
+    wall=dict(E=2.4, W=2.4, N=2.3, S=3.0), rows=dict(E=28, W=28, N=18, S=22), lower_top=13.7,
+    lounge=dict(half=27.2, depth=6.0, soffit=4.8, front=5.4), patio=dict(half=8.6, depth=8.6, floor=1.1),
+    club=dict(rows=18, tread=1.05, rise=0.28), deck_y=23.4,
+    #: the upper deck: the depth of the concrete band with its portals behind the front, the rows above it, by the distance along
+    #: the field of the deck's front (triangulated from two photographs: the band's foot at 34.1 m, the last rows at 41.2 to 48 m)
+    upper=dict(foot=34.1, tread=0.86, band=1.9, walk=1.0, tread2=0.75, rise2=0.62, at=(0.0, 20.0, 37.0, 52.0, 63.0, 80.0, 96.0),
+               depth=(16.5, 16.5, 16.6, 18.6, 21.7, 20.6, 19.0), rows2=(20, 19, 16, 12, 9, 8, 8)),
+    glass=dict(x=47.6, top=45.6, z=-125.8), name=dict(x0=-15.6, x1=16.2, y=44.7, h=6.8, z=-114.6),
+    flags=((-24.9, "us"), (24.8, "nv")), wing=dict(foot=23.0, knee=29.2, end=46.0, top=31.6, z=-111.6),
+    small=dict(x=34.2, w=9.9, y=25.4, h=5.6, z=-110.6), side_panel=dict(x=46.4, y=36.0, w=4.2, h=6.4, z=-105.5),
+    north=dict(x=62.3, z=-96.4, yaw=44.0, w=38.6, h=14.3, bottom=36.2),
+    torch=dict(z=-122.0, base=23.4, top=39.4, stem=2.1, head=3.3),
+    #: groups of floodlight racks on the dark ring, (x, z) of each rack's centre in one quarter, 58 m up
+    racks=((89., 56.), (84., 65.), (79., 73.), (68., 89.), (61., 95.)), rack_y=57.6,
+    arrays=((20., 96.), (38., 84.), (34., 36.), (10., 36.), (38., 12.), (66., 12.), (66., 48.)), array_y=57.0)
+
+
+class AllegiantStadium(Allegiant):
+    """Allegiant Stadium as the game draws it (b81). :class:`Allegiant` stays as it was for the domes built on its methods."""
+    Q = HOUSE
+
+    def __init__(self, params=None, venue=VENUE):
+        super().__init__(params, venue)
+        q, n = self.Q, self.Q["north"]
+        self.p["boards"].update(north_w=n["w"], north_h=n["h"], north_x=n["x"], north_z=n["z"], north_yaw=n["yaw"], north_bottom=n["bottom"])
+        self.p["lanai"].update(glass_w=2 * q["glass"]["x"], glass_top=q["glass"]["top"])
+        self.p["seats"]["rows_per_grid"] = 6
+        self.loop, self.aisles = self._field_wall()
+
+    # -- the field wall: straight pads bowed out at midfield, a short curve at each corner --------------------------
+    def _field_wall(self):
+        side = (8.6, 19.5, 30.0, 41.0, 51.0)
+        ends = {1: 61.7, -1: -60.6}
+        out = []
+
+        def xe(z):
+            return 38.7 - 3.2 * z * z / 2601.0
+
+        def quarter(sx, sz):
+            """The side's points from midfield to the corner, the corner and the end's points to the middle, for one quarter."""
+            pts = []
+            for z in side:
+                t = 6.4 * z / 2601.0
+                k = math.hypot(1.0, t)
+                pts.append((xe(z), z, 1.0 / k, t / k, z < 50.0))
+            ze = abs(ends[sz])
+            a, b = (xe(51.0), 51.0), (27.2, ze)
+            c = (a[0] - 6.4 * 51.0 / 2601.0 * (ze - 51.0), ze)
+            for i in range(1, 4):
+                t = i / 4.0
+                x = (1 - t) * (1 - t) * a[0] + 2 * t * (1 - t) * c[0] + t * t * b[0]
+                z = (1 - t) * (1 - t) * a[1] + 2 * t * (1 - t) * c[1] + t * t * b[1]
+                dx = 2 * (1 - t) * (c[0] - a[0]) + 2 * t * (b[0] - c[0])
+                dz = 2 * (1 - t) * (c[1] - a[1]) + 2 * t * (b[1] - c[1])
+                k = math.hypot(dx, dz)
+                pts.append((x, z, dz / k, -dx / k, True))
+            pts += [(27.2, ze, 0.0, 1.0, True), (17.5, ze, 0.0, 1.0, True), (5.8, ze, 0.0, 1.0, True)]
+            return [(x * sx, z * sz, nx * sx, nz * sz, cut) for x, z, nx, nz, cut in pts]
+        for sx, sz, back in ((1, 1, False), (-1, 1, True), (-1, -1, False), (1, -1, True)):
+            q_ = quarter(sx, sz)
+            out += q_[::-1] if back else q_
+        out.append(out[0])
+        loop, aisles, s = [], [], 0.0
+        for i, (x, z, nx, nz, cut) in enumerate(out):
+            if i:
+                s += math.dist((x, z), out[i - 1][:2])
+            lp = LoopPoint(x, z, nx, nz, s, abs(nx), abs(nz))
+            lp.w = side_weights(nx, nz)
+            loop.append(lp)
+            if cut:
+                aisles.append(round(s, 6))
+        return loop, aisles
+
+    def reach(self, lp, name):
+        """Distance along a wall point's outward normal to a measured plan curve."""
+        key = (name, round(lp.x, 3), round(lp.z, 3))
+        cache = self.__dict__.setdefault("_reach", {})
+        if key not in cache:
+            sx, sz = (1.0 if lp.nx >= 0 else -1.0), (1.0 if lp.nz >= 0 else -1.0)
+            x, z, nx, nz = lp.x * sx, lp.z * sz, abs(lp.nx), abs(lp.nz)
+            P = [(PLAN[name][0][0], -200.0)] + list(PLAN[name]) + [(-200.0, PLAN[name][-1][1])]
+            best = None
+            for a, b in zip(P[:-1], P[1:]):
+                ex, ez = b[0] - a[0], b[1] - a[1]
+                den = nx * ez - nz * ex
+                if abs(den) < 1e-9:
+                    continue
+                t = ((a[0] - x) * ez - (a[1] - z) * ex) / den
+                u = ((a[0] - x) * nz - (a[1] - z) * nx) / den
+                if t > 0 and -1e-6 <= u <= 1 + 1e-6 and (best is None or t < best):
+                    best = t
+            cache[key] = best
+        return cache[key]
+
+    def zone(self, lp):
+        """What stands at a wall point: the north lounge, a sideline patio; suites or club tier over the bowl; an upper deck."""
+        q = self.Q
+        dr, du = self.reach(lp, "ribbon"), self.reach(lp, "upper")
+        rz, ux = abs(lp.z + lp.nz * dr), lp.x + lp.nx * du
+        north = lp.nz < 0
+        return dict(lounge=north and abs(lp.x) <= q["lounge"]["half"] + 0.05 and lp.z < -58, patio=abs(lp.z) <= q["patio"]["half"] + 0.05 and abs(lp.nx) > 0.9,
+                    ends=rz >= q["club_z"] - 1e-6, upper=not (north and abs(ux) < q["upper_x"]), dr=dr, du=du)
+
+    def lanai_glass(self, lp):
+        return not self.zone(lp)["upper"]
+
+    def section(self, lp):
+        q, z = self.Q, self.zone(lp)
+        out = {"zone": z}
+        dr, du = z["dr"], z["du"]
+        wall = sum(lp.w[s] * q["wall"][s] for s in "EWNS")
+        out["wall"] = wall
+        d0, y0 = (q["lounge"]["depth"], q["lounge"]["front"]) if z["lounge"] else (0.95, wall + 0.25)
+        rows = int(round(sum(lp.w[s] * q["rows"][s] for s in "EWNS")))
+        tread = (dr + 0.9 - d0) / rows
+        a = (q["lower_top"] - y0) / rows
+        out["lower"] = [(d0 + tread * i, y0 + a * i * (0.82 + 0.18 * i / rows) + 0.0) for i in range(rows + 1)]
+        y1 = out["lower"][-1][1]
+        ry0, ry1 = q["ribbon_y"]
+        out["ribbon"] = (dr, ry0, ry1)
+        out["soffit2"] = (dr, dr + 3.4, ry0)
+        out["lower_back"] = (dr + 3.4, y1, ry0)
+        out["lower_walk"] = (dr + 0.9, dr + 3.4, y1)
+        uy0, uy1 = q["upper_y"]
+        # the end tier of light grey club seats, or the two levels of suites along the sides
+        c = q["club"]
+        club = [(dr + 0.5 + c["tread"] * i, ry1 + 0.25 + c["rise"] * i) for i in range(c["rows"] + 1)]
+        out["club"] = club
+        out["club_back"] = (club[-1][0], club[-1][1], uy0 if z["upper"] else q["deck_y"])
+        d = dr + 0.5
+        out["suite_a"] = [(d + 0.85 * i, ry1 + 0.2 + 0.45 * i) for i in range(5)]
+        out["glass_a"] = (*out["suite_a"][-1], 20.7)
+        out["ledge_a"] = (d + 1.2, out["glass_a"][0], 20.7)
+        out["slab"] = (d + 1.2, 20.7, 21.9)
+        out["walk_b"] = (d + 1.2, d + 3.6, 21.9)
+        out["suite_b"] = [(d + 3.6 + 0.85 * i, 22.0 + 0.45 * i) for i in range(4)]
+        out["glass_b"] = (*out["suite_b"][-1], uy0)
+        if not z["upper"]:
+            out["rim"] = (club[-1][0] + 0.2, club[-1][1], q["deck_y"], club[-1][0] + 6.0)
+            return out
+        u = q["upper"]
+        out["up_fascia"] = (du, uy0, uy1)
+        back = max(club[-1][0] + 0.25 if z["ends"] else d + 6.45, du + 0.4)
+        out["up_soffit"] = (du, back, uy0)
+        hits = self.board_hits(lp)
+        uz = abs(lp.z + lp.nz * du)
+        deep = float(np.interp(uz, u["at"], u["depth"]))
+        full = rows = int(round((deep - 0.5) / u["tread"]))
+        rise = (u["foot"] - uy1 - 0.2) / full
+        for _t, b in hits:
+            rows = min(rows, max(2, int((b["bottom"] - 0.8 - uy1 - 0.2) / rise)))
+        up = [(du + 0.5 + (deep - 0.5) * i / full, uy1 + 0.2 + rise * i) for i in range(rows + 1)]
+        out["upper"] = up
+        d, y = up[-1]
+        limit = self.facade_depth(lp) - 5.0
+        if hits:
+            out["rim"] = (d + 0.3, y, y + 1.0, min(limit, max(t + b["depth"] + (4.0 if lp.z > 0 else 0.5) for t, b in hits)))
+            return out
+        out["portal_wall"] = (d + 0.32, y, y + u["band"])
+        out["portal_walk"] = (d + 0.32, d + u["walk"], y + u["band"])
+        d, y = d + u["walk"], y + u["band"]
+        rows2 = int(round(float(np.interp(uz, u["at"], u["rows2"]))))
+        rows2 = max(3, min(rows2, int((limit - d) / u["tread2"])))
+        up2 = [(d + u["tread2"] * i, y + u["rise2"] * i) for i in range(rows2 + 1)]
+        out["upper2"] = up2
+        d, y = up2[-1]
+        out["rim"] = (d + 0.3, y, y + 1.1, min(limit, d + 2.6))
+        return out
+
+    # -- pieces -------------------------------------------------------------------------------------------------------
+    def _stretch(self, m, mat, loop, secs, run, lo, hi, facing, u=1 / 8.0, v=(1.0, 0.0)):
+        """One band between two (depth, height) per wall point, over a run of indices."""
+        A = [self.at(loop[i], *lo(secs[i])) for i in run]
+        B = [self.at(loop[i], *hi(secs[i])) for i in run]
+        L = [0.0]
+        for a, b in zip(A[:-1], A[1:]):
+            L.append(L[-1] + math.dist(a, b))
+        base = loop[run[0]].s * u
+        k = max(1, round(L[-1] * u * 2)) / 2 / max(L[-1], 1e-6) if u > 0 else 0.0
+        us = [base * 0 + x * k for x in L]
+        m.grid(mat, [A, B], [[(t, v[0]) for t in us], [(t, v[1]) for t in us]], facing=facing)
+
+    def _rear_wall(self, m, loop, secs, run, tier):
+        """Close the last tread, rear parapet and panelled wall as one section."""
+        rows = [[], [], [], [], []]
+        for i in run:
+            d, y, h, back = secs[i]["rim"]
+            profile = (secs[i][tier][-1], (d,y), (d,h), (back,h), (back,secs[i]["_top"]))
+            for row, pt in zip(rows, profile):
+                row.append(self.at(loop[i], *pt))
+        m.grid("ag_dark", rows[:4], [[(i,t) for i in run] for t in (1.,.8,.4,0.)],
+               facing=up_toward_field)
+        # Glazing visible on al0's right return and the east side in al1/al2.
+        # Sample only the panelled part of the atlas everywhere else.
+        for j,i in enumerate(run[:-1]):
+            glazed = i in (14,15,39,41,42)
+            u0,u1,v0 = (.17,.73,.94) if glazed else (0.,.5,.66)
+            m.grid("ag_back_wall", [r[j:j+2] for r in rows[3:]],
+                   [[(u0,t),(u1,t)] for t in (v0,.01)], facing=toward_field)
+
+    def _seats(self, m, loop, secs, key, run, mats=None, ceiling=None, crowd=True):
+        lps, prof = [loop[i] for i in run], [secs[i][key] for i in run]
+        keep = self._seat_mats
+        aisles = self.aisles
+        if key in ("upper", "upper2", "club"):
+            # The upper corners fan out over the straight lower sections.
+            self.aisles = sorted(set(aisles + [round(lp.s, 6) for lp in loop if abs(lp.z) == 51.]))
+        if mats:
+            self._seat_mats = mats
+        if key == "lower" and all(lp.z > 61. for lp in lps):
+            for j in range(len(lps)-1):
+                self._rows_surface(m, "ag_seat", lps[j:j+2], prof[j:j+2], 2)
+        else:
+            self._rows_surface(m, "ag_seat", lps, prof, 2)
+        self._seat_mats = keep
+        if crowd:
+            # Jamb clearance is independent of the stair count.
+            if key == "lower":
+                self.aisles = sorted(set(self.aisles + [round(lp.s,6) for lp in lps
+                                                        if 27. <= abs(lp.x) < 31.]))
+            self._crowd(m, lps, prof, ceiling=ceiling)
+        self.aisles = aisles
+
+    _seat_mats = ("ag_seat_front", "ag_seat_mid", "ag_seat_back")
+
+    def _rows_surface(self, m, material, loop, profiles, rows_per_band, vstart=0.0):
+        rows = self.p["seats"]["rows_per_grid"]
+        R = max(len(pr) for pr in profiles) - 1
+        if R < 1:
+            return
+        ks = list(range(0, R + 1, rows))
+        if ks[-1] != R:
+            ks.append(R)
+        pts = [[self.at(lp, *pr[min(k, len(pr) - 1)]) for lp, pr in zip(loop, profiles)] for k in ks]
+        uvs = [[(self.aisle_u(lp.s), vstart + min(k, len(pr) - 1) / self.p["seats"]["rows_per_v"]) for lp, pr in zip(loop, profiles)] for k in ks]
+        # Expose another two texels of concrete at each stair edge.
+        # Keep the same texture centres and the cut faces of the landings.
+        if len(loop) == 2 and self.p["crowd"]["aisle"] > 1.5:
+            for row in uvs:
+                for i,(u,v) in enumerate(row):
+                    if abs(u-round(u)) < 1e-5:
+                        row[i] = (u + (.019 if i else -.019),v)
+        A = self._seat_mats
+        cut = [0] + ([len(ks) // 2] if len(set(A)) > 1 and len(ks) > 2 else []) + [len(ks) - 1]
+        for n, (i0, i1) in enumerate(zip(cut[:-1], cut[1:])):
+            m.grid(A[0 if n == 0 else 1], pts[i0:i1 + 1], uvs[i0:i1 + 1], facing=up_toward_field)
+
+    def build(self):
+        loop = self.loop
+        secs = [self.section(lp) for lp in loop]
+        for lp, sec in zip(loop, secs):
+            sec["_top"] = self.roof_height(*self.at(lp, sec["rim"][3], 0.0)[::2]) - 0.3
+            sec["_out"] = max(sec["lower_back"][0] + 1.0, min(self.facade_depth(lp) - 1.5, sec["rim"][3] + 3.0))
+        self.secs, self.light_points = secs, []
+        n = len(loop) - 1
+        per = 6
+        for k, a in enumerate(range(0, n, per)):
+            self._house(k, loop, secs, list(range(a, min(a + per, n) + 1)))
+        self._corner_tunnels(loop)
+        self._side_tunnels(loop, secs)
+        self.prefix = "ag"
+        self._roof()
+        self._trusses()
+        self._edge_truss()
+        self._arrays()
+        self._racks()
+        self._lanai(loop, secs)
+        self._torch(loop, secs)
+        self._boards(loop, secs)
+        self.nosebleed = (45.0, 12.5, 0.0)            # clear of the measured decks (test_b778_crowd_cutaway)
+        self._facade()
+        self._exterior()
+        ring, _pos = self.facade_ring(72)
+        foot = [[(x * k, GRADE, z * k) for x, z in list(ring) + [ring[0]]] for k in (0.90, 1.0)]
+        self.meshes["ag_plaza"].grid("ag_plaza", foot, [[(x / 20.0, z / 20.0) for x, _y, z in row] for row in foot], facing=up)
+        self._clear_crowd()
+        # Share identical strip endpoints within a material. Keep UV seams,
+        # independent normals and all the game's crowd strips intact.
+        for mesh in self.meshes.values():
+            for mat, strips in mesh.groups.items():
+                if mat == "crowd":
+                    continue
+                seen = {}
+                for st in strips:
+                    for j, i in enumerate(st):
+                        st[j] = seen.setdefault((mesh.P[i], mesh.UV[i], mesh.N[i]), i)
+            mm.compact_mesh(mesh)
+        return self
+
+    def _rail(self, m, path, height=0.92, face=toward_field):
+        base = np.asarray(path)
+        top = base + [0., height, 0.]
+        us = [0.]
+        for a, b in zip(base, base[1:]):
+            us.append(us[-1] + max(1, round(math.dist(a, b) / 3.6)))
+        m.grid("ag_rail", [base, top], [[(u, v) for u in us] for v in (0.96, 0.04)], facing=face)
+
+    def _stair_rails(self, m, loop, secs, run, key):
+        for i in run[:-1]:
+            lp = loop[i]
+            if round(lp.s, 6) not in self.aisles and (key == "lower" or abs(lp.z) != 51.):
+                continue
+            # No freestanding balustrade inside a solid deck return.
+            if key in ("club","upper"):
+                zone = "ends" if key == "club" else "upper"
+                if any(not secs[j]["zone"][zone] for j in ((i-1) % (len(loop)-1), i+1)):
+                    continue
+            rows = secs[i][key]
+            # Club and upper flights have constant rise and tread.
+            stops = list(range(0,len(rows)-1,6)) + [len(rows)-1] if key == "lower" else [0,len(rows)-1]
+            side = np.array([lp.nz, 0., -lp.nx])
+            if lp.z * lp.nx > lp.x * lp.nz:
+                side = -side
+            self._rail(m, [self.at(lp, *rows[k]) for k in stops], 1.14, face=lambda p, n=side: n)
+
+    def _sideline(self, m, loop, secs, i, patio):
+        """Keep the raked rows continuous except for the bench patio and stair landings."""
+        pair = loop[i:i+2]
+        profiles = [s["lower"] for s in secs[i:i+2]]
+        first = 9 if patio else 0
+        portal = lambda p: abs(p.z) in (19.5, 41.)
+        def block(lps, rows, start, end):
+            part = [pr[start:end+1] for pr in rows]
+            self._rows_surface(m, "ag_seat", lps, part, 2, start / self.p["seats"]["rows_per_v"])
+            save = self.aisles
+            if start == 12:
+                self.aisles = sorted(set(save + [round(lp.s,6) for lp in lps]))
+            self._crowd(m, lps, part)
+            self.aisles = save
+
+        if any(map(portal, pair)):
+            # Split both neighbours of a stair. Its landing is six rows deep.
+            block(pair, profiles, first, 12)
+            j = 0 if portal(pair[0]) else 1
+            cut, pr = self._jamb(loop, secs, i+j, i+1-j)
+            lps, rows = list(pair), list(profiles)
+            lps[j], rows[j] = cut, pr
+            block(lps, rows, 12, 18)
+            block(pair, profiles, 18, 28)
+            if j == 0:
+                self._landing(m, loop, secs, i)
+        else:
+            block(pair, profiles, first, 28)
+
+        lp = pair[0]
+        if round(lp.s, 6) in self.aisles:
+            side = np.array([lp.nz, 0., -lp.nx]) * (-1 if lp.z*lp.nx>0 else 1)
+            start = 9 if abs(lp.z)<9 else 0
+            spans = [(start,12), (18,28)] if portal(lp) else [(start,28)]
+            for a,b in spans:
+                stops = list(range(a,b,6)) + [b]
+                self._rail(m, [self.at(lp, *profiles[0][k]) for k in stops], 1.13, face=lambda p: side)
+
+    def _jamb(self, loop, secs, i, j):
+        a, b = loop[i], loop[j]
+        t = 1.12 / abs(a.s-b.s)
+        lp = LoopPoint(*[(1-t)*getattr(a,k)+t*getattr(b,k) for k in ("x","z","nx","nz","s","side","end")])
+        pr = [tuple((1-t)*x+t*y for x,y in zip(r,s)) for r,s in zip(secs[i]["lower"],secs[j]["lower"])]
+        return lp, pr
+
+    def _landing(self, m, loop, secs, i):
+        """A level approach, concrete parapets and a covered passage under the upper rows."""
+        edges = []
+        for j in (i-1, i+1):
+            lp, pr = self._jamb(loop, secs, i, j)
+            start, lip, back = (np.array(self.at(lp, *pr[k])) for k in (12,18,23))
+            n = np.array([lp.nz,0.,-lp.nx]) * (j-i)
+            toe = lip.copy()
+            toe[1] = start[1]
+            foot = back.copy()
+            foot[1] = start[1] - .32
+            lintel = lip - [0.,.19,0.]
+            soffit = foot + (lintel-toe)
+            rise = np.array([0.,.61,0.])
+            inset = n*.16
+            rows = [[start,lip], [start+rise,lip+rise], [start+rise+inset,lip+rise+inset],
+                    [start+inset,lip+inset]]
+            m.grid("ag_concrete", rows, [[(0,v),(1,v)] for v in (.9,.65,.55,.3)], facing=up)
+            self._rail(m,rows[2],.68,face=lambda p: n)
+            m.quad("ag_concrete", start+inset, toe+inset, lip+inset, start+inset,
+                   (0,1),(1,1),(1,0),(0,1),facing=lambda p: n)
+            m.quad("ag_dark",toe+inset,foot+inset,soffit+inset,lintel+inset,
+                   (0,1),(1,1),(1,0),(0,0),facing=lambda p: n)
+            m.quad("ag_concrete",lip,lip+rise,lip+rise+inset,lip+inset,
+                   (0,1),(0,.7),(.1,.7),(.1,1),facing=lambda p:-toward_field(p))
+            m.quad("ag_concrete",start,start+inset,start+rise+inset,start+rise,
+                   (0,1),(.1,1),(.1,.7),(0,.7),facing=toward_field)
+            edges.append([start+inset,toe+inset,foot+inset,soffit+inset,lintel+inset,lip+inset,lip+inset+rise])
+        A,B,C,D,E,F,G = list(zip(*edges))
+        m.grid("ag_concrete",[A,B],[[(0,0),(1,0)],[(0,1),(1,1)]],facing=up)
+        m.grid("ag_black",[B,C,D,E],[[(0,v),(1,v)] for v in (0,.3,.7,1)],facing=toward_field)
+        m.grid("ag_concrete",[E,F,G],[[(0,v),(1,v)] for v in (.4,.3,0)],facing=toward_field)
+        # A thin coping folds down before the first pair of seat billboards.
+        offset = [.018*(b-a) for a,b in zip(A,B)]
+        m.grid("ag_dark",[G,G+np.array(offset),F+np.array(offset)],
+               [[(0,v),(1,v)] for v in (0,.2,1)],facing=up)
+        self._rail(m,G,.68)
+
+    def _house(self, k, loop, secs, idx):
+        q = self.Q
+        a = self.meshes.setdefault(f"ag_bowl{k:02d}_a", Mesh(f"ag_bowl{k:02d}_a"))
+        b = self.meshes.setdefault(f"ag_bowl{k:02d}_b", Mesh(f"ag_bowl{k:02d}_b"))
+        c = self.meshes.setdefault(f"ag_bowl{k:02d}_c", Mesh(f"ag_bowl{k:02d}_c"))
+
+        def runs(test):
+            """Runs of cells (pairs of neighbours) that pass a test on both ends."""
+            out, cur = [], []
+            for i in idx[:-1]:
+                if test(i, i + 1):
+                    cur = cur or [i]
+                    cur.append(i + 1)
+                elif cur:
+                    out.append(cur)
+                    cur = []
+            return out + ([cur] if cur else [])
+        Z = [s["zone"] for s in secs]
+        patio = lambda i, j: Z[i]["patio"] and Z[j]["patio"]  # noqa: E731
+        lounge = lambda i, j: Z[i]["lounge"] and Z[j]["lounge"]  # noqa: E731
+        lps = [loop[i] for i in idx]
+        # the concourse floor behind the lower stand, out to the facade: no camera looks down past the decks to the lawn
+        for run in runs(lambda i, j: Z[i]["upper"] and Z[j]["upper"]):
+            self._stretch(a, "ag_dark", loop, secs, run, lambda s: (s["lower_back"][0] - 0.1, s["lower_back"][1] - 0.15),
+                          lambda s: (s["_out"], s["lower_back"][1] - 0.15), up)
+        def tunnel(i,j):
+            return (abs(loop[i].x) <= 27.21) != (abs(loop[j].x) <= 27.21)
+
+        # the field wall
+        for run in runs(lambda i, j: True):
+            low = q["patio"]["floor"]
+            for sub in runs(lambda i, j: not patio(i, j) and not tunnel(i,j)) + runs(patio):
+                h = [low if patio(sub[0], sub[1]) else secs[i]["wall"] for i in sub]
+                wu = round(loop[-1].s / 38.4) / loop[-1].s
+                us = [loop[i].s * wu if not patio(sub[0], sub[1]) else 0.55 + (loop[i].s - loop[sub[0]].s) / 45.0 for i in sub]
+                a.grid("ag_wall", [[(loop[i].x, 0.0, loop[i].z) for i in sub], [(loop[i].x, y, loop[i].z) for i, y in zip(sub, h)]],
+                       [[(u, 1.0) for u in us], [(u, 0.0) for u in us]], facing=toward_field)
+                if not patio(sub[0], sub[1]):
+                    pts = [i for i in sub]
+                    top = [(loop[i].x, y, loop[i].z) for i, y in zip(pts, h)]
+                    to = [self.at(loop[i], 0.95, secs[i]["wall"] + 0.25) for i in pts]
+                    self._rail(a, top, 1.03)
+                    a.grid("ag_concrete", [top, to], [[(loop[i].s / 8, 0) for i in pts], [(loop[i].s / 8, 0.15) for i in pts]], facing=up_toward_field)
+            break
+        # the lower bowl: full, over the north lounge, and behind the sideline patios
+        ceil = lambda run: [(secs[i]["ribbon"][0], secs[i]["ribbon"][1]) for i in run]  # noqa: E731
+        side = lambda i, j: max(abs(loop[i].z), abs(loop[j].z)) <= 51.
+        # Wider stair gaps only on the lower rake. At the south end
+        # the two tunnel jambs are not additional flights of stairs.
+        original = self.aisles
+        width = self.p["crowd"]["aisle"]
+        self.p["crowd"]["aisle"] = 1.58
+        self.aisles = [round(lp.s,6) for lp in loop if round(lp.s,6) in original
+                       and not (lp.z > 60. and abs(lp.x) < 31. and abs(lp.x) > 25.)]
+        for i in idx[:-1]:
+            if side(i, i+1):
+                self._sideline(a, loop, secs, i, patio(i, i+1))
+        for run in runs(lambda i, j: not side(i,j) and not tunnel(i,j)):
+            self._seats(a, loop, secs, "lower", run, ceiling=ceil(run))
+            if all(loop[i].z > 61. for i in run):
+                self._rail(a, [self.at(loop[i], *secs[i]["lower"][-1]) for i in run])
+            self._stair_rails(a, loop, secs, run, "lower")
+        for run in runs(tunnel):
+            keep = [secs[i]["lower"] for i in run]
+            for i in run:
+                pr = secs[i]["lower"]
+                if not Z[i]["lounge"]:
+                    m_ = [p_ for p_ in pr if p_[1] >= q["lounge"]["front"]]
+                    secs[i] = dict(secs[i], lower=m_)
+            self._seats(a, loop, secs, "lower", run, ceiling=ceil(run))
+            self._rail(a, [self.at(loop[i], *secs[i]["lower"][0]) for i in run])
+            for i, pr in zip(run, keep):
+                secs[i] = dict(secs[i], lower=pr)
+        self.aisles = original
+        self.p["crowd"]["aisle"] = width
+        for run in runs(lounge):
+            lo = q["lounge"]
+            self._stretch(a, "LIGHT_ag_concourse", loop, secs, run, lambda s: (lo["depth"] + 3.0, 1.2), lambda s: (lo["depth"] + 3.0, lo["soffit"]), toward_field, u=1 / 14.)
+            self._stretch(a, "ag_concrete", loop, secs, run, lambda s: (0.1, 1.2), lambda s: (lo["depth"] + 3.0, 1.2), up)
+            self._stretch(a, "ag_concrete", loop, secs, run, lambda s: (lo["depth"], lo["soffit"]), lambda s: (lo["depth"], lo["front"] + 0.35), toward_field, v=(0.1, 0.0))
+            self._stretch(a, "ag_dark", loop, secs, run, lambda s: (lo["depth"], lo["soffit"]), lambda s: (lo["depth"] + 3.0, lo["soffit"]), down)
+            for i in (run[0], run[-1]):               # the end walls: nothing of the lawn shows past the back wall
+                P, R = self.at(loop[i], 0.1, 1.2), self.at(loop[i], lo["depth"] + 3.1, 1.2)
+                a.quad("ag_dark", P, R, (R[0], lo["soffit"], R[2]), (P[0], lo["soffit"], P[2]), (0, 1), (1, 1), (1, 0), (0, 0),
+                       facing=lambda p, x=P[0]: (-math.copysign(1.0, x), 0.0, 0.0))
+            # the Wynn Field Club (CBS, December 2026): a few low rows of fans behind the wall under the ledge, and its name on
+            # the back wall at the west end
+            for i in run:
+                secs[i] = dict(secs[i], field_club=[(1.2 + 1.2 * k, 1.25 + 0.25 * k) for k in range(5)])
+            self._seats(a, loop, secs, "field_club", run)
+            self._rail(a, [self.at(loop[i], lo["depth"], lo["front"]+0.35) for i in run])
+            for i in run[:-1]:
+                x, y, z = self.at(loop[i], lo["depth"]+0.2, lo["soffit"])
+                a.quad("ag_dark", (x-.14,1.2,z), (x+.14,1.2,z), (x+.14,y,z), (x-.14,y,z),
+                       (0,1),(1,1),(1,0),(0,0),facing=toward_field)
+            x0, x1 = -25.6, -17.2
+            z_ = [float(np.interp(x, *zip(*sorted((p_[0], p_[2]) for p_ in (self.at(loop[i], lo["depth"] + 2.85, 0.0) for i in run))))) for x in (x0, x1)]
+            a.quad("LIGHT_ag_tunnel", (x0, 2.62, z_[0]), (x1, 2.62, z_[1]), (x1, 4.72, z_[1]), (x0, 4.72, z_[0]), (0, 0.99), (1, 0.99), (1, 0.51), (0, 0.51), facing=toward_field)
+        full = [idx]
+        for run in full:
+            self._stretch(b, "ag_concrete", loop, secs, run, lambda s: s["lower_walk"][::2], lambda s: s["lower_walk"][1:], up)
+            self._stretch(b, "LIGHT_ag_concourse", loop, secs, run, lambda s: s["lower_back"][:2], lambda s: s["lower_back"][::2], toward_field, u=1 / 14.)
+            self._stretch(b, "ag_dark", loop, secs, run, lambda s: s["soffit2"][::2], lambda s: s["soffit2"][1:], down)
+            self._ribbon(b, loop, secs, run, "ribbon", 0)
+            self._stretch(b, "ag_dark", loop, secs, run, lambda s: s["ribbon"][::2],
+                          lambda s: s["club" if s["zone"]["ends"] else "suite_a"][0],up_toward_field)
+        # the club tier at the ends, the suites along the sides
+        white = ("ag_seat_club",) * 3
+        for run in runs(lambda i, j: Z[i]["ends"] and Z[j]["ends"]):
+            self._seats(b, loop, secs, "club", run, mats=white)
+            self._stair_rails(b, loop, secs, run, "club")
+            self._stretch(b, "LIGHT_ag_glass", loop, secs, run, lambda s: s["club_back"][:2], lambda s: s["club_back"][::2], toward_field, u=1 / 14.)
+        for run in runs(lambda i, j: not (Z[i]["ends"] and Z[j]["ends"])):
+            self._seats(b, loop, secs, "suite_a", run, mats=white, crowd=False)
+            self._crowd(b, [loop[i] for i in run], [secs[i]["suite_a"][:3] for i in run])
+            self._stretch(b, "LIGHT_ag_glass", loop, secs, run, lambda s: s["glass_a"][:2], lambda s: s["glass_a"][::2], toward_field, u=1 / 14.)
+            self._stretch(b, "ag_dark", loop, secs, run, lambda s: s["ledge_a"][::2], lambda s: s["ledge_a"][1:], down)
+            self._stretch(b, "ag_concrete", loop, secs, run, lambda s: s["slab"][:2], lambda s: s["slab"][::2], toward_field, v=(0.5, 0.0))
+            self._stretch(b, "ag_concrete", loop, secs, run, lambda s: s["walk_b"][::2], lambda s: s["walk_b"][1:], up)
+            self._seats(b, loop, secs, "suite_b", run, mats=white)
+            self._rail(b, [self.at(loop[i], *secs[i]["walk_b"][::2]) for i in run], 0.86)
+            self._stretch(b, "LIGHT_ag_glass", loop, secs, run, lambda s: s["glass_b"][:2], lambda s: s["glass_b"][::2], toward_field, u=1 / 14.)
+        for i in idx[:-1]:                          # the black wedge where the suites end against the club tier
+            if Z[i]["ends"] != Z[i + 1]["ends"]:
+                j = i if Z[i]["ends"] else i + 1
+                lp, s = loop[j], secs[j]
+                other = loop[i + 1 if j == i else i]
+                d0, d1 = s["zone"]["dr"] - 0.05, s["glass_b"][0]
+                quad = [self.at(lp, d0, 15.5), self.at(lp, d1, 15.5), self.at(lp, d1, 25.6), self.at(lp, d0, 17.6)]
+                w = np.array([lp.x - other.x, 0.0, lp.z - other.z])
+                b.quad("ag_black", *quad, (0, 1), (1, 1), (1, 0), (0, 0), facing=lambda p_, w=w: -w)
+                b.quad("ag_black", *[tuple(np.array(v_) + 0.06 * w / math.np_norm(w)) for v_ in quad], (0, 1), (1, 1), (1, 0), (0, 0), facing=lambda p_, w=w: w)
+        # the upper deck
+        has = lambda key: (lambda i, j: key in secs[i] and key in secs[j])  # noqa: E731
+        for run in runs(has("up_fascia")):
+            self._ribbon(c, loop, secs, run, "up_fascia", 1)
+            self._stretch(c, "ag_dark", loop, secs, run, lambda s: s["up_fascia"][::2],
+                          lambda s: s["upper"][0],up_toward_field)
+            self._stretch(c, "ag_dark", loop, secs, run, lambda s: s["up_soffit"][::2], lambda s: s["up_soffit"][1:], down)
+            self._seats(c, loop, secs, "upper", run)
+            self._stair_rails(c, loop, secs, run, "upper")
+        for run in runs(has("upper2")):
+            self._stretch(c, "ag_concrete", loop, secs, run, lambda s: s["upper"][-1], lambda s: s["portal_wall"][:2], up)
+            self._stretch(c, "ag_portal_band", loop, secs, run, lambda s: s["portal_wall"][:2], lambda s: s["portal_wall"][::2], toward_field, u=1 / 42.0)
+            self._stretch(c, "ag_concrete", loop, secs, run, lambda s: s["portal_walk"][::2], lambda s: s["portal_walk"][1:], up)
+            self._seats(c, loop, secs, "upper2", run)
+        # Keep the shelf below each display level all the way to the side stand.
+        # The tall rear fascia returns along the end of the stair instead of
+        # stretching diagonally across the LED face.
+        for i in idx[:-1]:
+            j = i + 1
+            if "upper" not in secs[i] or "upper" not in secs[j]:
+                continue
+            if ("upper2" in secs[i]) == ("upper2" in secs[j]):
+                continue
+            tall, low = (i, j) if "upper2" in secs[i] else (j, i)
+            lp, s = loop[tall], secs[tall]
+            d, y = s["upper"][-1]
+            p, v = s["upper2"][-1]
+            far = s["rim"][3]
+            high = s["rim"][2]
+            path = [(d, y), (d+.32, y+1.9), s["upper2"][0], (p, v), (p+0.3, high), (far, high)]
+            n = np.array([loop[low].x-lp.x, 0., loop[low].z-lp.z])
+            c.grid("ag_dark", [[self.at(lp, a, y) for a,b in path], [self.at(lp, a, b) for a,b in path]],
+                   [[(k*0.3, t) for k in range(len(path))] for t in (1.,0.)], facing=lambda p_: n)
+            local = list(secs)
+            local[tall] = dict(s, rim=(d, y, y+0.1, far))
+            run = [i,j]
+            self._rear_wall(c, loop, local, run, "upper")
+        for run in runs(lambda i, j: "upper" in secs[i] and "upper" in secs[j] and ("upper2" in secs[i]) == ("upper2" in secs[j])):
+            tier = "upper2" if "upper2" in secs[run[0]] else "upper"
+            self._rear_wall(c, loop, secs, run, tier)
+        for i in idx[:-1]:                          # where the upper deck stops beside the lanai: its cut end
+            if ("upper" in secs[i]) != ("upper" in secs[i + 1]):
+                j, o = (i, i + 1) if "upper" in secs[i] else (i + 1, i)
+                lp, s = loop[j], secs[j]
+                w = np.array([loop[o].x - lp.x, 0.0, loop[o].z - lp.z])
+                far = s["rim"][3]
+                c.quad("ag_dark", self.at(lp, s["up_fascia"][0], 25.6), self.at(lp, far, 25.6), self.at(lp, far, s["rim"][2]), self.at(lp, s["up_fascia"][0], 27.1),
+                       (0, 1), (1, 1), (1, 0), (0, 0), facing=lambda p_, w=w: w)
+
+    #: where a ribbon starts, in repeats: the upper one ends at the north window's two sides, between two words (12/24)
+    RIBBON_START = {"up_fascia": 0.05}
+
+    def _ribbon(self, m, loop, secs, run, key, row):
+        """An LED ribbon: one repeat of the strip (512 x 16) is 32 band heights long, cut from the building's own running length."""
+        L = self.__dict__.setdefault("_rib", {})
+        if key not in L:
+            s, acc = 0.0, {0: 0.0}
+            for i in range(1, len(loop)):
+                a, b = (self.at(loop[k], self.reach(loop[k], "ribbon" if row == 0 else "upper"), 0.0) for k in (i - 1, i))
+                s += math.dist(a, b)
+                acc[i] = s
+            k = max(1, round(s / 40.0)) / s
+            L[key] = {i: v * k + self.RIBBON_START.get(key, 0.0) for i, v in acc.items()}
+        us = [L[key][i] for i in run]
+        a, b = (0.0, 0.5) if row == 0 else (0.5, 1.0)
+        m.grid("LIGHT_ag_ribbon", [[self.at(loop[i], secs[i][key][0], secs[i][key][1]) for i in run], [self.at(loop[i], secs[i][key][0], secs[i][key][2]) for i in run]],
+               [[(u, b - 0.01) for u in us], [(u, a + 0.01) for u in us]], facing=toward_field)
+
+    def _opening(self, m, base, right, inward, w, h, depth=5.0, screen=1.0):
+        """A tunnel mouth: a dark recess ``w`` x ``h`` whose foot is at ``base``, with its lit screen over it."""
+        base, r, n = np.array(base, float), np.array(right, float), np.array(inward, float)
+        A, B, up_ = base - r * w / 2, base + r * w / 2, np.array([0.0, h, 0.0])
+        far = [p - n*depth for p in (A,B)]
+        near = [A,B]
+        for j in (0,1):
+            a,b = near[j],far[j]
+            m.quad("ag_dark",a,b,b+up_,a+up_,(0,1),(1,1),(1,0),(0,0),facing=lambda p:r*(1-2*j))
+        m.grid("ag_black",[near,far,far+up_,near+up_],
+               [[(0,v),(1,v)] for v in (0,1,2,3)],facing=lambda p:n)
+        if screen:
+            o = n * 0.37
+            m.quad("LIGHT_ag_tunnel", A + up_ + o, B + up_ + o, B + up_ + o + [0, screen, 0], A + up_ + o + [0, screen, 0], (0, 0.49), (1, 0.49), (1, 0), (0, 0),
+                   facing=lambda p_: n)
+
+    def _corner_tunnels(self, loop):
+        """The four corner tunnels between the sideline bowls and the end wall, the lounge's end walls, the play clocks' boxes."""
+        m = self.meshes.setdefault("ag_tunnels", Mesh("ag_tunnels"))
+        self.play_clocks = {}
+        for sz, z, y in ((1, 61.9, 4.0), (-1, -60.9, 3.3)):
+            c = np.array([0.0, y, z])
+            m.box("ag_black", c, ((1.0, 0, 0), (0, 1.0, 0), (0, 0, 1.0)), (1.25, 0.95, 0.25), uvscale=0.1)
+            self.play_clocks[sz] = c
+            m.quad("ag_dark",(-1.25,y-.95,z),(1.25,y-.95,z),(1.25,y-1.25,z),(-1.25,y-1.25,z),
+                   (0,0),(1,0),(1,1),(0,1),facing=toward_field)
+        for sx in (1, -1):
+            for sz, ze in ((1, 61.7), (-1, 60.6)):
+                n = np.array([-.35*sx, 0., -.94*sz])
+                r = np.array([-n[2], 0., n[0]])
+                front = np.array([29.4*sx, 4.3, (ze-.55)*sz]) + n*.25
+                ends, sills = [], []
+                for sign in (-1, 1):
+                    a = front + r*sign*1.95
+                    inner = sx*sz*sign < 0
+                    target = 27.2 if inner else 30.35
+                    i = min(range(len(loop)), key=lambda k: abs(loop[k].x-sx*target)+abs(loop[k].z-sz*ze))
+                    lp, sec = loop[i], self.secs[i]
+                    # Follow the actual seat cut on both sides, including the
+                    # step up to the lounge at the north end.
+                    rows = sec["lower"]
+                    k = next(j for j,t in enumerate(rows) if t[1] >= self.Q["lounge"]["front"])
+                    edge = [(lp.x,sec["wall"],lp.z),self.at(lp,.95,sec["wall"]+.25)]
+                    edge.append(self.at(lp,*rows[k]))
+                    b = np.array(edge[-1])
+                    inset = -r * sign * .14
+                    sill = np.array([lp.x, 0., lp.z])
+                    sills.append(sill)
+                    jamb = sill + inset - n*.32 + [0.,.06,0.]
+                    toe = np.array([b[0], .06, b[2]]) + inset
+                    rear = toe - n*4.6
+                    ceiling = np.array([0.,4.24,0.])
+                    m.grid("ag_dark",[[jamb,toe,rear],[jamb+ceiling,toe+ceiling,rear+ceiling]],
+                           [[(u,v) for u in (0,1,2)] for v in (1,0)], facing=lambda p: -r*sign)
+                    # Close the cheek along the underside of the sign. The
+                    # roof and front reveal share this same three-edge seam.
+                    cap = a+[0.,1.,0.]
+                    m.quad("ag_concrete",edge[0],edge[1],b,cap,
+                           (0,1),(.2,.9),(1,0),(0,0),facing=lambda p: r*sign)
+                    m.quad("ag_concrete",sill,jamb,jamb+ceiling,edge[0],
+                           (0,1),(.1,1),(.1,0),(0,0),facing=toward_field)
+                    m.quad("ag_concrete",edge[0],jamb+ceiling,a,cap,
+                           (0,1),(.1,.5),(.2,.5),(.2,0),facing=toward_field)
+                    if inner and sz < 0:
+                        m.quad("ag_dark",edge[1],b,(b[0],1.2,b[2]),(lp.x,1.2,lp.z),
+                               (0,0),(1,0),(1,1),(0,1),facing=lambda p: r*sign)
+                    ends.append((jamb,toe,rear,rear+ceiling,toe+ceiling,jamb+ceiling,a,b))
+                A,B,C,D,E,F,G,H = list(zip(*ends))
+                m.grid("ag_dark",[sills,A,B,C],[[(0,v),(1,v)] for v in (-.1,0,1,2)],facing=up)
+                m.grid("ag_black",[C,D],[[(0,v),(1,v)] for v in (1,0)],facing=toward_field)
+                m.grid("ag_dark",[D,E,F,G],[[(0,v),(1,v)] for v in (0,1,2,2.1)],facing=down)
+                cap = [p+[0.,1.,0.] for p in G]
+                m.grid("LIGHT_ag_tunnel",[G,cap],[[(1,v),(0,v)] for v in (.49,0)],facing=toward_field)
+                m.grid("ag_concrete",[cap,H],[[(0,v),(1,v)] for v in (0,1)],facing=up)
+
+    def _side_tunnels(self, loop, secs):
+        """The patios beside each bench area: a low front, dark concrete underfoot, black side and back walls and the lit tunnel mouth."""
+        q = self.Q["patio"]
+        m = self.meshes["ag_tunnels"]
+        for sx in (1, -1):
+            ids = sorted((i for i in range(len(loop) - 1) if secs[i]["zone"]["patio"] and loop[i].nx * sx > 0), key=lambda i: loop[i].z)
+            i, j = ids[0], ids[-1]
+            a, b = loop[i], loop[j]
+            y1 = secs[i]["lower"][9][1]
+            d = secs[i]["lower"][9][0]
+            fa, fb = self.at(a, 0.0, q["floor"]), self.at(b, 0.0, q["floor"])
+            ba, bb = self.at(a, d, q["floor"]), self.at(b, d, q["floor"])
+            m.quad("ag_dark", fa, fb, bb, ba, (0, 0), (2, 0), (2, 1), (0, 1), facing=up)
+            hi = np.array([0.0, y1 - q["floor"], 0.0])
+            n = np.array([-sx, 0.0, 0.0])
+            c = (np.array(ba) + np.array(bb)) / 2 + np.array([0., 0., 3.4*sx])
+            left,right = c-[0.,0.,3.6], c+[0.,0.,3.6]
+            for u,v,h in ((ba,left,0.), (right,bb,0.), (left,right,3.1)):
+                u,v = np.array(u),np.array(v)
+                m.quad("ag_dark",u+[0.,h,0.],v+[0.,h,0.],v+hi,u+hi,
+                       (0,1),(1,1),(1,0),(0,0),facing=lambda p:n)
+            for lp, f_, b_, s_, sec in ((a, fa, ba, 1.0, secs[i]), (b, fb, bb, -1.0, secs[j])):
+                rows = sec["lower"][:10]
+                low = [self.at(lp, p_[0], q["floor"]) for p_ in rows]
+                top = [self.at(lp, *p_) for p_ in rows]
+                m.grid("ag_black", [[f_]+low[::3], [(lp.x,sec["wall"],lp.z)]+top[::3]], [[(k, 1.0) for k in range(5)], [(k, 0.0) for k in range(5)]], facing=lambda p_, s_=s_: np.array([0.0, 0.0, s_]))
+            self._opening(m,c,np.array([0.,0.,sx]),n,7.2,3.1,screen=.9)
+            m.grid("ag_dark",[[p+n*d+[0.,3.1,0.] for p in (left,right)] for d in (0.,.37)],
+                   [[(0,v),(1,v)] for v in (0,.1)],facing=down)
+            m.grid("ag_dark",[[p+n*d+[0.,4.,0.] for p in (left,right)] for d in (0.,.37)],
+                   [[(0,v),(1,v)] for v in (0,.1)],facing=up)
+            for end,p in enumerate((left,right)):
+                m.grid("ag_dark",[[p+n*d+[0.,h,0.] for d in (0.,.37)] for h in (3.1,4.)],
+                       [[(0,v),(1,v)] for v in (0,1)],facing=lambda x:np.array([0.,0.,2*end-1.]))
+            self._rail(m, [np.array(ba)+hi,np.array(bb)+hi])
+            for k in (i,j):
+                face = np.array([0.,0.,1. if k == i else -1.])
+                self._rail(m, [self.at(loop[k], *row) for row in secs[k]["lower"][:10:3]], face=lambda p: face)
+
+    # -- hung from the roof -------------------------------------------------------------------------------------------
+    def _racks(self):
+        """The floodlight racks on the dark ring: five long racks in a row at each corner."""
+        m = self.meshes.setdefault("ag_lights", Mesh("ag_lights"))
+        for sx in (1, -1):
+            for sz in (1, -1):
+                for x, z in self.Q["racks"]:
+                    joint = min(self.roof_rows[self.ring_row], key=lambda p: math.hypot(p[0]-x*sx, p[2]-z*sz))
+                    c = np.array([joint[0], self.Q["rack_y"], joint[2]])
+                    n = np.array([-c[0], 0.0, -c[2]])
+                    n = n / math.np_norm(n)
+                    r = np.array([-n[2], 0.0, n[0]])
+                    f = n * 0.8 + np.array([0.0, -0.6, 0.0])
+                    u_ = n * 0.6 + np.array([0.0, 0.8, 0.0])
+                    w, h = r * 4.25, u_ * 1.25
+                    m.quad("LIGHT_ag_lights", c - w - h, c + w - h, c + w + h, c - w + h, (0, 1), (1, 1), (1, 0), (0, 0), facing=lambda p_, f=f: f)
+                    anchor = c+h
+                    top = np.array([joint[0], self._net_y, joint[2]])
+                    bar = r*.26
+                    m.quad("ag_truss", anchor-bar,anchor+bar,top+bar,top-bar,*((.75,.5),)*4,facing=toward_field)
+                    self.light_points.append(tuple(c))
+
+    def _roof(self):
+        super()._roof()
+        # Transmitted daylight on the membrane follows the upward side of the skin.
+        skin = self.meshes["ag_roof_under"]
+        facets = []
+        for strip in skin.groups["ag_roof_under"]:
+            for i in strip:
+                x, y, z = skin.N[i]
+                skin.N[i] = (x, abs(y), z)
+            for i in range(len(strip) - 2):
+                facets.append([skin.P[j] for j in strip[i:i + 3]])
+        self._skin_faces = np.asarray(facets)
+
+    def _ceiling(self, x, z):
+        """Terminate each suspension rod on a triangle of the built roof."""
+        a, b, c = self._skin_faces.transpose(1, 0, 2)
+        u, v = b - a, c - a
+        d = u[:, 0] * v[:, 2] - u[:, 2] * v[:, 0]
+        dx, dz = x - a[:, 0], z - a[:, 2]
+        den = np.where(abs(d) > 1e-8, d, 1.0)
+        f = (dx * v[:, 2] - dz * v[:, 0]) / den
+        g = (dz * u[:, 0] - dx * u[:, 2]) / den
+        i = int(np.flatnonzero((abs(d) > 1e-8) & (f >= -1e-7) & (g >= -1e-7) & (f + g <= 1.0000001))[0])
+        return a[i, 1] + f[i] * u[i, 1] + g[i] * v[i, 1]
+
+    _net_y = 59.8
+
+    def _trusses(self):
+        """Parallel tension cables fixed to the perimeter chord. Posts rise from their crossings."""
+        m = self.meshes.setdefault("ag_trusses", Mesh("ag_trusses"))
+        edge = self.roof_rows[self.ring_row]
+        xs = self.p["truss"]["along_x"] + [-78., 78., -90., 90.]
+        zs = list(range(-108, 109, 12))
+        y = self._net_y
+        self._cross_spans = {}
+        for axis, lines in ((0, xs), (2, zs)):
+            for k in lines:
+                ends = []
+                for a, b in zip(edge, edge[1:]):
+                    if min(a[axis], b[axis]) <= k < max(a[axis], b[axis]):
+                        f = (k - a[axis]) / (b[axis] - a[axis])
+                        ends.append(a[2-axis] + f * (b[2-axis] - a[2-axis]))
+                lo, hi = sorted(ends)
+                if axis == 2:
+                    self._cross_spans[k] = (lo, hi)
+                # The run ends just inside the dark ring, whichever way the ring's edge slants there.
+                at = (lambda t, o: (k + o, t)) if axis == 0 else (lambda t, o: (t, k + o))
+                for step in (.1,) * 15:
+                    lo += step if any(self._roof_rho(*at(lo, o)) >= self.p["roof"]["ring_rho"] - 1e-4 for o in (-.11, .11)) else 0.
+                    hi -= step if any(self._roof_rho(*at(hi, o)) >= self.p["roof"]["ring_rho"] - 1e-4 for o in (-.11, .11)) else 0.
+                # A shallow diagonal section shows both from below and across the bowl.
+                a, b = ((k, y, t) if axis == 0 else (t, y, k) for t in (lo, hi))
+                h = np.array([0.105 if axis == 0 else 0, 0.085, 0.105 if axis == 2 else 0])
+                m.quad("ag_truss", a-h, b-h, b+h, a+h, *((0.5, 0.5),)*4, facing=down)
+                if axis == 0:
+                    for z in zs:
+                        if lo < z < hi:
+                            p = np.array([k, y, z])
+                            r = np.array([z, 0., -k]) * (0.155 / math.hypot(k, z))
+                            ends = [(x, self._ceiling(x, a), a) for x, _, a in (p+r, p-r)]
+                            m.quad("ag_truss", p-r, p+r, *ends, *((0.25, 0.5),)*4, facing=toward_field)
+
+    def _edge_truss(self):
+        m = self.meshes.setdefault("ag_edge", Mesh("ag_edge"))
+        top = self.roof_rows[self.ring_row]
+        u = [float(i) for i in range(len(top))]
+        m.grid("ag_edge_truss", [[(x, self._net_y - 0.12, z) for x, y, z in top], top],
+               [[(t, v) for t in u] for v in (.99, .025)], facing=toward_field)
+
+    def _arrays(self):
+        """J-shaped cabinets. The upper clevis hangs directly on a transverse cable."""
+        m = self.meshes.setdefault("ag_speakers", Mesh("ag_speakers"))
+        for sx in (1., -1.):
+            for sz in (1., -1.):
+                for x, z in self.Q["arrays"]:
+                    c = np.array([x*sx, self.Q["array_y"], z*sz])
+                    n = np.array([-sx, 0., 0.]) if x >= 30 else np.array([0., 0., -sz])
+                    if z >= 90.:
+                        n = np.array([0.,0.,-sz])
+                    r = np.array([-n[2], 0., n[0]])
+                    # Shared corners join the grille, cheeks and rear of each cabinet.
+                    rings = []
+                    for j, t in enumerate((0., .32, .70, 1.12, 1.54)):
+                        row = []
+                        for u, (a, rad) in enumerate(((-1.,3.), (1.,3.), (1.,4.15), (-1.,4.15), (-1.,3.))):
+                            p = c + n*(3.55-rad*math.cos(t)) + r*a - [0.,rad*math.sin(t),0.]
+                            normal = (n*math.cos(t)+[0.,math.sin(t),0.]) * (1. if rad < 4. else -1.)
+                            row.append(m.v(p, (u*.25,j*.25), (normal+r*a)/math.sqrt(2.)))
+                        rings.append(row)
+                    for a,b in zip(rings,rings[1:]):
+                        m.strip("ag_array", [i for pair in zip(b,a) for i in pair])
+                    m.strip("ag_array", [rings[0][i] for i in (0,3,1,2)])
+                    m.strip("ag_array", [rings[-1][i] for i in (0,1,3,2)])
+                    lo, hi = self._cross_spans[c[2]]
+                    if not lo < c[0] < hi:
+                        raise ValueError("Speaker outside the cable span")
+                    head = np.array([c[0], self._net_y, c[2]])
+                    # Splayed hanger seated on the top plate, clamped to
+                    # the horizontal run. The entire clamp lies on the cable.
+                    bar = np.array([.17,0.,0.])
+                    shoe = np.array([.48,0.,-.38*sx*sz])
+                    m.quad("ag_truss", c-shoe,c+shoe,head+bar,head-bar,*((.25,.5),)*4,facing=toward_field)
+
+    # -- the lanai ----------------------------------------------------------------------------------------------------
+    def _lanai(self, loop, secs):
+        q, m = self.Q, self.meshes.setdefault("ag_lanai", Mesh("ag_lanai"))
+        g, deck = q["glass"], q["deck_y"]
+        arc = [(float(x), g["z"] - 1.5 * (1.0 - (x / g["x"]) * (x / g["x"]))) for x in np.linspace(-g["x"], g["x"], 9)]
+        inward = lambda p_: np.array([0.0, 0.0, 1.0])  # noqa: E731
+        outward = lambda p_: np.array([0.0, 0.0, -1.0])  # noqa: E731
+        u = [(x + g["x"]) / (2 * g["x"]) for x, _z in arc]
+        ym = deck + SKYLINE_LIT * (g["top"] - deck)
+        m.grid("LIGHT_ag_skyline", [[(x, y, z) for x, z in arc] for y in (deck, ym, g["top"])],
+               [[(t, v) for t in u] for v in (1.0, 1.0 - SKYLINE_LIT, 0.0)], facing=inward)
+        out = self.lanai_arc(9)
+        m.grid("LIGHT_ag_glass_out", [[(x, deck - 2.0, z - 0.3) for x, z in out], [(x, g["top"] + 2.0, z - 0.3) for x, z in out]],
+               [[(t * 10, 1.0) for t in u], [(t * 10, 0.0) for t in u]], facing=outward)
+        # the black header over the glass, up to the ring, and the black jambs beside it out to the big boards
+        top = 57.5
+        m.grid("ag_dark", [[(x, g["top"], z + 0.3) for x, z in arc], [(x, top, z + 6.0) for x, z in arc]], [[(t * 8, 1.0) for t in u], [(t * 8, 0.0) for t in u]], facing=inward)
+        # the deck
+        front = [(x, deck, -100.5 + 11.0 * (x / 47.6) * (x / 47.6)) for x, _z in arc]
+        m.grid("ag_concrete", [front, [(x, deck, z) for x, z in arc]], [[(t * 10, 0.0) for t in u], [(t * 10, 3.0) for t in u]], facing=up)
+        # each side: the louvred wing with its sloped inner edge, the jamb beside the glass, the sponsor panel
+        w = q["wing"]
+        for s in (-1.0, 1.0):
+            z = w["z"] - 1.0
+            pts = [(s * w["foot"], deck, z), (s * w["knee"], w["top"], z), (s * w["end"], w["top"], z), (s * w["end"], deck, z)]
+            m.quad("ag_louver", *pts, (0.0, 2.0), (0.8, 0.0), (3.2, 0.0), (3.2, 2.0), facing=inward)
+            for (ax, ay), (bx, by) in (((w["foot"] - 1.2, deck), (w["knee"] - 0.6, w["top"] + 0.7)), ((w["knee"] - 0.6, w["top"] + 0.7), (w["end"], w["top"] + 0.7))):
+                m.quad("ag_black", (s * ax, ay, z + 0.15), (s * bx, by, z + 0.15), (s * (bx + (1.2 if ay < by else 0.0)), by - 0.7, z + 0.15), (s * (ax + 1.2), ay - (0.0 if ay < by else 0.7), z + 0.15),
+                       (0, 0), (1, 0), (1, 1), (0, 1), facing=inward)
+            # Curved reveal between the high glazing and the angled video walls.
+            jx0 = q["north"]["x"] - 13.4
+            outline = [(48.9, 33.), (47., 39.), (45.6, 42.), (43., 44.4), (39., 45.6)]
+            m.grid("ag_dark", [[(s*x, y, -114.) for x, y in outline],
+                               [(s*jx0, y, -114.) for x, y in outline]],
+                   [[(u, j/4.) for j in range(5)] for u in (0.,1.)], facing=inward)
+            m.quad("ag_dark", (s*39.,45.6,-114.), (s*jx0,45.6,-114.), (s*jx0,53.,-114.), (s*39.,53.,-114.),
+                   (0,1),(1,1),(1,0),(0,0),facing=inward)
+            m.quad("ag_dark", (s*47.6,deck,g["z"]), (s*jx0,deck,g["z"]), (s*jx0,top,g["z"]), (s*47.6,top,g["z"]),
+                   (0,1),(1,1),(1,0),(0,0),facing=inward)
+            m.quad("ag_dark", (s * jx0, deck, -110.6), (s * jx0, deck, g["z"]), (s * jx0, 57.0, g["z"]), (s * jx0, 57.0, -110.6), (0, 1), (2, 1), (2, 0), (0, 0),
+                   facing=lambda p_, s=s: np.array([-s, 0.0, 0.0]))
+            m.quad("ag_dark", (s * jx0, deck, -110.6), (s * 79.0, deck, -84.0), (s * 79.0, 57.0, -84.0), (s * jx0, 57.0, -110.6), (0, 1), (2, 1), (2, 0), (0, 0),
+                   facing=lambda p_, s=s: np.array([-s * 0.65, 0.0, 0.75]))
+            b = q["side_panel"]
+            x0, x1 = (b["x"] - b["w"] / 2) * s, (b["x"] + b["w"] / 2) * s
+            x0, x1 = min(x0, x1), max(x0, x1)
+            v0, v1 = (0.0, 0.5) if s < 0 else (0.5, 1.0)
+            m.quad("ag_lanai_signs", (x0, b["y"], -111.0), (x1, b["y"], -111.0), (x1, b["y"] + b["h"], -111.0), (x0, b["y"] + b["h"], -111.0), (0.0, v1), (0.25, v1), (0.25, v0), (0.0, v0), facing=inward)
+            c = q["small"]
+            sx0, sx1 = c["x"] * s - 5.2, c["x"] * s + 5.2
+            m.quad("ag_lanai_signs", (sx0, w["top"] + 0.7, c["z"]), (sx1, w["top"] + 0.7, c["z"]), (sx1, w["top"] + 5.4, c["z"]), (sx0, w["top"] + 5.4, c["z"]), (0.25, v1), (0.75, v1), (0.75, v0), (0.25, v0), facing=inward)
+        # the name with its sun, in front of the header, and the two flags
+        n = q["name"]
+        m.quad("ag_letters", (n["x0"], n["y"], n["z"]), (n["x1"], n["y"], n["z"]), (n["x1"], n["y"] + n["h"], n["z"]), (n["x0"], n["y"] + n["h"], n["z"]), (0, 1), (1, 1), (1, 0), (0, 0), facing=inward)
+        for (x, key), v0 in zip(q["flags"], (0.0, 0.5)):
+            m.quad("ag_lanai_signs", (x - 2.0, 44.7, -113.8), (x + 2.0, 44.7, -113.8), (x + 2.0, 52.2, -113.8), (x - 2.0, 52.2, -113.8), (0.75, v0 + 0.5), (1.0, v0 + 0.5), (1.0, v0), (0.75, v0), facing=inward)
+        # the raised stage at the deck's front with the club's shield
+        m.box("ag_black", np.array([4.0, deck - 1.0, -101.6]), ((1.0, 0, 0), (0, 1.0, 0), (0, 0, 1.0)), (13.0, 1.2, 1.0), uvscale=0.1)
+        m.quad("ag_lanai_signs", (6.2, deck - 2.1, -100.5), (8.4, deck - 2.1, -100.5), (8.4, deck + 0.1, -100.5), (6.2, deck + 0.1, -100.5), (0.03, 0.93), (0.22, 0.93), (0.22, 0.56), (0.03, 0.56), facing=inward)
+        self._rail(m, front)
+        self.lanai = dict(x0=-g["x"], x1=g["x"], z=g["z"], y0=deck, y1=g["top"], header=top, roof=top, arc=arc)
+
+    def _torch(self, loop, secs):
+        """The Al Davis memorial torch: a dark metal stem that widens into a head cut off at a slant, its oval mouth toward the field."""
+        t, m = self.Q["torch"], self.meshes.setdefault("ag_torch", Mesh("ag_torch"))
+        cz, n = t["z"], 12
+        rows = []
+        for f, r, slant in ((0.0, t["stem"] * 1.06, 0.0), (0.42, t["stem"], 0.0), (0.56, t["stem"] * 1.18, 0.0), (0.72, t["head"], 0.0), (1.0, t["head"] * 0.86, 1.0)):
+            ring = []
+            for j in range(n + 1):
+                a = 2 * math.pi * j / n
+                y = t["base"] + f * (t["top"] - t["base"])
+                if slant:
+                    y -= (1.0 + math.sin(a)) / 2.0 * 8.6           # low toward the field, high at the back
+                    y = max(y, t["base"] + 0.47 * (t["top"] - t["base"]))
+                elif f > 0.5:
+                    y = min(y, t["top"] - (1.0 + math.sin(a)) / 2.0 * 8.6 - 0.4) if math.sin(a) > -0.2 else y
+                ring.append((r * math.cos(a), y, cz + r * math.sin(a)))
+            rows.append(ring)
+        uv = [[(j / n * 2.0, v) for j in range(n + 1)] for v in (1.0, 0.6, 0.45, 0.3, 0.0)]
+        m.grid("ag_torch", rows, uv, facing=lambda p_: np.array([p_[0], 0.0, p_[2] - cz]))
+        lip = rows[-1][:-1]
+        mid = np.mean(np.array(lip), axis=0) + np.array([0.0, -1.3, -0.5])
+        c0 = m.v(tuple(mid), (0.5, 0.5), (0.0, 0.4, 0.9))
+        ys = [p_[1] for p_ in lip]
+        ids = [m.v(p_, (0.5 + 0.5 * p_[0] / (t["head"] * 0.86), 1.0 - (p_[1] - min(ys)) / (max(ys) - min(ys))), (0.0, 0.4, 0.9)) for p_ in lip]
+        for i in range(n):
+            m.strip("LIGHT_ag_flame", [c0, ids[(i + 1) % n], ids[i]])
+        # Circular counter and a rolled metal edge around the oblique mouth.
+        base = t["base"]
+        angles = [math.pi*2*j/n for j in range(n+1)]
+        m.grid("ag_torch", [[(r*math.cos(a), base+h, cz+r*math.sin(a)) for a in angles]
+                            for r,h in ((4.5,0.), (4.5,1.), (2.15,1.))],
+               [[(j/3.,v) for j in range(n+1)] for v in (1.,.7,.55)], facing=lambda p: np.array([p[0],1.,p[2]-cz]))
+        m.grid("ag_torch", [rows[-1], [(x*.91, y, cz+(z-cz)*.91) for x,y,z in rows[-1]]],
+               [[(j/3.,v) for j in range(n+1)] for v in (.1,.3)], facing=lambda p: np.array([0.,1.,1.]))
+        self.torch_top = t["top"]
+
+    # -- the boards ---------------------------------------------------------------------------------------------------
+    def _boards(self, loop, secs):
+        q = self.p["boards"]
+        m = self.meshes.setdefault("ag_boards", Mesh("ag_boards"))
+        self.markers["jumbo"], self.board_frames = [], []
+        zc, H, y0 = q["south_z"], q["south_h"], q["south_bottom"]
+        face = np.array([0.0, 0.0, -1.0])
+        self._board(m, np.array([0.0, y0, zc]), face, q["south_w"], H, feed=q["feed"], frames=self.board_frames)
+        z = zc - 0.7
+        w, h = 32.0, 6.8
+        m.quad("ag_letters", (w / 2, y0 + H + 0.2, z), (-w / 2, y0 + H + 0.2, z), (-w / 2, y0 + H + 0.2 + h, z), (w / 2, y0 + H + 0.2 + h, z), (0, 1), (1, 1), (1, 0), (0, 0), facing=lambda p_: face)
+        W = q["south_w"] / 2 + 0.6
+        for s in (-1., 1.):
+            self._cheek(m, np.array([s*W, y0, zc-1.3]), np.array([s,0.,0.]), face, H, 10.)
+        for b in self.board_specs()[1:]:
+            (cx, cz), (fx, fz) = b["c"], b["face"]
+            f = np.array([fx, 0.0, fz])
+            c = np.array([cx, q["north_bottom"], cz]) - f * (q["depth"] / 2 + 0.05)
+            self._board(m, c, f, q["north_w"], q["north_h"])
+            r = np.cross(-f, (0.0, 1.0, 0.0)); r = r / math.np_norm(r)
+            e, hh = q["north_w"] / 2 + 0.6, q["north_h"]
+            for s in (-1.0, 1.0):
+                A = c + r * s * e
+                self._cheek(m, A + f*1.3, r*s, f, hh, 5.5)
+        self._lanai_boards(m)
+
+    def _cheek(self, m, root, side, face, h, width):
+        # The fluted grille flares into a rolled black surround at its upper end.
+        curve = [(0.,0.1), (0.12,0.28), (0.51,0.46), (0.74,0.63), (0.86,0.8), (0.94,1.)]
+        lines = []
+        for j in range(3):
+            row = []
+            for t, k in curve:
+                a = (0., k*width, k*width+1.15)[j]
+                slope = 0.50 if width > 8. else -0.17
+                row.append(root + side*a + [0., h*t, 0.] + face*a*slope)
+            lines.append(row)
+        for j, mat in enumerate(("ag_cheek", "ag_black")):
+            m.grid(mat, lines[j:j+2], [[(u, 3.0*t) for t,k in curve] for u in (0.,1.)], facing=lambda p: face)
+
+    def _lanai_boards(self, m):
+        c = self.Q["small"]
+        for s in (-1.0, 1.0):
+            self._board(m, np.array([c["x"] * s, c["y"], c["z"] - 1.5]), np.array([0.0, 0.0, 1.0]), c["w"], c["h"], marker=False)
+
+    # -- outside --------------------------------------------------------------------------------------------------------
+    #: how the black shell leans: (height over the plaza, share of the roof outline); from the photographs from I-15 and the north
+    LEAN = ((0.0, 0.915), (9.0, 0.925), (10.0, 0.945), (28.0, 0.968), (44.0, 0.99), (54.0, 1.0), (60.0, 0.985), (63.5, 0.95))
+
+    def shell(self, x, z, h):
+        k = float(np.interp(h, [a for a, _b in self.LEAN], [b for _a, b in self.LEAN]))
+        return (x * k, GRADE + h, z * k)
+
+    def _facade(self):
+        """The black shell: a glass foot, walls that lean out to a rounded shoulder; the white light line that swings between a high run
+        over each face and a low one between them; the video wall on the I-15 side; the glass of the lanai to the north."""
+        ring, _pos = self.facade_ring(72)
+        R = list(ring) + [ring[0]]
+        L = np.concatenate([[0.0], np.cumsum([math.dist(a, b) for a, b in zip(R[:-1], R[1:])])])
+        m = self.meshes.setdefault("ag_facade", Mesh("ag_facade"))
+        out = lambda p_: np.array([p_[0], 0.0, p_[2]])  # noqa: E731
+        hs = (10.0, 28.0, 46.0, 54.0, 60.0, 63.5)
+        us = [round(L[-1] / 24.0) * s / L[-1] for s in L]
+        glass = lambda j: R[j][1] < 0 and abs(R[j][0]) <= self.Q["glass"]["x"] * 1.05  # noqa: E731
+        m.grid("LIGHT_ag_foot", [[self.shell(x, z, h) for x, z in R] for h in (-0.5, 9.0)], [[(u * 3, v) for u in us] for v in (1.0, 0.0)], facing=out)
+        m.grid("ag_facade", [[self.shell(x, z, 9.0) for x, z in R], [self.shell(x, z, 10.0) for x, z in R]], [[(u, 1.0) for u in us], [(u, 0.95) for u in us]], facing=lambda p_: np.array([p_[0], -40.0, p_[2]]))
+        # Join the curved shoulder to the coarser exterior roof polygon.
+        wall = [[self.shell(x, z, h) for x, z in R] for h in hs]
+        tex = [[(u, 1.0 - h / 64.0) for u in us] for h in hs]
+        edge = np.asarray(self._roof_edge)
+        span = np.linspace(0.,len(edge)-1,len(R))
+        wall.append(np.stack([np.interp(span,np.arange(len(edge)),col) for col in edge.T],axis=1))
+        tex.append([(u,0.) for u in us])
+        m.grid("ag_facade",wall,tex,facing=out)
+        la = self.lanai
+        idx = [j for j in range(len(R)) if glass(j)]
+        run = sorted((R[j] for j in idx), key=lambda p_: p_[0])
+        run = [(x, z) for k, (x, z) in enumerate(run) if k == 0 or x - run[k - 1][0] > 0.01]
+        self.meshes["ag_lanai"].groups.pop("LIGHT_ag_glass_out", None)
+        gh = (17.0, 40.0)
+        m.grid("LIGHT_ag_glass_out", [[tuple(np.array(self.shell(x, z, h)) + [0, 0, -0.5]) for x, z in run] for h in gh], [[((run[-1][0] - x) / (run[-1][0] - run[0][0]), v) for x, _z in run] for v in (1.0, 0.0)],
+               facing=lambda p_: np.array([0.0, 0.0, -1.0]))
+        # the light line
+        N = 144
+        ring2, _p = self.facade_ring(N)
+        lit = [[], [], []]
+        for j in range(N + 1):
+            x, z = ring2[j % N]
+            a = abs(math.degrees(math.atan2(z, x)))                           # 0 toward I-15, 90 at the ends, 180 west
+            a = min(max((min(a, abs(a - 90.0), abs(a - 180.0)) - 20.0) / 18.0, 0.0), 1.0)
+            h = 50.0 - 37.5 * a * a * (3.0 - 2.0 * a)
+            for row, dh in zip(lit, (0.0, 0.75, 7.4)):
+                p_ = np.array(self.shell(x, z, min(h + dh, 54.)))
+                row.append(tuple(p_ + np.array([x, 0.0, z]) / math.hypot(x, z) * 0.48))
+        S = [i / 2.0 for i in range(N + 1)]
+        m.grid("LIGHT_ag_lines", lit[:2], [[(s, 1.0) for s in S], [(s, 0.0) for s in S]], facing=out)
+        m.grid("ag_facade", lit[1:], [[(s, v) for s in S] for v in (0.14, 0.02)], facing=out)
+        low = [[tuple(np.array(self.shell(x, z, h)) + np.array([x, 0.0, z]) / math.hypot(x, z) * 0.3) for x, z in R] for h in (10.2, 10.9)]
+        m.grid("LIGHT_ag_lines", low, [[(u * 4, v) for u in us] for v in (1.0, 0.0)], facing=out)
+        # the shorter lines: a straight one over each low run, and north of the building the one that waves under the big window
+        def line(pts, d=0.4):
+            rows = [[tuple(np.array(self.shell(x, z, h + dh)) + np.array([x, 0.0, z]) / math.hypot(x, z) * d) for x, z, h in pts] for dh in (0.0, 0.7)]
+            us_ = [float(k) for k in range(len(pts))]
+            m.grid("LIGHT_ag_lines", rows, [[(u, 1.0) for u in us_], [(u, 0.0) for u in us_]], facing=out)
+        for c in (45.0, 135.0, 225.0, 315.0):
+            line([(x, z, 55.5) for x, z in ring2 if abs((math.degrees(math.atan2(z, x)) - c + 180.0) % 360.0 - 180.0) < 13.0])
+        north = sorted((p_ for p_ in ring2 if p_[1] < 0 and abs(p_[0]) < 64.0), key=lambda p_: -p_[0])
+        line([(x, z, float(np.interp(-x, (-64.0, -52.0, -36.0, -20.0, -8.0, 44.0, 62.0), (11.2, 12.0, 19.0, 18.4, 15.6, 15.6, 11.2)))) for x, z in north], 1.1)
+        # the video wall, and the names
+        sg = self.meshes.setdefault("ag_signs", Mesh("ag_signs"))
+        E = sorted((p_ for p_ in ring2 if p_[0] > 0 and abs(p_[1]) < 62.0), key=lambda p_: -p_[1])
+        zs = [z for _x, z in E]
+        lens = [math.sqrt(max(0.0, 1.0 - math.pow(z / 62.5, 4))) for z in zs]
+        off = lambda q_, d=0.6: (q_[0] + d, q_[1], q_[2])  # noqa: E731
+        t = [(zs[0] - z) / (zs[0] - zs[-1]) for z in zs]
+        sg.grid("LIGHT_ag_mesh", [[off(self.shell(x, z, 13.0)) for x, z in E], [off(self.shell(x, z, 13.0 + 23.0 * k)) for (x, z), k in zip(E, lens)]],
+                [[(v, 1.0) for v in t], [(v, 0.0) for v in t]], facing=lambda p_: np.array([1.0, 0.0, 0.0]))
+        line([(x, z, 15.0 + 23.0 * k) for (x, z), k in zip(E, lens)])                      # the line that arches over it
+
+        def name(axis, sgn, w, h0, h1, at=0.0):
+            side = 1 if axis == 0 else 0
+            P_ = sorted((p_ for p_ in ring2 if p_[axis] * sgn > 0 and abs(p_[side]) < 75.0), key=lambda p_: p_[side])
+            ks = np.linspace(-0.5, 0.5, 5)
+            rows = [[], []]
+            for k in ks:
+                s_ = at + k * w * (-sgn if axis == 0 else sgn)
+                o = float(np.interp(s_, [p_[side] for p_ in P_], [p_[axis] for p_ in P_]))
+                x, z = (o, s_) if axis == 0 else (s_, o)
+                for row, h in zip(rows, (h0, h1)):
+                    q_ = np.array(self.shell(x, z, h))
+                    q_[0 if axis == 0 else 2] += 1.1 * sgn
+                    row.append(tuple(q_))
+            f = np.array([sgn, 0.0, 0.0]) if axis == 0 else np.array([0.0, 0.0, sgn])
+            sg.grid("ag_letters", rows, [[(k + 0.5, 1.0) for k in ks], [(k + 0.5, 0.0) for k in ks]], facing=lambda p_, f=f: f)
+        name(0, 1.0, 46.0, 37.0, 47.0)
+        name(1, 1.0, 46.0, 35.0, 45.0)
+        name(1, -1.0, 30.0, 11.2, 17.4, 27.0)
+
+        def along(angle, w, n):
+            """``n`` outline points over ``w`` metres centred on ``angle`` (degrees), left to right as read from outside."""
+            ang = [math.degrees(math.atan2(z, x)) % 360.0 for x, z in ring2]
+            mid = min(range(N), key=lambda j: abs((ang[j] - angle + 180.0) % 360.0 - 180.0))
+            pts = [ring2[(mid + j) % N] for j in range(-30, 31)]
+            if (math.degrees(math.atan2(pts[-1][1], pts[-1][0])) - angle + 180.0) % 360.0 - 180.0 > 0:
+                pts = pts[::-1]
+            run_ = np.concatenate([[0.0], np.cumsum([math.dist(a, b) for a, b in zip(pts[:-1], pts[1:])])])
+            at_ = run_[30] + np.linspace(-0.5, 0.5, n) * w
+            return list(zip(np.interp(at_, run_, [p_[0] for p_ in pts]), np.interp(at_, run_, [p_[1] for p_ in pts])))
+        # the aerials of 2024 and October 2026: the name with its sun lies on the grey rim twice, along the east and the west
+        # side, read from outside; the small white greeting stands over the south-west doors
+        rl, q = self.p["roof_name"], self.p["roof"]
+        split = 1.0 - q["ring_rho"]
+        for angle in (0.0, 180.0):
+            rim, rows, vs = along(angle, rl["w"], 9), [], []
+            for f in (rl["outer"], split, rl["inner"]):
+                k = max(0.0, (f - split) / (self.rim_f - split))       # the rim's own facets: flat, then rising to the ETFE
+                rows.append([(x * (1 - f), self.rim_y[0] + (self.rim_y[1] - self.rim_y[0]) * k + 0.35, z * (1 - f * 0.985)) for x, z in rim])
+                vs.append(rl["v"][1] + (rl["v"][0] - rl["v"][1]) * (f - rl["outer"]) / (rl["inner"] - rl["outer"]))
+            sg.grid("ag_rim_letters", rows, [[(c / 8.0, v) for c in range(9)] for v in vs], facing=up)
+        gr = self.p["greeting"]
+        door = along(gr["angle"], gr["w"], 3)
+        sg.grid("ag_door_letters", [[tuple(np.array(self.shell(x, z, h)) + np.array([x, 0.0, z]) / math.hypot(x, z) * 0.9) for x, z in door]
+                                    for h in (gr["y"], gr["y"] + gr["h"])],
+                [[(k / 2.0, v) for k in range(3)] for v in (1.0, 0.0)], facing=out)
+
+
 def build(venue=VENUE, params=None):
-    return Allegiant(params, venue).build()
+    return AllegiantStadium(params, venue).build()
 
 
 # ------------------------------------------------------------------------------------------------ assembly
@@ -1109,20 +2249,28 @@ CLASS_OPAQUE, CLASS_ALPHA = sm.CLASS_OPAQUE, sm.CLASS_ALPHA
 
 #: new materials: texture key, render class
 MATERIALS = {
+    "ag_rail": ("ag_rail", CLASS_ALPHA), "ag_array": ("ag_array", CLASS_OPAQUE),
     "ag_seat_front": ("ag_seat_front", CLASS_OPAQUE), "ag_seat_mid": ("ag_seat_mid", CLASS_OPAQUE),
     "ag_seat_back": ("ag_seat_back", CLASS_OPAQUE), "ag_concrete": ("ag_concrete", CLASS_OPAQUE),
     "ag_wall": ("ag_wall", CLASS_OPAQUE), "LIGHT_ag_ribbon": ("LIGHT_ag_ribbon", CLASS_OPAQUE),
     "LIGHT_ag_glass": ("LIGHT_ag_glass", CLASS_OPAQUE), "LIGHT_ag_concourse": ("LIGHT_ag_concourse", CLASS_OPAQUE),
-    "ag_portal": ("ag_portal", CLASS_OPAQUE), "ag_dark": ("ag_dark", CLASS_OPAQUE), "ag_black": ("ag_black", CLASS_OPAQUE),
+    "ag_seat_club": ("ag_seat_club", CLASS_OPAQUE), "ag_portal_band": ("ag_portal_band", CLASS_OPAQUE),
+    "ag_back_wall": ("ag_back_wall", CLASS_OPAQUE), "ag_louver": ("ag_louver", CLASS_OPAQUE), "ag_cheek": ("ag_louver", CLASS_OPAQUE),
+    "ag_lanai_signs": ("ag_lanai_signs", CLASS_ALPHA), "LIGHT_ag_tunnel": ("LIGHT_ag_tunnel", CLASS_OPAQUE),
+    "ag_green": ("ag_green", CLASS_OPAQUE), "LIGHT_ag_foot": ("LIGHT_ag_foot", CLASS_OPAQUE),
+    "ag_dark": ("ag_dark", CLASS_OPAQUE), "ag_black": ("ag_black", CLASS_OPAQUE),
     "ag_roof_under": ("ag_roof_under", CLASS_OPAQUE), "ag_roof_top": ("ag_roof_top", CLASS_OPAQUE),
+    "ag_roof_edge": ("ag_roof_edge", CLASS_OPAQUE), "ag_rim_letters": ("ag_letters", CLASS_ALPHA),
+    "ag_door_letters": ("ag_door_letters", CLASS_ALPHA),
     "ag_roof_rim": ("ag_roof_rim", CLASS_OPAQUE), "ag_truss": ("ag_truss", CLASS_ALPHA),
     "LIGHT_ag_lights": ("LIGHT_ag_lights", CLASS_OPAQUE), "LIGHT_ag_lanai": ("LIGHT_ag_lanai", CLASS_ALPHA),
     "LIGHT_ag_skyline": ("LIGHT_ag_skyline", CLASS_OPAQUE),
-    "ag_glass_out": ("ag_glass_out", CLASS_OPAQUE),
+    "LIGHT_ag_glass_out": ("LIGHT_ag_glass_out", CLASS_OPAQUE),
     "ag_torch": ("ag_torch", CLASS_OPAQUE), "LIGHT_ag_flame": ("LIGHT_ag_flame", CLASS_ALPHA),
     "LIGHT_ag_board_panel": ("LIGHT_ag_board_panel", CLASS_OPAQUE), "ag_letters": ("ag_letters", CLASS_ALPHA),
     "ag_facade": ("ag_facade", CLASS_OPAQUE), "LIGHT_ag_lines": ("LIGHT_ag_lines", CLASS_OPAQUE),
     "LIGHT_ag_mesh": ("LIGHT_ag_mesh", CLASS_OPAQUE),
+    "ag_edge_truss": ("ag_edge", CLASS_ALPHA),
     "ag_plaza": ("ag_plaza", CLASS_OPAQUE), "ag_ground": ("ag_ground", CLASS_OPAQUE),
     "ag_asphalt": ("ag_asphalt", CLASS_OPAQUE), "ag_road": ("ag_road", CLASS_OPAQUE),
     "ag_building": ("ag_building", CLASS_OPAQUE), "LIGHT_ag_strip": ("LIGHT_ag_strip", CLASS_OPAQUE),
@@ -1135,13 +2283,17 @@ BASE = {
     "ag_seat_front": (212, 206, 196), "ag_seat_mid": (212, 206, 196), "ag_seat_back": (212, 206, 196),
     "crowd": (222, 216, 210), "ag_concrete": (206, 200, 192), "ag_wall": (230, 224, 220),
     "LIGHT_ag_ribbon": (255, 255, 255), "LIGHT_ag_glass": (190, 186, 255), "LIGHT_ag_concourse": (214, 208, 255),
-    "ag_portal": (160, 156, 150), "ag_dark": (190, 186, 180), "ag_black": (200, 196, 190),
-    "ag_roof_under": (238, 226, 150), "ag_roof_top": (226, 208, 120), "LIGHT_ag_lights": (255, 255, 255),
+    "ag_seat_club": (212, 206, 196), "ag_portal_band": (212, 206, 196), "ag_back_wall": (206, 200, 190),
+    "ag_louver": (150, 146, 137), "ag_cheek": (255, 250, 240), "ag_lanai_signs": (255, 255, 255), "LIGHT_ag_tunnel": (255, 255, 255),
+    "ag_green": (214, 206, 196), "LIGHT_ag_foot": (214, 200, 255), "ag_dark": (190, 186, 180), "ag_black": (200, 196, 190),
+    "ag_roof_under": (238, 226, 150), "ag_roof_top": (226, 208, 48),
+    "ag_roof_edge": (226, 208, 64), "ag_rim_letters": (206, 190, 255), "ag_door_letters": (255, 255, 255), "LIGHT_ag_lights": (255, 255, 255),
     "ag_roof_rim": (200, 196, 150), "ag_truss": (232, 220, 170),
     "LIGHT_ag_lanai": (240, 226, 255), "LIGHT_ag_skyline": (232, 214, 255), "ag_torch": (216, 210, 200), "LIGHT_ag_flame": (255, 255, 255),
-    "ag_glass_out": (214, 196, 120),
+    "LIGHT_ag_glass_out": (235, 215, 255),
     "LIGHT_ag_board_panel": (255, 255, 255), "jumbo_tron": (255, 255, 255), "ag_letters": (255, 255, 255),
     "ag_facade": (200, 186, 110), "LIGHT_ag_lines": (240, 230, 255), "LIGHT_ag_mesh": (255, 255, 255),
+    "ag_edge_truss": (255, 250, 215),
     "ag_plaza": (226, 206, 120), "ag_ground": (224, 204, 70), "ag_asphalt": (220, 200, 90), "ag_road": (220, 200, 90),
     "ag_building": (220, 200, 100), "LIGHT_ag_strip": (214, 200, 255), "ag_pyramid": (190, 176, 60),
     "ag_hills": (236, 214, 40),
@@ -1152,7 +2304,7 @@ SUN = {"d": (0.21, 0.87, 0.45), "a": (-0.62, 0.50, 0.62), "n": None}
 TINT = {"d": (1.0, 1.0, 1.0), "a": (1.0, 0.95, 0.88), "n": (0.97, 0.99, 1.03)}
 #: the rain and snow bundles only tint the outside (indoors under the fixed roof; the row's indoor word is 1)
 OVERCAST = {"r": (0.80, 0.83, 0.88), "s": (0.90, 0.92, 0.96)}
-OUTSIDE = {"ag_roof_top", "ag_facade", "ag_glass_out", "LIGHT_ag_lines", "LIGHT_ag_mesh", "ag_plaza", "ag_ground", "ag_asphalt", "ag_road",
+OUTSIDE = {"LIGHT_ag_foot", "ag_roof_top", "ag_roof_edge", "ag_rim_letters", "ag_facade", "LIGHT_ag_glass_out", "LIGHT_ag_lines", "LIGHT_ag_mesh", "ag_plaza", "ag_ground", "ag_asphalt", "ag_road",
            "ag_building", "LIGHT_ag_strip", "ag_pyramid", "ag_hills"}
 #: inside the dome the light is the stadium's own: one level for every surface, whatever the sun outside (AT&T's rule)
 INSIDE_LIGHT = 0.96
@@ -1170,7 +2322,11 @@ FEED_VERTEX = 116
 
 def light(mat, P, N, tod, weather, outside=False, occlusion=None):
     if mat.startswith("env_"):
-        return env.light(mat, P, N, tod, weather, VENUE)
+        out = env.light(mat, P, N, tod, weather, VENUE)
+        if mat == "env_far" and weather != "s":         # desert ground: the kit's land use would tint it like a meadow
+            g = out[:, :3].astype(float).mean(axis=1)[:, None]
+            out[:, :3] = np.clip(0.2 * out[:, :3] + 0.8 * g * np.array([1.05, 0.99, 0.90]), 0, 255).astype(np.uint8)
+        return out
     if mat == "jumbo_tron":
         out = np.zeros((len(P), 4), np.uint8)
         out[:, :3] = FEED_VERTEX
@@ -1180,7 +2336,7 @@ def light(mat, P, N, tod, weather, outside=False, occlusion=None):
     n = len(P)
     if mat == "LIGHT_ag_skyline" and tod == "n":
         # the towers lit, the sky over them dark: the panel's top row (at the glass's top) dims, its lower rows stay lit
-        f = np.where(P[:, 1] >= PARAMS["lanai"]["glass_top"] - 1e-6, 0.18, 1.0)
+        f = np.where(P[:, 1] >= HOUSE["glass"]["top"] - 1e-6, 0.18, 1.0)
         base = 255
     elif mat.startswith("LIGHT_") and tod == "n":
         f = np.full(n, 1.0)
@@ -1216,15 +2372,23 @@ def light(mat, P, N, tod, weather, outside=False, occlusion=None):
 
 
 def _rgba(path):
-    from PIL import Image
-    return np.asarray(Image.open(path).convert("RGBA"))
+    return official.rgba(path)
+
+
+#: textures with their own night drawing: the Strip through the lanai's glass, dark with its windows and signs lit
+NIGHT_TEXTURES = ("LIGHT_ag_skyline", "LIGHT_ag_glass_out")
+
+
+def texture_name(key, tod):
+    return key + "_n" if tod == "n" and key in NIGHT_TEXTURES else key
 
 
 def _textures(venue, tod, weather):
     art = ART_DIR
     keys = list(dict.fromkeys(k for k, _c in MATERIALS.values() if not k.startswith("env_")))   # deterministic order
-    out = {key: _rgba(art / f"{key}.png") for key in keys}
+    out = {key: _rgba(art / f"{texture_name(key, tod)}.png") for key in keys}
     out.update(env.textures(venue, tod, weather))
+    out["env_far_dry"] = env._weathered("env_far_dry", np.asarray(_rgba(ART_DIR / "ag_far.png")), weather)     # sand, lots and roofs west of the Strip
     return out
 
 
@@ -1254,6 +2418,11 @@ def adjust_digits(shape, sc, model):
                 side = -1 if mname.endswith("_L") else 1
                 wall_z = model.p["loop"]["zs"] if zs > 0 else model.p["loop"]["zn"]
                 centre = np.array([-side * 0.9 * zs, 2.7, zs * (wall_z - 0.08)])
+                if hasattr(model, "play_clocks"):
+                    c = model.play_clocks[zs]
+                    centre = c + np.array([-side * 0.52 * zs, 0.0, -0.32 * zs])
+                    sm._place_quad(P, UV, quad, centre, np.array([-zs, 0.0, 0.0]), np.array([0.0, 1.0, 0.0]), 0.42, 0.64)
+                    continue
                 sm._place_quad(P, UV, quad, centre, np.array([-zs, 0.0, 0.0]), np.array([0.0, 1.0, 0.0]), 0.75, 1.1)
             else:
                 s_ = strips[n % 2]
@@ -1294,6 +2463,14 @@ def nudge_props(shape, limit_x):
     if moved:
         sb.set_positions(shape, [tuple(p * 100.0) for p in P])
     return moved
+
+
+def settle_sideline(sc, model):
+    """The sideline objects that reach the measured wall stand before it (U.S. Bank's method on this building's wall)."""
+    from types import SimpleNamespace
+    from . import nfl2k5_usbank_model as um
+    ring = [(lp.x, lp.z) for lp in model.loop]
+    return um.USBankStadium.settle_sideline(SimpleNamespace(Q={"wall": ring}, SIDELINE_GAP=um.USBankStadium.SIDELINE_GAP, SIDELINE_CLEAR=um.USBankStadium.SIDELINE_CLEAR), sc)
 
 
 #: the away bench area's pieces end here (metres, +x): one flat piece reached x 51.0 in Oakland (PROVED OFFLINE)
@@ -1371,10 +2548,12 @@ def build_scene(retail_bundle, filename, model, dry_bundle=None):
     tex_tmpl = next(t for t in sc.textures)
     yard = sm.extract(sc, sc.shapes, lambda n: n in KEEP_YARD, "ag_yard", tmpl_shape)
     digits = sm.extract(sc, sc.shapes, lambda n: n.startswith("digit_"), "ag_digits", tmpl_shape)
-    sc.shapes = [s for s in sc.shapes if s.name.startswith(KEEP_PREFIXES)]
+    sc.shapes = [s for s in sc.shapes if s.name.startswith(KEEP_PREFIXES) and not s.name.startswith("banners_")]
     for s in sc.shapes:
         if s.name.startswith("sideline_away"):
             nudge_props(s, PROP_LIMIT_X)
+    settle_sideline(sc, model)
+    sm.club_sideline(sc, filename[:3])
     names = {s.name for s in sc.shapes}
     sc.nodes = [n for n in sc.nodes if n.shape_name in names]
     for shp in (yard, digits):
@@ -1447,17 +2626,20 @@ def build_scene(retail_bundle, filename, model, dry_bundle=None):
     if banner is not None and banner[0] in remap_t:
         sc.textures[remap_t[banner[0]]] = sb.p8_texture(sc.textures[remap_t[banner[0]]], banner[1])
     for i in sorted({m.texture for m in sc.materials if m.name.startswith("digit_") and m.texture is not None}):
-        sc.textures[i] = sb.p8_texture(sc.textures[i], sm.led_segment())
+        sc.textures[i] = sb.p8_texture(sc.textures[i], sm.colon_cell(sm.colon_part(retail_bundle)))
     for s in sc.shapes:
         for sm_ in s.submeshes:
             struct.pack_into("<H", sm_.record, 0, remap_m[sm_.material])
+    stadium_places.place(sc, filename)                          # people and cloths clear of these walls
     return sc
 
 
-def model_bundle(retail_bundle, filename, model=None, *, cameras=None, dry_bundle=None):
+def model_bundle(retail_bundle, filename, model=None, *, cameras=None, dry_bundle=None, interior=None):
     """(bundle bytes, info): the retail bundle with its cityscape collapsed (the surroundings live in the stadium scene),
     its stadium scene replaced by the Allegiant model and its intro cameras rewritten when ``cameras`` gives the shots.
-    The stretch from the cityscape to the end of the cameras keeps its length, so the bundle keeps its size."""
+    The stretch from the cityscape to the end of the cameras keeps its length, so the bundle keeps its size. With
+    ``interior`` (``interior_reflection``'s decoded cube) the bundle's helmet reflection becomes that cube too, in the
+    reflection chunk's own span."""
     ml = sm._ml()
     tx = ml._tools()[0]
     model = model or build(venue=filename[:3])
@@ -1504,10 +2686,32 @@ def model_bundle(retail_bundle, filename, model=None, *, cameras=None, dry_bundl
     sb.require(back == decoded, "model chunk read-back differs")
     back_cam, _ = tx.decode_chunk(out, chunks[cam_chunk.index])
     sb.require(back_cam == new_cam, "intro cameras read-back differs")
+    reflection = None
+    if interior is not None:
+        r_at, r_span, reflection = reflection_span(out, interior)
+        out = out[:r_at] + r_span + out[r_at + len(r_span):]
+        sb.require(len(out) == len(retail_bundle), "the reflection changed the bundle's size")
     return out, dict(info, shapes=len(sc.shapes), materials=len(sc.materials), textures=len(sc.textures),
                      markers=len(sc.markers), stretch=[start, end], cityscape=city_info,
                      retail_system=st.system_bytes, retail_video=st.video_bytes,
-                     vertices=sum(s.vertex_count for s in sc.shapes))
+                     vertices=sum(s.vertex_count for s in sc.shapes), reflection=reflection)
+
+
+# ------------------------------------------------------------------------------------------------ the helmet reflection
+
+#: The helmet shells' reflection (b81, the pink helmets at Allegiant; the helpers live in nfl2k5_sofi_model, see its
+#: REFLECTION notes). Retail s20 is the open-air Oakland Coliseum: its day cubes are a blue-sky panorama and its
+#: afternoon cubes a brown sky, which Allegiant's indoor word put on every shell at full weight (red shells read pink,
+#: WAS mauve; PROVED IN GAME, and the bound palette read at runtime was s20dd's sky). The nine s20 bundles take SoFi's
+#: interior cube, as every retail dome carries one dark interior cube in all nine bundles.
+REFLECTION = sm.REFLECTION
+INTERIOR_VENUE, INTERIOR_BUNDLE = sm.INTERIOR_VENUE, sm.INTERIOR_BUNDLE
+REFLECTION_TARGETS = sm.REFLECTION_TARGETS
+CUBE_FACES, CUBE_EDGE, CUBE_FACE_STRIDE = sm.CUBE_FACES, sm.CUBE_EDGE, sm.CUBE_FACE_STRIDE
+reflection_chunk = sm.reflection_chunk
+interior_reflection = sm.interior_reflection
+reflection_span = sm.reflection_span
+read_interior = sm.read_interior
 
 
 # ------------------------------------------------------------------------------------------------ the field
@@ -1521,18 +2725,12 @@ def model_bundle(retail_bundle, filename, model=None, *, cameras=None, dry_bundl
 FIELD_ART = ART_DIR / "field"
 GRASS_MATERIAL, OUTSIDE_MATERIAL = "color_premipped", "grass_outside_premipped"
 ENDZONE_TEXTURES = ("endzone_N_L", "endzone_N_M", "endzone_N_R", "endzone_S_L", "endzone_S_M", "endzone_S_R")
-TEAM_FIELD = ENDZONE_TEXTURES + ("center_logo",)
+TEAM_FIELD = ENDZONE_TEXTURES + ("center_logo", "numbers")
 
 
 def _weather_look(rgba, weather):
-    """Rain darkens and cools the grass; snow lays a thin white cover (DESIGN; the retail snow fields whiten the same
-    way)."""
-    a = rgba.astype(np.float32)
-    if weather == "r":
-        a[..., :3] = a[..., :3] * np.array([0.84, 0.88, 0.94])
-    elif weather == "s":
-        a[..., :3] = a[..., :3] * 0.55 + np.array([214.0, 220.0, 226.0]) * 0.45
-    return np.clip(a, 0, 255).astype(np.uint8)
+    """Under the closed roof every weather looks dry, like the other domes. (Up to b80 the snow files whitened the end zones.)"""
+    return rgba
 
 
 def remap_grass_uv(out, rec):
@@ -1596,8 +2794,11 @@ def paint_field(decoded, rec, system, weather, *, team=None, cap=256, half=False
         a = art if art.shape[:2] == (row["height"], row["width"]) else sm._resample(art, row["width"], row["height"])
         if mat in ENDZONE_TEXTURES:
             a = _weather_look(over_grass(a), weather)
-        ml.write_p8(out, system, row, detail(a), maximum=cap)
+        ml.write_p8(out, system, row, a if mat == "numbers" else detail(a), maximum=cap)
     remap_grass_uv(out, rec)
+    if "center_logo" in team:
+        from . import nfl2k5_midfield_centre as midfield_centre
+        midfield_centre.place(out, rec, VENUE)      # b81: the measured 2026 size
     return bytes(out)
 
 
@@ -1621,7 +2822,15 @@ _PASS = dict(eye=(-250.0, 34.0, 280.0), target=(0.0, 34.0, 20.0), fov=40.0, rate
 _PAN = dict(eye=(58.0, 46.0, 0.0), target=(-40.0, 34.0, 110.0), fov=44.0, rates=dict(yaw=-15.0))
 _CRANE = dict(eye=(0.0, 10.0, 0.0), target=(0.0, 22.0, -100.0), fov=46.0, rates=dict(y=3.0, pitch=0.8, yaw=1.5))
 _FIELD_SOUTH = dict(eye=(8.0, 2.5, 57.5), target=(0.0, 24.0, -120.0), fov=44.0, rates=dict(z=-3.0, yaw=1.0))
-AG_SHOTS = [_OUTSIDE, _PASS, _PAN, _CRANE, _FIELD_SOUTH]
+#: what the game plays over each shot's 8 s (``mm.write_curve``): the 2004 cameras' kind of speed; None keeps ``rates``
+AG_MOVES = [
+    dict(at=4, x=2.5, y=-5, z=5, yaw=2),
+    dict(at=4, x=3.5, z=-3.5, yaw=-4),
+    None,
+    dict(at=4, y=-1.75, yaw=-4),
+    dict(at=4, x=-2.5, yaw=4.77),
+]
+AG_SHOTS = mm.with_moves([_OUTSIDE, _PASS, _PAN, _CRANE, _FIELD_SOUTH], AG_MOVES)
 
 
 def allegiant_shots():
@@ -1638,9 +2847,12 @@ VARIANTS = tuple(f"{VENUE}{t}{w}.iff" for t in "dan" for w in "drs")
 
 
 def _compile(job):
-    """Worker: (name, retail bundle, the dry retail bundle of the same time of day)."""
-    name, data, dry = job
-    out, info = model_bundle(data, name, build(venue=name[:3]), cameras=allegiant_shots(), dry_bundle=dry)
+    """Worker: (name, retail bundle, the dry retail bundle of the same time of day[, the interior cube]); the b77
+    stretch repair (tools/b77/alg_repair.py) passes the first three and reads only the stretch."""
+    name, data, dry, *rest = job
+    interior = rest[0] if rest else None
+    out, info = model_bundle(data, name, build(venue=name[:3]), cameras=allegiant_shots(), dry_bundle=dry,
+                             interior=interior)
     return name, out, info
 
 
@@ -1683,9 +2895,10 @@ def build_all(source, *, workers=None, progress=None, names=None):
     """{name: (retail bundle, model bundle, info)} for the nine bundles (or ``names``), compiled in parallel."""
     ml = sm._ml()
     retail = read_retail(source)
+    interior = read_interior(source)
     out = {}
-    for name, model, info in ml.run_jobs(_compile, [(n, retail[n], retail[dry_of(n)]) for n in (names or VARIANTS)],
-                                         workers=workers, progress=progress, label="Allegiant Stadium"):
+    jobs = [(n, retail[n], retail[dry_of(n)], interior) for n in (names or VARIANTS)]
+    for name, model, info in ml.run_jobs(_compile, jobs, workers=workers, progress=progress, label="Allegiant Stadium"):
         out[name] = (retail[name], model, info)
     return out
 
@@ -1756,7 +2969,7 @@ def field_span(bundle, name, *, team=None, colour_settings=None, outer_index=0):
 # ------------------------------------------------------------------------------------------------ build option
 
 PINS_PATH = DATA_DIR / "pins.json"
-PINS_SCHEMA = "nfl2k5_allegiant_model_pins/v1"
+PINS_SCHEMA = "nfl2k5_allegiant_model_pins/v2"
 RECEIPT_SCHEMA = "nfl2k5_allegiant_receipt/v1"
 BUILD_CAPTION = "Allegiant Stadium for the Raiders (experimental)"
 HELP_TEXT = (
@@ -1766,7 +2979,8 @@ HELP_TEXT = (
     "and the LED mesh toward I-15, the lots, the Strip's towers and the ranges round the valley, and a new pregame flyover "
     "with exterior passes. The field is natural grass mown in 5-yard bands with the 2026 venue art's Raiders end zones and "
     "midfield when that option is on. The row reads Allegiant Stadium, Las Vegas, NV and turns indoor (the roof is fixed: "
-    "no rain or snow falls). The 2026 venue art leaves the Raiders' packages to it. Off in every preset; appearance in "
+    "no rain or snow falls), and helmets reflect a dark domed interior as at SoFi Stadium instead of Oakland's open sky. "
+    "The 2026 venue art leaves the Raiders' packages to it. Off in every preset; appearance in "
     "game is unwitnessed."
 )
 _PINS = None
@@ -1789,10 +3003,16 @@ def record_pins(source, out_path=PINS_PATH, *, progress=None):
     for name in VARIANTS:
         retail, model, info = built[name]
         start, end = stretch(retail)
+        r = info["reflection"]
+        r_start, r_end = r["offset"], r["offset"] + r["length"]
+        sb.require(r_start >= end, f"{name}: the reflection is inside the stretch")
         bundles.append(dict(name=name, size=len(retail), offset=start, length=end - start,
                             retail_sha256=sha(retail[start:end]), model_sha256=sha(model[start:end]),
                             system=info["system"], video=info["video"], scratch=info["scratch"], shapes=info["shapes"],
-                            vertices=info["vertices"]))
+                            vertices=info["vertices"],
+                            reflection=dict(offset=r_start, length=r_end - r_start,
+                                            retail_sha256=sha(retail[r_start:r_end]),
+                                            model_sha256=sha(model[r_start:r_end]))))
     doc = dict(schema=PINS_SCHEMA, label=LABEL, bundles=bundles, source_note="compiled from the retail archive")
     Path(out_path).write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     return doc
@@ -1803,18 +3023,25 @@ def _pin(name):
 
 
 def bundle_state(archive, name, *, fan_receipt=None):
-    """retail / applied / foreign for the Allegiant stretch of one of the nine bundles."""
+    """retail / applied / mixed / foreign for one of the nine bundles: the Allegiant stretch and the helmet
+    reflection (mixed when one is the model's and the other retail, as on a disc built before the reflection was
+    added)."""
     pin = _pin(name)
     e = _entry(archive, _venue_pins()[name])
     if e.size != pin["size"]:
         return "foreign"
     have = sha(archive.read(e.virtual_offset + pin["offset"], pin["length"]))
     from . import nfl2k5_model_fan_art as fans
-    if fans.applied(have, pin, fan_receipt):
-        return "applied"
-    if have == pin["model_sha256"]:
-        return "applied"
-    return "retail" if have == pin["retail_sha256"] else "foreign"
+    if fans.applied(have, pin, fan_receipt) or have == pin["model_sha256"]:
+        state = "applied"
+    else:
+        state = "retail" if have == pin["retail_sha256"] else "foreign"
+    r = pin["reflection"]
+    have = sha(archive.read(e.virtual_offset + r["offset"], r["length"]))
+    reflection = ("applied" if have == r["model_sha256"] else "retail" if have == r["retail_sha256"] else "foreign")
+    if "foreign" in (state, reflection):
+        return "foreign"
+    return state if state == reflection else "mixed"
 
 
 def receipt_path(source):
@@ -1873,22 +3100,27 @@ def check_request(source):
 
 def _compose(job):
     """Worker: (name, retail bundle, current image bundle, colour settings or None, outer, team art or None, the dry
-    retail bundle of the same time of day)."""
-    name, retail, current, settings, outer, team, dry = job
-    model, info = model_bundle(retail, name, build(venue=name[:3]), cameras=allegiant_shots(), dry_bundle=dry)
+    retail bundle of the same time of day, the interior cube)."""
+    name, retail, current, settings, outer, team, dry, interior = job
+    model, info = model_bundle(retail, name, build(venue=name[:3]), cameras=allegiant_shots(), dry_bundle=dry,
+                               interior=interior)
     field, finfo = field_span(retail, name, team=team, colour_settings=settings, outer_index=outer)
     ml = sm._ml()
     chunk = ml.bundle_scenes(retail)["field"]
     start, end = stretch(retail)
+    r_start, r_end = info["reflection"]["offset"], info["reflection"]["offset"] + info["reflection"]["length"]
+    sb.require(current[r_start:r_end] == retail[r_start:r_end], f"{name}: another option wrote the reflection")
     out = bytearray(current)
     out[chunk.offset:chunk.offset + len(field)] = field
     out[start:end] = model[start:end]
+    out[r_start:r_end] = model[r_start:r_end]
     return name, bytes(out), dict(info, field=finfo)
 
 
 def apply_to_image(target, *, retail_source, art_root=None, progress=None, workers=None):
     """Build step (after Modern colour and the 2026 venue art, which leaves s20 to it): the Allegiant field, stadium,
-    cameras and collapsed cityscape of the nine bundles, and the s20 row. The retail bundles come from ``retail_source``;
+    cameras, collapsed cityscape and helmet reflection (SoFi's interior cube, read from the retail source's s23) of the
+    nine bundles, and the s20 row. The retail bundles come from ``retail_source``;
     the image's own bundles keep every other chunk (Modern colour's normal map and tint word). With Modern colour on, the
     field is composed before the colour grade and compressed once, and the colour receipt is updated so Modern colour
     still recognizes its bytes. ``art_root`` is the 2026 venue art folder: its Raiders end zones and midfield go onto the
@@ -1913,6 +3145,7 @@ def apply_to_image(target, *, retail_source, art_root=None, progress=None, worke
     settings = colour_receipt.get("settings") if colour_receipt else None
     colour_before = sm._colour_states(target, colour_receipt) if colour_receipt else None
     retail = read_retail(retail_source)
+    interior = read_interior(retail_source)
     pins = _venue_pins()
     team = team_field_art(art_root) if art_root else {}
     current = {}
@@ -1927,7 +3160,8 @@ def apply_to_image(target, *, retail_source, art_root=None, progress=None, worke
                 s_.get("kind") == "field" and s_.get("applied") == have for s_ in graded)
             sb.require(ok, f"{name}: the field is neither retail nor Modern colour's; another option wrote it")
             current[name] = data
-    jobs = [(n, retail[n], current[n], settings, pins[n]["outer"], team or None, retail[dry_of(n)]) for n in VARIANTS]
+    jobs = [(n, retail[n], current[n], settings, pins[n]["outer"], team or None, retail[dry_of(n)], interior)
+            for n in VARIANTS]
     receipt = dict(schema=RECEIPT_SCHEMA, label=LABEL, runtime_witnessed=False, colour=settings is not None, bundles={},
                    team_art=sorted(team), art_root=str(art_root) if art_root else None)
     new_colour = deepcopy(colour_receipt) if colour_receipt else None
@@ -1944,7 +3178,7 @@ def apply_to_image(target, *, retail_source, art_root=None, progress=None, worke
             sb.require(archive.read(e.virtual_offset, e.size) == after, f"{name}: write-back differs")
             receipt["bundles"][name] = dict(outer=pins[name]["outer"], applied_sha256=sha(after),
                                             field=info.get("field"), system=info["system"], video=info["video"],
-                                            fan_art=info.get("fan_art"))
+                                            fan_art=info.get("fan_art"), reflection=info.get("reflection"))
             if new_colour is not None and name in new_colour.get("bundle_pins", {}):
                 row = new_colour["bundle_pins"][name]
                 new_colour["bundle_pins"][name] = dict(row, applied_sha256=sha(after), sites=[

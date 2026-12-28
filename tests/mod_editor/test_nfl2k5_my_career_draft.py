@@ -72,6 +72,28 @@ class DraftTests(unittest.TestCase):
                 self.assertEqual(m.call('m3_place', ecx=m.manager), 0)
                 self.assertEqual(bytes(m.uc.mem_read(m.root, len(original))), original)
 
+    def test_no_club_is_a_persons_in_the_off_season_before_the_draft(self):
+        """The season's turn needs one person's club, and the 49ers (club 0) are lent for it. Until beta 81 they stayed
+        one: the game re-signed nobody and signed no free agent for them before MyPlayer's draft (28 men left)."""
+        with Machine(self.payload) as m:
+            m.prepare_draft(self.roster)
+            seen = []
+            def advance():
+                stage = m.get(0xE576A4)
+                seen.append((stage, [i for i in range(34) if m.get(0xE5775C + 4*i)]))
+                m.put(0xE576A4, 1 if stage == 9 else stage + 1)
+                m.put(0xE576B8, 1)
+                m.ret(1)
+            m.replace_stub(0x2480B0, advance)
+            for address, value in ((0xE576A4, 9), (0xE576B0, 22), (0xE576B4, 22), (0xE576B8, 0),
+                                   (mode.EXTRA_VA, 1), (mode.EXTRA_VA + 4, 0)):
+                m.put(address, value)
+            for i in range(34):
+                m.put(0xE5775C + 4*i, 0)
+            for _ in range(4):
+                m.call('m3_boot_tick', ecx=m.manager)
+            self.assertEqual(seen, [(9, [0]), (1, []), (2, []), (3, [])])
+
     def test_bad_stage_membership_and_duplicate_fa_refuse_before_roster_write(self):
         with Machine(self.payload) as m:
             m.prepare_draft(self.roster)

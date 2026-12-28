@@ -26,7 +26,7 @@ BOX = (0x3C0, 0x3C4, 0x3C8, 0x3D0, 0x3D4, 0x3D8)
 
 class KickStaticTests(unittest.TestCase):
     def test_states_and_constants_are_pinned(self):
-        self.assertEqual(c.VERSION, 8)
+        self.assertEqual(c.VERSION, 9)
         self.assertEqual(c.KICK_SET_STATE, {9: c.KICK_FG_GROUND, 10: c.KICK_PUNT_GROUND,
                                             13: c.KICK_FG_AIR, 14: c.KICK_PUNT_AIR})
         self.assertEqual(c.KICK_GATED_STATE, 11)
@@ -97,7 +97,7 @@ class KickNativeTests(unittest.TestCase):
         return p
 
     def test_receipt_and_allocation(self):
-        self.assertEqual(self.receipt['version'], 8)
+        self.assertEqual(self.receipt["version"], 9)
         self.assertEqual(self.receipt['owned_code_bytes'], 864)
         self.assertEqual(c.allocation(self.patched)['size'], 864)
         self.assertEqual(c.status(self.patched), 'applied')

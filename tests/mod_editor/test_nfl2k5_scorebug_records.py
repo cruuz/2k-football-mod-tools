@@ -33,7 +33,7 @@ from mod_editor.core import nfl2k5_scorebug_sprite_code as engine  # noqa: E402
 from mod_editor.core import nfl2k5_season_length as season_length  # noqa: E402
 from test_nfl2k5_franchise_records import XBE, HAVE_UC, _Season, _retail, record_text, mirror  # noqa: E402
 
-PACK = ROOT / 'extracted/ESPN NFL 2K5 (USA)/vc_53450030/0'
+PACK = XBE.parent / 'vc_53450030/0'
 NATIVE = PACK.is_file() and (PACK.parents[1] / 'default.xbe').is_file() and HAVE_UC
 CODE_VA, DATA_VA = 0x5100000, 0x5200000
 RECORD_OFFSETS = (48, 72)          # State.record[0] home, [1] away
@@ -117,8 +117,8 @@ class LayoutTests(unittest.TestCase):
             self.assertEqual(fields[side + '_record_tab']['glyph_set'], name)
             tab = self.compiled.spec['glyph_sets'][name]['glyphs']
             self.assertEqual(set(tab), {str(n) for n in lengths}, side)
-            self.assertEqual({t['cell'] for t in tab.values()}, {'record_band_' + side}, side)
-            self.assertEqual(len({tuple(t['size']) for t in tab.values()}), 1, side)    # one band for every length
+            self.assertEqual({t['cell'] for t in tab.values()}, {name}, side)
+            self.assertGreaterEqual(tab['6']['size'][0], tab['3']['size'][0], side)     # longer records, a longer tab
         box = fields['away_record']['box'][2] - fields['away_record']['box'][0]
         tab = self.compiled.spec['glyph_sets']['record_tab']['glyphs']
         for w, l, t in ((1, 0, 0), (10, 6, 0), (10, 6, 1), (8, 8, 1), (17, 0, 0)):
@@ -131,19 +131,22 @@ class LayoutTests(unittest.TestCase):
     def test_band_darkens_toward_the_outer_edge_behind_the_team_mark(self):
         image = sprite.load_layout()[1]
         cells = self.compiled.spec['cells']
-        away = image.crop(cells['record_band_away']['box'])
-        home = image.crop(cells['record_band_home']['box'])
+        away = image.crop(cells['record_tab']['box'])
+        home = image.crop(cells['record_tab_home']['box'])
         self.assertEqual(away.transpose(0).tobytes(), home.tobytes())     # mirrored: darkest at each bar end
-        row = [away.getpixel((x, away.height - 1))[3] for x in range(away.width)]
+        # b81 espn: ESPN's record tab is a flat dark plate that fades on its inner side, under one lit line.
+        row = [away.getpixel((x, away.height - 4))[3] for x in range(away.width)]
         self.assertEqual(row, sorted(row, reverse=True))
-        self.assertGreater(row[0], 100); self.assertEqual(row[-1], 0)
-        self.assertLess(max(max(p[:3]) for p in away.getdata()), 0x20)     # a dark wash, never a colour
+        self.assertGreater(row[0], 180); self.assertEqual(row[-1], 0)
+        dark = [p for p in away.crop((0, 12, away.width, away.height)).getdata() if p[3]]
+        self.assertLess(max(max(p[:3]) for p in dark), 0x20)               # a dark plate, never a colour
         fields = {f['name']: f for f in self.compiled.spec['fields']}
         statics = {r['name']: r for r in self.compiled.spec['static']}
         for side in ('away', 'home'):
             self.assertLess(statics[side + '_wing']['z'], fields[side + '_record_tab']['z'])
-            self.assertLess(fields[side + '_record_tab']['z'], statics[side + '_logo']['z'])
-            self.assertLess(statics[side + '_logo']['z'], fields[side + '_record']['z'])
+            # b81 espn: on air the tab covers the foot of the mark, and the record sits on the tab.
+            self.assertLess(statics[side + '_logo']['z'], fields[side + '_record_tab']['z'])
+            self.assertLess(fields[side + '_record_tab']['z'], fields[side + '_record']['z'])
 
     def test_timeouts_are_four_states_dimming_from_the_right(self):
         ticks = self.compiled.spec['glyph_sets']['ticks']['glyphs']
@@ -152,30 +155,25 @@ class LayoutTests(unittest.TestCase):
         cells = self.compiled.spec['cells']
         for remaining in range(4):
             cell = image.crop(cells[ticks[str(remaining)]['cell']]['box'])
-            shades = [cell.getpixel((i * 10 + 3, 0))[0] for i in range(3)]
-            self.assertEqual([s == 255 for s in shades], [i < remaining for i in range(3)], remaining)
-            for s in shades:
-                self.assertIn(s, (255, shades[-1] if remaining < 3 else 255))
-        grey = image.crop(cells['timeouts_0']['box']).getpixel((3, 0))[0]
-        self.assertTrue(70 <= grey <= 95, grey)                    # measured used/lit 0.33 of the lit pip
+            # b81 espn: white coverage: a lit dash covers fully, a spent one at the broadcast's dim level.
+            cover = [cell.getpixel((x, cell.height // 2))[3] for x in (8, 28, 48)]
+            self.assertEqual([c > 240 for c in cover], [i < remaining for i in range(3)], remaining)
+            for c in cover[remaining:]:
+                on_body = 37 + (246 - 37) * c / 255                            # over the bar's dark body
+                self.assertTrue(65 <= on_body <= 95, (remaining, c))           # measured on air: 70..90
 
-    def test_digit_face_is_seven_bold_rows_in_a_dark_ring(self):
+    def test_digit_face_is_bold_white_coverage(self):
         image = sprite.load_layout()[1]
         spec = self.compiled.spec
         cells, glyphs = spec['cells'], spec['glyph_sets']['record']['glyphs']
         for token in ('0', '1', '17', '-5'):
-            name = 'record_' + ('m' + token[1:] if token[0] == '-' else 'd' + token)
-            cell = image.crop(cells[name]['box'])
-            self.assertEqual(cell.height, 9, token)                         # 7 rows of face, one ring row each side
-            for x in range(cell.width):
-                for y in (0, cell.height - 1):
-                    r, g, b, a = cell.getpixel((x, y))
-                    self.assertTrue(max(r, g, b) < 0x20 and a <= 160, (token, x, y))   # ring: dark, part cover
-            core = [cell.getpixel((x, y)) for x in range(1, cell.width - 1) for y in range(1, 8)]
-            solid = [p for p in core if p[3] == 255 and min(p[:3]) >= 250]
-            self.assertGreaterEqual(len(solid), 6, token)                   # bold strokes reach full white cover
+            cell = image.crop(cells[glyphs[token]['cell']]['box'])
+            self.assertTrue(11 <= cell.height <= 14, token)                 # two texels per HUD row of a 14 px figure
+            data = list(cell.getdata())
+            self.assertTrue(all(min(p[:3]) == 255 for p in data), token)
+            self.assertGreaterEqual(sum(p[3] >= 250 for p in data), 12, token)     # bold strokes reach full cover
         # Proportional broadcast digits: the 1 is narrow, as on air; the b76 font drew every digit 15 px wide.
-        self.assertLess(glyphs['1']['size'][0], glyphs['0']['size'][0] - 4)
+        self.assertLess(glyphs['1']['size'][0], glyphs['0']['size'][0] - 3)
         self.assertLess(glyphs['10']['size'][0], 2 * glyphs['0']['size'][0])
 
     def test_quarter_prints_retail_overtime_as_ot(self):
@@ -350,7 +348,7 @@ class RetailProofTests(unittest.TestCase):
 class NativePreviewTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.preview = sprite.NativePreview()
+        cls.preview = sprite.NativePreview(pack=PACK, xbe=XBE)
 
     def capture(self, widescreen=False, **state):
         g, c = self.preview.capture(state, widescreen)
@@ -429,6 +427,14 @@ class NativePreviewTests(unittest.TestCase):
         cell = compiled.spec['glyph_sets'][glyph_set]['glyphs'][token]['cell']
         return sprite.quantized_uv(compiled.cells[cell], compiled.spec['atlas'])
 
+    def test_modern_final_regular_season_records_show_in_the_native_playoff_preview(self):
+        _, capture = self.capture(False, broadcast="monday_night", season="playoffs",
+                                  away_record=[17, 0, 0], home_record=[10, 6, 1])
+        for side, tokens in (("away", ("17", "-0")), ("home", ("10", "-6", "-1"))):
+            rows = sorted(self.visible(capture, False, side + "_record"), key=lambda quad: quad["vertex"])
+            self.assertEqual([self.uv(capture, quad) for quad in rows],
+                             [self.glyph_uv("record", token) for token in tokens])
+
     def test_record_quads_carry_their_tokens(self):
         g, c = self.capture(False, broadcast='monday_night', away_record=[1, 0, 0], home_record=[10, 5, 1])
         away = sorted(self.visible(c, False, 'away_record'), key=lambda q: q['vertex'])
@@ -457,9 +463,9 @@ class NativePreviewTests(unittest.TestCase):
             c = [v / 255 for v in rgb]
             c = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in c]
             return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
-        x0, y0, x1, y1 = compiled.cells['record_band_away']
-        navy = atlas[y1 - 1, x0, :3]                                        # the band's outer, darkest texel
-        x0, y0, x1, y1 = compiled.cells['record_d8']
+        x0, y0, x1, y1 = compiled.cells['record_tab']
+        navy = atlas[y1 - 4, x0 + 1, :3]                                    # the tab's dark plate
+        x0, y0, x1, y1 = compiled.cells['record_8']
         ink = atlas[y0:y1, x0:x1][atlas[y0:y1, x0:x1, 3] == 255][:, :3]
         white = ink.max(axis=0)
         ratio = (luminance(white) + 0.05) / (luminance(navy) + 0.05)

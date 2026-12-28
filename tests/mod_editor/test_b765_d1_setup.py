@@ -54,7 +54,7 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(output.read_bytes(), fixture.built.read_bytes())
         self.assertEqual(facade.last_build_output, output)
         self.assertIn(str(output), notices[-1][2])
-        self.assertIn("load the disc roster", notices[-1][2])
+        self.assertIn("the disc's players", notices[-1][2])
         self.assertIn("fresh franchise", notices[-1][2])
         with patch.object(xemu_settings, "config_path", return_value=fixture.root / "private-xemu.toml"), \
              patch("mod_editor.studio.facade._validate_xemu_executable"):
@@ -76,7 +76,7 @@ class SetupTests(unittest.TestCase):
         body = message.call_args.args[2]
         self.assertIn("Machine > Load Disc", body)
         self.assertIn("new SOFTDRINK.xiso.iso", body)
-        self.assertIn("disc roster", body)
+        self.assertIn("the disc's players", body)
         self.assertIn("fresh franchise", body)
 
     def test_heartbeat_changes_even_without_worker_events(self):

@@ -1,7 +1,7 @@
 """Beta 75: the1wam's lineman rating adjustment.
 
-the1wam's 2026-09-23 post replaces the 09-22 two-band formula with five bands.
-The last qualification is truncated; the original overall-only scope is retained.
+the1wam's rule of 2026-12-22, one per position, replaces his single 09-23 rule (five bands for all three). An
+executable with the 09-23 wrapper reads "legacy" and is updated in place.
 
 The research is in ``mod_editor/core/nfl2k5_lineman_rating.py``. These tests pin the two
 retail spans, prove apply and revert are exact on a synthetic executable, execute the cave
@@ -61,13 +61,20 @@ PROFILE_DIGEST = "b8b31bdb16e653b4b5f90d40ee089ce68a9fa00b51752c897d3d42e18cd746
 
 
 class RuleTests(unittest.TestCase):
-    def test_the_rule_is_the1wams_09_23_five_bands_on_the_line_only(self) -> None:
-        for code in lineman.LINE_POSITION_CODES:
-            for lo, hi, expected in ((150, 305, 317), (306, 329, None),
-                                     (330, 339, 327), (340, 349, 307), (350, 405, 293)):
+    BANDS = {12: ((150, 309, 295), (310, 405, 290)),
+             13: ((150, 339, 300), (340, 405, 315)),
+             14: ((150, 305, 315), (306, 329, None), (330, 349, 325), (350, 359, 335), (360, 405, 295))}
+
+    def test_the_rule_is_the1wams_12_22_rule_per_position(self) -> None:
+        self.assertEqual(tuple(self.BANDS), lineman.LINE_POSITION_CODES)
+        for code, bands in self.BANDS.items():
+            seen = []
+            for lo, hi, expected in bands:
                 for weight in range(lo, hi + 1):
+                    seen.append(weight)
                     self.assertEqual(lineman.substituted_weight(code, weight),
                                      weight if expected is None else expected, (code, weight))
+            self.assertEqual(seen, list(range(150, 406)))
 
     def test_the_offensive_line_codes_are_center_guard_and_tackle(self) -> None:
         self.assertEqual(lineman.LINE_POSITION_CODES, (12, 13, 14))
@@ -86,9 +93,10 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(lineman.WEIGHT_BIAS, 150)
         self.assertEqual(rr.FIELD_BY_NAME["weight_raw"].offset, lineman.WEIGHT_FIELD)
         self.assertEqual(rr.FIELD_BY_NAME["position"].offset, lineman.POSITION_FIELD)
-        for weight in range(150, 406):
-            self.assertEqual(lineman.substituted_weight_raw(13, weight - 150),
-                             lineman.substituted_weight(13, weight) - 150)
+        for code in lineman.LINE_POSITION_CODES:
+            for weight in range(150, 406):
+                self.assertEqual(lineman.substituted_weight_raw(code, weight - 150),
+                                 lineman.substituted_weight(code, weight) - 150)
 
 
 class ShapeTests(unittest.TestCase):
@@ -132,19 +140,19 @@ class ShapeTests(unittest.TestCase):
         # Keep the call/restore contract explicit; the exhaustive execution test below
         # independently checks every weight instead of mirroring all branch instructions.
         self.assertEqual(rows[:3], [("sub", "edx, 0xc"), ("cmp", "edx, 2"),
-                                   ("ja", hex(lineman.CAVE_VA + 0x3A))])
+                                   ("ja", hex(lineman.CAVE_VA + 0x54))])
         self.assertEqual(rows[-5:], [("pop", "eax"), ("pop", "ecx"),
                                     ("mov", "byte ptr [ecx + 0x2a], al"), ("ret", "8"),
                                     ("jmp", hex(lineman.OVERALL_BLEND_VA))])
 
     @unittest.skipUnless(capstone is not None, "capstone is required to read the cave back")
-    def test_the_retail_cave_is_four_dead_accessor_stubs(self) -> None:
+    def test_the_retail_cave_is_six_dead_accessor_stubs(self) -> None:
         md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
         rows = [(i.address, i.mnemonic, i.op_str)
                 for i in md.disasm(lineman.RETAIL_CAVE, lineman.CAVE_VA)
                 if i.mnemonic != "nop"]
         self.assertEqual([row[0] - lineman.CAVE_VA for row in rows],
-                         [0x00, 0x03, 0x10, 0x13, 0x20, 0x23, 0x30, 0x33])
+                         [at + step for at in range(0, 0x60, 0x10) for step in (0, 3)])
         self.assertEqual({row[1] for row in rows}, {"mov", "ret"})
 
 
@@ -175,6 +183,34 @@ class SyntheticPatchTests(unittest.TestCase):
         same, receipt = lineman.revert(self.payload)
         self.assertEqual(same, self.payload)
         self.assertTrue(receipt["already_applied"])
+
+    def _legacy(self) -> bytes:
+        """The synthetic image as beta 76 to 80 left it: the same dispatch, the 09-23 wrapper."""
+
+        return rdata.apply(self.payload, lineman.legacy_sites(), "09-23 wrapper")[0]
+
+    def test_the_earlier_wrapper_reads_legacy_and_is_updated_to_the_same_bytes_as_a_fresh_install(self) -> None:
+        old = self._legacy()
+        self.assertEqual(lineman.status(old), "legacy")
+        fresh, _ = lineman.apply(self.payload)
+        updated, receipt = lineman.apply(old)
+        self.assertEqual(updated, fresh)
+        self.assertEqual(receipt["upgraded_from"], "legacy")
+        self.assertEqual(receipt["changed_bytes"], sum(a != b for a, b in zip(old, updated)))
+        self.assertEqual(lineman.revert(old)[0], self.payload)
+
+    def test_the_build_updates_the_earlier_wrapper(self) -> None:
+        built, receipt = tt._apply_all(self._legacy(), None, catch_slider=False, the1wam_lineman_rating=True)
+        self.assertEqual(lineman.status(built), "applied")
+        self.assertEqual(receipt["the1wam_lineman_rating_patch"]["upgraded_from"], "legacy")
+
+    def test_a_changed_earlier_wrapper_is_foreign(self) -> None:
+        for at in (lineman.CAVE_VA + 0x12, lineman.CAVE_VA + lineman.LEGACY_CAVE_SIZE):
+            payload = bytearray(self._legacy())
+            payload[rdata.offset_of(bytes(payload), at)] ^= 0xFF
+            self.assertEqual(lineman.status(bytes(payload)), "foreign")
+            with self.assertRaises(lineman.LinemanRatingError):
+                lineman.apply(bytes(payload))
 
     def test_a_foreign_executable_is_refused(self) -> None:
         payload = bytearray(self.payload)
@@ -292,7 +328,7 @@ class NativeWrapperTests(unittest.TestCase):
 
     def test_the_patched_dispatch_matches_retail_in_every_respect_but_the_weight(self) -> None:
         for code in list(lineman.LINE_POSITION_CODES) + [0, 3, 9, 15, 16]:
-            for weight in (280, 305, 306, 329, 330, 339, 340, 349, 350, 405):
+            for weight in (280, 305, 306, 309, 310, 329, 330, 339, 340, 349, 350, 359, 360, 405):
                 raw = weight - lineman.WEIGHT_BIAS
                 plain = self._run(lineman.RETAIL_HOOK, None, code, raw)
                 patched = self._run(lineman.PATCHED_HOOK, lineman.PATCHED_CAVE, code, raw)
@@ -303,8 +339,8 @@ class NativeWrapperTests(unittest.TestCase):
                 self.assertEqual(patched["profile_seen"], self.PROFILE)
                 self.assertEqual(patched["player_arg"], self.PLAYER)
                 self.assertEqual(patched["mode_arg"], 0x11112222)
-                if code in lineman.LINE_POSITION_CODES and not 306 <= weight <= 329:
-                    self.assertNotEqual(plain["weight_seen"], patched["weight_seen"])
+                if code in (12, 13) or (code == 14 and not 306 <= weight <= 329):
+                    self.assertEqual(patched["weight_seen"], lineman.substituted_weight_raw(code, raw))
                     # the wrapper's own frame: the saved player, the saved weight, the two
                     # re-pushed arguments and its return address, and nothing else
                     self.assertEqual(plain["blend_esp"] - patched["blend_esp"], 20)
@@ -373,7 +409,8 @@ class BuildWiringTests(unittest.TestCase):
             self.assertNotIn(chr(0x2014), text)
         self.assertEqual(lineman.UI_LABEL, "the1wam lineman rating adjustment")
         self.assertIn("EXPERIMENTAL", lineman.HELP_TEXT)
-        for number in ("350", "293", "340-349", "307", "330-339", "327", "305", "317", "306-329", "09-23", "unknown"):
+        for number in ("360", "295", "350-359", "335", "330-349", "325", "306-329", "305", "315", "340", "339", "300",
+                       "310", "290", "309", "12-22"):
             self.assertIn(number, lineman.HELP_TEXT)
 
 

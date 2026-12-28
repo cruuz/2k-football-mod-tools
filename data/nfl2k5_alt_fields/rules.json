@@ -1,0 +1,376 @@
+{
+ "schema": "nfl2k5_alt_fields/v1",
+ "about": "Table-driven alternate field art per selected home uniform (W3). Each entry binds optional alt_* P8 TXTR chunks carried by the uniform package when the matching home club plays at its own stadium in that uniform slot.",
+ "rules": [
+  {
+   "id": "nyj_whiteout",
+   "label": "New York Jets White Out (MetLife Stadium)",
+   "venue": "s19",
+   "team": "19",
+   "slot": 7,
+   "kits": [
+    "19H7",
+    "19A7"
+   ],
+   "textures": {
+    "alt_center_logo": "art/s19_19h7_center_logo.png"
+   }
+  },
+  {
+   "id": "sea_throwback",
+   "label": "Seattle Seahawks royal throwback (Lumen Field)",
+   "venue": "s26",
+   "team": "26",
+   "slot": 1,
+   "kits": [
+    "26H1"
+   ],
+   "textures": {
+    "alt_center_logo": "art/s26_26h1_center_logo.png",
+    "alt_endzone_N_L": "art/s26_26h1_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s26_26h1_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s26_26h1_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s26_26h1_endzone_N_L.png",
+    "alt_endzone_S_M": "art/s26_26h1_endzone_N_M.png",
+    "alt_endzone_S_R": "art/s26_26h1_endzone_N_R.png"
+   }
+  },
+  {
+   "id": "pit_1933_gold",
+   "label": "Pittsburgh Steelers 1933 gold throwback (Acrisure Stadium)",
+   "venue": "s22",
+   "team": "22",
+   "slot": 5,
+   "kits": [
+    "22H5"
+   ],
+   "textures": {
+    "alt_endzone_N_L": "art/s22_22h5_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s22_22h5_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s22_22h5_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s22_22h5_endzone_S_L.png",
+    "alt_endzone_S_M": "art/s22_22h5_endzone_S_M.png",
+    "alt_endzone_S_R": "art/s22_22h5_endzone_S_R.png"
+   }
+  },
+  {
+   "id": "hou_battle_red",
+   "label": "Houston Texans Battle Red (Reliant Stadium)",
+   "venue": "s37",
+   "team": "37",
+   "slot": 2,
+   "kits": [
+    "37H2"
+   ],
+   "textures": {
+    "alt_center_logo": "art/s37_37h2_center_logo.png",
+    "alt_endzone_N_L": "art/s37_37h2_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s37_37h2_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s37_37h2_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s37_37h2_endzone_S_L.png",
+    "alt_endzone_S_M": "art/s37_37h2_endzone_S_M.png",
+    "alt_endzone_S_R": "art/s37_37h2_endzone_S_R.png"
+   }
+  },
+  {
+   "id": "cin_white_bengal",
+   "label": "Cincinnati Bengals White Bengal (Paycor Stadium)",
+   "venue": "s06",
+   "team": "06",
+   "slot": 5,
+   "kits": [
+    "06H5"
+   ],
+   "textures": {
+    "alt_center_logo": "art/s06_06h5_center_logo.png",
+    "alt_endzone_N_L": "art/s06_06h5_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s06_06h5_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s06_06h5_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s06_06h5_endzone_N_L.png",
+    "alt_endzone_S_M": "art/s06_06h5_endzone_N_M.png",
+    "alt_endzone_S_R": "art/s06_06h5_endzone_N_R.png"
+   }
+  },
+  {
+   "id": "phi_all_black",
+   "label": "Philadelphia Eagles all black (Lincoln Financial Field)",
+   "venue": "s21",
+   "team": "21",
+   "slot": 13,
+   "kits": [
+    "21H13"
+   ],
+   "textures": {
+    "alt_center_logo": "art/s21_21h13_center_logo.png",
+    "alt_endzone_N_L": "art/s21_21h13_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s21_21h13_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s21_21h13_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s21_21h13_endzone_N_L.png",
+    "alt_endzone_S_M": "art/s21_21h13_endzone_N_M.png",
+    "alt_endzone_S_R": "art/s21_21h13_endzone_N_R.png"
+   }
+  },
+  {
+   "id": "phi_kelly_green",
+   "label": "Philadelphia Eagles Kelly Green throwback (Lincoln Financial Field)",
+   "venue": "s21",
+   "team": "21",
+   "slot": 4,
+   "kits": [
+    "21H4"
+   ],
+   "textures": {
+    "alt_center_logo": "art/s21_21h4_center_logo.png",
+    "alt_endzone_N_L": "art/s21_21h4_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s21_21h4_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s21_21h4_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s21_21h4_endzone_N_L.png",
+    "alt_endzone_S_M": "art/s21_21h4_endzone_N_M.png",
+    "alt_endzone_S_R": "art/s21_21h4_endzone_N_R.png"
+   }
+  },
+  {
+   "id": "ari_sand",
+   "label": "Arizona Cardinals sand Rivalries (State Farm Stadium)",
+   "venue": "s00",
+   "team": "00",
+   "slot": 7,
+   "kits": [
+    "00H7"
+   ],
+   "textures": {
+    "alt_endzone_N_L": "art/s00_00h7_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s00_00h7_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s00_00h7_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s00_00h7_endzone_N_L.png",
+    "alt_endzone_S_M": "art/s00_00h7_endzone_N_M.png",
+    "alt_endzone_S_R": "art/s00_00h7_endzone_N_R.png"
+   }
+  },
+  {
+   "id": "lac_super_chargers",
+   "label": "Los Angeles Chargers navy Super Chargers (SoFi Stadium)",
+   "venue": "s24",
+   "team": "24",
+   "slot": 11,
+   "kits": [
+    "24H11"
+   ],
+   "textures": {
+    "alt_endzone_N_L": "art/s24_24h11_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s24_24h11_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s24_24h11_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s24_24h11_endzone_N_L.png",
+    "alt_endzone_S_M": "art/s24_24h11_endzone_N_M.png",
+    "alt_endzone_S_R": "art/s24_24h11_endzone_N_R.png"
+   }
+  },
+  {
+   "id": "nyj_legacy_black",
+   "label": "New York Jets Legacy Black (MetLife Stadium)",
+   "venue": "s19",
+   "team": "19",
+   "slot": 2,
+   "kits": [
+    "19H2"
+   ],
+   "textures": {
+    "alt_center_logo": "art/s19_19h2_center_logo.png",
+    "alt_endzone_N_L": "art/s19_19h2_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s19_19h2_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s19_19h2_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s19_19h2_endzone_N_L.png",
+    "alt_endzone_S_M": "art/s19_19h2_endzone_N_M.png",
+    "alt_endzone_S_R": "art/s19_19h2_endzone_N_R.png"
+   }
+  },
+  {
+   "id": "det_black",
+   "label": "Detroit Lions black uniform (Ford Field)",
+   "venue": "s09",
+   "team": "09",
+   "slot": 2,
+   "kits": [
+    "09H2"
+   ],
+   "textures": {
+    "alt_endzone_N_L": "art/s09_09h2_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s09_09h2_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s09_09h2_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s09_09h2_endzone_N_L.png",
+    "alt_endzone_S_M": "art/s09_09h2_endzone_N_M.png",
+    "alt_endzone_S_R": "art/s09_09h2_endzone_N_R.png"
+   }
+  },
+  {
+   "id": "det_rivalries",
+   "label": "Detroit Lions Rivalries (Ford Field)",
+   "venue": "s09",
+   "team": "09",
+   "slot": 9,
+   "kits": [
+    "09H9"
+   ],
+   "textures": {
+    "alt_endzone_N_L": "art/s09_09h9_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s09_09h9_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s09_09h9_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s09_09h9_endzone_N_L.png",
+    "alt_endzone_S_M": "art/s09_09h9_endzone_N_M.png",
+    "alt_endzone_S_R": "art/s09_09h9_endzone_N_R.png"
+   }
+  },
+  {
+   "id": "ten_music_city",
+   "label": "Tennessee Titans Music City (Nissan Stadium)",
+   "venue": "s28",
+   "team": "28",
+   "slot": 7,
+   "kits": [
+    "28H7"
+   ],
+   "textures": {
+    "alt_center_logo": "art/s28_28h7_center_logo.png",
+    "alt_endzone_N_L": "art/s28_28h7_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s28_28h7_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s28_28h7_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s28_28h7_endzone_N_L.png",
+    "alt_endzone_S_M": "art/s28_28h7_endzone_N_M.png",
+    "alt_endzone_S_R": "art/s28_28h7_endzone_N_R.png"
+   }
+  },
+  {
+   "id": "den_orange_crush",
+   "label": "Denver Broncos Orange Crush (Empower Field)",
+   "venue": "s08",
+   "team": "08",
+   "slot": 2,
+   "kits": [
+    "08H2"
+   ],
+   "textures": {
+    "alt_center_logo": "art/s08_08h2_center_logo.png",
+    "alt_endzone_N_L": "art/s08_08h2_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s08_08h2_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s08_08h2_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s08_08h2_endzone_N_L.png",
+    "alt_endzone_S_M": "art/s08_08h2_endzone_N_M.png",
+    "alt_endzone_S_R": "art/s08_08h2_endzone_N_R.png"
+   }
+  },
+  {
+   "id": "min_rivalries",
+   "label": "Minnesota Vikings Rivalries (U.S. Bank Stadium)",
+   "venue": "s15",
+   "team": "15",
+   "slot": 6,
+   "kits": [
+    "15H6"
+   ],
+   "textures": {
+    "alt_center_logo": "art/s15_15h6_center_logo.png",
+    "alt_endzone_N_L": "art/s15_15h6_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s15_15h6_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s15_15h6_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s15_15h6_endzone_N_L.png",
+    "alt_endzone_S_M": "art/s15_15h6_endzone_N_M.png",
+    "alt_endzone_S_R": "art/s15_15h6_endzone_N_R.png"
+   }
+  },
+  {
+   "id": "buf_cold_front",
+   "label": "Buffalo Bills Cold Front (Highmark Stadium)",
+   "venue": "s03",
+   "team": "03",
+   "slot": 9,
+   "kits": [
+    "03H9"
+   ],
+   "textures": {
+    "alt_center_logo": "art/s03_03h9_center_logo.png",
+    "alt_endzone_N_L": "art/s03_03h9_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s03_03h9_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s03_03h9_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s03_03h9_endzone_N_L.png",
+    "alt_endzone_S_M": "art/s03_03h9_endzone_N_M.png",
+    "alt_endzone_S_R": "art/s03_03h9_endzone_N_R.png"
+   }
+  },
+  {
+   "id": "bal_darkness",
+   "label": "Baltimore Ravens Darkness (M&T Bank Stadium)",
+   "venue": "s02",
+   "team": "02",
+   "slot": 3,
+   "kits": [
+    "02H3"
+   ],
+   "textures": {
+    "alt_center_logo": "art/s02_02h3_center_logo.png",
+    "alt_endzone_N_L": "art/s02_02h3_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s02_02h3_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s02_02h3_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s02_02h3_endzone_S_L.png",
+    "alt_endzone_S_M": "art/s02_02h3_endzone_S_M.png",
+    "alt_endzone_S_R": "art/s02_02h3_endzone_S_R.png"
+   }
+  },
+  {
+   "id": "jax_bold_city",
+   "label": "Jacksonville Jaguars Bold City (EverBank Stadium)",
+   "venue": "s12",
+   "team": "12",
+   "slot": 6,
+   "kits": [
+    "12H6"
+   ],
+   "textures": {
+    "alt_center_logo": "art/s12_12h6_center_logo.png",
+    "alt_endzone_N_L": "art/s12_12h6_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s12_12h6_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s12_12h6_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s12_12h6_endzone_N_L.png",
+    "alt_endzone_S_M": "art/s12_12h6_endzone_N_M.png",
+    "alt_endzone_S_R": "art/s12_12h6_endzone_N_R.png"
+   }
+  },
+  {
+   "id": "atl_1966",
+   "label": "Atlanta Falcons 1966 throwback (Mercedes-Benz Stadium)",
+   "venue": "s01",
+   "team": "01",
+   "slot": 9,
+   "kits": [
+    "01H9"
+   ],
+   "textures": {
+    "alt_center_logo": "art/s01_01h9_center_logo.png",
+    "alt_endzone_N_L": "art/s01_01h9_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s01_01h9_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s01_01h9_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s01_01h9_endzone_N_L.png",
+    "alt_endzone_S_M": "art/s01_01h9_endzone_N_M.png",
+    "alt_endzone_S_R": "art/s01_01h9_endzone_N_R.png"
+   }
+  },
+  {
+   "id": "tb_creamsicle",
+   "label": "Tampa Bay Buccaneers 1976 creamsicle (Raymond James Stadium)",
+   "venue": "s27",
+   "team": "27",
+   "slot": 2,
+   "kits": [
+    "27H2"
+   ],
+   "textures": {
+    "alt_center_logo": "art/s27_27h2_center_logo.png",
+    "alt_endzone_N_L": "art/s27_27h2_endzone_N_L.png",
+    "alt_endzone_N_M": "art/s27_27h2_endzone_N_M.png",
+    "alt_endzone_N_R": "art/s27_27h2_endzone_N_R.png",
+    "alt_endzone_S_L": "art/s27_27h2_endzone_S_L.png",
+    "alt_endzone_S_M": "art/s27_27h2_endzone_S_M.png",
+    "alt_endzone_S_R": "art/s27_27h2_endzone_S_R.png"
+   }
+  }
+ ]
+}

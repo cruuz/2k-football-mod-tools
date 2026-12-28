@@ -1,42 +1,29 @@
-"""Modern officials: the game's NFL officials in the 2025-26 uniform.
+"""Modern officials: the game's NFL officials as the 2026 season's crews.
 
 All seven officials are one model, the scene ``referee`` in ``gamedata.iff`` (outer 346): two shapes (``ref_high``
-drawn close up, ``ref_low`` at distance), 25 joints, six materials. Only ``shirt`` and ``pants`` carry an embedded
-texture (256x256 P8, six mips); the game binds the others at run time per official (the executable's string table
-beside the referee loader): ``numbers`` takes ``ref_R``, ``ref_U``, ``ref_HL``, ``ref_LJ``, ``ref_FJ``, ``ref_SJ`` or
-``ref_BJ`` (standalone 128x128 P8 TXTR chunks of gamedata.iff), ``hat`` takes ``rhat_white`` (the referee) or
-``rhat_black`` (the other six; one TSET chunk, both 64x64 with four mips sharing one index image and two palettes),
-``face`` and ``hand`` take ``rface_00``/``rface_02`` and ``rhand_00``/``rhand_02`` (kept).
+drawn close up, ``ref_low`` at distance), 25 joints, six materials. ``shirt`` and ``pants`` carry an embedded P8
+texture; the game binds the others at run time per official: ``numbers`` takes ``ref_R``, ``ref_U``, ``ref_HL``,
+``ref_LJ``, ``ref_FJ``, ``ref_SJ`` or ``ref_BJ`` (TXTR chunks), ``hat`` takes ``rhat_white`` (the referee) or
+``rhat_black`` (the other six; one TSET chunk, one index image, two palettes), ``face`` and ``hand`` take
+``rface_00``/``rface_02`` (TXTR) and ``rhand_00``/``rhand_02`` (one TSET, two palettes).
 
-The retail officials wore the 2004 uniform: two-inch stripes on long sleeves, white knickers over black-and-white
-hooped socks, white letters and numbers on black patches (the role letters and number on the front chest, the
-number on the back), and ``HL`` for the head linesman. This option dresses them in the 2025-26 uniform:
+The 2004 officials wore white knickers, hooped socks, long sleeves and a cap whose six panels share one picture. This
+option gives them the uniform of the 2026 season, measured on photos of this season's games:
 
-* ``shirt``: the shirt the league has used since 2006 (wide white and thin black stripes that flare over the
-  shoulders into a black yoke, a black collar and centre placket, a white panel across the upper back for the role
-  letter and number, the NFL shield on the wearer's left chest, long black sleeves with one white stripe down the
-  outside of the arm and a black cuff, the cold-weather cut, since the model has long sleeves and the shirt texture
-  is shared by both skin tones); black shoes with a white midsole line;
-* ``pants``: black long pants with a thin white stripe down the outside of each leg, a black belt with a silver
-  buckle, a small NFL shield on the wearer's right hip. The model keeps its retail knicker cut (the silhouette
-  narrows a little below the knee): no position or skin is changed;
-* ``ref_*``: black role letters above a black number on the white back panel; the head linesman's ``HL`` becomes
-  ``DJ`` (the position was renamed down judge in 2017). The numbers are the game's own;
-* the caps: the referee's white cap and the others' black cap with white piping on the panel seams. All six crown
-  panels share one UV island, so a front emblem would repeat on every panel: the caps carry none;
-* three UV-only edits in the scene (positions, normals, skin and topology stay retail): the 2004 front-chest number
-  patch (``ref_high`` vertices 1433-1441, ``ref_low`` 418-421 of the ``numbers`` material) samples the clear top rows
-  of the number texture, so it no longer shows; and the high LOD collar ring and front collar points (``ref_high``
-  shirt vertices 1291-1302 and 1317-1352, a closed set used by no other triangle) sample one texel inside a black
-  area of the new shirt instead of the retail black square that the back of the shirt behind the number also
-  samples (that square is now part of the white number panel).
+* the body (``model.json``, ``nfl2k5_officials_model``): short sleeves with bare forearms, long black trousers with the
+  white side stripe, a collared shirt with the black chest pocket, a round cap, shoes, and the gear on the belt (the
+  referee's microphone pack, bean bag, penalty flag) and wrist. It is built from vertices of the user's own disc (the
+  referee's hands, a created-team coach's head and body, which stand on the same skeleton in the same pose) and
+  whole-number edits; no retail position ships. The skeleton and the 36 officials' animations are the game's own;
+* the pictures: shirt, trousers and gear, the two caps, each official's position letters and number (one real 2026
+  crew, ``crew.json``), and the seven faces of that crew with the hands toned to them. Every shield is the league's own
+  logo file;
+* the faces: the game has two and deals them out by lot. The referee keeps ``rface_00`` for himself; the chunk of
+  ``rface_02`` becomes a texture set with the six others (``ef_U``, ``ef_HL``, ...), and one small change inside the
+  officials' loader (``nfl2k5_officials_faces``) gives each man his own.
 
-Every part is refit in place at its retail size and format into its retail stored span (wrapper identical, the
-stream filled to within a few bytes of the stored body so the in-place decode stays inside the retail scratch
-word). Only authored pixels ship; no retail pixel is copied into the art.
-
-EXPERIMENTAL and UNWITNESSED: proved offline (decoded textures, renders from the data, byte receipts) and in
-emulator frames; the look in the game is for Noah's eyes.
+The body, the caps and the hands are refit into their own stored spans. The two faces and the seven numbers are nine
+chunks in a row (``REGION``): their borders move inside the row, its size does not. No other byte of the archive changes.
 """
 from __future__ import annotations
 
@@ -53,21 +40,22 @@ LABEL = "EXPERIMENTAL / UNWITNESSED"
 REQUESTS = CAVES = RUNTIME_GLOBALS = ()
 DEFAULT_ENABLED = False
 BUILD_KEY = "modern_officials"
-BUILD_CAPTION = "2025-26 NFL officials' uniform"
+BUILD_CAPTION = "2026 NFL officials"
 HELP_TEXT = (
-    "Dresses the game's seven officials in today's NFL uniform: the modern striped shirt with the black collar, "
-    "shoulder yoke and the NFL shield on the chest, the white back panel with the role letter above the number, black "
-    "long pants with the white side stripe in place of the 2004 white knickers and striped socks, black shoes, the "
-    "referee's white cap and the black caps with white piping. The head linesman's HL becomes DJ (down judge). The "
-    "officials' shapes and animations are the game's own. Experimental: not yet seen in the game by the SOFTDRINK "
-    "tester."
+    "Gives the game's seven officials the uniform of the 2026 season: a new body with short sleeves, the striped shirt "
+    "with its collar and black chest pocket, long black trousers with the white side stripe, a round cap (white for "
+    "the referee, black with white piping for the others), the microphone, bean bag and flag, the NFL shield from the "
+    "league's own logo file, and the position letters, numbers and faces of Shawn Hochuli's real 2026 crew (DJ for down "
+    "judge in place of HL): each official has his own face for the whole game. The animations are the game's own. Experimental: not yet seen in the game by the SOFTDRINK tester."
 )
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "data" / "nfl2k5_modern_officials"
 PINS_PATH = DATA_DIR / "pins.json"
-PINS_SCHEMA = "nfl2k5_modern_officials_pins/v1"
+MODEL_PATH = DATA_DIR / "model.json"
+PINS_SCHEMA = "nfl2k5_modern_officials_pins/v3"
 ARCHIVE = "gamedata.iff"
+SOURCE_ARCHIVE = "c50.iff"   # a created-team coach (chunk 0): no option of the Studio changes it
 SCENE = "referee"
 # embedded scene textures: art name -> material
 SCENE_TEXTURES = (("shirt", "shirt"), ("pants", "pants"))
@@ -75,14 +63,13 @@ SCENE_TEXTURES = (("shirt", "shirt"), ("pants", "pants"))
 NUMBERS = ("ref_R", "ref_U", "ref_HL", "ref_LJ", "ref_FJ", "ref_SJ", "ref_BJ")
 HATS = ("rhat_white", "rhat_black")
 HAT_ART = {"rhat_white": "hat_white", "rhat_black": "hat_black"}
-# UV-only geometry plan: (shape, material, vertices, target uv). The targets are texel centres of the new art.
-FRONT_PATCH_UV = (0.5, 0.15)
-COLLAR_UV = (0.490234375, 0.396484375)
-UV_EDITS = (
-    ("ref_high", "numbers", tuple(range(1433, 1442)), FRONT_PATCH_UV),
-    ("ref_low", "numbers", tuple(range(418, 422)), FRONT_PATCH_UV),
-    ("ref_high", "shirt", tuple(range(1291, 1303)) + tuple(range(1317, 1353)), COLLAR_UV),
-)
+FACES = ("rface_00", "ef_BJ", "ef_FJ", "ef_HL", "ef_LJ", "ef_SJ", "ef_U")
+REGION = ("rface_00", "rface_02", "ref_BJ", "ref_FJ", "ref_HL", "ref_LJ", "ref_R", "ref_SJ", "ref_U")   # chunk order
+FACE_SET = "rface_02"        # this chunk becomes the set of the six others; the loader insists on the name, so it stays
+FACE_ALIAS = "ef_HL"         # and shows this man's picture
+CODE_PART = "code:faces"
+HANDS = ("rhand_00", "rhand_02")
+HANDS_NAME = "rhand_00+rhand_02"
 FILL_SLACKS = (0, 1, 2, 4, 6)
 PALETTE_LADDER = (256, 192, 128, 96, 64)
 
@@ -136,9 +123,11 @@ def name_id(name: str) -> int:
 # --- pins and art -----------------------------------------------------------------------------------------------
 
 _PINS: dict | None = None
-ART = tuple(name for name, _m in SCENE_TEXTURES) + tuple(HAT_ART[h] for h in HATS) + tuple(f"numbers/{n}" for n in NUMBERS)
-ART_SIZES = {"shirt": (256, 256), "pants": (256, 256), "hat_white": (64, 64), "hat_black": (64, 64),
-             **{f"numbers/{n}": (128, 128) for n in NUMBERS}}
+ART = tuple(name for name, _m in SCENE_TEXTURES) + tuple(HAT_ART[h] for h in HATS) + tuple(
+    f"numbers/{n}" for n in NUMBERS) + tuple(f"faces/{n}" for n in FACES)
+ART_SIZES = {"shirt": (512, 256), "pants": (256, 256), "hat_white": (64, 64), "hat_black": (64, 64),
+             **{f"numbers/{n}": (128, 64) for n in NUMBERS}, **{f"faces/{n}": (256, 128) if n == "rface_00" else (128, 64) for n in FACES}}
+PARTS = ("scene:referee", "tset:rhat", "tset:rhand", "row:faces_numbers")
 
 
 def _check_pins(document: dict) -> dict:
@@ -146,11 +135,21 @@ def _check_pins(document: dict) -> dict:
     require(document.get("archive") == ARCHIVE and set(document.get("art", {})) == set(ART),
             "the modern officials pins name another archive or art set")
     parts = document.get("parts")
-    require(isinstance(parts, list) and sorted(p.get("part") for p in parts) == sorted(
-        ["scene:referee", "tset:rhat"] + [f"txtr:{n}" for n in NUMBERS]), "the modern officials pins are incomplete")
+    require(isinstance(parts, list) and sorted(p.get("part") for p in parts) == sorted(PARTS), "the modern officials pins are incomplete")
+    require(isinstance(document.get("model"), str) and set(document.get("source", {})) >= {"archive", "sha256"}
+            and document["source"]["archive"] == SOURCE_ARCHIVE, "the modern officials pins name no model source")
+    require(set(document.get("hands", {})) == set(HANDS) and all(
+        len(v) == 3 and all(type(x) is int and 0 < x < 8192 for x in v) for v in document["hands"].values()),
+        "the modern officials pins hold no hand tones")
     for row in parts:
-        require(set(row) >= {"part", "kind", "name", "chunk_index", "span_size", "retail_sha256", "applied_sha256",
-                             "palette_max"}, f"modern officials pin row incomplete: {row.get('part')}")
+        require(set(row) >= {"part", "kind", "name", "chunk_index", "span_size", "retail_sha256", "applied_sha256"},
+                f"modern officials pin row incomplete: {row.get('part')}")
+        if row["kind"] == "ROW":
+            pieces = row.get("pieces")
+            require(isinstance(pieces, list) and [p.get("name") for p in pieces] == list(REGION)
+                    and all(type(p.get("stored")) is int and p["stored"] > 0 and p.get("palette_max") in PALETTE_LADDER
+                            for p in pieces) and sum(p["stored"] + 0x20 for p in pieces) == row["span_size"],
+                    "the modern officials pins do not fill the row of faces and numbers")
     return document
 
 
@@ -174,7 +173,7 @@ def available() -> bool:
             path = art_path(name)
             if not path.is_file() or sha(path.read_bytes()) != digest:
                 return False
-        return True
+        return MODEL_PATH.is_file() and sha(MODEL_PATH.read_bytes()) == document["model"]
     except (OSError, ValueError):
         return False
 
@@ -232,60 +231,56 @@ def _refit(template_span: bytes, decoded: bytes) -> tuple[bytes, dict]:
 
 # --- the referee scene -------------------------------------------------------------------------------------------
 
-def _scene_parts(span: bytes):
-    """(chunk, parsed scene, decoded bytes) of a lone SCNE span."""
+def _fixed(kind: str, decoded: bytes, system: int, span: bytes, stored: int | None = None) -> tuple[bytes, dict]:
+    """A chunk of another decoded size in the same stored span, or in ``stored`` bytes (the wrapper describes it)."""
+    from . import nfl2k5_scne_builder as sb
+    try:
+        after, info = sb.fixed_span_chunk(kind, decoded, system, len(decoded) - system, span, stored)
+    except sb.ScneBuildError as exc:
+        raise ModernOfficialsError(str(exc)) from exc
+    fit = dict(encoder=info["encoder"], stream_bytes=info["filled"], stored_size=info["stored"], encoded=info["encoded"],
+               padding_bytes=info["padding"], scratch_needed=info["alias_scratch"], scratch=info["scratch"],
+               system_bytes=info["system"], video_bytes=info["video"])
+    return after, fit
+
+
+def model_document() -> dict:
+    """The authored model (``nfl2k5_officials_model.unpack_model`` reads it)."""
+    require(MODEL_PATH.is_file(), "the officials' model is missing from this build")
+    return json.loads(MODEL_PATH.read_text(encoding="utf-8"))
+
+
+def _decode(span: bytes):
     tx, _fill = _tools()
     chunk = tx.parse_chunks(span, allow_trailing=True)[0]
-    rec, decoded = _mm()._scene(span, chunk)
-    return chunk, rec, decoded
+    return chunk, tx.decode_chunk(span, chunk)[0]
 
 
-def uv_edit_lanes(rec: dict, decoded: bytes) -> list[dict]:
-    """Every UV lane the plan writes: shape, vertex, byte offset, retail lane value, new lane value. The vertex sets
-    are closed (no triangle outside the plan's material uses them; the test proves it on the retail scene's export),
-    and the retail lane values are pinned, so a scene whose lanes differ compiles to bytes that miss the pin."""
-    models = _models()
-    shapes = {str(s["name"]): s for s in rec["shapes"]}
-    materials = [str(m.get("name")) for m in rec["materials"]]
-    out = []
-    for shape_name, material, vertices, target in UV_EDITS:
-        shape = shapes.get(shape_name)
-        require(shape is not None, f"the referee has no shape {shape_name}")
-        lanes = models._shape_lanes(rec, shape, decoded)
-        require(lanes.texcoord is not None, f"{shape_name} has no texture coordinate lane")
-        require(max(vertices) < lanes.vertex_count, f"{shape_name} has fewer vertices than the plan")
-        base = models._stream_base({}, shape, lanes.texcoord[0])
-        qu, qv = models.uv_from_gltf(target[0], target[1], lanes.uv_scale, lanes.uv_offset)
-        for vertex in vertices:
-            at = base + vertex * lanes.texcoord[2] + lanes.texcoord[1]
-            out.append(dict(shape=shape_name, material=material, vertex=vertex, at=at,
-                            retail=list(struct.unpack_from("<2h", decoded, at)), applied=[qu, qv]))
-    return out
+def source_span(archive) -> bytes:
+    """Chunk 0 of the created-team coach the new body is measured from."""
+    tx, _fill = _tools()
+    entry = {e.name_id: e for e in archive.entries}.get(name_id(SOURCE_ARCHIVE))
+    require(entry is not None, f"{SOURCE_ARCHIVE} is not on this disc")
+    raw = archive.read(entry.virtual_offset, entry.size)
+    chunk = tx.parse_chunks(raw, allow_trailing=True)[0]
+    require(chunk.kind == "SCNE", f"{SOURCE_ARCHIVE} does not start with a scene")
+    return raw[chunk.offset:chunk.offset + 0x20 + chunk.stored_size]
 
 
-def compile_scene(span: bytes, palette_max: int = 256) -> tuple[bytes, dict]:
-    """The referee scene span with the 2025-26 shirt and pants and the UV plan, refit in its retail span."""
-    mm = _mm()
-    chunk, rec, decoded = _scene_parts(span)
-    require(rec.get("name") == SCENE, "the chunk is not the referee scene")
-    system = int(rec["system_bytes"])
-    rows = mm.texture_rows(rec)
-    edited = bytearray(decoded)
-    detail = {}
-    for name, material in SCENE_TEXTURES:
-        row = rows.get(material)
-        require(row is not None and (int(row["width"]), int(row["height"])) == ART_SIZES[name],
-                f"the referee has no 256x256 P8 texture for {material}")
-        colours = mm.write_p8(edited, system, row, _rgba(name), maximum=palette_max)
-        detail[name] = dict(material=material, texture_index=int(row["index"]), mip_levels=int(row["mip_levels"]),
-                            palette_entries=int(colours))
-    lanes = uv_edit_lanes(rec, decoded)
-    for lane in lanes:
-        struct.pack_into("<2h", edited, lane["at"], *lane["applied"])
-    detail["uv_lanes"] = len(lanes)
-    detail["uv_lanes_changed"] = sum(1 for lane in lanes if lane["retail"] != lane["applied"])
-    rebuilt, fit = _refit(span, bytes(edited))
-    return rebuilt, dict(textures=detail, fit=fit)
+def compile_scene(span: bytes, source: bytes) -> tuple[bytes, dict]:
+    """The referee scene with the 2026 body, shirt and trousers. ``source`` is the coach chunk of the same disc."""
+    from . import nfl2k5_officials_model as om
+    from . import nfl2k5_scne_builder as sb
+    chunk, decoded = _decode(span)
+    donor, coach = _decode(source)
+    require(_mm()._scene(span, chunk)[0].get("name") == SCENE, "the chunk is not the referee scene")
+    try:
+        out, system, _video = om.compose(decoded, chunk.system_bytes, coach, donor.system_bytes, model_document(),
+                                         _rgba("shirt"), _rgba("pants"))
+    except (om.OfficialsModelError, sb.ScneBuildError) as exc:
+        raise ModernOfficialsError(str(exc)) from exc
+    after, fit = _fixed("SCNE", out, system, span)
+    return after, dict(fit=fit, decoded_bytes=len(out), decoded_bytes_before=len(decoded))
 
 
 # --- the number textures and the caps ----------------------------------------------------------------------------
@@ -296,18 +291,89 @@ def _texture_row(texture, mips: int | None = None) -> dict:
                 mapped_material_names=[texture.name])
 
 
-def compile_txtr(span: bytes, art: str, palette_max: int = 256) -> tuple[bytes, dict]:
-    """A standalone P8 TXTR chunk span with new pixels (full mip chain, one palette), refit in its retail span."""
+def compile_txtr(span: bytes, art: str, palette_max: int = 256, stored: int | None = None) -> tuple[bytes, dict]:
+    """A standalone P8 TXTR chunk with a new picture (its own size, full mip chain, one palette) in its stored span."""
+    from . import nfl2k5_scne_builder as sb
     tx, _fill = _tools()
-    chunk = tx.parse_chunks(span, allow_trailing=True)[0]
-    decoded, _info = tx.decode_chunk(span, chunk)
+    chunk, decoded = _decode(span)
     texture = tx.parse_texture(decoded, chunk)
-    require(chunk.kind == "TXTR" and texture.format_name == "P8"
-            and (texture.width, texture.height) == ART_SIZES[art], f"{art}: not the retail texture layout")
-    edited = bytearray(decoded)
-    colours = _mm().write_p8(edited, chunk.system_bytes, _texture_row(texture), _rgba(art), maximum=palette_max)
-    rebuilt, fit = _refit(span, bytes(edited))
-    return rebuilt, dict(texture=texture.name, palette_entries=int(colours), fit=fit)
+    require(chunk.kind == "TXTR" and texture.format_name == "P8", f"{art}: not a P8 texture")
+    at = texture.descriptor_offset
+    new = sb.p8_texture(sb.Texture(bytearray(decoded[at:at + 0x20]), b"", b""), _rgba(art), palette_cap=palette_max)
+    pixels = new.pixels + bytes(-len(new.pixels) % 128)
+    head = bytearray(decoded[:chunk.system_bytes])
+    head[at:at + 0x20] = new.record
+    struct.pack_into("<II", head, at + 4, 0, len(pixels))
+    after, fit = _fixed("TXTR", bytes(head) + pixels + new.palette, chunk.system_bytes, span, stored)
+    return after, dict(texture=texture.name, fit=fit)
+
+
+def compile_face_set(span: bytes, palette_max: int = 256, stored: int | None = None) -> tuple[bytes, dict]:
+    """The chunk of the second face as a TSET: one picture of its own size for each official but the referee."""
+    from . import nfl2k5_scne_builder as sb
+    tx, _fill = _tools()
+    chunk, decoded = _decode(span)
+    texture = tx.parse_texture(decoded, chunk)
+    require(chunk.kind == "TXTR" and texture.format_name == "P8", "the second face is not a P8 texture")
+    at = texture.descriptor_offset
+    template = sb.Texture(bytearray(decoded[at:at + 0x20]), b"", b"")
+    video, records = bytearray(), {}
+    for name in FACES[1:]:
+        new = sb.p8_texture(template, _rgba(f"faces/{name}"), palette_cap=palette_max)
+        pixel = len(video)
+        video += new.pixels + bytes(-len(new.pixels) % 128)
+        struct.pack_into("<II", new.record, 4, pixel, len(video))
+        video += new.palette
+        records[name] = bytes(new.record)
+    records[FACE_SET] = records[FACE_ALIAS]
+    head = face_set_head(records)
+    after, fit = _fixed("TSET", head + bytes(video), len(head), b"TSET" + span[4:], stored)
+    return after, dict(texture="+".join(records), fit=fit)
+
+
+def face_set_head(records: dict[str, bytes]) -> bytes:
+    """The system part of a TSET: count, references, names, descriptors, each reached by a self-relative pointer."""
+    size = 0x18 + 0x24 * len(records)
+    head = bytearray(size)
+    struct.pack_into("<II", head, 0, 0x0D, len(records))
+    names, spots = bytearray(), []
+    for name in records:
+        spots.append(size + len(names))
+        names += name.encode("utf-16le") + b"\0\0"
+    head += names
+    head += bytes(-len(head) % 16)
+    for index, (name, record) in enumerate(records.items()):
+        base = 0x18 + index * 0x24
+        head[base:base + 4] = b"TXTR"
+        for field, target in ((base + 4, spots[index]), (base + 8, len(head)), (base + 0x14, 0)):
+            struct.pack_into("<i", head, field, target - field + 1)
+        head += record
+    return bytes(head + bytes(-len(head) % 128))
+
+
+def _pieces(span: bytes) -> list[bytes]:
+    tx, _fill = _tools()
+    chunks = tx.parse_chunks(span, allow_trailing=True)
+    require([_chunk_name(span, c) for c in chunks] == list(REGION) and all(c.kind == "TXTR" for c in chunks),
+            "the row of faces and numbers is not the game's own")
+    return [span[c.offset:c.offset + 0x20 + c.stored_size] for c in chunks]
+
+
+def compile_piece(name: str, span: bytes, palette_max: int, stored: int | None = None) -> tuple[bytes, dict]:
+    if name == FACE_SET:
+        return compile_face_set(span, palette_max, stored)
+    return compile_txtr(span, f"{'faces' if name in FACES else 'numbers'}/{name}", palette_max, stored)
+
+
+def compile_row(span: bytes, pieces: list[dict]) -> tuple[bytes, dict]:
+    """The nine chunks of faces and numbers, each in the stored size its pin gives it; the row keeps its length."""
+    out, fits = b"", {}
+    for before, piece in zip(_pieces(span), pieces):
+        after, detail = compile_piece(piece["name"], before, piece["palette_max"], piece["stored"])
+        out += after
+        fits[piece["name"]] = detail["fit"]
+    require(len(out) == len(span), "the row of faces and numbers changed its length")
+    return out, dict(fit=fits)
 
 
 def _rel(data: bytes, field: int) -> int | None:
@@ -419,6 +485,22 @@ def compile_tset(span: bytes) -> tuple[bytes, dict]:
     return rebuilt, dict(palette_entries=int(len(pal_white)), fit=fit)
 
 
+def compile_hands(span: bytes, tones: dict) -> tuple[bytes, dict]:
+    """The hands TSET: only the two palettes change, each colour channel times ``tones[name]`` / 1024 (R, G, B)."""
+    chunk, decoded = _decode(span)
+    refs = {r["name"]: r for r in tset_refs(decoded)}
+    require(set(refs) == set(HANDS), "the TSET is not the hands")
+    edited = bytearray(decoded)
+    for name, ref in refs.items():
+        at = chunk.system_bytes + ref["palette_offset"]
+        for entry in range(256):
+            for lane, tone in zip((2, 1, 0), tones[name]):      # the palette is B, G, R, A
+                k = at + entry * 4 + lane
+                edited[k] = min(255, (edited[k] * tone + 512) >> 10)
+    rebuilt, fit = _refit(span, bytes(edited))
+    return rebuilt, dict(fit=fit)
+
+
 # --- the disc ----------------------------------------------------------------------------------------------------
 
 def _archive_bytes(archive) -> tuple[Any, bytes]:
@@ -448,6 +530,10 @@ def _find_chunk(raw: bytes, row: dict):
     tx, _fill = _tools()
     chunks = tx.parse_chunks(raw, allow_trailing=True)
     kind = row["kind"]
+    if kind == "ROW":                                     # nine chunks: found by the first, read as one span
+        hits = [c for c in chunks if c.kind == "TXTR" and _chunk_name(raw, c) == row["name"]]
+        require(len(hits) == 1 and hits[0].offset + row["span_size"] <= len(raw), f"{ARCHIVE} has no single {row['name']}")
+        return hits[0]
     if row["chunk_index"] < len(chunks):
         chunk = chunks[row["chunk_index"]]
         if chunk.kind == kind and 0x20 + chunk.stored_size == row["span_size"] and _chunk_name(raw, chunk) == row["name"]:
@@ -465,20 +551,32 @@ def _parts(archive, document: dict) -> list[dict]:
         chunk = _find_chunk(raw, row)
         span = raw[chunk.offset:chunk.offset + row["span_size"]]
         digest = sha(span)
-        state = "retail" if digest == row["retail_sha256"] else "applied" if digest == row["applied_sha256"] else "foreign"
+        state = ("retail" if digest == row["retail_sha256"] else "applied" if digest == row["applied_sha256"] else
+                 "earlier" if digest in row.get("superseded_sha256", ()) else "foreign")
         out.append(dict(part=row["part"], at=entry.virtual_offset + chunk.offset, size=row["span_size"],
                         chunk_index=chunk.index, state=state, row=row))
     return out
 
 
+def _read_xbe(source) -> tuple[int, bytes]:
+    from . import nfl2k5_throw_tuning as tt
+    with open(source, "rb") as image:
+        at, size = tt.image_xbe_extent(image.fileno(), Path(source).stat().st_size)
+        image.seek(at)
+        return at, image.read(size)
+
+
 def resource_states(source, *, document: dict | None = None) -> dict[str, str]:
+    from . import nfl2k5_officials_faces as code
     document = pins() if document is None else _check_pins(document)
     with _outer_image()(source) as archive:
-        return {p["part"]: p["state"] for p in _parts(archive, document)}
+        out = {p["part"]: p["state"] for p in _parts(archive, document)}
+    out[CODE_PART] = code.status(_read_xbe(source)[1])
+    return out
 
 
 def image_status(source, *, document: dict | None = None) -> str:
-    """'retail', 'applied', 'mixed' (some parts each) or 'foreign' (a part is neither)."""
+    """'retail', 'applied', 'mixed' (some parts each, or an earlier version's bytes) or 'foreign' (a part is neither)."""
     values = set(resource_states(source, document=document).values())
     if "foreign" in values:
         return "foreign"
@@ -489,12 +587,16 @@ def image_status(source, *, document: dict | None = None) -> str:
     return "mixed"
 
 
-def compile_part(row: dict, span: bytes) -> tuple[bytes, dict]:
+def compile_part(row: dict, span: bytes, source: bytes | None = None, tones: dict | None = None) -> tuple[bytes, dict]:
+    """One part from its retail bytes, or (the scene, the caps, the numbers) from an earlier version's."""
     if row["kind"] == "SCNE":
-        return compile_scene(span, int(row["palette_max"]))
+        require(source is not None, "the officials' body needs the coach chunk of the same disc")
+        return compile_scene(span, source)
+    if row["name"] == HANDS_NAME:
+        return compile_hands(span, pins()["hands"] if tones is None else tones)
     if row["kind"] == "TSET":
         return compile_tset(span)
-    return compile_txtr(span, f"numbers/{row['name']}", int(row["palette_max"]))
+    return compile_row(span, row["pieces"])
 
 
 def _write_all(archive, plan: list[tuple[int, bytes, bytes]]) -> None:
@@ -519,16 +621,20 @@ def plan_image(source, *, document: dict | None = None, progress=None) -> tuple[
     with _outer_image()(source) as archive:
         parts = _parts(archive, document)
         require(all(p["state"] != "foreign" for p in parts),
-                "an officials texture or the referee scene is neither the retail nor the 2025-26 bytes; rebuild from "
+                "an officials texture or the referee scene is neither the retail nor the 2026 bytes; rebuild from "
+                "a supported USA source")
+        source = source_span(archive)
+        require(sha(source) == document["source"]["sha256"] or all(p["state"] == "applied" for p in parts),
+                f"{SOURCE_ARCHIVE}, the coach model the officials are measured from, is not the retail one; rebuild from "
                 "a supported USA source")
         for index, part in enumerate(parts):
             row = part["row"]
             out = dict(part=part["part"], chunk_index=part["chunk_index"], virtual_offset=part["at"], size=part["size"],
                        state_before=part["state"])
-            if part["state"] == "retail":
-                say(f"2025-26 officials: {part['part']}", index, len(parts))
+            if part["state"] != "applied":
+                say(f"2026 officials: {part['part']}", index, len(parts))
                 before = archive.read(part["at"], part["size"])
-                after, detail = compile_part(row, before)
+                after, detail = compile_part(row, before, source, document["hands"])
                 require(sha(after) == row["applied_sha256"], f"{part['part']}: the compiled bytes differ from the pin")
                 plan.append((part["at"], before, after))
                 out.update(written=True, before_sha256=sha(before), after_sha256=sha(after),
@@ -540,62 +646,109 @@ def plan_image(source, *, document: dict | None = None, progress=None) -> tuple[
 
 
 def apply_to_image(target, *, document: dict | None = None, progress=None) -> dict[str, Any]:
-    """Build-only: ``target`` is the caller's disposable output image. Retail or already-2025-26 parts only."""
+    """Build-only: ``target`` is the caller's disposable output image. Retail or already-applied parts only."""
     document = pins() if document is None else _check_pins(document)
+    from . import nfl2k5_officials_faces as code
+    xbe_at, xbe = _read_xbe(target)
+    patched, code_receipt = code.apply(xbe)               # refuses a foreign loader before anything is written
+    require(len(patched) == len(xbe), "the officials' loader change may not grow the game's program")
     plan, rows = plan_image(target, document=document, progress=progress)
     with _outer_image()(target, writable=True) as archive:
         _write_all(archive, plan)
+    if code_receipt["changed_bytes"]:
+        with open(target, "r+b") as image:                # the pictures first: an unpatched loader still finds its faces
+            image.seek(xbe_at)
+            image.write(patched)
     state = image_status(target, document=document)
-    require(state == "applied", f"the 2025-26 officials failed their read-back on the copy ({state})")
-    return dict(label=LABEL, option=BUILD_KEY, state=state, runtime_witnessed=False, parts=rows, written=len(plan),
-                already_applied=len(rows) - len(plan), changed_bytes=sum(r["changed_bytes"] for r in rows))
+    require(state == "applied", f"the 2026 officials failed their read-back on the copy ({state})")
+    return dict(label=LABEL, option=BUILD_KEY, state=state, runtime_witnessed=False, parts=rows, code=code_receipt, written=len(plan),
+                already_applied=len(rows) - len(plan), changed_bytes=sum(r["changed_bytes"] for r in rows) + code_receipt["changed_bytes"])
 
 
 def verify(source, *, enabled: bool = True, document: dict | None = None) -> dict[str, Any]:
     state = image_status(source, document=document)
-    require(state == ("applied" if enabled else "retail"), "the 2025-26 officials do not match the request")
+    require(state == ("applied" if enabled else "retail"), "the 2026 officials do not match the request")
     return dict(state=state, enabled=enabled, label=LABEL, runtime_witnessed=False)
 
 
 # --- pins (development) ------------------------------------------------------------------------------------------
 
-def record_pins(retail_image) -> dict:
-    """The pin document from a retail USA image and the shipped art: retail and compiled digests of every part."""
-    tx, _fill = _tools()
+def fit_row(span: bytes, share: float = 0.40) -> list[dict]:
+    """How the row is divided: every number at its best palette, the rest shared by the referee's face and the set."""
+    spans = dict(zip(REGION, _pieces(span)))
+    room = len(span) - 0x20 * len(REGION)
+    need = lambda name, size: (compile_piece(name, spans[name], size, room // 16 * 16)[1]["fit"]["encoded"] + 31) // 16 * 16  # noqa: E731
+    stored = {n: need(n, 256) for n in REGION if n in NUMBERS}
+    rest = room - sum(stored.values())
+    palettes = {}
+    for name, limit in (("rface_00", int(rest * share)), (FACE_SET, None)):
+        limit = rest - stored["rface_00"] if limit is None else limit
+        for size in PALETTE_LADDER:
+            stored[name], palettes[name] = need(name, size), size
+            if stored[name] <= limit:
+                break
+        else:
+            raise ModernOfficialsError(f"{name} does not fit: {stored[name]} of {limit}")
+    stored[FACE_SET] = rest - stored["rface_00"]
+    return [dict(name=n, stored=stored[n], palette_max=palettes.get(n, 256)) for n in REGION]
+
+
+def record_pins(retail_image, tones: dict, earlier: dict | None = None, earlier_image=None) -> dict:
+    """The pin document from a retail USA image and the shipped art. ``earlier``: the pins of the version before, whose
+    applied digests stay accepted as a source; ``earlier_image``: a disc built by it (for the row of nine chunks)."""
     art = {name: sha(art_path(name).read_bytes()) for name in ART}
+    before = {row["part"]: row for row in (earlier or {}).get("parts", ())}
     rows = []
+    tx, _fill = _tools()
+
+    def row_span(raw):
+        first = [c for c in tx.parse_chunks(raw, allow_trailing=True) if c.kind == "TXTR" and _chunk_name(raw, c) == REGION[0]]
+        require(len(first) == 1, "the row of faces and numbers is missing")
+        chunks = [c for c in tx.parse_chunks(raw, allow_trailing=True) if first[0].index <= c.index < first[0].index + len(REGION)]
+        return first[0], raw[first[0].offset:chunks[-1].offset + 0x20 + chunks[-1].stored_size]
+
     with _outer_image()(retail_image) as archive:
         entry, raw = _archive_bytes(archive)
-        wanted = [("SCNE", SCENE, "scene:referee"), ("TSET", "rhat", "tset:rhat")] + [("TXTR", n, f"txtr:{n}") for n in NUMBERS]
-        chunks = tx.parse_chunks(raw, allow_trailing=True)
-        for kind, name, part in wanted:
+        source = source_span(archive)
+    superseded = []
+    if earlier_image is not None:
+        with _outer_image()(earlier_image) as archive:
+            old_span = row_span(_archive_bytes(archive)[1])[1]
+        for name, piece in zip(REGION, _pieces(old_span)):
+            require(sha(piece) in (before[f"txtr:{name}"]["applied_sha256"] if f"txtr:{name}" in before else sha(piece),),
+                    f"{name} on the earlier image is not the released version's")
+        superseded = [sha(old_span)]
+    chunks = tx.parse_chunks(raw, allow_trailing=True)
+    for kind, name, part in (("SCNE", SCENE, "scene:referee"), ("TSET", "rhat", "tset:rhat"),
+                             ("TSET", HANDS_NAME, "tset:rhand"), ("ROW", REGION[0], "row:faces_numbers")):
+        if kind == "ROW":
+            chunk, span = row_span(raw)
+        else:
             hits = [c for c in chunks if c.kind == kind and _chunk_name(raw, c) == name]
             require(len(hits) == 1, f"the retail {ARCHIVE} has no single {kind} {name}")
             chunk = hits[0]
             span = raw[chunk.offset:chunk.offset + 0x20 + chunk.stored_size]
-            row = dict(part=part, kind=kind, name=name, outer_index=entry.index, outer_id=f"0x{entry.name_id:08x}",
-                       chunk_index=chunk.index, chunk_offset=chunk.offset, span_size=len(span), retail_sha256=sha(span))
-            for size in PALETTE_LADDER:
-                try:
-                    after, detail = compile_part(dict(row, palette_max=size), span)
-                except ModernOfficialsError:
-                    if kind == "TSET":
-                        raise
-                    continue
-                row.update(palette_max=size, applied_sha256=sha(after), fit=detail["fit"])
-                if kind == "SCNE":
-                    _chunk, rec, decoded = _scene_parts(span)
-                    row["uv_lanes"] = [{k: v for k, v in lane.items() if k != "at"} for lane in uv_edit_lanes(rec, decoded)]
-                break
-            else:
-                raise ModernOfficialsError(f"{part}: the new art does not fit at any palette size")
-            rows.append(row)
-    return _check_pins(dict(schema=PINS_SCHEMA, label=LABEL, archive=ARCHIVE, art=art, parts=rows))
+        row = dict(part=part, kind=kind, name=name, outer_index=entry.index, outer_id=f"0x{entry.name_id:08x}",
+                   chunk_index=chunk.index, chunk_offset=chunk.offset, span_size=len(span), retail_sha256=sha(span))
+        if kind == "ROW":
+            row["pieces"] = fit_row(span)
+        after, detail = compile_part(row, span, source, tones)
+        row.update(applied_sha256=sha(after), fit=detail["fit"])
+        row["decoded_bytes"] = [sum(c.system_bytes + c.video_bytes for c in tx.parse_chunks(x, allow_trailing=True))
+                                for x in (span, after)]
+        old = before.get(part, {})
+        row["superseded_sha256"] = [d for d in dict.fromkeys([*old.get("superseded_sha256", ()), old.get("applied_sha256"),
+                                                              *(superseded if kind == "ROW" else ())])
+                                    if d and d != row["applied_sha256"]]
+        rows.append(row)
+    return _check_pins(dict(schema=PINS_SCHEMA, label=LABEL, archive=ARCHIVE, art=art, hands=tones,
+                            model=sha(MODEL_PATH.read_bytes()), source=dict(archive=SOURCE_ARCHIVE, sha256=sha(source)),
+                            parts=rows))
 
 
 def main(argv=None) -> int:
     import argparse
-    ap = argparse.ArgumentParser(description="2025-26 NFL officials: status or apply on a disc image copy")
+    ap = argparse.ArgumentParser(description="2026 NFL officials: status or apply on a disc image copy")
     ap.add_argument("command", choices=("status", "apply"))
     ap.add_argument("image")
     args = ap.parse_args(argv)

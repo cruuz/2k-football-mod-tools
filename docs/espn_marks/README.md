@@ -2,11 +2,11 @@
 
 The official presentation PNGs are now supplied through the [separate marks pack](../official_marks_pack.md). Without it, leave this option off to retain retail art; an explicitly selected build refuses cleanly. Historical art notes below describe the pack inputs.
 
-Beta 76. Option `espn_marks_2026` (Build tab, "ESPN presentation marks (2026)"), off in every preset, needs a disc
+Beta 76. Option `espn_marks_2026` (Build tab, "ESPN presentation marks (2026)"), on in Experimental since beta 81, off in Basic and Advanced, needs a disc
 image. Owner `mod_editor/core/nfl2k5_espn_marks.py`; art `data/nfl2k5_espn_marks/`; pins
 `data/nfl2k5_espn_marks_pins.json`. The typed backend and the explicit GAMEDATA inventory are
 `mod_editor/core/nfl2k5_presentation_standalone.py` and `data/nfl2k5_presentation_standalone.json`.
-EXPERIMENTAL and UNWITNESSED in game: every claim below is an offline byte receipt or decoder read-back.
+Seen in many running games since. Every claim below is an offline byte receipt or decoder read-back.
 
 Review images are retained in private development evidence.
 

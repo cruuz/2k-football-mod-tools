@@ -12,6 +12,7 @@ import struct
 from . import nfl2k5_my_career as legacy
 from . import nfl2k5_my_career_mode_code as assembly
 from . import nfl2k5_my_career_mode_code_b779 as assembly_b779
+from . import nfl2k5_my_career_mode_code_b780 as assembly_b780
 from . import nfl2k5_xbe_space as space
 from . import nfl2k5_rdata_sites as rdata
 from .nfl2k5_cave_oracle import XbeImage
@@ -34,7 +35,44 @@ POOLED2 = frozenset(("m3_prep_note", "m3_prospect_error", "m3_sign_cut_text", "m
 # b780-int: b8 (the 25 Upgrades names) and n2 (the ticker's wait line) together need 1,088 bytes of this pool (to
 # +3248): the scratch buffer moved from +3200 to +3248 and its formatted line is capped at 176 characters (it ends at
 # +3600, where LEAGUE_MENU starts); every format it holds is one on-screen line, far shorter.
-POOL2_END = 3248
+# b81: the draft notice now names the round and the pick. Four format strings joined this pool to pay for it, the buffer
+# moved to +3400 and its line is capped at 100 characters (it still ends at +3600; the longest line has about 60).
+POOL2_END = 3400
+POOL2_START = 1744
+# b81 ("PLAYNEXTGAME" runs together): the native rows and titles draw the first word heavy and the rest light and
+# give a space no width, so a label of three words or more ran together. The fonts draw 0x7F as an empty glyph with a
+# normal space's width: menu_label puts it between the later words (PLAY|NEXT GAME). Two-word labels keep the retail look.
+GAP = "\x7f"
+GAPPED = frozenset(("draft_text", "udfa_text", "quit_text", "play_text", "sim_appearance_text", "m3_prep_text",
+                    "m3_begin_text", "m3_buy_text", "m3_fpf_off_text", "m3_fpf_on_text",
+                    "m3_supersim_skip_text", "m3_supersim_fast_text", "m3_star_off_text", "m3_star_on_text",
+                    "m3_stat_on_text", "m3_stat_off_text", "m3_call_every_text", "m3_call_coach_text",
+                    "m3_prospect_0", "m3_prospect_1", "m3_prospect_2", "m3_prospect_3", "m3_prospect_4"))
+
+
+def menu_label(text):
+    first, *rest = text.split(" ")
+    return first + " " + GAP.join(rest) if rest else first
+
+
+# Native type-7 controls from Game Options (0x501CA8) and Franchise Settings (0x52BD70).
+# These read the active career's own option block and format the current number in minutes.
+PLAYED_QUARTER_ROW = (7, "m3_quarter_played", 0, 0x149180, 0x149190, 0x149170, 0x149120, 0x149140,
+                      0x14C490, 0x1491A0, 0, 0, 0)
+SIM_QUARTER_ROW = (7, 0xE9CCF0, 0, 0x2C6F70, 0x2C6F80, 0x2C6F60, 0x2C6F00, 0x2C6F30,
+                   0x2C74E0, 0x2C6F90, 0, 0, 0)
+# Franchise's type-0 rows push these spreadsheet descriptors through the native menu stack.
+# The franchise variant initializes the current league and omits the front-end Roster Manager's
+# event-10 "Save Roster" prompt. Both retail variants use the same roster spreadsheet and tabs.
+TEAM_ROSTERS = 0x5557C0
+LEAGUE_LEADERS = 0x54A910
+LEAGUE_ROWS = ((0, 0xEABA98, TEAM_ROSTERS), (0, 0xEA9CC8, LEAGUE_LEADERS))
+POOLED_81 = frozenset(("m3_fpf_off_text", "m3_fpf_on_text", "m3_supersim_off_text", "m3_supersim_skip_text",
+                       "m3_supersim_fast_text", "m3_star_off_text", "m3_star_on_text", "m3_quarter_played",
+                       "m3_quarter_title",
+                       # b81: room for the round and pick in the draft notice (all are drawn long after init_menus)
+                       "m3_upgrade_format", "m3_pick_format", "m3_calendar_format", "m3_ff_format"))
+CAREER_POOL_81 = frozenset(("m3_call_every_text", "m3_call_position_text", "m3_call_coach_text"))
 # b780 n6: beta-79 / SOFTDRINK 2K28 v0.8 carries the previous runtime (nfl2k5_my_career_mode_code_b779; the 25 rating
 # names were still RX strings and the second pool ended at +2700). code_for/sites(previous=True) build that exact
 # install so it reads "previous" (status) instead of foreign, and every companion that validates MyCareer can see it.
@@ -44,14 +82,31 @@ PREVIOUS_REVISION = "beta-79"
 PREVIOUS_POOL2_END = 2700
 # b780-int: hooks this release added after beta-79 (n1's defensive camera read); a beta-79 install has none of them
 PREVIOUS_ABSENT_HOOKS = frozenset(("mode_camera_dir",))
+#: b81 hooks no released revision (beta 79, beta 80 = v0.9) carries: I26's save-label hook
+B81_HOOKS = frozenset(("mode_save_label",))
 # b780-int: beta-79's own second pool (n2 later pooled the ticker's wait line, which beta-79 kept in RX)
 PREVIOUS_POOLED2 = frozenset(("m3_prep_note", "m3_prospect_error", "m3_sign_cut_text", "m3_unavailable_text",
                               "m3_confirm_text", "m3_drafted_format"))
-PREVIOUS_REFUSAL = ("MyCareer on this disc is the beta 79 revision. Career Home, Player Progress and the franchise "
+PREVIOUS_REFUSAL = ("MyCareer on this disc is a beta 79 or beta 80 revision. Career Home, Player Progress and the franchise "
                     "screens are linked to it, so this release cannot update it in place. Rebuild from your retail "
                     "game to get this release's MyCareer.")
 COMMON = frozenset(("attach", "copy", "reset", "assign", "automatic", "team_reset", "manual", "transfer",
                     "slot_generation", "sim", "navigation", "cpu_management", "camera", "camera_focus"))
+# b81 SuperSim: field sounds are not started during 8x (state+2716). Muted, but started eight times as often, they held
+# the emulator's sound thread behind real time for good on a slow PC. Both field callers of the sound start 0x3E7C0 ask
+# FIELD_SOUND first: during 8x they get its "no channel free" answer (0), which both already skip; otherwise the call goes
+# on with ECX, EDX and its two arguments untouched. The MyCareer block is full, so the 15 bytes lie in the alignment NOPs
+# behind a retail "xor eax,eax / ret 8" at 0x303C8C (the end of a point-in-box test), which also gives the 0.
+FIELD_SOUND_START, FIELD_SOUND_END = 0x303C8C, 0x303CA0
+FIELD_SOUND = FIELD_SOUND_START + 5
+FIELD_SOUND_BEFORE = bytes.fromhex("33c0c20800") + b"\x90" * 15
+FIELD_SOUND_CALLS = ((0x123D2C, "e88faaf1ff"), (0x1243EB, "e8d0a3f1ff"))
+SOUND_START = 0x3E7C0
+RESERVE_2004, RESERVE_2004_END = 0x247012, 0x24702E
+PENALTY_CARD, PENALTY_CARD_END = 0x118335, 0x118353
+PENALTY_TEAM_TEST = 0x117BFA                          # cmp eax,edi of 0x117BF0, which only 0x118342 calls
+SAVE_TYPE, SAVE_TYPE_END, SAVE_TYPE_NONE = 0x16B1C0, 0x16B210, 0x16B19C   # the save list's column TYPE; "" for a row that isn't there
+KICK_METER, KICK_METER_END = 0xBA90B, 0xBA931         # inside 0xBA8F0, "is the kick meter drawn"
 SAVE_HOOKS = (
     ("inline_size", 0x16AA26, "e8555d1600", 0xE8),
     ("inline_admission", 0x16ABB5, "e856feffffeb13", 0xE9),
@@ -98,6 +153,8 @@ MODE_HOOKS = (
     ("mode_creation_done", 0x346D80, "e9cb76d2ff", 0xE9),
     ("mode_practice_return", 0x2C0E83, "e8c8d5daff", 0xE8),
     ("mode_loaded_replace", 0x16DDE0, "e9fb04f0ff", 0xE9),
+    # b81 I26: the save flow's file label reads MyCareer while a career is active.
+    ("mode_save_label", 0x16E479, "8b0cbdd033aa00", 0xE8),
 )
 GUARDS = (
     # Offensive arrival flags and the streamed-clip prefetch gate.
@@ -267,16 +324,60 @@ def _encode_menu(source):
     return bytes(encoded)
 
 
+class CodeRoom(legacy.MyCareerError):
+    """The runtime and its packed menus are longer than the block kept for them."""
+
+
+@functools.lru_cache(maxsize=64)
+def _encode_menu_shortest(source):
+    """The same format as _encode_menu in its fewest bytes: from the end back, the cheapest step at every place."""
+    size = len(source)
+    cost, step = [0] * size + [1], [None] * size
+    for i in reversed(range(size)):
+        count = distance = 0
+        for j in range(i):
+            n = 0
+            while n < 130 and i + n < size and source[j + n] == source[i + n]:
+                n += 1
+            if n > count:
+                count, distance = n, i - j
+        cost[i], step[i] = min([(1 + n + cost[i + n], (n, 0)) for n in range(1, min(127, size - i) + 1)] +
+                               [(3 + cost[i + n], (n, distance)) for n in range(3, count + 1)])
+    encoded, i = bytearray(), 0
+    while i < size:
+        count, distance = step[i]
+        encoded += (bytes((125 + count,)) + struct.pack("<H", distance) if distance
+                    else bytes((count,)) + source[i:i + count])
+        i += count
+    return bytes(encoded) + b"\0"
+
+
 def code_for(code_va, data_va, *, letter_grades=False, grade_bands=None, home=None, previous=False):
+    """The runtime's bytes and labels at these addresses. The two packed menus hold addresses, so their size depends on
+    the other options: where the block would not fit (b82: 2 bytes over with nine owners and no roster table), both
+    menus are packed in their shortest form. Every block that fits keeps the bytes it always had."""
+    try:
+        return _code_for(code_va, data_va, _encode_menu, home=home, previous=previous)
+    except CodeRoom:
+        if previous:
+            raise
+        return _code_for(code_va, data_va, lambda menu: _encode_menu_shortest(bytes(menu)), home=home, previous=previous)
+
+
+def _code_for(code_va, data_va, pack, *, home, previous):
     # letter_grades/grade_bands are accepted for older callers. Since lg3 the blob is the same either way: the
-    # Upgrades line and prospect tier labels are editing/creation text and stay numeric (Noah, 2026-10-20).
+    # Upgrades line and prospect tier labels are editing/creation text and stay numeric (2026-10-20).
     # previous (b780 n6): the beta-79 runtime and string pools, exactly as beta-79 built them.
     from . import nfl2k5_franchise_autosave_code as autosave_code
     from . import nfl2k5_my_career_progression as progression
-    runtime = assembly_b779 if previous else assembly
-    pool2_end = PREVIOUS_POOL2_END if previous else POOL2_END
+    beta79 = previous is True or previous == "beta-79"
+    runtime = assembly_b779 if beta79 else assembly_b780 if previous else assembly
+    pool2_start = 2160 if previous else POOL2_START
+    pool2_end = PREVIOUS_POOL2_END if beta79 else POOL2_END
     out = bytearray(runtime.CODE)
     labels = {name: code_va + offset for name, offset in runtime.LABELS.items()}
+    labels["career_beta"] = 79 if beta79 else 80 if previous else 81
+    labels["text2_base"] = EXTRA_VA + pool2_start
 
     def reserve(name, size, align=4):
         out.extend(bytes((-len(out)) % align))
@@ -289,13 +390,17 @@ def code_for(code_va, data_va, *, letter_grades=False, grade_bands=None, home=No
     text_pool2 = bytearray()
 
     def string(name, value):
-        if name in (PREVIOUS_POOLED2 if previous else POOLED2) or (name.startswith("m3_rating_") and not previous):
-            labels[name] = EXTRA_VA + 2160 + 2 * len(text_pool2)
+        if not previous and name in GAPPED:
+            value = menu_label(value)
+        if (name in (PREVIOUS_POOLED2 if beta79 else POOLED2) or (name.startswith("m3_rating_") and not beta79)
+                or (not previous and name in POOLED_81)):
+            labels[name] = labels["text2_base"] + 2 * len(text_pool2)
             text_pool2.extend((value + "\0").encode("ascii"))
             return
         # mc2: these M3 notes are drawn only after init_menus, so they use the
         # RW text pool (one RX byte per character) to make room for the fixes.
-        if name in POOLED or (name not in ("mode_text", "team_text") and not name.startswith("m3_")):
+        if (name in POOLED or (not previous and name in CAREER_POOL_81)
+                or (name not in ("mode_text", "team_text") and not name.startswith("m3_"))):
             labels[name] = data_va + 1408 + 2 * len(text_pool)
             text_pool.extend((value + "\0").encode("ascii"))
             return
@@ -316,7 +421,9 @@ def code_for(code_va, data_va, *, letter_grades=False, grade_bands=None, home=No
         ("fixture_text", "%s at %s. %s"),
         ("draft_notice", "Draft preparation failed. Quit and try again."),
         ("refusal_notice", "Roster is full."),
-        ("load_notice", "Career load failed."),
+        # b82: a league picked in LOAD CAREER ends here too, not only a damaged career; true for both, and as long as the old
+        # line, because this pool is full. The released revisions keep theirs.
+        ("load_notice", "Career load failed." if previous else "Not a valid career."),
     ):
         string(name, value)
     for name, value in (
@@ -326,23 +433,32 @@ def code_for(code_va, data_va, *, letter_grades=False, grade_bands=None, home=No
         ("m3_prep_note", "MyPlayer is selected. The game is not available yet."),
         ("m3_begin_text", "Continue to the draft"),
         ("m3_draft_text", "NFL Draft"),
-        ("m3_draft_note", "Teams choose by ratings and need. Selection is not guaranteed."),
+        ("m3_draft_note", "Teams choose by ratings and need. Selection is not guaranteed." if previous
+         else "Teams draft by ratings and need."),
         ("m3_upgrade_text", "Upgrades"), ("m3_prev_text", "Previous attribute"),
         ("m3_next_text", "Next attribute"), ("m3_buy_text", "Buy one point"),
         ("m3_back_text", "Back"),
-        # lg3 (Noah 10/20): buying a point edits an attribute, so it stays numeric with letter grades on.
-        ("m3_upgrade_format", "%s: %u. Cap %u. Cost %u XP. Balance %u XP."),
+        # lg3 (10/20): buying a point edits an attribute, so it stays numeric with letter grades on.
+        # b81 I27c: the table's bottom line; a released revision (beta 79/80) keeps its own line, byte for byte.
+        ("m3_upgrade_format", "%s: %u. Cap %u. Cost %u XP. Balance %u XP." if previous
+         else "%s %u/%u. %u XP. %u XP left."),
+        # b81 I27c: one table row (name and current value) beside the menu (this release only, see below).
+        ("m3_row_format", "%s %u"),
         ("m3_calendar_format", "Week %u. %u/%u/%u at %02u:%02u"),
         ("m3_pick_format", "Round %u, pick %u"),
         ("m3_confirm_text", "Buy one attribute point?"),
         ("m3_unavailable_text", "This point cannot be bought."),
-        ("m3_unsigned_text", "Undrafted. Choose a club and sign."),
-        ("m3_sign_text", "Sign with this club?"),
-        ("m3_sign_cut_text", "Sign with this club and allow roster cuts?"),
+        ("m3_unsigned_text", "Undrafted. Choose a club and sign." if previous
+         else "Undrafted. Choose a team and sign."),
+        ("m3_sign_text", "Sign with this club?" if previous
+         else "Sign with this team?"),
+        ("m3_sign_cut_text", "Sign with this club and allow roster cuts?" if previous
+         else "Sign with this team and allow roster cuts?"),
         ("m3_settings_text", "Settings"),
         ("m3_fpf_off_text", "First Person Football: Off"),
         ("m3_fpf_on_text", "First Person Football: On"),
-        ("m3_settings_note", "Supersim runs while you wait. B returns to Apartment."),
+        ("m3_settings_note", "Supersim runs while you wait. B returns to Apartment." if previous
+         else "Supersim to your snaps. Save at home."),
         ("m3_supersim_off_text", "Supersim: Off"),
         ("m3_supersim_skip_text", "Supersim: Skip presentation"),
         ("m3_supersim_fast_text", "Supersim: Fast forward"),
@@ -363,27 +479,51 @@ def code_for(code_va, data_va, *, letter_grades=False, grade_bands=None, home=No
         ("m3_prospect_error", "Overall unavailable. Change style or prospect tier."),
         ("m3_bench_text", "MyPlayer is a backup. Yes: start him. No: Supersim to his snaps."),
         # nl1: the notice after the draft places MyPlayer (city, nickname).
-        ("m3_drafted_format", "You were drafted by the %s %s."),
+        ("m3_drafted_format", "You were drafted by the %s %s." if previous
+         else "You were drafted by the %s %s in round %u, pick %u."),
     ):
+        if previous and name == "m3_row_format":
+            continue                    # released revisions have no Upgrades table
         string(name, value)
+    if not previous:
+        string("m3_quarter_played", "Played Quarter Length")
+        string("m3_quarter_title", "Quarter Lengths")
     at = reserve("m3_prospect_labels", 20)
     struct.pack_into("<5I", out, at, *(labels[f"m3_prospect_{i}"] for i in range(5)))
     names = []
+    # b81 I27c: the Upgrades table shows all 25 names in one column, so the
+    # long roster-editor labels are shortened here (roster labels unchanged).
+    short = {"pass_arm_strength": "Pass Arm", "pass_read_coverage": "Pass Read",
+             "pass_blocking": "Pass Block", "run_blocking": "Run Block", "run_coverage": "Run Cover",
+             "break_tackle": "Break Tkl", "hold_onto_ball": "Hold Ball", "pass_accuracy": "Pass Acc",
+             "kick_accuracy": "Kick Acc", "power_run_style": "Power Run", "scramble": "Scramble",
+             "consistency": "Consist.", "aggressiveness": "Aggress."}
     for field, key, label in progression.FIELDS:
         name = "m3_rating_" + key
-        string(name, label)
+        string(name, label if previous else short.get(key, label))
         names.append(labels[name])
     at = reserve("m3_rating_names", 4 * len(names))
     struct.pack_into("<" + "I" * len(names), out, at, *names)
     at = reserve("m3_fields", len(progression.FIELDS))
     out[at:at + len(progression.FIELDS)] = bytes(f for f, _, _ in progression.FIELDS)
-    at = reserve("m3_caps", 17 * len(progression.FIELDS))
-    out[at:at + 17 * len(progression.FIELDS)] = bytes(v for row in progression.CAPS for v in row)
+    if previous:
+        at = reserve("m3_caps", 17 * len(progression.FIELDS))
+        out[at:at + 17 * len(progression.FIELDS)] = bytes(v for row in progression.CAPS for v in row)
+    else:
+        # b81 I27c budget: the 425-byte cap table is three values (90 ordinary,
+        # 75 specialist, 99 at a specialist position). Store a 17-position hit
+        # mask per field plus a specialist bit: 100 bytes, same answers.
+        masks = []
+        for _, key, _ in progression.FIELDS:
+            positions = progression.SPECIALISTS.get(key)
+            masks.append(0x80000000 | (0x1FFFF & sum(1 << pos for pos in positions)) if positions is not None else 0)
+        at = reserve("m3_capmask", 4 * len(masks))
+        struct.pack_into("<" + "I" * len(masks), out, at, *masks)
     legacy.require(2 * len(text_pool) <= 1152, "MyCareer text RW exceeds 1408..2559")
     at = reserve("text_template", len(text_pool), align=2)
     out[at:at + len(text_pool)] = text_pool
     labels["text_bytes"] = len(text_pool)
-    legacy.require(2160 + 2 * len(text_pool2) <= pool2_end, f"MyCareer M3 text RW exceeds 2160..{pool2_end - 1}")
+    legacy.require(pool2_start + 2 * len(text_pool2) <= pool2_end, "MyCareer M3 text overlaps scratch storage")
     at = reserve("text2_template", len(text_pool2), align=2)
     out[at:at + len(text_pool2)] = text_pool2
     labels["text2_bytes"] = len(text_pool2)
@@ -405,17 +545,26 @@ def code_for(code_va, data_va, *, letter_grades=False, grade_bands=None, home=No
     menu_reserve("club_menu", 44)
     for name in ("entry_menu", "apartment", "team_menu", "practice_menu"):
         menu_reserve(name, 44)
+    if not previous:
+        menu_reserve("quarter_menu", 44)
     for name in ("m3_progress_menu", "m3_prep_menu", "m3_draft_menu", "m3_upgrade_menu", "m3_settings_menu"):
         extra_reserve(name, 44)
 
-    def rows(name, content, extra=False):
-        at = (extra_reserve if extra else menu_reserve)(name, 52 * (len(content) + 1))
+    def rows(name, content, extra=False, native=()):
+        count = len(content) + len(native)
+        # Every native layout scan stops on the first word (kind 3). Keep the old assets byte-exact.
+        compact = extra or name in ("team_rows", "m3_upgrade_rows", "quarter_rows")
+        terminal = 4 if compact and not previous else 52
+        at = (extra_reserve if extra else menu_reserve)(name, 52 * count + terminal)
         target = extra_menu if extra else menu
         for i, (label, action) in enumerate(content):
             struct.pack_into("<13I", target, at + 52 * i, 9,
                              labels[label] if isinstance(label, str) else label,
                              *([0] * 8), labels[action], 0, 0)
-        struct.pack_into("<I", target, at + 52 * len(content), 3)
+        for i, row in enumerate(native, len(content)):
+            words = [labels[word] if isinstance(word, str) else word for word in row]
+            struct.pack_into("<13I", target, at + 52 * i, *words, *([0] * (13 - len(words))))
+        struct.pack_into("<I", target, at + 52 * count, 3)
         return at
 
     rows("entry_rows", (("draft_text", "mode_draft"), ("udfa_text", "mode_undrafted"),
@@ -427,19 +576,27 @@ def code_for(code_va, data_va, *, letter_grades=False, grade_bands=None, home=No
                       ("m3_settings_text", "mode_settings_open"),
                       ("save_text", "mode_save_menu"),
                       ("sim_appearance_text", "mode_sim_appearance"),
-                      ("quit_text", "mode_quit")), extra=True)
+                      ("quit_text", "mode_quit")), extra=True, native=() if previous else LEAGUE_ROWS)
     rows("settings_rows", (("m3_fpf_off_text", "mode_settings_toggle"),
                                 ("m3_supersim_skip_text", "mode_settings_toggle"),
                                 ("m3_star_on_text", "mode_settings_toggle"),
                                 ("m3_stat_on_text", "mode_settings_toggle"),
-                                ("m3_call_every_text", "mode_settings_toggle")), extra=True)
+                                ("m3_call_every_text", "mode_settings_toggle")), extra=True,
+         native=() if previous else ((0, "m3_quarter_title", labels["quarter_menu"]),))
     rows("team_rows", (("team_text", "mode_team_open"), ("sign_text", "mode_sign")))
     rows("m3_progress_rows", (("quit_text", "mode_quit"),), extra=True)
     rows("m3_draft_rows", (("save_text", "mode_save_menu"), ("quit_text", "mode_quit")), extra=True)
     rows("m3_prep_rows", (("m3_begin_text", "m3_begin_draft"), ("card_text", "mode_card"),
                          ("save_text", "mode_save_menu"), ("quit_text", "mode_quit")), extra=True)
     rows("m3_upgrade_rows", (("m3_prev_text", "m3_upgrade_previous"), ("m3_next_text", "m3_upgrade_next"),
-                            ("m3_buy_text", "m3_upgrade_buy"), ("m3_back_text", "m3_back")), extra=True)
+                            ("m3_buy_text", "m3_upgrade_buy"), ("m3_back_text", "m3_back")), extra=bool(previous))
+    if not previous:
+        # The general navigation handler only supports actions and screen links. The native Game Options handler
+        # draws the values and arrows and edits type-7 rows by left/right, using the current loaded option block.
+        rows("quarter_rows", (), native=(PLAYED_QUARTER_ROW, SIM_QUARTER_ROW))
+        struct.pack_into("<11I", menu, labels["quarter_menu"] - data_va - 200, labels["m3_quarter_title"],
+                         0, 0xF3FC0, 0, labels["quarter_rows"], 0, 0xE7E1EC, 0xAC9800,
+                         0x02400044, 0x018D0052, 0x15)
     for name, title, table in (("m3_progress_menu", "m3_progress_text", "m3_progress_rows"),
                                 ("m3_prep_menu", "m3_prep_text", "m3_prep_rows"),
                                 ("m3_draft_menu", "m3_draft_text", "m3_draft_rows"),
@@ -451,8 +608,8 @@ def code_for(code_va, data_va, *, letter_grades=False, grade_bands=None, home=No
                          # ui1: with Career Home, B also leaves Upgrades (native back, flag 0x10).
                          0x13 if name == "m3_settings_menu" or (home is not None and name == "m3_upgrade_menu")
                          else 3)
-    legacy.require(len(extra_menu) <= 1900, "M3 menus exceed owned workspace")
-    compressed = _encode_menu(extra_menu)
+    legacy.require(256 + len(extra_menu) <= pool2_start, "M3 menus overlap the text pool")
+    compressed = pack(extra_menu)
     at = reserve("m3_menu_template", len(compressed), align=2)
     out[at:at + len(compressed)] = compressed
     labels["m3_menu_bytes"] = len(extra_menu)
@@ -482,10 +639,14 @@ def code_for(code_va, data_va, *, letter_grades=False, grade_bands=None, home=No
                      0xE7D8B0, labels["practice_hooks"], 0xF3FC0, 0,
                      0x5016C8, 0, 0xE7D7E0, 0xAC9800, 0x02400044, 0x018D0052, 0x55)
     legacy.require(len(menu) <= 1080, "MyCareer menu RW exceeds 200..1279")
-    encoded = _encode_menu(menu)
+    encoded = pack(menu)
     at = reserve("menu_template", len(encoded), align=2)
     out[at:at + len(encoded)] = encoded
     labels["menu_bytes"] = len(menu)
+    # b81 stream-franchise (FIX-FIRST): an earlier MyCareer runtime was linked against the Auto Save runtime of its own
+    # release (v0.9 .. 9ae8a19c9: nfl2k5_franchise_autosave_code_b81_pre_sf), so its blob is rebuilt with that distance.
+    if previous:
+        from . import nfl2k5_franchise_autosave_code_b81_pre_sf as autosave_code
     symbols = {"code": code_va, "state": data_va, "m3": EXTRA_VA, "": 0,
                "autosave_completion_delta": autosave_code.LABELS["career_complete"] - autosave_code.LABELS["desk"],
                **labels}
@@ -494,18 +655,53 @@ def code_for(code_va, data_va, *, letter_grades=False, grade_bands=None, home=No
         if kind == 2:
             target -= code_va + off
         struct.pack_into("<I", out, off, target & 0xFFFFFFFF)
-    legacy.require(len(out) <= TAG_OFFSET,
-                   f"generic MyCareer needs {len(out) + len(TAG)} bytes; "
-                   f"exceeds its {CODE_SIZE}-byte budget by {max(0, len(out) - TAG_OFFSET)} bytes")
+    if len(out) > TAG_OFFSET:
+        raise CodeRoom(f"generic MyCareer needs {len(out) + len(TAG)} bytes; "
+                       f"exceeds its {CODE_SIZE}-byte budget by {len(out) - TAG_OFFSET} bytes")
     labels["content_end"] = code_va + len(out)
     return bytes(out).ljust(TAG_OFFSET, b"\xcc") + TAG, labels
+
+
+def field_sound_sites(data_va):
+    """cmp [state+2716],0 / je SOUND_START / jmp short to the retail xor eax,eax / ret 8 in front of it."""
+    code = (FIELD_SOUND_BEFORE[:5] + b"\x83\x3d" + struct.pack("<I", data_va + 2716) + b"\0"
+            + b"\x0f\x84" + struct.pack("<i", SOUND_START - (FIELD_SOUND + 13)) + b"\xeb\xec")
+    legacy.require(len(code) == len(FIELD_SOUND_BEFORE) == FIELD_SOUND_END - FIELD_SOUND_START, "field sound gate size")
+    return [("field_sound_gate", FIELD_SOUND_START, FIELD_SOUND_BEFORE, code)] + [
+        ("field_sound_call", va, bytes.fromhex(pin), legacy.branch(va, FIELD_SOUND, 5, 0xE8)) for va, pin in FIELD_SOUND_CALLS]
+
+
+def reserve_2004_site(data_va):
+    """b82: MyPlayer is never put on the injured reserve of 2004 either (a build without the modern one, whose own rule is in
+    tools/injured_reserve). Its placing routine 0x246FF0, called by the weekly pass and the front office's button, looks for a
+    free place in 28 bytes with six of padding; now "cmp edi, [state+2560] / je" (its own "not placed") stands in front."""
+    before = bytes.fromhex("33d28d89e021e4008d9b000000008339007409" "4283c10483fa057cf2")
+    code = (b"\x3b\x3d" + struct.pack("<I", data_va + 2560) + b"\x74\xf3" + b"\x33\xd2"      # je 0x24700D; xor edx,edx
+            + bytes.fromhex("83b9e021e40000" "7409" "42" "83c104" "83fa05" "7cee"))            # cmp [ecx+0xE421E0],0 / je found / next
+    legacy.require(len(code) == len(before) == RESERVE_2004_END - RESERVE_2004, "2004 injured reserve fence size")
+    return "reserve_2004", RESERVE_2004, before, code
+
+
+def penalty_card_sites(data_va):
+    """b82: the coach decides a penalty for MyPlayer's team, so the card says what he decided (accepts or declines).
+    0x118310 leaves the card out when a controller sits on the team that chooses, because that team was asked before. In a career
+    nobody is asked (the hook at 0x156870 leaves the team's human flag clear), and neither question nor card came. In place:
+    "cmp [state+2560], eax / jne 0x118353" (EAX is 0 here) shows the card in a career; behind it the test of 2004, whose team
+    number now travels in EDX, so EDI keeps the play for the card and need not be read again."""
+    before = bytes.fromhex("817b4820fce500" "0f94c0" "40" "8bf8" "e8a9f8ffff" "85c0" "0f857f020000" "8b7c241c")
+    code = (b"\x39\x05" + struct.pack("<I", data_va + 2560) + b"\x75\x16"      # career: to 0x118353, the card
+            + bytes.fromhex("99" "f6434840" "0f94c2" "42")                       # edx = 2 when the home team fouled, else 1
+            + b"\xe8" + struct.pack("<i", 0x117BF0 - (PENALTY_CARD + 22)) + bytes.fromhex("85c0" "0f857b020000"))
+    legacy.require(len(code) == len(before) == PENALTY_CARD_END - PENALTY_CARD, "penalty card size")
+    return [("penalty_card", PENALTY_CARD, before, code), ("penalty_card_team", PENALTY_TEAM_TEST, b"\x3b\xc7", b"\x3b\xc2")]
 
 
 def sites(code_va, data_va, *, season_birth_dates=False, previous=False):
     labels = code_for(code_va, data_va, previous=previous)[1]
     hooks = [(name, va, pin, handler, op) for name, va, pin, handler, op in legacy.HOOKS if name in COMMON]
     hooks += [(name, va, pin, name, op) for name, va, pin, op in (*SAVE_HOOKS, *MODE_HOOKS)
-              if not (previous and name in PREVIOUS_ABSENT_HOOKS)]
+              if not ((previous is True or previous == "beta-79") and name in PREVIOUS_ABSENT_HOOKS)
+              and not (previous and name in B81_HOOKS)]
     edits = [(name, va, bytes.fromhex(pin), legacy.branch(va, labels["mode_camera_focus" if handler == "camera_focus" else handler], len(bytes.fromhex(pin)), op))
              for name, va, pin, handler, op in hooks]
     for name, va, before, after in (("entry_kind", 0x501494, 0, 9),
@@ -514,6 +710,14 @@ def sites(code_va, data_va, *, season_birth_dates=False, previous=False):
                                     ("entry_action", 0x5014BC, 0, labels["mode_entry"]),
                                     ("postgame_resume", 0x4F1994, 0xC74E0, labels["mode_postgame"])):
         edits.append((name, va, struct.pack("<I", before), struct.pack("<I", after)))
+    if not previous:
+        edits.append(("roster_starting_club", 0x5556A0, struct.pack("<I", 0x2B8020),
+                      struct.pack("<I", labels["mode_roster_club"])))
+        edits += field_sound_sites(data_va)
+        edits.append(reserve_2004_site(data_va))
+        edits += penalty_card_sites(data_va)
+        edits.append(kick_meter_site())
+        edits.append(save_type_site(labels["mode_text"]))
     # Create Player's Birth Year row steps 1954..2008 instead of 1954..1984, so
     # MyPlayer's modern default (runtime.c mode_create) can be stepped. In the
     # 1900-based 7-bit year, the increment's limit (0x343D3A cmp dl,imm8) and the
@@ -546,6 +750,39 @@ def _season_birth_date_sites(payload):
         legacy.require(image.read(site.va, site.size) == (site.patched if installed else site.retail),
                        "foreign Create Player date policy")
     return selected if installed else ()
+
+
+def kick_meter_site():
+    """b82: MyPlayer sees the kick meter. 0xBA8F0 answers whether the meter and the wind arrow are drawn, and wanted a team that
+    a person runs (the words at +0x30 of the two teams, both 0 in a career) before it asked for the kicker's own controller. In
+    place: a kicker with a controller (port at 0xB726E0 >= 0) is asked for its layout alone, 14 = he aims the kick; without one
+    the two teams decide, as in 2004. A person's team always has its word set, so only a career's kick answers differently."""
+    before = bytes.fromhex("a150fce500" "85c0" "7509" "a190fce500" "85c0" "7414" "8b0de026b700" "85c9" "7c0d" "e8645f0600" "83f80e" "7403")
+    code = bytes.fromhex("8b0de026b700" "85c9" "7c0c" "e8765f0600" "83f80e" "7415" "eb10"      # port, layout 14 -> 0xBA934, else 0
+                         "a150fce500" "0b0590fce500" "7506" "909090")                           # no port: either team
+    legacy.require(len(code) == len(before) == KICK_METER_END - KICK_METER, "kick meter size")
+    return "kick_meter", KICK_METER, before, code
+
+
+def save_type_site(career_text):
+    """b82: the save list's column TYPE says "MyCareer" for a career. The three lists (0x504348, 0x527CF8, 0x589DB8) ask 0x16B1C0 for
+    the word of a row; it took it from the table 0xAA33D0 by the file's kind, and a career is kind 9 like a league. That table also
+    names new files and fills the save and load messages, so it stays as it is. The whole routine is written again in its own 80
+    bytes: the same tests, "Damaged" (word 0) and words; then a file of kind 9 whose length has bit 7 clear is a career. 128 bytes
+    of career behind a league turn that bit in every length a list admits (franchise_extension: all 32), and a file of kind 9 with
+    any other length reads "Damaged" before. Only the word shown changes: nothing is read from or written to a save here."""
+    before = bytes.fromhex("a1b8bdbd00" "6bc034" "56" "8bf1" "8b0dbcbdbd00" "03c8" "8b4108" "48" "7406" "48" "7403" "48" "7505" "3b711c" "7207"
+                           "b89c1ee800" "5e" "c3" "8bc6" "e87ef9ffff" "85c0" "7407" "b8ac2ce800" "5e" "c3"
+                           "8d1476" "8b04d5d4c1bd00" "8b0485d033aa00" "5e" "c3")
+    code = (bytes.fromhex("6b05b8bdbd0034" "0305bcbdbd00" "8b5008" "4a" "83fa02")              # the page's row; its kind 1 to 3
+            + b"\x77" + struct.pack("b", SAVE_TYPE_NONE - (SAVE_TYPE + 22))                     # ja: ""
+            + bytes.fromhex("3b481c") + b"\x73" + struct.pack("b", SAVE_TYPE_NONE - (SAVE_TYPE + 27))     # below its count, else ""
+            + bytes.fromhex("56" "8bf1" "8bc1") + b"\xe8" + struct.pack("<i", 0x16AB70 - (SAVE_TYPE + 37))   # is the file damaged
+            + bytes.fromhex("33c9" "85c0" "750d" "8d1476" "8d14d5ccc1bd00" "8b4a08"             # word 0, or the file's kind
+                            "8b048dd033aa00" "83f909" "750a" "f60280" "7505")                  # the table's word; a career?
+            + b"\xb8" + struct.pack("<I", career_text) + b"\x5e\xc3")
+    legacy.require(len(code) == len(before) == SAVE_TYPE_END - SAVE_TYPE, "save list type size")
+    return "save_list_type", SAVE_TYPE, before, code
 
 
 def recognized(payload):
@@ -643,18 +880,23 @@ def check_context(payload, edits, *, installed=False, real=None):
         legacy.require(practice_squad.status(companion_payload) == "applied",
                        "foreign draft squad companion")
         camera_edits += [(s.name, s.va, s.retail, s.patched) for s in squad_sites]
+    # The player tables sign one's own draft picks at once and hold the last step of the offseason while a pick has no roster
+    # spot: calls and jumps in the same functions. Accepted only with their whole program in order.
+    from . import nfl2k5_roster_table as player_tables
+    camera_edits += player_tables.step_edits(payload, companions)
     # b780 GEN1: Rookie faces passes keep = 1 to the jersey routine in the same draft signing (push 0 -> push 1 at
     # 0x325B61, inside the 0x325B50 context). Accept that exact byte only after Rookie faces' complete status reads
-    # applied, then restore the retail push in this hash view.
+    # applied, then restore the retail push in this hash view. b81 rookie-faces: or previous, the GEN1 revision of the
+    # released v0.9 and the beta-81 candidates, which writes the same byte (the older "previous" states keep the retail
+    # push and never reach this line).
     from . import nfl2k5_rookie_faces as rookie_faces
     if image.read(rookie_faces.NUMBER_VA, len(rookie_faces.NUMBER_RETAIL)) != rookie_faces.NUMBER_RETAIL:
-        legacy.require(rookie_faces.xbe_status(companions) == "applied", "foreign draft number companion")
+        legacy.require(rookie_faces.xbe_status(companions) in ("applied", "previous"), "foreign draft number companion")
         camera_edits.append(("rookie_faces_draft_number", rookie_faces.NUMBER_VA, rookie_faces.NUMBER_RETAIL,
                              rookie_faces.NUMBER_PATCHED))
     allocated = any(a["owner"] == autosave.OWNER for a in space.layout(payload)["allocations"])
     if allocated:
-        owned = autosave.allocations(payload)
-        camera_edits += autosave.sites(owned["code"]["va"], owned["read_only"]["va"])
+        camera_edits += autosave.installed_sites(payload)   # b81 stream-franchise: v0.9's Auto Save reads previous
     from . import nfl2k5_overtime as overtime, nfl2k5_kick_rules as kicks
     # Independently sealed owners change other branches of these functions.
     for module, sentinel, pin, selected in (
@@ -662,7 +904,9 @@ def check_context(payload, edits, *, installed=False, real=None):
         (kicks, kicks.PAT_STORE_SITE_VA, kicks.RETAIL_CALL_STORE, ("pat_store_hook", "pat_pick_hook")),
     ):
         if image.read(sentinel, len(pin)) != pin:
-            legacy.require(module.status(companions) == "applied", "foreign play-call companion owner")
+            # b81 ot-crash review D1: the overtime owner's earlier revision keeps its sudden_death_hook site unchanged
+            legacy.require(module.installed(companions) if module is overtime else module.status(companions) == "applied",
+                           "foreign play-call companion owner")
             if module is overtime:
                 candidates = [(label, off, before, after) for _, label, off, before, after in
                               module._sites(payload, 10, True, True, True)]
@@ -688,7 +932,7 @@ def check_context(payload, edits, *, installed=False, real=None):
     hook, before, _ = defensive_try.HOOKS["player_stat"]
     before = bytes.fromhex(before)
     if image.read(hook, len(before)) != before:
-        legacy.require(defensive_try.status(companions) == "applied", "foreign live-stat companion")
+        legacy.require(defensive_try.installed(companions), "foreign live-stat companion")
         after = defensive_try._hook_bytes("player_stat", defensive_try.assembled(payload)[3])
         camera_edits.append(("defensive_try_player_stat", hook, before, after))
     # b775 mo2: the Anniversary moment context wraps the live call at 0xCB295 (inside the pinned 0xCB240 span).
@@ -720,13 +964,13 @@ def check_context(payload, edits, *, installed=False, real=None):
         if ready_now != ready_after and dynamic.gate_views(payload).get(ready_va) == ready_after:
             ready_after = ready_now
         camera_edits.append(("kickoff_ready", ready_va, ready_pin, ready_after))
-    try_va, try_hex, _ = defensive_try.HOOKS["try_text"]
-    try_pin = bytes.fromhex(try_hex)
-    if image.read(try_va, len(try_pin)) != try_pin:
-        legacy.require(defensive_try.status(companions) == "applied", "foreign try formatter owner")
-        try_labels = defensive_try.assembled(payload)[3]
-        camera_edits.append(("defensive_try_text", try_va, try_pin,
-                             defensive_try._hook_bytes("try_text", try_labels)))
+    for try_hook, try_label in (("try_text", "defensive_try_text"), ("try_return_text", "defensive_try_return_text")):
+        try_va, try_hex, _ = defensive_try.HOOKS[try_hook]
+        try_pin = bytes.fromhex(try_hex)
+        if image.read(try_va, len(try_pin)) != try_pin:
+            legacy.require(defensive_try.installed(companions), "foreign try formatter owner")
+            try_labels = defensive_try.assembled(payload)[3]
+            camera_edits.append((try_label, try_va, try_pin, defensive_try._hook_bytes(try_hook, try_labels)))
     # the1wam's lineman rating retargets the one blend call inside the native
     # overall dispatch (0x246D60), which this player-rating context hashes.
     # Accept only its complete installation (dispatch and cave both applied),
@@ -734,19 +978,19 @@ def check_context(payload, edits, *, installed=False, real=None):
     # tier sweep calls 0x246D90, so it targets the adjusted overall.
     from . import nfl2k5_lineman_rating as lineman
     if image.read(lineman.HOOK_VA, len(lineman.RETAIL_HOOK)) != lineman.RETAIL_HOOK:
-        legacy.require(lineman.status(companions) == "applied", "foreign overall-dispatch owner")
+        # "legacy" is the 09-23 rule: the same dispatch bytes over the earlier cave
+        legacy.require(lineman.status(companions) in ("applied", "legacy"), "foreign overall-dispatch owner")
         camera_edits.append(("lineman_overall_dispatch", lineman.HOOK_VA,
                              lineman.RETAIL_HOOK, lineman.PATCHED_HOOK))
-    # b780-int (ship10 rehearsal2, 28c404c17): MC1's Franchise load user-team guard redirects the user-team call at
-    # 0x2D0D53 inside the front-office deserializer this context pins (0x2D0CE0 + 0x5BF), so MyCareer, Career Home and
-    # the module loader read foreign once the guard step ran. Accept that exact call only after the guard's complete
-    # status (the call, its head and tail in the accessors' padding, the pinned neighbours) reads applied, then restore
-    # the retail call in this hash view. The guard reads only its own bytes, so this adds no validation cycle.
+    # The franchise loader owns two sites inside the pinned front-office deserializer. Its
+    # first revision only has the user-team call. Validate the complete owner before masking
+    # either site in this private hash view so a partial or foreign install cannot pass.
     from . import nfl2k5_load_user_team_guard as user_team_guard
-    _, guard_va, guard_before, guard_after = user_team_guard.SITES[0]
-    if image.read(guard_va, len(guard_before)) != guard_before:
-        legacy.require(user_team_guard.status(companions) == "applied", "foreign Franchise load user-team guard")
-        camera_edits.append(("load_user_team_guard", guard_va, guard_before, guard_after))
+    load_sites = (user_team_guard.SITES_V1[0], user_team_guard.PLAN_SITE)
+    changed_load_sites = [site for site in load_sites if image.read(site[1], len(site[2])) != site[2]]
+    if changed_load_sites:
+        legacy.require(user_team_guard.status(companions) in ("previous", "applied"), "foreign Franchise load guard")
+        camera_edits.extend(changed_load_sites)
     # b780-int (ship10 replay on 8c6b71d41): sub1's situational lineup roles redirect the third auto-depth call
     # (0x24853D, injured_depth_2) inside the season-stage context this check pins (0x2484C9 + 0xA8). Accept its exact
     # hooks only after the lineup roles' complete status (sites, owned code, its own pins) reads applied, then restore
@@ -763,9 +1007,65 @@ def check_context(payload, edits, *, installed=False, real=None):
     from . import nfl2k5_injured_reserve as injured_reserve
     ir_sites = [site for site in injured_reserve.sites(0) if site[1] != injured_reserve.GUARD_VA]
     if any(image.read(va, len(before)) != before for _, va, before, _ in ir_sites):
-        legacy.require(injured_reserve.status(companions) == "applied", "foreign injured reserve companion")
+        revision = injured_reserve.installed_revision(companions)
+        legacy.require(revision is not None, "foreign injured reserve companion")
         ir_code = injured_reserve.allocations(payload)["code"]["va"]
-        camera_edits.extend(site for site in injured_reserve.sites(ir_code) if site[1] != injured_reserve.GUARD_VA)
+        camera_edits.extend(site for site in injured_reserve.sites(ir_code, revision=revision) if site[1] != injured_reserve.GUARD_VA)
+    # b81 ir-screen: the Injured Reserve screen's owner adds the preseason weeks at the franchise start (0x13EEDF, inside the
+    # pinned 0x13EE10). Accept its exact call only after its complete status reads applied, then restore the retail load in
+    # this hash view. Its other sites (a menu pointer, two texts) lie in no MyCareer span.
+    from . import nfl2k5_injured_reserve_screen as ir_screen
+    if image.read(ir_screen.START_VA, len(ir_screen.START_RETAIL)) != ir_screen.START_RETAIL:
+        legacy.require(ir_screen.status(companions) == "applied", "foreign Injured Reserve screen companion")
+        camera_edits.append(next(site for site in ir_screen._sites(ir_screen.space.IR_SCREEN_VA)
+                                 if site[1] == ir_screen.START_VA))
+    # b81 sportscenter: SportsCenter news restores the news-ledger window starts at the franchise load (0x2D0EE3, inside
+    # the pinned front-office deserializer 0x2D0CE0). Accept its exact jump only after its complete status (page, every
+    # site of its mode, its own guards) reads applied, then restore the retail pair in this hash view. Its injury-segment
+    # sites lie in no MyCareer span.
+    from . import nfl2k5_sportscenter_news as sportscenter_news
+    if image.read(sportscenter_news.RELOAD_VA, len(sportscenter_news.RELOAD_RETAIL)) != sportscenter_news.RELOAD_RETAIL:
+        legacy.require(sportscenter_news.status(companions) in ("applied", "previous"),
+                       "foreign SportsCenter news companion")
+        news_page = sportscenter_news.allocation(companions)["va"]
+        camera_edits.append(next(site for site in sportscenter_news.sites(news_page, 0)
+                                 if site[1] == sportscenter_news.RELOAD_VA))
+    # b81: I17b retargets the play-call tail at 0xACAC3 inside the pinned 0xACA80 career
+    # routine. Accept its exact jump only after the scorebug runtime's complete status reads
+    # applied, then restore the retail tail in this hash view.
+    from . import nfl2k5_scorebug_runtime as scorebug_runtime
+    tail_va, tail_retail, _tail_label, _tail_description = scorebug_runtime.PLAYCALL_TAIL
+    tail_current = image.read(tail_va, len(tail_retail))
+    if tail_current != tail_retail:
+        legacy.require(scorebug_runtime.status(companions) == "applied", "foreign scorebug play-call companion")
+        camera_edits.append(("scorebug_playcall_tail", tail_va, tail_retail, tail_current))
+    # b82: the Majestic 13 venue's executable owner redirects the per-frame update list's call to the cloud-shadow
+    # update (0x64D86, five bytes: call 0x9D580 becomes call 0x9E0C0, which advances the stadium scenes' animation and
+    # jumps on to 0x9D580) inside the pinned 0x64CD0 routine. Accept its exact call only after that owner's complete
+    # status (all six sites and its own guards) reads applied, then restore the retail call in this hash view. Its
+    # other sites lie in no MyCareer span. (Found on the route B trial disc: MyCareer read "foreign" with the venue on.)
+    from . import nfl2k5_majestic13_xbe as majestic13
+    call_label, call_va, call_retail, call_applied, _call_section = majestic13.SITES[-1]
+    if image.read(call_va, len(call_retail)) != call_retail:
+        legacy.require(majestic13.status(companions) == "applied", "foreign Majestic 13 companion")
+        camera_edits.append((call_label, call_va, call_retail, call_applied))
+    # b82: the full screen player card sends the four calls of the card's page picker (0x320B90) to its own page; one of
+    # them, 0x320EA5, lies in the pinned 0x320E90 (the card MyCareer opens itself). Accept its exact call only after its
+    # complete status reads applied, then restore the retail call in this hash view.
+    from . import nfl2k5_player_card as player_card
+    card_va, card_retail = player_card.OPENED[2], player_card._call(player_card.OPENED[2], player_card.PICK)
+    if image.read(card_va, len(card_retail)) != card_retail:
+        legacy.require(player_card.status(companions) == "applied", "foreign player card companion")
+        camera_edits.append(("player_card_open", card_va, card_retail,
+                             player_card._call(card_va, player_card.installed_labels(companions)["card_way"])))
+    # b82: the ESPN pop-ups read a player's sack yards with their sign (0x24EFE8, movzx becomes movsx, inside the pinned
+    # 0x24DF60 of the live numbers). Accept that exact instruction only after the pop-ups' complete program reads applied,
+    # then restore the retail one in this hash view. The club's (0xC9471) lies in no MyCareer span.
+    from . import nfl2k5_espn_cards as espn_cards
+    if image.read(espn_cards.SACK_YARDS_VA, 4) != espn_cards.SACK_YARDS_RETAIL:
+        from . import nfl2k5_espn_panels as espn_panels
+        legacy.require(espn_panels.program_status(companions) == "applied", "foreign sack yards companion")
+        camera_edits.append(("sack_yards", espn_cards.SACK_YARDS_VA, espn_cards.SACK_YARDS_RETAIL, espn_cards.SACK_YARDS_SIGNED))
     for va, size, digest in GUARDS:
         raw = bytearray(image.read(va, size))
         # nm1 changes only the collector's label decision, not career control.
@@ -774,6 +1074,9 @@ def check_context(payload, edits, *, installed=False, real=None):
         if va == 0x75d90:
             from . import nfl2k5_indicator_names as indicator_names
             raw = bytearray(indicator_names.canonical_context(va, raw))
+        if va == 0xF3E90:
+            from . import nfl2k5_menu_look as menu_look        # b82: its two places in the list engine
+            raw = bytearray(menu_look.canonical_context(companions, va, raw))
         for _, hook, before, after in [*edits, *camera_edits]:
             if va <= hook and hook + len(before) <= va + size:
                 at = hook - va
@@ -800,7 +1103,8 @@ def _player_progress_view(payload, edits):
     # the full Player Progress owner did); read its five sites as the bytes they displaced first. With the host, Player
     # Progress is installed hosted: no footer site of its own, but the same main hooks inside MyCareer's guards.
     from . import nfl2k5_franchise_footer as footer
-    payload = footer.underlying_view(payload)
+    from . import nfl2k5_comp_picks as comp_picks
+    payload = comp_picks.underlying_view(footer.underlying_view(payload))
     from . import nfl2k5_player_progress_screen as progress
     chained = progress.chained_footer_sites(payload)
     if not chained and not progress.installed_main_sites(payload):
@@ -837,8 +1141,11 @@ def player_progress_view(payload):
     """The payload as MyCareer sees it beside the Player Progress screen (_player_progress_view), for owners whose
     guards hash MyCareer's footer hooks (franchise Auto Save). Unchanged without that exact composition. b780 j23: the
     franchise footer host's sites read as the bytes they displaced, with or without MyCareer."""
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     from . import nfl2k5_franchise_footer as footer
-    payload = footer.underlying_view(payload)
+    from . import nfl2k5_comp_picks as comp_picks
+    payload = comp_picks.underlying_view(footer.underlying_view(payload))
     try:
         found = any(a["owner"] == OWNER for a in space.layout(payload)["allocations"])
         if not found:
@@ -858,51 +1165,62 @@ def _home_fields(payload, code, data, *, previous=False):
 @functools.lru_cache(maxsize=16)
 def _home_fields_at(code_va, data_va, previous):
     from . import nfl2k5_my_career_home as career_home
-    career = {**code_for(code_va, data_va, previous=previous)[1], "state": data_va, "m3": EXTRA_VA}
-    return career_home.apartment_fields(career_home.code_for(career)[1])
+    # All released Career Home variants reserve these same three addresses before their code and tables.
+    return {"title": career_home.CONTENT_VA, "handler": career_home.CODE_VA,
+            "rows": career_home.CONTENT_VA + career_home.TITLE_ROOM}
 
 
 @functools.lru_cache(maxsize=16)
-def _previous_blob(code_va, data_va, home):
-    """The beta-79 blob at these addresses (with or without the Career Home Apartment); cached, it is pure."""
-    fields = _home_fields_at(code_va, data_va, True) if home else None
-    return code_for(code_va, data_va, home=fields, previous=True)[0]
+def _previous_blob(code_va, data_va, home, revision=True):
+    """The exact released owner at these addresses, with or without Career Home."""
+    fields = _home_fields_at(code_va, data_va, revision) if home else None
+    return code_for(code_va, data_va, home=fields, previous=revision)[0]
 
 
-def installed_previous(payload) -> bool:
-    """b780 n6: True when the MyCareer code allocation holds exactly the beta-79 build (its runtime, string pools and
-    the Career Home Apartment fields linked to it). Cheap: compares the owned bytes only; status() validates the rest."""
+def previous_revision(payload):
+    """Identify a byte-exact older runtime including its linked Apartment fields. status validates the hooks."""
     try:
         if not any(a["owner"] == OWNER for a in space.layout(payload)["allocations"]):
             return False
         code, data = legacy.allocations(payload)
         blob = XbeImage(payload).read(code["va"], CODE_SIZE)
-        return blob == _previous_blob(code["va"], data["va"], space.has_home_section(payload))
+        for revision in ("beta-80", "beta-79"):
+            if blob == _previous_blob(code["va"], data["va"], space.has_home_section(payload), revision):
+                return revision
+        return False
     except (ValueError, KeyError, IndexError, TypeError, struct.error, OverflowError):
         return False
+
+
+def installed_previous(payload) -> bool:
+    return bool(previous_revision(payload))
 
 
 def installed_labels(payload):
     """The labels of the installed revision (this release's, or beta-79's for a previous install), for companions that
     link to MyCareer entries (Career Home) or normalize its hooks."""
     code, data = legacy.allocations(payload)
-    return code_for(code["va"], data["va"], previous=installed_previous(payload))[1]
+    previous = previous_revision(payload)
+    return code_for(code["va"], data["va"], home=_home_fields(payload, code, data, previous=previous),
+                    previous=previous)[1]
 
 
 def installed_sites(payload):
     """Every MyCareer edit of the installed revision (sites() with the beta-79 labels for a previous install)."""
     code, data = legacy.allocations(payload)
     return sites(code["va"], data["va"], season_birth_dates=bool(_season_birth_date_sites(payload)),
-                 previous=installed_previous(payload))
+                 previous=previous_revision(payload))
 
 
 def _recognize(payload, context=True):
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     from . import nfl2k5_era_rules as era
     original = payload
     payload = era.underlying_view(payload)
     found = any(a["owner"] == OWNER for a in space.layout(payload)["allocations"])
     code, data = legacy.allocations(payload) if found else ({"va": 0}, {"va": 0})
-    previous = found and installed_previous(payload)
+    previous = found and previous_revision(payload)
     edits = sites(code["va"], data["va"], season_birth_dates=bool(_season_birth_date_sites(payload)), previous=previous)
     installed = payload
     payload = _player_progress_view(payload, edits)
@@ -951,7 +1269,7 @@ def status(payload, context=True):
 def apply(payload):
     state = status(payload)
     legacy.require(state != "foreign", "foreign/mixed generic MyCareer; rebuild from original")
-    legacy.require(state != "previous", PREVIOUS_REFUSAL)   # b780 n6
+    legacy.require(state != "previous", PREVIOUS_REFUSAL)
     common = {"owner": OWNER, "experimental": True, "runtime_witnessed": False,
               "in_game_mode": True, "inline_save_version": 1, "save_growth": 128,
               "machine_code_bytes": len(assembly.CODE), "code_capacity": CODE_SIZE, "data_capacity": DATA_SIZE + 4096,
@@ -974,6 +1292,14 @@ def apply(payload):
     payload, install = space.install_code(payload, OWNER, blob)
     result, receipt = rdata.apply(payload, sites(code["va"], data["va"],
                                                season_birth_dates=bool(_season_birth_date_sites(payload))), OWNER)
+    # b82: his own club never releases MyPlayer. An economy installed after MyCareer writes the same places itself.
+    from . import nfl2k5_franchise_economy as economy
+    spared = economy.with_career_pick(result)
+    if spared != result:
+        receipt = {**receipt, "edits": receipt["edits"] + [
+            {"label": "economy_spares_my_player", "va": f"0x{va:x}", "bytes": len(after)}
+            for va, _before, after in economy.career_pick_sites(data["va"])]}
+        result = spared
     legacy.require(status(result) == "applied", "generic MyCareer postcondition failed")
     return result, {**common, **receipt, "already_applied": False, "code_install": install,
                     "changed_bytes": sum(a != b for a, b in zip(original, result)) + len(result) - len(original),

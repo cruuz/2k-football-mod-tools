@@ -125,6 +125,8 @@ class TableTests(unittest.TestCase):
         self.assertEqual(len(mv.renames()), 12)
         self.assertIsNone(rows["s23"]["rename"])  # the Rams moved: the model is the old dome
         self.assertIsNone(rows["s37"]["rename"])  # Reliant Stadium again in 2026
+        self.assertEqual({code: row["rename"]["location"] for code, row in rows.items()
+                          if row["rename"] and "location" in row["rename"]}, {"s29": "Landover, MD"})
 
     def test_the_league_sponsor_sheet_reaches_every_home_venue(self):
         art = mv.DATA_DIR / mv.LEAGUE_ART[0]["art"]
@@ -138,11 +140,12 @@ class TableTests(unittest.TestCase):
     def test_the_tampa_bay_ship_banner_takes_the_2026_name(self):
         """s27's lambert12, a cloth on Buccaneer Cove's ship, reads TAMPA BAY STADIUM (the building the stadium replaced
         in 1998); the table's overlay extra paints RAYMOND JAMES STADIUM in plain type over its top cloth only, and the
-        table's generator keeps the extra (st2, 2026-09-28)."""
+        table's generator keeps the extra (st2, 2026-09-28).  lambert18 is the ship's sail with today's emblem (12/24)."""
         import numpy as np
         extras = _own_extras("s27")
         self.assertEqual([(e["scene"], e["key"], e["layer"], e["from"]) for e in extras],
-                         [("stadium", "lambert12", "overlay", "table"), ("stadium", "lambert63", "full", "table")])
+                         [("stadium", "lambert12", "overlay", "table"), ("stadium", "lambert63", "full", "table"),
+                          ("stadium", "lambert18", "full", "table")])
         path = mv.DATA_DIR / extras[0]["art"]
         self.assertEqual(extras[0]["sha256"], mv.sha(path.read_bytes()))
         self.assertEqual(mv.TABLE_EXTRAS["s27"][0], ("stadium", "lambert12", "overlay", extras[0]["art"]))
@@ -153,8 +156,8 @@ class TableTests(unittest.TestCase):
         self.assertLessEqual(int(rows.max()), 26)        # the top cloth only: the other cloths and the ball stay retail
         items = _own_items("s27", set())
         self.assertEqual([(i["key"], i["layer"], i["source"]) for i in items],
-                         [("lambert12", "overlay", "table"), ("lambert63", "full", "table")])
-        self.assertEqual([i["key"] for i in _own_items("s27", {("stadium", "lambert12")})], ["lambert63"])
+                         [("lambert12", "overlay", "table"), ("lambert63", "full", "table"), ("lambert18", "full", "table")])
+        self.assertEqual([i["key"] for i in _own_items("s27", {("stadium", "lambert12")})], ["lambert63", "lambert18"])
 
     def test_the_tampa_bay_sideline_fascia_takes_the_2026_name(self):
         """s27's lambert63 draws TAMPA B / AY STADIUM end to end along both sideline fascias (the SN audit); the rect

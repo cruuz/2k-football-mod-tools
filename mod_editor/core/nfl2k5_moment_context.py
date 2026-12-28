@@ -1,8 +1,7 @@
 """ESPN 25th Anniversary moment context: the Super Bowl flag and the real game's stats so far. EXPERIMENTAL / UNWITNESSED.
 
-Noah, 2026-10-17: "The commentary should be aware that these specific moments are the Super Bowl", and "When you
-finish a moment, it'll have the stats and highlights not as if you just started the game; it should have the
-historical stats baked in to the situation."
+The commentary knows which moments are Super Bowls, and a finished moment shows stats and highlights with the
+historical numbers up to its start, not of the last minutes alone (2026-10-17).
 
 Super Bowl context (static RE, b775 job mo2)
 --------------------------------------------

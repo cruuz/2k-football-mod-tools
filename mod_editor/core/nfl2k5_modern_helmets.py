@@ -1,7 +1,7 @@
 """Modern helmets and facemasks (beta 76 job hm): the Revolution helmet with the modern Riddell details, and 15
 current Riddell facemasks.
 
-EXPERIMENTAL / UNWITNESSED until the lab and Noah's own games.
+EXPERIMENTAL / UNWITNESSED until the lab and the owner's own games.
 
 The game has two selectable helmets and 27 facemasks, all in the common player group (outer 3), shared by every
 team (PROVED OFFLINE, ``HM_HELMETS_2026-09-24.md``):
@@ -42,6 +42,7 @@ import hashlib
 import json
 import math
 import struct
+import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
@@ -397,6 +398,25 @@ def write_records(layout: Layout, output: bytearray, first: int, records: bytes)
 
 # ------------------------------------------------------------------------------------------------ authoring
 
+def host_strip(layout: Layout, decoded: bytes, detail: Mapping[str, Any]) -> list[int]:
+    """The game's own triangle strip of the submesh that draws the shell details, read from the user's disc. The data
+    file holds only its SHA-256. On a scene that already has these helmets the submesh draws the same strip and then the
+    details: the game's strip is the leading part whose vertices lie in the submesh's own run."""
+    sub = layout.by_name()[detail["submesh"]]
+    own = next(run for run in layout.runs if any(s.name == sub.name for s in run.submeshes))
+    batches = models._tools_module("nfl_scne_gltf").decode_batches(bytes(decoded), sub.command, sub.words)
+    if len(batches) == 1 and batches[0][0] == TRIANGLE_STRIP:
+        strip = [int(i) for i in batches[0][1]]
+        lead = next((n for n, i in enumerate(strip)
+                     if not own.first_vertex <= i < own.first_vertex + own.vertex_count), len(strip))
+        lengths = [len(strip)] if lead == len(strip) else range(lead, 0, -1)     # the joint repeats the last index
+        for n in lengths:
+            if sha(struct.pack(f"<{n}H", *strip[:n])) == detail["host_strip_sha256"]:
+                return strip[:n]
+    raise ModernHelmetsError("This disc's helmet decals were changed by something other than Modern helmets. "
+                             "Build from an original USA disc.")
+
+
 def author(key: str, decoded: bytes, document: Mapping[str, Any]) -> tuple[bytes, dict[str, Any]]:
     """Write the authored parts into their runs. Only owned bytes change (``owned_mask``)."""
     layout = parse_layout(key, decoded)
@@ -445,10 +465,8 @@ def author(key: str, decoded: bytes, document: Mapping[str, Any]) -> tuple[bytes
             count = len(records) // size
             require(verts_used + count <= run.vertex_count, f"{key}: the shell details overflow the run's vertices")
             write_records(layout, output, vertex, records)
-            retail_strip = list(struct.unpack(f"<{len(base64.b64decode(detail['retail_strip'])) // 2}H",
-                                              base64.b64decode(detail["retail_strip"])))
             local = list(struct.unpack(f"<{len(base64.b64decode(detail['strip'])) // 2}H", base64.b64decode(detail["strip"])))
-            joined = list(retail_strip)
+            joined = list(host_strip(layout, decoded, detail))
             if local:
                 joined += [joined[-1], vertex + local[0]]
                 if len(joined) % 2:
@@ -595,7 +613,19 @@ def _hair_base(key: str, decoded: bytes) -> bytes:
     """b775-hs1: Hair styles grows these two scenes after this owner (new materials, submeshes and vertices inserted
     and every relocated pointer moved); this owner judges the exact retail-shaped bytes underneath."""
     from . import nfl2k5_hair_styles as hair
-    return hair.retail_shaped(key, decoded) if key in hair.KEYS else bytes(decoded)
+    from . import nfl2k5_captain_patch as captain
+    from . import nfl2k5_player_parts as parts
+    # b81: the shared player pieces (equipment, helmets) are the last growth, so they come off first
+    decoded = parts.strip_pieces(key, decoded) if key in parts.KEYS else bytes(decoded)
+    # b81 W2 (review, 12/10): the captain patch grows lo_body (o3c113) by one CAPTAIN_patch material after hair
+    # styles, so the release disc read foreign here. Undo it first, byte for byte, as hair styles' own status does.
+    if key == captain.LO_BODY and captain.has_patch_material(key, decoded):
+        stripped = captain.strip_scene(key, decoded)
+        # only the captain patch's own growth is undone: regrowing the stripped scene must give these exact bytes back
+        # (a damaged or half-written patch reads foreign; Review 12/10)
+        require(captain.grow_scene(key, stripped)[0] == decoded, f"{key}: the captain patch growth is not the owner's")
+        decoded = stripped
+    return hair.retail_shaped(key, decoded) if key in hair.KEYS else decoded
 
 
 def decode_span(key: str, span: bytes) -> bytes:
@@ -845,6 +875,88 @@ def without_equipment_edits(payload: bytes, outer: int, edits: Mapping[int, list
     return bytes(out)
 
 
+# ------------------------------------------------------------------------------------------------ reused mask values
+
+REUSED_PATH = ROOT / "data" / "nfl2k5_modern_helmets" / "reused_masks.json"
+REUSED_SCHEMA = "nfl2k5.reused_masks.v1"
+TYPICAL_REUSED = (18,)  # the reused shape that is common enough to be a position's usual mask
+REUSED_FLOOR = 0.9      # a stock roster is recognised when at least this share of its listed players is unchanged
+
+
+def _name_key(last: str) -> int:
+    return zlib.crc32("".join(c for c in str(last).casefold() if c.isalnum()).encode("utf-8"))
+
+
+def load_reused(path: Path | None = None) -> dict[str, Any]:
+    """Some mask values carry a different shape with these helmets (a mask few players wear, on a value many players
+    held). ``slots``: those values. ``confirmed``: who wears the new shape, by photo. ``typical``: men without a photo
+    who get the usual mask of their position (only values in ``TYPICAL_REUSED``). ``stock``: the rosters made before
+    the change, and the value that keeps the look of each player who is on neither list."""
+    document = json.loads((REUSED_PATH if path is None else Path(path)).read_text(encoding="utf-8"))
+    require(document.get("schema") == REUSED_SCHEMA, "foreign reused mask list")
+    slots = set(document["slots"])
+    require(all(r[3] in slots for r in document["confirmed"]), "a confirmed wearer has a value that was not reused")
+    require(all(r[3] in TYPICAL_REUSED for r in document.get("typical", [])), "a player without a photo has a rare mask")
+    for stock in document["stock"]:
+        require(all(old in slots and new not in slots and 0 <= new < len(MASK_CHUNKS)
+                    for _pool, _index, _key, old, new in stock["rows"]), f"stock roster {stock['name']}: bad row")
+    return document
+
+
+def reused_strangers(document, reused: Mapping[str, Any] | None = None) -> list[tuple]:
+    """Players of a roster who hold a reused value without being a listed wearer: [(pool, index, last, value)]."""
+    reused = load_reused() if reused is None else reused
+    slots = set(reused["slots"])
+    wearers = {(pool, index, _name_key(last), value) for pool, index, last, value in [*reused["confirmed"], *reused.get("typical", [])]}
+    out = []
+    for p in document.players:
+        value = p.record.get("face_mask")
+        if value in slots and (p.pool, p.index, _name_key(p.last), value) not in wearers:
+            out.append((p.pool, p.index, p.last, value))
+    return out
+
+
+def plan_reused(document, reused: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """The writes that keep a stock roster's look. Only a roster in which the listed players still hold their stock
+    values is touched, and only those players; a newer roster or the user's own choices are left alone."""
+    reused = load_reused() if reused is None else reused
+    players = {(p.pool, p.index): p for p in document.players}
+    best = {"stock": None, "writes": []}
+    for stock in reused["stock"]:
+        writes = []
+        for pool, index, key, old, new in stock["rows"]:
+            p = players.get((pool, index))
+            if p is not None and _name_key(p.last) == key and p.record.get("face_mask") == old:
+                writes.append((p.offset, new))
+        if len(writes) >= REUSED_FLOOR * len(stock["rows"]) and len(writes) > len(best["writes"]):
+            best = {"stock": stock["name"], "writes": writes}
+    return best
+
+
+def compile_reused(resource: bytes, reused: Mapping[str, Any] | None = None) -> tuple[bytes, dict[str, Any]]:
+    from . import nfl2k5_roster_records as rr
+    head = rr.RESOURCE_HEADER_SIZE
+    document = rr.RosterDocument(resource[head:], base=0, source="image", resource_header=resource[:head])
+    plan = plan_reused(document, reused)
+    out = bytearray(resource)
+    for offset, value in plan["writes"]:
+        _set_field(out, head + offset, "face_mask", value)
+    return bytes(out), {"stock": plan["stock"], "moved": len(plan["writes"])}
+
+
+def apply_reused(path: Path | str) -> dict[str, Any]:
+    """Main roster of the image, face mask field only (see ``plan_reused``)."""
+    from . import nfl2k5_roster_records as rr
+    with _outer_image()(str(path), writable=True) as archive:
+        entry = rr._entry(archive)
+        before = archive.read(entry.virtual_offset, entry.size)
+        after, receipt = compile_reused(before)
+        if after != before:
+            archive.write(entry.virtual_offset, after)
+            require(archive.read(entry.virtual_offset, entry.size) == after, "reused masks: write-back differs")
+    return receipt
+
+
 # ------------------------------------------------------------------------------------------------ pins
 
 def record_pins(outer3_retail: bytes, document: Mapping[str, Any] | None = None, mode: str = "revolution") -> dict[str, Any]:
@@ -956,6 +1068,8 @@ def apply_to_image(path: Path | str, *, mode: str = "revolution",
                 require(archive.read(e.virtual_offset, e.size) == new, f"historic outer {outer}: write-back differs")
                 receipt["historic"].append({"outer": outer, "records": len({r[0] for r in rows}),
                                             "changed_bytes": len(spans)})
+    if mode == "revolution":        # the shells and masks of the Studio's option; the lab mode keeps the older masks
+        receipt["reused_masks"] = apply_reused(path)
     say("Modern helmets: done", 2, 2)
     receipt["status"] = image_status(path, mode)
     require(receipt["status"] == "applied", "Modern helmets: the image read-back is not applied")

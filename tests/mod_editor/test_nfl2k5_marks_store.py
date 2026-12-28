@@ -50,7 +50,7 @@ class StoreFixture:
 
 
 class StoreTests(StoreFixture, unittest.TestCase):
-    def test_registration_retains_only_marks_and_provenance_and_checks_all_ten_features(self):
+    def test_registration_retains_only_marks_and_provenance_and_checks_every_feature(self):
         source = store.register_pack(self.pack)
         folder = Path(source["folder"])
         self.assertEqual(store.registered_source(), source)
@@ -61,7 +61,7 @@ class StoreTests(StoreFixture, unittest.TestCase):
         self.assertEqual({p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()},
                          set(marks.ASSETS) | {"manifest.json", "source.json"})
         features = {r["feature"] for r in marks.CATALOG.values()}
-        self.assertEqual(len(features), 10)
+        self.assertEqual(len(features), 15)       # a new user of the logo pack is added here on purpose
         for feature in features:
             marks.validate_feature(feature)
         for name in marks.ASSETS:
@@ -236,8 +236,21 @@ class GuiTests(StoreFixture, unittest.TestCase):
                 panel.official_marks_import_button.click()
                 self.wait(lambda: panel._marks_task is not None)
             self.assertIn("SOFTDRINK 2K28 logos, saved on", panel.official_marks_status.text())
+            self.assertNotIn("do not fit this version", panel.official_marks_status.text())
             for key in features:
                 self.assertTrue(panel._boxes()[key].isEnabled(), key)
+            # saved by an older Studio, whose pack had fewer pictures: the page said "saved" beside "pack missing"
+            manifest = Path(store.registered_root()) / "manifest.json"
+            whole = manifest.read_text(encoding="utf-8")
+            older = json.loads(whole)
+            older["marks"].pop(next(iter(marks.ASSETS)))
+            manifest.write_text(json.dumps(older), encoding="utf-8")
+            panel._official_marks_pack_changed()
+            for words in ("logos, saved on", "do not fit this version", "Home page", "From a SOFTDRINK pack..."):
+                self.assertIn(words, panel.official_marks_status.text())
+            self.assertFalse(any(panel._boxes()[key].isEnabled() for key in features))
+            manifest.write_text(whole, encoding="utf-8")
+            panel._official_marks_pack_changed()
             panel.official_marks_pack_field.setText(str(self.root / "missing"))
             self.assertIn("Chosen logo folder", panel.official_marks_status.text())
             for key in features:

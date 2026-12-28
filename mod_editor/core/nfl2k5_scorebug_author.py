@@ -810,7 +810,9 @@ class Document:
             value = _luminance(render_layer(self.layers[name], name, 1))
             if value is not None and value > 0.72:
                 warnings.append(f"The {LAYER_TITLES[name].lower()} is very light. The game writes white text there.")
-        if not estimate["fits"]:
+        if estimate["fits"] is None:
+            warnings.append("The size could not be estimated, because the Python package numpy is not installed.")
+        elif not estimate["fits"]:
             warnings.append("Too detailed for the game's scorebar slot. Simplify blends, use fewer colours or lower the colour limit.")
         elif estimate["estimated_bytes"] > SLOT_BODY_BYTES * SLOT_WARNING_RATIO:
             warnings.append("Close to the game's scorebar slot limit. The build's exact check may still refuse it.")
@@ -893,7 +895,10 @@ def slot_estimate(atlas) -> dict:
     indices = {colour: index for index, colour in enumerate(palette)}
     linear = bytes(indices[colour] for colour in pixels)
     body = bytes(SLOT_HEADER_BYTES) + tx.swizzle_2d(linear, 64, 64, 1) + palettes.palette_bytes(palette)
-    stream = fill.compress_optimal(body, stream_tag=SLOT_STREAM_TAG, offset_bits=SLOT_OFFSET_BITS)
+    try:
+        stream = fill.compress_optimal(body, stream_tag=SLOT_STREAM_TAG, offset_bits=SLOT_OFFSET_BITS)
+    except ModuleNotFoundError:      # numpy is not installed: the packer needs it, this page's preview does not
+        return {"estimated_bytes": None, "budget_bytes": SLOT_BODY_BYTES, "fits": None, "colours": len(palette)}
     needed = len(stream) + SLOT_HEADER_ALLOWANCE
     return {"estimated_bytes": needed, "budget_bytes": SLOT_BODY_BYTES, "fits": needed <= SLOT_BODY_BYTES,
             "colours": len(palette)}

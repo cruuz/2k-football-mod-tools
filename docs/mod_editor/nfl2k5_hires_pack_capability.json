@@ -37,7 +37,7 @@
       "xemu-64 is experimental and unwitnessed. Over-ceiling modeled allocations refuse with exact required and excess bytes. Under-ceiling does not prove whole-game fit and reports null headroom. xemu-128 and 4x texture output refuse."
     ],
     "portme": [
-      "Run Noah's native versus 2x artwork comparisons at xemu rendering scales 1x, 2x and 4x, including full-game memory and lifecycle checks."
+      "Run the owner's native versus 2x artwork comparisons at xemu rendering scales 1x, 2x and 4x, including full-game memory and lifecycle checks."
     ],
     "public_distribution": {
       "game_data": "never-bundle-retail-data",

@@ -50,7 +50,8 @@ recomputed by the season-length module's ``apply``):
    unsaved seed table, fills DIV slot 2c (away = lowest survivor) and 2c+1 (higher seed at home),
    the conference games and the Super Bowl exactly like retail.  Rows come from the stage table's
    Season week count (``.rdata`` 0x5151C4: 17 retail, 18 with the season-length patch).
-4. ``FUN_002476c0`` jumps to a cave loop over six wild-card games and four divisional hosts.
+4. ``FUN_002476c0`` jumps to a cave routine that looks for the team among the known teams of the wild-card
+   and divisional rows (retail compares team numbers, and an unfilled place holds number 0, the 49ers).
 5. The two seed-compare chains (0x133180 and 0x133F08, 68 bytes each) become loops that also test
    the seventh seed; "not in" becomes 7 (``and ebx,6`` -> 7 at 0x132F01, ``cmp esi,6`` -> 7 at
    0x133212 / 0x13324F / 0x133F75); the clinch levels become 4 = #1 seed (home field and the only
@@ -88,6 +89,7 @@ FN_GAME_TYPE = 0x000C4FD0       # (week, slot) -> eax = record type (3 = played,
 FN_WINNER = 0x000C5190          # (week, slot) -> eax = winning team
 FN_HOME = 0x000C4E00            # (week, slot) -> eax = home team
 FN_AWAY = 0x000C4E20            # (week, slot) -> eax = away team
+FN_FIND = 0x000C6920            # (team, week) -> eax = the slot of the team's game among the known teams, 0xFFFF = none
 FN_WRITE_RECORD = 0x000C6900    # (week, slot, [esp+4] = record*) memcpy 8   ret 4
 FN_SEED_STORE = 0x000C7320      # ecx = team, edx = index -> the 12-entry seed table (saved)
 
@@ -167,6 +169,7 @@ class Site:
     retail: bytes
     patched: bytes
     note: str
+    legacy: bytes = b""     # earlier patched bytes that still read as applied
 
     @property
     def size(self) -> int:
@@ -763,41 +766,28 @@ def cave_asm() -> _Asm:
     a.b("c3")                            # ret
 
     # ---- in_bracket14: ecx = team -> eax = 1 when the team is in the bracket ------------------------
+    # The game's own search asks per side whether the team is known.  An unfilled place holds team
+    # number 0, a real team (the 49ers), so the numbers alone answer wrong.  Divisional visitors come
+    # out of the wild-card row, so asking for both sides of the divisional row adds nobody.
     a.label("in_bracket")
-    a.b("565753")                        # push esi; push edi; push ebx
+    a.b("5657")                          # push esi; push edi
     a.b("8bf1")                          # mov esi,ecx
     _stage_row(a, "3d")                  # movzx edi,byte [stage]
-    a.b("33db")                          # xor ebx,ebx
-    a.label("inb_wc")
-    a.b("8bcf")                          # mov ecx,edi
-    a.b("8bd3")                          # mov edx,ebx
-    a.call(FN_HOME)
-    a.b("3bc6")                          # cmp eax,esi
-    a.j8("74", "inb_yes")
-    a.b("8bcf")                          # mov ecx,edi
-    a.b("8bd3")                          # mov edx,ebx
-    a.call(FN_AWAY)
-    a.b("3bc6")                          # cmp eax,esi
-    a.j8("74", "inb_yes")
-    a.b("43")                            # inc ebx
-    a.b("83fb06")                        # cmp ebx,6
-    a.j8("7c", "inb_wc")
-    a.b("33db")                          # xor ebx,ebx
-    a.label("inb_div")
-    a.b("8d4f01")                        # lea ecx,[edi+1]
-    a.b("8bd3")                          # mov edx,ebx
-    a.call(FN_HOME)
-    a.b("3bc6")                          # cmp eax,esi
-    a.j8("74", "inb_yes")
-    a.b("43")                            # inc ebx
-    a.b("83fb04")                        # cmp ebx,4
-    a.j8("7c", "inb_div")
+    a.b("8bd7")                          # mov edx,edi            ; wild-card row
+    a.call(FN_FIND)
+    a.b("3dffff0000")                    # cmp eax,0xffff
+    a.j8("75", "inb_yes")
+    a.b("8bce")                          # mov ecx,esi
+    a.b("8d5701")                        # lea edx,[edi+1]        ; divisional row: number 1 waits there
+    a.call(FN_FIND)
+    a.b("3dffff0000")                    # cmp eax,0xffff
+    a.j8("75", "inb_yes")
     a.b("33c0")                          # xor eax,eax
     a.j8("eb", "inb_out")
     a.label("inb_yes")
     a.b("b801000000")                    # mov eax,1
     a.label("inb_out")
-    a.b("5b5f5e")                        # pop ebx; pop edi; pop esi
+    a.b("5f5e")                          # pop edi; pop esi
     a.b("c3")                            # ret
     a.label("end")
     return a
@@ -808,6 +798,19 @@ def cave_bytes() -> bytes:
     code = a.assemble()
     _require(len(code) <= CAVE_SIZE, f"cave is {len(code)} bytes, over {CAVE_SIZE}")
     return code + b"\xcc" * (CAVE_SIZE - len(code))
+
+
+# in_bracket14 as every release up to beta 81 wrote it: it compared team numbers without asking whether the
+# place was filled.  Discs built with it still read as applied.
+EARLIER_IN_BRACKET = bytes.fromhex(
+    "5657538bf10fb63dc451510033db8bcf8bd3e858ecd9ff3bc6742d8bcf8bd3e86becd9ff3bc674204383fb067ce033db"
+    "8d4f018bd3e835ecd9ff3bc6740a4383fb047cec33c0eb05b8010000005b5f5ec3"
+)
+
+
+def earlier_cave_bytes() -> bytes:
+    head = cave_bytes()[: cave_labels()["in_bracket"] - CAVE_VA] + EARLIER_IN_BRACKET
+    return head + b"\xcc" * (CAVE_SIZE - len(head))
 
 
 def cave_labels() -> dict[str, int]:
@@ -920,11 +923,11 @@ def sites(calendar: Sequence[tuple[int, int, int, int]] = CALENDAR_2026_14) -> t
              "divisional round, own 13 kickoff records, rejoins the retail tail"),
         Site("advance_cave", CAVE_VA, RETAIL_CAVE, cave_bytes(),
              "dead FUN_00325e70: advance14 (reseeded divisional/conference/Super Bowl fill), seed_of, "
-             "in_bracket14"),
+             "in_bracket14", earlier_cave_bytes()),
         Site("advance_hook", DISPATCH_VA, RETAIL_DISPATCH_HEAD, _jmp_to(DISPATCH_VA, labels["advance"]),
              "FUN_00247690 -> jmp advance14 (the seven retail fillers become dead code)"),
         Site("in_bracket_hook", IN_BRACKET_VA, RETAIL_IN_BRACKET_HEAD, _jmp_to(IN_BRACKET_VA, labels["in_bracket"]),
-             "FUN_002476c0 -> jmp in_bracket14 (six wild-card games, four divisional hosts)"),
+             "FUN_002476c0 -> jmp in_bracket14 (known teams of the wild-card and divisional rows)"),
         Site("clinch_chain", CLINCH_CHAIN_VA, RETAIL_CLINCH_CHAIN, chain_bytes(CLINCH_CHAIN_VA, "6c", "24", "2d"),
              "FUN_00132ed0: seed lookup loop over seeds 1..6 plus the seventh; 7 = not in"),
         Site("clinch_mode_mask", CLINCH_MODE_MASK_VA, bytes.fromhex("83e306"), bytes.fromhex("83e307"),

@@ -151,21 +151,23 @@ class FrontendTests(unittest.TestCase):
                 self.assertEqual(m.get(m.state + 2676), 0)
                 self.assertIn(("notice", "Roster is full."), m.events)
 
-    def test_signed_but_invalid_career_shows_error_and_keeps_entry_usable(self):
+    def test_an_invalid_career_or_a_league_shows_the_error_and_keeps_entry_usable(self):
         from tests.mod_editor.test_nfl2k5_my_career_inline import block_for
         from tests.nfl2k5_my_career_fixture import draft_save
         source = draft_save()
         bad = source + block_for(source)[:-1] + b"\xff"
-        with Machine(self.payload) as m:
-            self.enter(m)
-            m.native_load(bad)
-            self.assertIn(("notice", "Career load failed."), m.events)
-            self.assertEqual(m.get(m.state), 0)
-            self.assertEqual(m.top(), m.labels["entry_menu"])
-            m.dialog_answer = 1
-            m.select(0)
-            self.assertEqual(m.get(mode.EXTRA_VA), 0)
-            self.assertEqual(m.top(), m.labels["entry_menu"])
+        # b82: the list shows the leagues too; the sentence has to be true for a sound league as well as for a damaged career
+        for picked in (bad, source):
+            with self.subTest(size=len(picked)), Machine(self.payload) as m:
+                self.enter(m)
+                m.native_load(picked)
+                self.assertIn(("notice", "Not a valid career."), m.events)
+                self.assertEqual(m.get(m.state), 0)
+                self.assertEqual(m.top(), m.labels["entry_menu"])
+                m.dialog_answer = 1
+                m.select(0)
+                self.assertEqual(m.get(mode.EXTRA_VA), 0)
+                self.assertEqual(m.top(), m.labels["entry_menu"])
 
     def test_invalid_team_count_and_confirmation_cancel_leave_no_partial_franchise(self):
         with Machine(self.payload) as m:

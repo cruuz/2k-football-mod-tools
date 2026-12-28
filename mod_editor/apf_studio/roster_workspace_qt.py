@@ -104,7 +104,7 @@ class RosterReservePlanner(QWidget):
         self.open_button.setObjectName("secondaryButton")
         self.open_button.setEnabled(True)
         self.open_button.setToolTip(
-            "Load your APF game first — Open needs a source. Click still explains."
+            "Load your APF game first — Open needs a source."
         )
         self.open_button.setProperty(
             "disableReason",
@@ -115,7 +115,7 @@ class RosterReservePlanner(QWidget):
         self.save_button.setObjectName("primaryButton")
         self.save_button.setEnabled(True)
         self.save_button.setToolTip(
-            "Load your APF game first — Save needs a source. Click still explains."
+            "Load your APF game first — Save needs a source."
         )
         self.save_button.setProperty(
             "disableReason",
@@ -166,7 +166,7 @@ class RosterReservePlanner(QWidget):
         self.assign_button.setObjectName("primaryButton")
         # Never silent-gray at construction.
         _reserve_boot = (
-            "Select a reserve slot (43–53) first. Assign/Clear stay clickable."
+            "Select a reserve slot (43–53) first."
         )
         self.assign_button.setEnabled(True)
         self.assign_button.setToolTip(_reserve_boot)
@@ -195,7 +195,7 @@ class RosterReservePlanner(QWidget):
             self.team.setEnabled(False)
             load_tip = (
                 "Load your APF game first. Reserve planner Open/Save needs a "
-                "source. Click still explains — buttons stay clickable."
+                "source."
             )
             self.open_button.setEnabled(True)
             self.save_button.setEnabled(True)
@@ -346,7 +346,6 @@ class RosterReservePlanner(QWidget):
             self.player.setEnabled(False)
             tip = (
                 "Select a reserve row (slots 43–53) after loading your APF game. "
-                "Click still explains — Assign/Clear stay clickable."
                 if self.facade.source_ready
                 else "Load your APF game first, then select a reserve slot 43–53."
             )

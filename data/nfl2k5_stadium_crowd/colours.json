@@ -1,0 +1,220 @@
+{
+ "schema": "nfl2k5_stadium_crowd/v1",
+ "source": "data/nfl2k5_scorebug_sprite/team_colors_official_2026.json (2026 Record and Fact Book, NFL.com club logo files)",
+ "clubs": {
+  "00": {
+   "first": "#97233F",
+   "second": "#000000",
+   "mix": "FGDSFWFDFWKF"
+  },
+  "01": {
+   "first": "#A71930",
+   "second": "#000000",
+   "mix": "FGDFFWFFFWKF"
+  },
+  "02": {
+   "first": "#24135F",
+   "second": "#000000",
+   "mix": "FGDSFWFFFWKF"
+  },
+  "03": {
+   "first": "#00338D",
+   "second": "#C60C30",
+   "mix": "FGDSFWFWFWKF"
+  },
+  "04": {
+   "first": "#0085CF",
+   "second": "#000000",
+   "mix": "FGDSFWFFFWKF"
+  },
+  "05": {
+   "first": "#0B162A",
+   "second": "#E64100",
+   "mix": "FGDSFWFFFWKF"
+  },
+  "06": {
+   "first": "#FB4F14",
+   "second": "#000000",
+   "mix": "FGDSFWFFFWKF"
+  },
+  "07": {
+   "first": "#002244",
+   "second": "#869397",
+   "mix": "FGDSFWFFFWKF"
+  },
+  "08": {
+   "first": "#FC4C02",
+   "second": "#0A2343",
+   "mix": "FGDSFWFDFWKF"
+  },
+  "09": {
+   "first": "#0076B6",
+   "second": "#B0B7BC",
+   "mix": "FGDSFWFFFWKF"
+  },
+  "10": {
+   "first": "#1C5A3C",
+   "second": "#FFB612",
+   "mix": "FFDSFWFWFWKF"
+  },
+  "11": {
+   "first": "#013369",
+   "second": "#FFFFFF",
+   "mix": "FGDSFWFFFWKF"
+  },
+  "12": {
+   "first": "#006778",
+   "second": "#D7A22A",
+   "mix": "FGDSFWFDFWKF"
+  },
+  "13": {
+   "first": "#E31837",
+   "second": "#FFB612",
+   "mix": "FFDSFWFFFWKF",
+   "in_stands": "#E3221F"
+  },
+  "14": {
+   "first": "#008E97",
+   "second": "#FC4C02",
+   "mix": "FGDSFWFWFWKF"
+  },
+  "15": {
+   "first": "#4F2683",
+   "second": "#E9E6EE",
+   "mix": "FFDSSWFFFWKF"
+  },
+  "16": {
+   "first": "#002244",
+   "second": "#C60C30",
+   "mix": "FGDSFWFDFWKF"
+  },
+  "17": {
+   "first": "#000000",
+   "second": "#D3BC8D",
+   "mix": "FFDSFWFFFWKF"
+  },
+  "18": {
+   "first": "#0B2265",
+   "second": "#A71930",
+   "mix": "FGDSFWFFFWKF"
+  },
+  "19": {
+   "first": "#115740",
+   "second": "#FFFFFF",
+   "mix": "FGDSFWFFFWKF"
+  },
+  "20": {
+   "first": "#000000",
+   "second": "#C8C7C7",
+   "mix": "FGDSFWFDFWKF"
+  },
+  "21": {
+   "first": "#004851",
+   "second": "#A2AAAD",
+   "mix": "FGDSFWFFFWKF"
+  },
+  "22": {
+   "first": "#000000",
+   "second": "#FFB612",
+   "mix": "FGDSFWFDFWKF"
+  },
+  "23": {
+   "first": "#003594",
+   "second": "#FFD100",
+   "mix": "FFDSFWFWFWKF"
+  },
+  "24": {
+   "first": "#0080C6",
+   "second": "#FFC20E",
+   "mix": "FFDSFWFWFWKF"
+  },
+  "25": {
+   "first": "#AA0000",
+   "second": "#B3995D",
+   "mix": "FFDSFWFFFWKF"
+  },
+  "26": {
+   "first": "#002244",
+   "second": "#69BE28",
+   "mix": "FGDFFWFFFWKF"
+  },
+  "27": {
+   "first": "#A71930",
+   "second": "#322F2B",
+   "mix": "FFDSFWFFFWKF"
+  },
+  "28": {
+   "first": "#4495D2",
+   "second": "#D50A0A",
+   "mix": "FFDSFWFWFWKF"
+  },
+  "29": {
+   "first": "#5A1414",
+   "second": "#FFB612",
+   "mix": "FGDSFWFWFWKF",
+   "in_stands": "#701A22"
+  },
+  "30": {
+   "first": "#311D00",
+   "second": "#FF3C00",
+   "mix": "FGDSSWFDFWKF"
+  },
+  "37": {
+   "first": "#021018",
+   "second": "#EB0028",
+   "mix": "FGDSFWFDFWKF"
+  }
+ },
+ "master_sha256": {
+  "dp001": "cd4653d354e80110efeb37e47aee5c7655ba12f6d5df367ff7ecdc57965d3e2f",
+  "dp002": "225ab9ee528529a0878730fceca15260a04e8138f91ec1855660fdb0d750d208",
+  "dp003": "1696acb497c223cca3b4f3ca51849e360ceacf6c52128d6c7daa26a8d5264beb",
+  "dp004": "eb1227e55a52ce8b4a471ba22e9e0bca786421a82bbc0779529688ec20aab394",
+  "dp005": "7fac64f3529d99770aa19a9f7eb6956f0bcf46c8532e172ab6455c7f413cfa80",
+  "dp006": "e12e8a0b60808e998cfa5594a0521c6d8a1dcfa4a480618e57ee8900bd417b04",
+  "dp011": "5d7e9e24441baed96cb82a824da505b9217a6054e5e80e41047dfce516b00138",
+  "dp012": "5faf05e4e66d36b7906ab2cbfd291aafd419b5c0524d1d7ffae54272bb6f58e4",
+  "dp013": "53ab52ddeca2f861cd09aadca4bd314394aa37d51787b25f27c26ebf0893ad59",
+  "dp014": "96badf8af760b2ddc660a2f0bde66096f1c5968e6ea7cc5a1783bd2f3a3ac344",
+  "dp015": "72bc2c6f99ed4a646e71951c8263430a29c916a1a20140238db9876d85ca08af",
+  "dp016": "314348727d7faa43a8a6bdba571796aab1222bd93f01912f760f7603fd2c9ff6",
+  "rp001": "cd4653d354e80110efeb37e47aee5c7655ba12f6d5df367ff7ecdc57965d3e2f",
+  "rp002": "225ab9ee528529a0878730fceca15260a04e8138f91ec1855660fdb0d750d208",
+  "rp003": "b1fe8bde3f757d66b428e33eaaa0c4bdda2a3e1431c372fbbe9de12af27486ba",
+  "rp004": "fae26d3bdbcf8f72b35c03c207d210f6da162254628a81c570661ee8db4b87b2",
+  "rp005": "592f8468b06e9bc57455ffc425652c54f8cbde24892a9cd5b8bf0d53b732aa02",
+  "rp006": "2be64060cfd3a86598a0c19f386e16c177680867e7ee3b3258553f577734f95d",
+  "rp011": "3b2c54d6df0cf8b34aa2ae7c7dcc1db7b31b671108ff0a21a352da08d254fbe2",
+  "rp012": "cc99d481c22d4a322f02a9d9ce12e640a89260c159ca7426dd597a39a6cb548b",
+  "rp013": "78b203f09709ad836c038d9de35a442a8e603607112846a3bb80fcc95cd7d261",
+  "rp014": "8ed3b999a50580338ef211d5c259f47d89f8ce32aaaf411ac49855baa7c1345b",
+  "rp015": "5d78a4298d9251141310ba31494b4f19578a22387dcad0678c773cec5671c3d4",
+  "rp016": "ba54a394889a25cca295aa1d6ead46922a4e2ca04d9589cbcd6adda0eac30cc2"
+ },
+ "labels_sha256": {
+  "dp001": "3fe89ed8ea81542e4f601c106bb9603be01ebef87e8ad3ad7725ce4dfc2b2bdb",
+  "dp002": "e8a3f510fa5cf5001c1773e41f8224a5afb8c917a846a32e91d5ac1e06700c93",
+  "dp003": "04a9cdffef8a04d28252a7700a00fa97c14224efc26aa30b981e06c2baae63e3",
+  "dp004": "1f4d7d33e2f333a561d2ae3166193b0a2cb8bfbdf7b82ebfe6071f5f6e1f16ba",
+  "dp005": "a0d3670e68626f0695080d534952561c41794e028736bf1d3342eb10a8b48ee3",
+  "dp006": "22d792a8458256bdeb3779ff897d643857c6195828c57a12b12723640ab8df86",
+  "dp011": "0b180bd5a87c02bc7daf460049b7cdb3723b59d82962c43e8bfc8800ed3dc4dc",
+  "dp012": "38c2700b3ba6db3d2707a1d103b6ce2a1f801c718689efea6eed4ef563bd774b",
+  "dp013": "0d2ceaac525ae206ed63903b13032b701431f5df75a951576bceaad36a85181f",
+  "dp014": "d430b1e4a7892a187c41e68cdcaa12796a9d959274996b61a3549e7d74e85f89",
+  "dp015": "067f39e029149d271d9fde6337ce666e8f2c5637aab3eaf6659ded41c9606743",
+  "dp016": "688593225fe1fcf31c39f43f3d4aa82dffc1c85cabbc861ede3ea373cc97c74c",
+  "rp001": "3fe89ed8ea81542e4f601c106bb9603be01ebef87e8ad3ad7725ce4dfc2b2bdb",
+  "rp002": "3e34435d9307711c1aff0ab46bb84c9c3fe574e028335ead749e9f582fba24ab",
+  "rp003": "04a9cdffef8a04d28252a7700a00fa97c14224efc26aa30b981e06c2baae63e3",
+  "rp004": "6c07aba1d27d8c1b79abdb768855efd716db8777757c34602af373acd1ba199e",
+  "rp005": "30198fc97b8aba25fc908de6e5dfca95bfd2d574e237b448578a6f8e4d5da4f8",
+  "rp006": "5f056f0497f6f322617bbd25a8f655b58c1fab4c0ef142c24592e6c8fac378b2",
+  "rp011": "6777ffa9a1679a6b122e9ddaa4245eac610cd2c9360b62064019d3cfbc7ceb46",
+  "rp012": "dfd2aa0ba730d1d04bc213a48a7051232f194211ce7ca7aa13594f8d9b0568e9",
+  "rp013": "04a9cdffef8a04d28252a7700a00fa97c14224efc26aa30b981e06c2baae63e3",
+  "rp014": "08342aa0ae15c1e602431da84ed95edf0f4725759b5257036505fb43ba54abcf",
+  "rp015": "067f39e029149d271d9fde6337ce666e8f2c5637aab3eaf6659ded41c9606743",
+  "rp016": "236d65467d5c0e7b0bdfa8f31418a68bcdd666962a9ea8275a576902880aab35"
+ }
+}

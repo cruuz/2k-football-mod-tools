@@ -117,6 +117,8 @@ def allocation(payload):
 
 
 def _state(payload):
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     require(space.status(payload) != "foreign", "Foreign executable geometry or digest")
     require(pools.status(payload) == "applied", "Complete modern pools are required")
     table = modern.layout_table(payload)

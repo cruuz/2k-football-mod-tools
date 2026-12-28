@@ -1,7 +1,7 @@
 """Reviewed replication tool and metadata source identities; refreshed by repin.py."""
 PINS = {
     "tools/scorebug_sprite/live.py": "1891b6e792b99cc7725cd8bd630ca2ac6deadfd8c1a90590767d135e964567a4",
-    "mod_editor/core/nfl2k5_scorebug_teams.py": "95f27e3a4320488b98bc5dc6236b70b881299ee91813a588e7ff62ddedd1c09f",
+    "mod_editor/core/nfl2k5_scorebug_teams.py": "dc71d9cf2087f1973ba999274112ed9c1aa3ec5368a779bfa343eaabc9e13538",
     "tools/scorebug_sprite/gpu.py": "cbcf8feb70dac124072b0ee6db19ea59016dcd26eb26cedf4d3c161217206b36",
     "tools/scorebug_sprite/xemu_model.py": "1b97da7ecdf4e0fe19d6a1d7ea41ff3110810f14777da88f3ca94e18e1f110b3",
     "tools/scorebug_sprite/neutral_template.py": "fddad8bd118b3321b24eb3df67719f9f2c392ad36f6cf91811bc3af4e8dba35b",

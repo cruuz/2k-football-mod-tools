@@ -1,0 +1,901 @@
+{
+ "schema": "nfl2k5_captain_patch/colours/v1",
+ "colours": {
+  "white": [
+   244,
+   244,
+   246
+  ],
+  "gold": [
+   255,
+   200,
+   50
+  ],
+  "gold_star": [
+   250,
+   196,
+   48
+  ],
+  "black": [
+   24,
+   24,
+   29
+  ],
+  "dark": [
+   26,
+   28,
+   40
+  ],
+  "orange": [
+   251,
+   79,
+   20
+  ],
+  "cards_red": [
+   160,
+   28,
+   50
+  ],
+  "cards_letter": [
+   168,
+   26,
+   48
+  ],
+  "berry": [
+   190,
+   40,
+   84
+  ],
+  "ravens_purple": [
+   52,
+   30,
+   116
+  ],
+  "bills_royal": [
+   14,
+   52,
+   162
+  ],
+  "bears_navy": [
+   17,
+   28,
+   60
+  ],
+  "cowboys_navy": [
+   18,
+   34,
+   84
+  ],
+  "broncos_navy": [
+   10,
+   35,
+   66
+  ],
+  "lions_blue": [
+   0,
+   112,
+   182
+  ],
+  "packers_green": [
+   26,
+   52,
+   42
+  ],
+  "texans_red": [
+   196,
+   22,
+   44
+  ],
+  "colts_blue": [
+   6,
+   56,
+   150
+  ],
+  "chiefs_red": [
+   200,
+   22,
+   46
+  ],
+  "chargers_powder": [
+   58,
+   140,
+   208
+  ],
+  "chargers_navy": [
+   22,
+   40,
+   120
+  ],
+  "rams_royal": [
+   4,
+   52,
+   150
+  ],
+  "dolphins_aqua": [
+   0,
+   122,
+   132
+  ],
+  "vikings_purple": [
+   66,
+   36,
+   132
+  ],
+  "patriots_navy": [
+   16,
+   34,
+   66
+  ],
+  "patriots_red": [
+   188,
+   22,
+   44
+  ],
+  "giants_blue": [
+   12,
+   40,
+   112
+  ],
+  "jets_green": [
+   16,
+   84,
+   62
+  ],
+  "seahawks_navy": [
+   10,
+   34,
+   64
+  ],
+  "bucs_red": [
+   200,
+   16,
+   38
+  ],
+  "bucs_orange": [
+   236,
+   106,
+   22
+  ],
+  "titans_blue": [
+   16,
+   90,
+   168
+  ],
+  "titans_navy": [
+   16,
+   34,
+   76
+  ],
+  "storm_blue": [
+   58,
+   78,
+   124
+  ],
+  "commanders_burgundy": [
+   104,
+   18,
+   38
+  ],
+  "browns_brown": [
+   54,
+   28,
+   12
+  ],
+  "giants_crimson": [
+   136,
+   20,
+   46
+  ],
+  "giants_red": [
+   190,
+   34,
+   58
+  ]
+ },
+ "schemes_note": "cloth, letter, stars, then letter and stars from the fifth season on",
+ "schemes": {
+  "black": [
+   "black",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "ravens": [
+   "ravens_purple",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "bills": [
+   "bills_royal",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "bears": [
+   "bears_navy",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "cowboys": [
+   "cowboys_navy",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "packers": [
+   "packers_green",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "texans": [
+   "texans_red",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "colts": [
+   "colts_blue",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "chiefs": [
+   "chiefs_red",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "chargers_powder": [
+   "chargers_powder",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "chargers_navy": [
+   "chargers_navy",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "rams": [
+   "rams_royal",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "dolphins": [
+   "dolphins_aqua",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "vikings": [
+   "vikings_purple",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "patriots_navy": [
+   "patriots_navy",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "patriots_red": [
+   "patriots_red",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "giants": [
+   "giants_blue",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "jets": [
+   "jets_green",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "seahawks": [
+   "seahawks_navy",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "bucs": [
+   "bucs_red",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "titans": [
+   "titans_blue",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "commanders": [
+   "commanders_burgundy",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "browns": [
+   "browns_brown",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "cards_red": [
+   "cards_red",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "lions_blue": [
+   "lions_blue",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "lions_white": [
+   "lions_blue",
+   "white",
+   "white",
+   "gold",
+   "gold_star"
+  ],
+  "falcons": [
+   "black",
+   "white",
+   "white",
+   "gold",
+   "gold_star"
+  ],
+  "cards_white": [
+   "white",
+   "cards_letter",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "cards_black": [
+   "black",
+   "white",
+   "berry",
+   "texans_red",
+   "texans_red"
+  ],
+  "bengals_white": [
+   "white",
+   "orange",
+   "orange",
+   "orange",
+   "orange"
+  ],
+  "bengals_dark": [
+   "black",
+   "white",
+   "orange",
+   "orange",
+   "orange"
+  ],
+  "broncos_orange": [
+   "orange",
+   "white",
+   "dark",
+   "broncos_navy",
+   "dark"
+  ],
+  "broncos_navy": [
+   "broncos_navy",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "bucs_orange": [
+   "bucs_orange",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "bengals_orange": [
+   "orange",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "jaguars_cream": [
+   "white",
+   "black",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "patriots_storm": [
+   "storm_blue",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "titans_navy": [
+   "titans_navy",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "giants_road": [
+   "giants_crimson",
+   "white",
+   "gold_star",
+   "gold",
+   "gold_star"
+  ],
+  "giants_white": [
+   "white",
+   "giants_red",
+   "giants_blue",
+   "giants_blue",
+   "giants_blue"
+  ]
+ },
+ "rules_note": "club code, kit (h/a plus style, h or a alone = every style of that side, * = the rest), scheme, where it was seen; the first match wins",
+ "rules": [
+  [
+   "00",
+   "h6",
+   "cards_black",
+   "photo ARI_12; five or more seasons: Baker, ARI_13"
+  ],
+  [
+   "00",
+   "a6",
+   "cards_black",
+   "photo ARI_12; five or more seasons: Baker, ARI_13"
+  ],
+  [
+   "00",
+   "a",
+   "cards_white",
+   "photo ARI_03, also five or more seasons (Baker)"
+  ],
+  [
+   "00",
+   "*",
+   "cards_red",
+   "photos ARI_10, ARI_11; sand jersey not seen"
+  ],
+  [
+   "01",
+   "*",
+   "falcons",
+   "photos ATL_11, ATL_15 in white; home not seen"
+  ],
+  [
+   "02",
+   "*",
+   "ravens",
+   "photos BAL_02 in white, season/BAL_11n in purple"
+  ],
+  [
+   "03",
+   "*",
+   "bills",
+   "blue: photos BUF_015, BUF_060; white: season2/B_BUF_34, C_BUF_06, D_BUF_48; alternates not seen"
+  ],
+  [
+   "04",
+   "*",
+   "black",
+   "photo CAR_02; white and blue not seen"
+  ],
+  [
+   "05",
+   "*",
+   "bears",
+   "navy: photos CHI_043, CHI_060; white: season/CHI_24x; orange not seen"
+  ],
+  [
+   "06",
+   "h6",
+   "bengals_orange",
+   "photo season/CIN_21n, CIN_12n; five or more seasons not seen"
+  ],
+  [
+   "06",
+   "a6",
+   "bengals_orange",
+   "photo season/CIN_21n, CIN_12n; five or more seasons not seen"
+  ],
+  [
+   "06",
+   "a",
+   "bengals_white",
+   "photo CIN_11"
+  ],
+  [
+   "06",
+   "h5",
+   "bengals_white",
+   "photo CIN_11"
+  ],
+  [
+   "06",
+   "*",
+   "bengals_dark",
+   "black jersey seen only with the October cloth"
+  ],
+  [
+   "07",
+   "*",
+   "cowboys",
+   "white: photos season/DAL_21x, DAL_022, DAL_126; navy not seen"
+  ],
+  [
+   "08",
+   "h6",
+   "broncos_navy",
+   "photo DEN_b5_DEN_w3art_011"
+  ],
+  [
+   "08",
+   "a6",
+   "broncos_navy",
+   "photo DEN_b5_DEN_w3art_011"
+  ],
+  [
+   "08",
+   "h5",
+   "broncos_navy",
+   "photo DEN_b5_DEN_w3art_011"
+  ],
+  [
+   "08",
+   "h",
+   "broncos_orange",
+   "photo season2/A_DEN_23"
+  ],
+  [
+   "08",
+   "a",
+   "broncos_orange",
+   "photos DEN_07, DENX_05; five or more seasons: Sutton, season/DEN_35n, DEN_20n"
+  ],
+  [
+   "09",
+   "h2",
+   "black",
+   "as the black jersey, not seen"
+  ],
+  [
+   "09",
+   "a2",
+   "black",
+   "as the black jersey, not seen"
+  ],
+  [
+   "09",
+   "a",
+   "lions_white",
+   "photo DET_04"
+  ],
+  [
+   "09",
+   "*",
+   "lions_blue",
+   "photo DET_07"
+  ],
+  [
+   "10",
+   "*",
+   "packers",
+   "green: photo GB_14; white: season2/A_GB_54"
+  ],
+  [
+   "11",
+   "*",
+   "colts",
+   "white: photo IND_12; blue not seen"
+  ],
+  [
+   "12",
+   "h6",
+   "jaguars_cream",
+   "photos JAX_102, JAX_107, JAX_109; one to four seasons not seen"
+  ],
+  [
+   "12",
+   "a6",
+   "jaguars_cream",
+   "photos JAX_102, JAX_107, JAX_109; one to four seasons not seen"
+  ],
+  [
+   "12",
+   "*",
+   "black",
+   "teal: photos JAX_14, JAX_K059_wk14; white: season/JAX_07n"
+  ],
+  [
+   "13",
+   "*",
+   "chiefs",
+   "club has no season captains"
+  ],
+  [
+   "14",
+   "*",
+   "dolphins",
+   "photos MIA_033, MIA_045; white: season2/A_MIA_05"
+  ],
+  [
+   "15",
+   "*",
+   "vikings",
+   "purple: photos MINX_03, season2/A_CAR_35; white not seen"
+  ],
+  [
+   "16",
+   "h4",
+   "patriots_red",
+   "photo season/NE_01n"
+  ],
+  [
+   "16",
+   "a4",
+   "patriots_red",
+   "photo season/NE_01n"
+  ],
+  [
+   "16",
+   "h9",
+   "patriots_storm",
+   "photo NE_05"
+  ],
+  [
+   "16",
+   "a9",
+   "patriots_storm",
+   "photo NE_05"
+  ],
+  [
+   "16",
+   "*",
+   "patriots_navy",
+   "white: photo NE_10; navy seen only with the November cloth"
+  ],
+  [
+   "17",
+   "*",
+   "black",
+   "white: photos season2/A_NO_32, A_NO_08; black seen only with the November cloth"
+  ],
+  [
+   "18",
+   "h7",
+   "giants_white",
+   "photos nyg/iioqivj3nxm2gzecrams (Nov 13), nyg/ Winston at Philadelphia (Nov 8)"
+  ],
+  [
+   "18",
+   "a7",
+   "giants_white",
+   "photos nyg/iioqivj3nxm2gzecrams (Nov 13), nyg/ Winston at Philadelphia (Nov 8)"
+  ],
+  [
+   "18",
+   "a",
+   "giants_road",
+   "photos nyg/s9lal3m7jn9p9i2swrpo, nyg/mrx6fbapfcocgpkp6jmz (Oct 25)"
+  ],
+  [
+   "18",
+   "*",
+   "giants",
+   "blue: photos nyg/lscst9txifg52wsridgg, nyg/l756pdhvmwf9rxwznddj; 1980s blue: Winston, Dec 6"
+  ],
+  [
+   "19",
+   "h2",
+   "black",
+   "as the black jersey, not seen without the November cloth"
+  ],
+  [
+   "19",
+   "a2",
+   "black",
+   "as the black jersey, not seen without the November cloth"
+  ],
+  [
+   "19",
+   "*",
+   "jets",
+   "white: photo NYJX_01; green: season/NYJ_30n, NYJ_26x"
+  ],
+  [
+   "20",
+   "*",
+   "black",
+   "club has no season captains"
+  ],
+  [
+   "21",
+   "*",
+   "black",
+   "photos PHI_01, PHI_017, season/PHI_14n in white, PHI_39n in green"
+  ],
+  [
+   "22",
+   "*",
+   "black",
+   "club has no season captains"
+  ],
+  [
+   "23",
+   "*",
+   "rams",
+   "photos LAR_06, LAR_12"
+  ],
+  [
+   "24",
+   "h11",
+   "chargers_navy",
+   "photo LAC w9_031"
+  ],
+  [
+   "24",
+   "a11",
+   "chargers_navy",
+   "photo LAC w9_031"
+  ],
+  [
+   "24",
+   "*",
+   "chargers_powder",
+   "white: photo LAC w10_091; powder: season/LAC_18n, LAC_32n"
+  ],
+  [
+   "25",
+   "*",
+   "black",
+   "photos SF3_wk15, SF 13 in white and black, SF week 11 in red"
+  ],
+  [
+   "26",
+   "*",
+   "seahawks",
+   "club has no season captains"
+  ],
+  [
+   "27",
+   "h2",
+   "bucs_orange",
+   "white 1976 jersey, as the orange one, not seen"
+  ],
+  [
+   "27",
+   "a2",
+   "bucs_orange",
+   "white 1976 jersey, as the orange one, not seen"
+  ],
+  [
+   "27",
+   "h3",
+   "bucs_orange",
+   "photo TB_142"
+  ],
+  [
+   "27",
+   "a3",
+   "bucs_orange",
+   "photo TB_142"
+  ],
+  [
+   "27",
+   "h6",
+   "black",
+   "photos season/TB_29x, TB_02n"
+  ],
+  [
+   "27",
+   "a6",
+   "black",
+   "photos season/TB_29x, TB_02n"
+  ],
+  [
+   "27",
+   "*",
+   "bucs",
+   "photo TB 6 in white"
+  ],
+  [
+   "28",
+   "h7",
+   "titans_navy",
+   "photo season/TEN_18x"
+  ],
+  [
+   "28",
+   "a7",
+   "titans_navy",
+   "photo season/TEN_18x"
+  ],
+  [
+   "28",
+   "*",
+   "titans",
+   "white: photo TEN_03; light blue not seen"
+  ],
+  [
+   "29",
+   "h9",
+   "black",
+   "photo WAS_012"
+  ],
+  [
+   "29",
+   "a9",
+   "black",
+   "photo WAS_012"
+  ],
+  [
+   "29",
+   "*",
+   "commanders",
+   "burgundy: photos WAS_094, WSH_235; white: WSH_240"
+  ],
+  [
+   "30",
+   "*",
+   "browns",
+   "club has no season captains"
+  ],
+  [
+   "37",
+   "*",
+   "texans",
+   "navy: photo HOU_008; white and red not seen"
+  ],
+  [
+   "*",
+   "*",
+   "black",
+   "any other club or kit"
+  ]
+ ]
+}

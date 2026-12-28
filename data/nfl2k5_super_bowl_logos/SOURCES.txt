@@ -1,8 +1,8 @@
 super_bowl/XXIII.png https://upload.wikimedia.org/wikipedia/en/1/1e/Super_Bowl_XXIII_Logo.svg rasterized-from-svg
 super_bowl/XXV.png https://upload.wikimedia.org/wikipedia/commons/a/ac/Super_Bowl_XXV.svg rasterized-from-svg
-super_bowl/XXXII.png https://upload.wikimedia.org/wikipedia/en/d/dc/Super_Bowl_XXXII_Logo.svg rasterized-from-svg
-super_bowl/XXXIV.png https://upload.wikimedia.org/wikipedia/en/e/e1/Super_Bowl_XXXIV_Logo.svg rasterized-from-svg
-super_bowl/XXXVI.png https://upload.wikimedia.org/wikipedia/en/3/30/Super_Bowl_XXXVI_Logo.svg rasterized-from-svg
+super_bowl/XXXII.png https://upload.wikimedia.org/wikipedia/en/d/dc/Super_Bowl_XXXII_Logo.svg rasterized-from-svg (the date and city lettering round the mark is left off, as on the field)
+super_bowl/XXXIV.png https://upload.wikimedia.org/wikipedia/en/e/e1/Super_Bowl_XXXIV_Logo.svg rasterized-from-svg (the date and city lettering round the mark is left off, as on the field)
+super_bowl/XXXVI.png https://upload.wikimedia.org/wikipedia/en/3/30/Super_Bowl_XXXVI_Logo.svg rasterized-from-svg (the date and city lettering round the mark is left off, as on the field)
 super_bowl/XLII.png https://upload.wikimedia.org/wikipedia/en/f/ff/Super_Bowl_XLII_Logo.svg rasterized-from-svg
 super_bowl/XLIII.png https://upload.wikimedia.org/wikipedia/en/1/16/Super_Bowl_XLIII_logo.svg rasterized-from-svg
 super_bowl/XLIV.png https://upload.wikimedia.org/wikipedia/en/6/63/Super_Bowl_XLIV_logo.svg rasterized-from-svg
@@ -23,3 +23,25 @@ teams/CIN_1988.png https://content.sportslogos.net/logos/7/154/full/3108.gif mat
 teams/NYG_1990.png https://upload.wikimedia.org/wikipedia/commons/7/71/Giants_1961-1974.png direct
 teams/STL_1999.png https://content.sportslogos.net/logos/7/178/full/1032.gif matte-removed
 teams/STL_2001.png https://static.wikia.nocookie.net/logopedia/images/a/aa/St_Louis_Rams_2000-2001_Logo.svg/revision/latest?cb=202008161924 rasterized-from-svg
+super_bowl/XXXVIII.png https://upload.wikimedia.org/wikipedia/en/a/a8/Super_Bowl_XXXVIII_Logo.svg rasterized-from-svg (the date and city lettering round the mark is left off, as on the field)
+super_bowl/LXI.png https://upload.wikimedia.org/wikipedia/en/e/ed/Super_Bowl_LXI_Logo.svg rasterized-from-svg (same drawing as https://static.www.nfl.com/image/upload/league/eg9resvphh2nvtm1od4x, checked 2026-12-22)
+super_bowl/LXII.png own design until the NFL reveals the real logo; trophy, base and lettering are the official vector layers of the LXI logo
+super_bowl/LXIII.png own design until the NFL reveals the real logo; trophy, base and lettering are the official vector layers of the LXI logo
+super_bowl/LXIV.png own design until the NFL reveals the real logo; trophy, base and lettering are the official vector layers of the LXI logo
+super_bowl/LXV.png own design until the NFL reveals the real logo; trophy, base and lettering are the official vector layers of the LXI logo
+super_bowl/LXVI.png own design until the NFL reveals the real logo; trophy, base and lettering are the official vector layers of the LXI logo
+super_bowl/LXVII.png own design until the NFL reveals the real logo; trophy, base and lettering are the official vector layers of the LXI logo
+super_bowl/LXVIII.png own design until the NFL reveals the real logo; trophy, base and lettering are the official vector layers of the LXI logo
+super_bowl/LXIX.png own design until the NFL reveals the real logo; trophy, base and lettering are the official vector layers of the LXI logo
+super_bowl/LXX.png own design until the NFL reveals the real logo; trophy, base and lettering are the official vector layers of the LXI logo
+super_bowl/SUPER_BOWL.png https://static.www.nfl.com/league/apps/web/experiences/playoffbracket/fallback/playoffbracket-sb-logo.svg rasterized-from-svg (official mark without numerals)
+teams/TEN_1999.png https://upload.wikimedia.org/wikipedia/commons/f/fc/Tennessee_Titans_Logo_1998.svg rasterized-from-svg
+events/PRO_BOWL.png https://upload.wikimedia.org/wikipedia/en/6/6f/NFL_Pro_Bowl_logo.svg rasterized-from-svg
+events/PRO_BOWL_2005.png https://upload.wikimedia.org/wikipedia/en/e/e5/2005_Pro_Bowl_logo.svg rasterized-from-svg
+events/NFL_DRAFT.png https://upload.wikimedia.org/wikipedia/en/8/80/NFL_Draft_logo.svg rasterized-from-svg
+league/NFLPA.png https://en.wikipedia.org/wiki/File:NFLPA_logo.png official-png
+league/NFL_FLAG.png https://www.nflflag.com/modules/nfl-theme/img/flag-logo.png official-png
+league/NFL_NETWORK.png https://upload.wikimedia.org/wikipedia/en/8/8f/NFL_Network_logo.svg rasterized-from-svg
+league/NFL_PLUS.png https://upload.wikimedia.org/wikipedia/commons/9/95/NFL%2B_logo.svg rasterized-from-svg
+league/PLAY_60.png https://static.www.nfl.com/image/upload/league/n26evdpwdrib7qargqfd official-image (left part, white ground removed)
+teams/CAR_2003.png https://content.sportslogos.net/logos/7/174/full/carolina_panthers_logo_primary_19952912.png trimmed

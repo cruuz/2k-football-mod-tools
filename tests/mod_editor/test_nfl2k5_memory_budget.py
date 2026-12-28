@@ -14,6 +14,7 @@ import struct
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -56,8 +57,25 @@ class EngineAndMeasurementTests(unittest.TestCase):
 
     def test_the_rc_anchor_reproduces_emu1_h1r2_exactly(self):
         rc = mb.rc_plan()
-        self.assertEqual(mb.xbe_resident(rc, 128), 15_896_576)                 # the RC's boot-loaded pages
+        # b81 stream-history W8: history_screen RO grew +8,192 B (0x9000 -> 0xB000) for 1966..2025 Super Bowl era seed
+        w8_ro = mb.BUILD_OWNER_BYTES["history_screen"][3] - mb.OWNER_BYTES["history_screen"][3]
+        self.assertEqual(w8_ro, 8_192)
+        # b81 live records (12/22): the redrawn History screen, code 0x4800 -> 0x5800, one page more than the RC's pool
+        screen_code = mb.BUILD_OWNER_BYTES["history_screen"][1] - mb.OWNER_BYTES["history_screen"][1]
+        self.assertEqual(screen_code, 4_096)
+        w8_ro += screen_code
+        self.assertEqual(mb.xbe_resident(rc, 128) - w8_ro, 15_896_576)         # the RC's boot-loaded pages
         room, game = mb.room(rc, 128, "anchor")
+        room += w8_ro
+        # b81 helmet-sides: today's hair styles growth carries helmet number set E, 4,736 B more than the RC disc's,
+        # and (d3eb953b1, b81 I35 hair tops) the locs scalp top on long_flow and mullet, hi_head +768
+        set_e = mb.RESOURCE_BYTES["hair_styles"] - mb.ANCHOR_RESOURCE_BYTES["hair_styles"]
+        self.assertEqual(set_e, 4_736 + 768)
+        room += set_e
+        # b81-seamen: today's sprite scorebug appendix carries the Seamen panel sbSEh0, 5,376 B more than the RC's
+        panel = mb.RESOURCE_BYTES["scorebug_runtime"] - mb.ANCHOR_RESOURCE_BYTES["scorebug_runtime"]
+        self.assertEqual(panel, 5_376)
+        room += panel
         self.assertEqual((room, game["delta"]), (1_495_936, 0))
         got = mb.heaps(room, 14_176, capped=True)
         self.assertEqual((got["block"], got["left"], got["heap_a"] - 128, got["heap_b"]),
@@ -74,6 +92,8 @@ class EngineAndMeasurementTests(unittest.TestCase):
         v08 = off(mb.rc_plan(), *V08_ONLY_OFF)
         self.assertEqual(mb.xbe_resident(v08, 128), 15_835_136)                # 15 pages fewer, as measured
         room, _ = mb.room(v08, 128, "anchor")
+        room += mb.RESOURCE_BYTES["hair_styles"] - mb.ANCHOR_RESOURCE_BYTES["hair_styles"]   # b81: set E (see above)
+        room += mb.RESOURCE_BYTES["scorebug_runtime"] - mb.ANCHOR_RESOURCE_BYTES["scorebug_runtime"]   # b81-seamen: sbSEh0
         self.assertEqual(room - 1_555_456, 1_920)                               # MEM1's 1,920 B of other main-heap use
         got = mb.heaps(1_555_456, 13_856, capped=True)
         self.assertEqual((got["block"], got["heap_b"]), (1_424_384, 66_304))
@@ -88,6 +108,13 @@ class EngineAndMeasurementTests(unittest.TestCase):
         room += mb.OUTER_TOP_GROWTH + mb.venue_charge(retail, "s02")            # retail's outer table, then s16
         for s16, gap in ((2_715_776, mb.UNATTRIBUTED_RC[0]), (2_731_008, mb.UNATTRIBUTED_RC[1])):
             self.assertEqual(room - s16 + gap, mb.RETAIL["room"])
+
+    def test_career_home_is_charged_with_the_size_it_has(self):
+        from mod_editor.core import nfl2k5_my_career_home as home
+        plan = dict(mb.options(mb.rc_plan()), module_loader=False, my_career=True)
+        got = [mb.xbe_resident(dict(plan, my_career_home=on), 128) for on in (False, True)]
+        self.assertGreaterEqual(got[1] - got[0], home.SIZE)
+        self.assertLess(got[1] - got[0], home.SIZE + mb.PAGE)
 
     def test_the_rc_plan_installs_exactly_the_rc_owners(self):
         self.assertEqual(set(mb.owners(mb.rc_plan())), RC_OWNERS)
@@ -122,15 +149,15 @@ class AllocatorLayoutTests(unittest.TestCase):
     def resident(self, owners):
         return mb._legacy_pages(owners)
 
-    def test_seven_small_requests_fit_two_pages_and_the_eighth_takes_the_scale_out(self):
+    def test_small_requests_fit_two_pages_however_long_their_list_is(self):
         seven = ["contract_college_guard", "qb_accuracy", "run_blocking", "pass_protection", "return_coverage",
                  "ball_carrier_ai", "practice_injuries"]
         self.assertEqual(self.resident(seven), 8_192)
-        self.assertEqual(self.resident(seven + ["star_retention"]), 0)
+        self.assertEqual(self.resident(seven + ["star_retention"]), 8_192)     # b81: a longer list is stored compressed
         abilities = ["contract_college_guard", "abilities_runtime", "human_tap_burst_spill", "qb_accuracy",
                      "pass_protection", "run_blocking", "ball_carrier_ai"]
         self.assertEqual(self.resident(abilities), 8_192)
-        self.assertEqual(self.resident(abilities + ["return_coverage"]), 0)
+        self.assertEqual(self.resident(abilities + ["return_coverage"]), 8_192)
         self.assertEqual(self.resident(["my_career"]), 0)                      # a big owner needs the scale-out
 
     def test_the_third_page_compresses_the_directory_and_holds_more(self):
@@ -174,6 +201,10 @@ class TargetTests(unittest.TestCase):
         self.assertTrue(got["fits"], got)
         self.assertEqual(got["block"], 0x180000)
         self.assertGreaterEqual(got["heap_b"], 213_888)                        # retail's 214,656 less the export margin
+        # a frame's command list takes 3.25 MB, twice, on a disc that needs 128 MB; 6 MB stay free in the hardest game
+        with mock.patch.object(mb, "COMMAND_LIST_GROWTH", 0):
+            self.assertEqual(mb.predict(early, 128)["room"] - got["room"], 2 * (0x340000 - 0x2A0000))
+        self.assertGreater(got["room"], 6 * 1024 * 1024)
         shipped = mb.predict(mb.rc_plan(), 128)
         self.assertFalse(shipped["fits"])
         self.assertEqual(shipped["heap_b"], 0)                                  # the hardest game is worse than BAL's
@@ -182,10 +213,17 @@ class TargetTests(unittest.TestCase):
         got = mb.predict(None, 64)
         self.assertEqual(got["forced_off"], ["k128_memory", "k128_roster_heap", "roster_capacity"])
         self.assertFalse(got["fits"])
-        self.assertEqual((got["room"], got["over_bytes"]), (736_384, 892_992))
-        self.assertEqual(got["hardest"], "NRG Stadium (s37)")
+        # b81 helmet-sides: set E, 4,736 B; b81-seamen review M2: the Seamen scorebug panel, 5,376 B;
+        # b81 stream-history W8: history_screen RO +8,192 B (0x9000 -> 0xB000) for 1966..2025 Super Bowl era seed;
+        # d3eb953b1 (b81 I35 hair tops): the locs scalp top on long_flow and mullet, hi_head +768 B;
+        # b81 live records (12/22): the redrawn History screen's code, +4,096 B
+        # b81 stream-stadium: the rebuilt Highmark Stadium with Buffalo's heavier style 4 is the hardest game now, 28,800 B
+        # over Houston's; its pictures were cut to what still leaves the safety margin in the 64 MB profile below
+        self.assertEqual((got["room"], got["over_bytes"]),
+                         (727_552 - 5_376 - 8_192 - 768 - 28_800 - 4_096, 901_824 + 5_376 + 8_192 + 768 + 28_800 + 4_096))
+        self.assertEqual(got["hardest"], "Highmark Stadium (s03)")
         self.assertEqual((got["matchup"]["home_kit"], got["matchup"]["away_kit"], got["matchup"]["delta"]),
-                         ("37h0", "02a1", 177_792))
+                         ("03h4", "02a1", 206_592))
         self.assertEqual(set(mb.REQUIRES_128) >= {"k128_memory", "k128_roster_heap", "k128_early", "roster_capacity",
                                                   "reserves_16", "created_teams_extra", "guardian_overlay"}, True)
         with self.assertRaises(ValueError):
@@ -203,7 +241,7 @@ class TargetTests(unittest.TestCase):
         # b780 m64kits: the profile turns ESPN Anniversary more moments off, so the build never composes the Ravens era kit
         # (its donor is a historic spare style): BAL style 1 keeps its retail size and every kit at every venue fits
         # (it was 1,572,096 / 82,048 / 8,192 and 57,280 B over with the composed kit counted).
-        self.assertEqual((got["room"], got["heap_b"], got["margin"]), (1_661_056, 171_008, 97_152))
+        self.assertEqual((got["room"], got["heap_b"], got["margin"]), (1_661_056 - 28_800, 171_008 - 28_800, 97_152 - 28_800))
         self.assertTrue(got["fits"])
         self.assertEqual((got["over_bytes"], got["spare_bytes"]), (0, got["room"] - got["needed_room"]))
         self.assertGreaterEqual(got["margin"], mb.SAFETY_MARGIN)
@@ -226,14 +264,18 @@ class ApiTests(unittest.TestCase):
                           ("suggestions", list), ("forced_off", list), ("notes", list)):
             self.assertIsInstance(got[key], kind, key)
         self.assertTrue(all(isinstance(f, str) and isinstance(n, int) for f, n in got["suggestions"]))
-        self.assertEqual(got["suggestions"][0], ("scorebug", 404_224))        # the sprite scorebug and its fonts
+        # b81-seamen review M2: + the Seamen panel sbSEh0 in the sprite appendix (5,376 B of heap)
+        self.assertEqual(got["suggestions"][0], ("scorebug", 408_320 + 5_376))  # the sprite scorebug and its fonts
         self.assertIn(("scorebug_runtime", 0), got["suggestions"])           # rides with it
 
     def test_option_costs(self):
         costs = mb.option_costs()
         self.assertTrue(all(isinstance(k, str) and type(v) is int and v > 0 for k, v in costs.items()))
+        # hair_styles' marginal cost is page-rounded: beta 81's larger pass rush code (4,096 bytes) moves a boundary
         self.assertEqual((costs["scorebug"], costs["hair_styles"], costs["depth_chart_rows"]),
-                         (404_224, 84_736, 81_920))
+                         (408_320 + 5_376, 89_472 + 768, 81_920))   # b81 helmet-sides: the hair growth carries set E;
+        # d3eb953b1 (b81 I35 hair tops): + the locs scalp top on long_flow and mullet in hi_head (768 B);
+        # b81-seamen review M2: the scorebug's cost carries the Seamen panel (sprite.appendix: 337,920 B, was 332,544)
         self.assertEqual(list(costs), sorted(costs, key=lambda k: -costs[k]))
 
     def test_plan_forms(self):

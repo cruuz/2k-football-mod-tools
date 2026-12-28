@@ -1,6 +1,6 @@
 """Explicit, lossless separation of a venue's shared north/south field paint.
 
-The explicitly selected Cleveland/Detroit/Houston routes copy three P8 textures at their
+The explicitly selected Baltimore/Cleveland/Detroit/Houston routes copy three P8 textures at their
 original resolution, palette and mip count. Existing south materials point to
 the copies; geometry, draw words and every existing texture stay identical.
 Call before painting so the normal colour/weather writers see independent ends.
@@ -11,8 +11,8 @@ import copy
 
 from . import nfl2k5_scne_builder as sb
 
-VENUES = {"s09", "s30", "s37"}
-LOAN_VENUES = {"s09", "s30"}
+VENUES = {"s02", "s09", "s30", "s37"}
+LOAN_VENUES = {"s02", "s09", "s30"}
 PARTS = "LMR"
 
 
@@ -46,6 +46,21 @@ def assert_original_scene(before, after, painted_textures=()):
     del restored.textures[len(before.textures):]
     sb.require(sb.serialize(restored) == sb.serialize(before),
                "end-zone separation changed an existing scene record")
+
+
+def midfield_moves(receipt):
+    """The midfield quad's position floats the painter reports as moved (measured size, centring): (offset, length)."""
+    return [tuple(r) for key in ("midfield_size", "midfield_centre")
+            for r in ((receipt or {}).get(key) or {}).get("position_ranges", ())]
+
+
+def with_positions_of(data, source, ranges):
+    """``data`` with the listed position floats taken from ``source``, for the comparison with the original scene."""
+    out = bytearray(data)
+    for at, size in ranges:
+        sb.require(size == 4 and 0 <= at <= len(source) - 4, "a midfield position range is not one float")
+        out[at:at + size] = source[at:at + size]
+    return bytes(out)
 
 
 def split_span(span, name, *, painter=None):
@@ -85,11 +100,13 @@ def split_span(span, name, *, painter=None):
     authored, system, video = sb.serialize(added)
     painted_indices = ()
     paint_receipt = None
+    unpainted, moves = authored, []
     if painter is not None:
         authored, paint_receipt = painter(authored, system, video)
         sb.require(len(authored) == system + video, "end-zone painter changed scene allocation")
         painted_indices = tuple(row["texture"] for row in paint_receipt["textures"])
-        added = sb.parse(authored, system, secondary=True)
+        moves = midfield_moves(paint_receipt)
+        added = sb.parse(with_positions_of(authored, unpainted, moves), system, secondary=True)
         assert_original_scene(before, added, painted_indices)
     attempts = []
     # Painting leaves the appended palettes at the decoded tail. Keep enough
@@ -104,7 +121,7 @@ def split_span(span, name, *, painter=None):
     else:
         raise sb.ScneBuildError("full-resolution end-zone paint cannot keep its scratch: " + str(attempts))
     back, _ = tx.decode_chunk(after, tx.parse_chunks(after, allow_trailing=True)[0])
-    assert_original_scene(before, sb.parse(back, system, secondary=True), painted_indices)
+    assert_original_scene(before, sb.parse(with_positions_of(back, unpainted, moves), system, secondary=True), painted_indices)
     sb.require(len(after) == len(span) and after[:8] == span[:8]
                and after[16:32] == span[16:32], "end-zone split changed allocation or scratch")
     return after, dict(added=True, links=links, existing_scene_preserved=True,
@@ -128,7 +145,7 @@ def owned_scope(data, name):
 def split_bundle(data, name, *, painter=None):
     """Separate selected ends using a measured, lossless field-normal loan.
 
-    Only DET/CLE borrow allocation. Their original normal pixels, palette and
+    Only BAL/DET/CLE borrow allocation. Their original normal pixels, palette and
     mips remain exact; the intervening compressed detail-layer span is copied
     byte for byte. The original Fldd offset and every later byte stay fixed.
     Already independent ends are an exact no-op, before any donor compression.

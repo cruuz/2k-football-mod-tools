@@ -1,0 +1,29 @@
+{
+ "banks": {
+  "league": {
+   "heads_a.bin": {
+    "sha256": "283e5a73241097aa039513e039ccabd0e6d1b01ccb225658cc50c4e292bbfbbc",
+    "size": 44691127
+   },
+   "heads_b.bin": {
+    "sha256": "4b8e23d69bffe0f430b1bbaab6bc29feb48aa4aeec4f0a6a5feb66e07c36883e",
+    "size": 25223043
+   },
+   "index.json": {
+    "sha256": "58c8b64316761de0e1bcff3f7e420558bf288265aaa26ca8438a84d06465e2b8",
+    "size": 2410246
+   }
+  },
+  "prospects": {
+   "heads_a.bin": {
+    "sha256": "d88539c7b2b6b582d90d150221521fe88a7d6005e616d0d5047bcb59f17af55b",
+    "size": 35407524
+   },
+   "index.json": {
+    "sha256": "b1b70a07ef8eb40da60827194c23a42d80f628af9141d5a937e326761f898781",
+    "size": 4338719
+   }
+  }
+ },
+ "schema": "nfl2k5_head_banks/v1"
+}

@@ -100,6 +100,23 @@ class SourcesTests(unittest.TestCase):
             with self.assertRaises(m.ModpackError): s.materialize(extracted, out)
             with self.assertRaises(m.ModpackError): s.extract_bundle(bundle, root / "wrong", dict(identity, sha256="0" * 64))
 
+    def test_no_folder_of_the_computer_that_made_the_pack_stays_in_it(self):
+        with tempfile.TemporaryDirectory() as td:
+            for value in ("/somewhere/art.png", "~/art.png", "C:\\art\\a.png", "D:/art/a.png", "\\\\server\\share\\a.png"):
+                with self.assertRaises(m.ModpackError, msg=value): s.resolve({"edits": [{"png": value}]}, td)
+            root = Path(td)
+            (root / "a.png").write_bytes(b"one"); (root / "b.png").write_bytes(b"two")
+            project = root / "project.json"
+            project.write_text(json.dumps(dict(schema="nfl2k5_visual_mod_project/v1", edits=[
+                dict(png=str(root / "a.png"), clean_png=str(root / "b.png"))])))
+            recipe = root / "recipe.json"
+            recipe.write_text(json.dumps(dict(preset="softdrink_experimental", overrides={}, freeze=dict(project=dict(path=str(project))))))
+            portable, assets = s.prepare(recipe, root / "staging")
+            names = [json.dumps(portable)] + [Path(f).read_text() for k, f in assets.items() if k == "assets/documents/league-project.json"]
+            self.assertEqual(len(names), 2, sorted(assets))
+            for text in names:
+                self.assertNotIn(json.dumps(str(root))[1:-1], text)
+
     def test_relocation_cannot_escape(self):
         with tempfile.TemporaryDirectory() as td:
             for value in ("@pack/assets/../escape", "@pack/assets/C:/bad", "@pack/assets/missing"):

@@ -183,7 +183,7 @@ class BuildPanelTests(unittest.TestCase):
             box.setEnabled(True)
 
     def test_caption_help_and_parent_child_links(self):
-        self.assertEqual(self.brake.text(), trail.HITCH_CAPTION)
+        self.assertEqual(self.brake.text() + " (experimental)", trail.HITCH_CAPTION)
         self.model_disc_source()
         self.trail.setChecked(False)
         self.assertFalse(self.brake.isChecked())

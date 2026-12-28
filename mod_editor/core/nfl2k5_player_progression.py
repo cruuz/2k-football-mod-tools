@@ -1,7 +1,6 @@
 """Franchise Player Progress screen: the weekly snapshot record and the screen contract.
 
-Noah, 2026-10-22: "a player progression section where you could click on it. And then it would
-show you your roster and just week by week how much a player has progressed." This module defines
+A page that shows, for the whole roster, how much each player progressed week by week (2026-10-22). This module defines
 the versioned franchise footer that the native week-advance capture
 (``nfl2k5_player_progress_screen``) writes and the native Front Office Player Progress screen
 reads. The module is pure Python so the record can be built, read and tested without an executable.

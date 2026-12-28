@@ -11,38 +11,38 @@ Modern MetLife Stadium (`modern_metlife`, the skin) repaints the retail building
 scene over the skin and reuses the skin's signage, boards and crowd hooks. Turning it on in the Build tab also turns
 on the skin.
 
-The model is built to the real plan and section:
+The building was surveyed again for beta 81 from drone photos (August 2022, June 2026) and the 2026 broadcasts. The
+camera of each photo was solved from field marks, and the model was laid over the photo:
 
-* **Plan.** The field wall and the facade follow the OpenStreetMap outline of the stadium and pitch (ways 24221553
-  and 180559973). The sideline wall is about 39 m from the centre line and the end wall about 66.5 m, cross-checked
-  against Esri World Imagery from 2014, 2018, 2022 and 2025.
-* **Section.** The tiers stack in the order the Commons photos show: the 100 level, Suite Level 3, the club fascia,
-  the 360 degree ribbon, the 200 level, Suite Levels 5 and 6 on the sidelines, the Ring of Honor fascia and the 300
-  level with its vomitories.
-* **Video boards.** Four corner boards, 35 x 9.1 m (b76-u5b). The game draws its live feed into the `jumbo_tron`
-  material as a 640x448 image inside a 1024x512 texture, so each board's video window maps a crop of that rectangle
-  (u 0 to 0.625, v 0 to 0.875) at the window's own aspect: the feed fills the window and is never stretched. On the
-  inner side of each board an 11.5 m game-information panel (team, VISITORS, TIME, PLAY CLOCK) carries the game's own
-  score, clock and play-clock digits; a sponsor header sits on top (pepsi and BUD LIGHT at the north end, HCLTech and
-  verizon at the south, the 2022-2024 photos).
-* **Signage (b76-u5b).** Every sign is its own strip of geometry at its atlas cell's aspect, on the fascia's own
-  facets: the 360 ribbon runs the home team's content end to end (Giants in royal blue, Jets in white on black, as
-  the 2025 and 2026 photos show), the club fascia MetLife's, and the gate signs and pylon strips keep 8:1.
-* **Ring of Honor (b76-u5b).** Every member of the home team's ring (the Wikipedia lists: Giants 50, Jets 21) on a
-  white plate with the number and name, 0.9 m tall at the plate's 10.67:1 aspect, a third of a plate apart along the
-  300-level fascia as the 2026 Jets photo shows them. The Jets' run is centred on the far sideline; the Giants' fifty
-  go all the way round.
-* **Field wall (b76-u5b).** Panels of a wall atlas (`data/nfl2k5_metlife_model/wall.json`) at their own aspect: for
-  the Giants the royal-blue pads with 'ny GIANTS', the twelve retired numbers in white boxes along the sidelines, GO
-  BIG BLUE over a sunburst and the SINCE 1925 roundel at the ends (the 2025 photos); for the Jets the White Out wraps
-  (two green stripes, JETS, NEW YORK JETS, J-E-T-S and the plane roundel; the 2026-09-20 photos). The retail
-  field-level fan and corporate banners are gone.
-* **Solar Ring.** 47 frames on the rim with an LED strip that shows the team colour at night. The light glows and
-  flares are moved onto the ring.
-* **Facade.** Aluminium louvres over a limestone base. At night the glass glows in the team colour. METLIFE STADIUM
-  letters and the MetLife mark sit on top.
-* **Plaza and gates.** The plaza, and the five gate buildings on their OpenStreetMap footprints (ways 230056157,
-  230056159, 230056162, 230056176 and 230056181), with sponsor signs taken from the skin's atlas.
+* **Plan and section.** The 100, 200 and 300 levels, the suites, the field club's recess, the loge boxes and the
+  corners follow the photos' own stairs, front lines and last rows (`SURVEY` in the module). The facade follows the
+  OpenStreetMap outline (way 24221553).
+* **Canopy.** The steel ring with 11 framed solar bays a side and an end, open mitred corners, raking outriggers and
+  the lighting truss.
+* **Letters.** METLIFE STADIUM and MetLife stand open on the canopy. The game draws every stadium surface from both
+  sides, so a card that draws no colour and only fills the depth buffer stands behind each set (`ml_letters_mask`).
+* **Video boards.** Four boards in the gaps beside the end blocks. The live feed fills its window without stretching;
+  the panel beside it carries the game's own score, clocks and colon. The partners are those of the 2026 broadcasts.
+* **Ring of Honor.** Every member of the home team's ring (Wikipedia lists: Giants 50, Jets 21) on the sidelines' 300
+  level fascia. The Giants' plates are blue with the number, the small first name and the family name, evenly along the side, as the
+  week 11 broadcast of 2026 shows them (45 TUNNELL, 44 ROTE); their real order is not known beyond that picture, ours is by name.
+* **West gate.** The Jets' banner (the wordmark between cut stripes on dark green) and the pylons' MetLife side (teal rings, white
+  crosses on navy) follow the week 10 broadcast of 2026; the pylon side is straightened from fourteen of its frames. The pylons' LED
+  faces are live screens and carry the home club's marks. The other gates' pylons really show their own partner, ours show MetLife.
+* **Field wall.** One picture a team (`data/nfl2k5_metlife_model/wall.json`): plain club colour with the clubs'
+  lettering where the 2026 broadcasts show it, with the play clocks in their boxes on the end walls.
+  The Giants' words, championship years and seal are the wall's own print, cut out of the club's game day photos of the 2026
+  season and straightened (`nyg_wall_2026.png` of the logo folder; its sources are in `SOURCES.txt` there), not set in a font.
+  Places hidden behind people are filled from the same letter elsewhere on the wall; in the seal's ring, 3 texels high, a
+  few letters are repeats. The names on the plates of honour are the only typeset lettering left.
+  The Jets' wall follows the club's photos of the empty stadium of 20 September and 15 November 2026 (the white and the black
+  wrap) and the green one of the Broncos game in December: JETS between stripes behind the posts, the jet in its oval, the NY
+  panels beside the tunnels, the wide JETS near the goal lines and the wordmark behind the benches. Their places were measured on
+  the yard lines of two photos; the wide letters, the oval and NY are the print itself (`nyj_wall_2026.png`).
+* **Facade.** Silver louvres with their openings, the roof's plant and the white tents; at night the wall stays dark, with the home club's blue or green only between the slats, low
+  on the wall, bays of lit glass between, and a line in that colour along the roof ring (checked against the Jets' own photo of
+  September 2026 and the Sunday Night Football opening of the Giants' week 1 game in 2026).
+* **Outside.** The plaza with its turf fields, trees and five gates with LED pylons, and MetLife's own lots.
 * **Flyover.** A new pregame flyover (the intro_cameras scene): five shots, opening outside the stadium.
 * **Crowd.** 2026 superfans: the Giants helmet and the Jets hard hat in the crowd scenes carry the current marks.
 
@@ -54,8 +54,8 @@ yard markers, the 190 markers and every material the executable looks up by name
 `nfl2k5_scne_builder` writes the stadium scene from scratch: records, relocations, strips, render spheres and P8
 textures. The scene is then fitted into the retail stored span of each bundle's stadium chunk. The fit uses a literal
 fill up to the stored size, with the scratch word at the exact in-place minimum. Every bundle and every archive entry
-keeps its size, and nothing else on the disc moves. The decoded model scene is smaller than retail in every variant:
-the Giants' at least 83 KB under (s18dd 1.573 MB against 1.657 MB), the Jets' at least 179 KB under. PROVED OFFLINE.
+keeps its size, and nothing else on the disc moves. The decoded model scene is no larger than the 2004 scene in any
+variant. PROVED OFFLINE.
 With Modern colour on the disc, the Build step re-pins the colour receipt's rows for the eighteen bundles it writes,
 so the colour read-back and a rebuild from the output disc still recognise them.
 
@@ -66,10 +66,10 @@ so the colour read-back and a rebuild from the output disc still recognise them.
 * `mod_editor/core/nfl2k5_metlife_crowd.py`: the superfan atlases.
 * `data/nfl2k5_metlife_model/footprint.json`: the OpenStreetMap outline, pitch and gates, converted to metres
   (ODbL 1.0, (c) OpenStreetMap contributors).
-* `data/nfl2k5_metlife_model/art/*.png`: the authored textures, drawn by `tools/nfl2k5_metlife_model_art.py`. These
-  are the louvres, limestone, ring panels, letters and logo (from the MetLife logo file on Wikimedia Commons, public
-  domain), the portals, the two superfan overlays (the 2026 team marks), and per venue the board panel, the signage
-  atlas (Ring of Honor plates, ribbon, club and gate signs) and the field-wall atlas.
+* `data/nfl2k5_metlife_model/art/*.png`: the authored textures, drawn by `tools/nfl2k5_metlife_stadium_art.py`
+  (the two superfan overlays and the board panel: `tools/nfl2k5_metlife_model_art.py`). These
+  are the seats, louvres, suites, canopy, lots, plaza and wall pictures. Every picture that carries a real mark comes
+  from the official marks pack (`data/nfl2k5_official_marks_catalog.json`), not from this folder.
 * `data/nfl2k5_metlife_model/ring_of_honor.json`: the Giants' and Jets' Ring of Honor lists (Wikipedia, CC BY-SA 4.0,
   fetched 2026-09-24).
 * `data/nfl2k5_metlife_model/wall.json`: the wall atlas cells and the per-region panel layouts.
@@ -88,3 +88,6 @@ python3 -m mod_editor.core.nfl2k5_metlife_model apply-lab <disc> --source <retai
 ## Status
 
 EXPERIMENTAL / UNWITNESSED. Offline: every bundle keeps its size and decodes back byte for byte; the eighteen stretches and four crowd outers are pinned. Lab results are recorded in the u5 report.
+
+Two things in the 2004 city backdrop are taken out (`clear_backdrop`): an office tower 520 m from midfield and a Manhattan
+578 m high at the wrong bearing. The environment kit draws the real skyline at its true height.

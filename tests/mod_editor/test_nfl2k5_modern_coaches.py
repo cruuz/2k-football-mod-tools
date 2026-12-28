@@ -43,7 +43,7 @@ MOVES = {"KC": "LV", "HOU": "SF", "WAS": "DAL"}
 TEAMS = {"ARI", "ATL", "BAL", "BUF", "CAR", "CHI", "CIN", "CLE", "DAL", "DEN", "DET", "GB", "HOU", "IND", "JAX", "KC",
          "LAC", "LAR", "LV", "MIA", "MIN", "NE", "NO", "NYG", "NYJ", "PHI", "PIT", "SEA", "SF", "TB", "TEN", "WAS"}
 SIZES = {"shirt": (128, 128), "jacket": (128, 128), "logo": (64, 64), "headset": (64, 64), "head": (256, 128),
-         "head_mask": (256, 128), "head_overlay": (256, 128), "sideline_dry": (256, 256), "sideline_rain": (256, 256)}
+         "arms": (128, 128), "head_mask": (256, 128), "head_overlay": (256, 128), "sideline_dry": (256, 256), "sideline_rain": (256, 256)}
 # cm1: the clubs whose coach scene carries authored vertex edits (WAS: the bald head; the others: a lean body)
 GEOMETRY = {"WAS", "CIN", "CAR", "GB", "TEN", "LAR", "SF", "MIN", "JAX", "BAL", "CLE", "IND", "PIT"}
 # b778 cf1: every scanned coach (tools/b77/cf1_recipes/<club>.json) ships a head shape in geometry.json
@@ -58,6 +58,9 @@ MOVED = {"ARI": "12", "CAR": "09", "CHI": "37", "CLE": "26", "DET": "04", "HOU":
 BLACK_COACHES = {"TB", "HOU", "NYJ"}
 BLACK_MODELS = {"00", "05", "06", "11", "19", "50", "51"}
 CAPPED_MODELS = {"07", "11", "18", "19", "21", "22", "24", "27", "37", "50", "51"}
+# b81 cw1: the coach who stands on another retail model of the user's disc, for the cap or glasses he wears in 2026
+DONORS = {t: c["donor"] for t, c in json.loads((ROOT / "tools/b77/cw1_wardrobe.json").read_text(encoding="utf-8"))["clubs"].items()
+          if c.get("donor")}
 # b778 cm2: the models no club wears any more (an earlier version of the option dressed them)
 RETIRED = {"c06.iff", "c11.iff"}
 
@@ -81,8 +84,7 @@ class PinsAndArt(unittest.TestCase):
             self.assertEqual(row["fit"]["stored_size"] + 0x20, row["span_size"])
 
     def test_kansas_city_wears_the_2004_reid_model_with_a_scanned_head(self):
-        """Noah 2026-10-12: use the existing Andy Reid model for the Chiefs' Andy Reid; 10/22: "All 32 coaches should
-        have their face scanned": b778 cf4 scans the 2026 Reid onto that model (head.png; the derived 2004 head retired)."""
+        """The game's own Andy Reid model for the Chiefs' Andy Reid (2026-10-12), with a scanned face like all 32 coaches: b778 cf4 scans the 2026 Reid onto that model (head.png; the derived 2004 head retired)."""
         kc = {r["team"]: r for r in mc.pins()["teams"]}["KC"]
         self.assertEqual((kc["archive"], kc["team_code"]), ("c21.iff", "13"))
         self.assertNotIn("head_recipe", kc)
@@ -166,8 +168,7 @@ class PinsAndArt(unittest.TestCase):
             mc._check_pins(bad)
 
     def test_every_coach_is_dressed_on_a_model_of_his_own_skin(self):
-        """b778 cm2 (Noah 10/21, Todd Bowles on the 2004 Jon Gruden model with a darkened face: "we should use an
-        actual black model"): a Black coach stands on a Black coach's model (head, arms, hands) and a white coach on a
+        """b778 cm2 (10/21, Todd Bowles stood on the 2004 Jon Gruden model with a darkened face): a Black coach stands on a Black coach's model (head, arms, hands) and a white coach on a
         white coach's model, never a model darkened or lightened."""
         pins = mc.pins()
         wrong = sorted(f"{r['team']} c{r['body_code']}" for r in pins["teams"]
@@ -195,7 +196,7 @@ class PinsAndArt(unittest.TestCase):
             mc._check_pins(bad)
 
     def test_mike_mccarthy_wears_a_cap(self):
-        """b778 cm2 (Noah 10/21: "you gotta put a hat on"): Pittsburgh's coach stands on a capped model, its cap patch
+        """b778 cm2 (10/21): Pittsburgh's coach stands on a capped model, its cap patch
         black, and keeps his heavy build (authored body geometry on c27)."""
         import numpy as np
         pit = {r["team"]: r for r in mc.pins()["teams"]}["PIT"]
@@ -258,7 +259,7 @@ class PinsAndArt(unittest.TestCase):
         for team in sorted(GEOMETRY):
             row = rows[team]
             doc = mc.load_geometry(row)
-            self.assertEqual(doc["archive"], row["archive"])
+            self.assertEqual(doc["archive"], mc.scene_archive(row))
             names = [item["name"] for item in doc["shapes"]]
             self.assertTrue(set(names) <= set(mc.GEOMETRY_SHAPES) and len(set(names)) == len(names), team)
             self.assertIn("coachBodyGrp1", names)              # the bald head's headset band moves too
@@ -280,7 +281,7 @@ class PinsAndArt(unittest.TestCase):
         with self.assertRaises(mc.ModernCoachesError):
             mc.load_geometry(dict(row, geometry="0" * 64))      # differs from its pin
         with self.assertRaises(mc.ModernCoachesError):
-            mc.load_geometry(dict(row, archive="c07.iff"))      # authored for another model
+            mc.load_geometry(dict(row, archive="c07.iff", donor=None))      # authored for another model
         with self.assertRaises(mc.ModernCoachesError):
             mc.apply_geometry(bytearray(), {"shapes": []}, {"schema": "other", "shapes": []})
         good = json.loads(mc.PINS_PATH.read_text(encoding="utf-8"))
@@ -329,7 +330,7 @@ class BuildWiring(unittest.TestCase):
 
     def test_the_build_step_and_panel_name_the_option(self):
         source = (ROOT / "mod_editor/core/mod_build.py").read_text(encoding="utf-8")
-        for needle in ("coaches.apply_to_image(target, progress=progress)", '"step": "modern_coaches"',
+        for needle in ("coaches.apply_to_image(target, progress=progress, redskins=_washington_redskins_art(plan))", '"step": "modern_coaches"',
                        "coaches.image_status(source)"):
             self.assertIn(needle, source)
         # after every roster writer and relocating pass: the coach step follows the goalposts step
@@ -340,22 +341,42 @@ class BuildWiring(unittest.TestCase):
             self.assertIn(needle, panel)
 
 
+def _coach_staff_as(module):
+    """Stand in for ``mod_editor.core.nfl2k5_coach_staff`` (``None``: a Studio without it) for one ``with`` block.
+    ``from . import nfl2k5_coach_staff`` reads the package attribute first, and any earlier import of the real module
+    in the same process leaves it set, so both ``sys.modules`` and the package attribute are replaced and restored."""
+    import contextlib
+    from unittest import mock
+    import mod_editor.core as package
+    name, missing = "nfl2k5_coach_staff", object()
+    stack = contextlib.ExitStack()
+    stack.enter_context(mock.patch.dict(sys.modules, {f"mod_editor.core.{name}": module}))
+    saved = package.__dict__.get(name, missing)
+    if module is None:
+        package.__dict__.pop(name, None)
+    else:
+        setattr(package, name, module)
+    stack.callback(lambda: package.__dict__.pop(name, None) if saved is missing else setattr(package, name, saved))
+    return stack
+
+
 class MovedCoaches(unittest.TestCase):
     """b780 c3-looks: the coaching staff, its refusals and the moved-look pins (repository only)."""
 
     def test_every_club_pins_its_coach_scene_and_its_apparel_at_every_palette_size(self):
         pins = mc.pins()
-        self.assertEqual(mc.APPAREL, ("shirt", "jacket", "logo"))
+        self.assertEqual(mc.APPAREL, ("shirt", "jacket", "logo", "arms"))
         self.assertTrue(set(mc.APPAREL) <= {name for name, _m in mc.TEXTURES})
-        scenes, apparel = set(), set()
+        scenes, apparel = set(), {}
         for row in pins["teams"]:
             self.assertEqual(len(row["scene_sha256"]), 64)
             self.assertEqual(set(row["apparel_sha256"]), {str(size) for size in mc.PALETTE_LADDER})
             scenes.add(row["scene_sha256"])
-            apparel.update(row["apparel_sha256"].values())
+            for digest in row["apparel_sha256"].values():      # a dark kit may hold too few colours for two steps to differ
+                self.assertEqual(apparel.setdefault(digest, row["team"]), row["team"])   # every club's colours are its own
             self.assertTrue(pins["bodies"][row["team"]]["coach"])
         self.assertEqual(len(scenes), 32)                       # every coach's own look is his
-        self.assertEqual(len(apparel), 32 * len(mc.PALETTE_LADDER))   # every club's colours are its own
+        self.assertEqual(set(apparel.values()), {row["team"] for row in pins["teams"]})
         self.assertEqual(mc.coach_name("KC"), "Andy Reid")
         good = json.loads(mc.PINS_PATH.read_text(encoding="utf-8"))
         for key in ("scene_sha256", "apparel_sha256"):
@@ -403,19 +424,39 @@ class MovedCoaches(unittest.TestCase):
             module.coach_records = coach_records
             return module
         roster = SimpleNamespace(body=b"", teams=[])
-        key = "mod_editor.core.nfl2k5_coach_staff"
-        with mock.patch.dict(sys.modules, {key: stub({})}):
+        with _coach_staff_as(stub({})):
             self.assertEqual(mc.roster_staff(roster), {c: c for c in clubs})
-        with mock.patch.dict(sys.modules, {key: stub({"LV": "KC", "KC": "LV", "NYG": None})}):
+        with _coach_staff_as(stub({"LV": "KC", "KC": "LV", "NYG": None})):
             staff = mc.roster_staff(roster)
             self.assertEqual((staff["LV"], staff["KC"], staff["NYG"], staff["DAL"]), ("KC", "LV", None, "DAL"))
             self.assertEqual(mc.assignment(staff)["NYG"], None)
-        with mock.patch.dict(sys.modules, {key: stub({c: None for c in clubs})}):
+        with _coach_staff_as(stub({c: None for c in clubs})):
             self.assertIsNone(mc.roster_staff(roster))          # a retail roster names none of them: per club as before
-        with mock.patch.dict(sys.modules, {key: stub("raise")}):
+        with _coach_staff_as(stub("raise")):
             self.assertIsNone(mc.roster_staff(roster))
-        with mock.patch.dict(sys.modules, {key: None}):          # a Studio without the coaching staff module
+        with _coach_staff_as(None):                              # a Studio without the coaching staff module
             self.assertIsNone(mc.roster_staff(roster))
+
+    def test_the_staff_check_holds_after_the_coach_staff_tests_in_one_process(self):
+        """Regression (11/21): in a long multi-file run the check above failed after another file had imported the real
+        ``nfl2k5_coach_staff`` (``from . import`` reads the package attribute that import leaves, so a stand-in placed
+        only in ``sys.modules`` was never asked). Runs the two files in that order in a fresh process."""
+        import subprocess
+        script = (
+            "import sys, unittest\n"
+            f"sys.path[:0] = [{str(ROOT)!r}, {str(ROOT / 'tools')!r}, {str(ROOT / 'tests' / 'mod_editor')!r}]\n"
+            "import test_nfl2k5_coach_staff  # the earlier file: imports the real coaching staff module\n"
+            "import mod_editor.core as package\n"
+            "assert hasattr(package, 'nfl2k5_coach_staff'), 'the earlier file no longer leaves the module imported'\n"
+            "import test_nfl2k5_modern_coaches as later\n"
+            "suite = unittest.defaultTestLoader.loadTestsFromName("
+            "'MovedCoaches.test_the_staff_is_read_from_the_coach_records_the_clubs_point_at', later)\n"
+            "result = unittest.TextTestRunner(stream=sys.stderr, verbosity=0).run(suite)\n"
+            "sys.exit(0 if result.wasSuccessful() and result.testsRun == 1 else 1)\n")
+        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "QT_QPA_PLATFORM": "offscreen"}
+        run = subprocess.run([sys.executable, "-B", "-c", script], cwd=ROOT, env=env, capture_output=True, text=True,
+                             timeout=600)
+        self.assertEqual(run.returncode, 0, run.stderr[-3000:])
 
 
 @unittest.skipUnless(HAVE_RETAIL, "retail USA image not present (NFL2K5_RETAIL_XISO)")
@@ -428,67 +469,118 @@ class RetailCompile(unittest.TestCase):
         with mc._outer_image()(RETAIL) as archive:
             entries = {e.name_id: e for e in archive.entries}
             # Reid's derived head on c21, an unmoved club, a moved one, cm1's bald head and two lean bodies
-            for team in ("KC", "DAL", "PIT", "WAS", "CIN", "LAR"):
+            for team in ("KC", "DAL", "PIT", "WAS", "CIN", "LAR", "SF", "NYJ"):
                 row = pins[team]
                 entry = entries[mc.name_id(row["archive"])]
                 raw = archive.read(entry.virtual_offset, entry.size)
-                out, detail = mc.compile_archive(raw, row)
+                out, detail = mc.compile_archive(raw, row, mc.donor_archive(archive, entries, row))
                 span = out[row["span_offset"]:row["span_offset"] + row["span_size"]]
                 self.assertEqual(mc.sha(span), row["applied_sha256"], team)
                 self.assertEqual(out[:row["span_offset"]], raw[:row["span_offset"]])
                 self.assertEqual(out[row["span_offset"] + row["span_size"]:], raw[row["span_offset"] + row["span_size"]:])
-                self.assertEqual(out[row["span_offset"]:row["span_offset"] + 0x20],
-                                 raw[row["span_offset"]:row["span_offset"] + 0x20])   # wrapper identical
+                if not row.get("donor"):
+                    self.assertEqual(out[row["span_offset"]:row["span_offset"] + 0x20],
+                                     raw[row["span_offset"]:row["span_offset"] + 0x20])   # wrapper identical
                 self.assertLessEqual(detail["fit"]["scratch_needed"], detail["fit"]["scratch_retail"])
 
     def test_the_geometry_moves_only_its_own_vertices(self):
-        """b77 cm1: the WAS scene compiled with and without its geometry differs only in the position and normal lanes
-        of the listed vertices; Quinn's crown is about a centimetre lower (the 2004 hair volume is gone), his face and
-        ears do not move, and the skeleton, skin, triangles and textures are the same bytes. Another mesh is refused."""
-        from mod_editor.core import nfl2k5_models as models
-        import struct
+        """b77 cm1: a scene dressed with and without its geometry differs only in the position and normal lanes of the
+        listed vertices; the skeleton, skin, triangles and textures are the same bytes. Another mesh is refused."""
         row = {r["team"]: r for r in mc.pins()["teams"]}["WAS"]
         doc = mc.load_geometry(row)
+        tx, _fill = mc._tools()
         with mc._outer_image()(RETAIL) as archive:
             entries = {e.name_id: e for e in archive.entries}
-            raw = archive.read(entries[mc.name_id("c29.iff")].virtual_offset, entries[mc.name_id("c29.iff")].size)
-            other = archive.read(entries[mc.name_id("c07.iff")].virtual_offset, entries[mc.name_id("c07.iff")].size)
-        tx, _fill = mc._tools()
-        rec, decoded = mc._mm()._scene(raw, tx.parse_chunks(raw)[0])
+            def scene(name):
+                entry = entries[mc.name_id(name)]
+                raw = archive.read(entry.virtual_offset, entry.size)
+                return mc._mm()._scene(raw, tx.parse_chunks(raw)[0])
+            rec, decoded = scene(mc.scene_archive(row))
+            rec2, decoded2 = scene("c29.iff")
         edited = bytearray(decoded)
         detail = mc.apply_geometry(edited, rec, doc)
         allowed = set()
-        heads = {}
         for item in doc["shapes"]:
-            lanes, position_at, normal_at = mc._geometry_lanes(rec, decoded, item["name"])
+            _lanes, position_at, normal_at = mc._geometry_lanes(rec, decoded, item["name"])
             for v, *_q in item["positions"]:
                 allowed.update(range(position_at(v), position_at(v) + 6))
             for v, _w in item["normals"]:
                 allowed.update(range(normal_at(v), normal_at(v) + 4))
-            if item["name"] == "coachHeadGrp1":
-                shape = [s for s in rec["shapes"] if s["name"] == "coachHeadGrp1"][0]
-                before = models.read_positions(bytes(decoded), shape, lanes)
-                after = models.read_positions(bytes(edited), shape, models._shape_lanes(rec, shape, bytes(edited)))
-                heads = dict(before=before, after=after)
         changed = {i for i, (a, b) in enumerate(zip(decoded, edited)) if a != b}
         self.assertTrue(changed and changed <= allowed)
-        self.assertEqual(detail["coachHeadGrp1"]["positions"], len([1 for item in doc["shapes"]
-                                                                      if item["name"] == "coachHeadGrp1"
-                                                                      for _p in item["positions"]]))
-        top_before = max(p[1] for p in heads["before"]); top_after = max(p[1] for p in heads["after"])
-        self.assertGreater(top_before - top_after, 0.8)
-        self.assertLess(top_before - top_after, 1.2)
-        moved = [i for i, (a, b) in enumerate(zip(heads["before"], heads["after"]))
-                 if max(abs(a[k] - b[k]) for k in range(3)) > 1e-3]
-        # the bald edit stays off the face (in front of the ears, below the brows): only the scalp and the back of the
-        # head move by more than the face scan (b778 cf3 scans Quinn's face: cf1_face_scan, at most 0.8 cm)
-        self.assertTrue(moved and all(heads["before"][i][1] > 42.0 or heads["before"][i][2] < 8.0
-                                      or max(abs(heads["before"][i][k] - heads["after"][i][k]) for k in range(3)) <= 0.81
-                                      for i in moved))
-        rec2, decoded2 = mc._mm()._scene(other, tx.parse_chunks(other)[0])
+        self.assertEqual(detail["coachHeadGrp1"]["positions"],
+                         sum(len(item["positions"]) for item in doc["shapes"] if item["name"] == "coachHeadGrp1"))
         with self.assertRaises(mc.ModernCoachesError):
             mc.apply_geometry(bytearray(decoded2), rec2, doc)
-        self.assertIsNotNone(struct)
+
+    def test_the_donor_model_brings_the_cap_and_its_wrapper_keeps_the_span(self):
+        """b81 cw1: Shanahan's scene is a capped retail model in the 49ers archive's own span: the stored size, chunk 1
+        and the archive length do not move, and only the retail donor is accepted."""
+        row = {r["team"]: r for r in mc.pins()["teams"]}["SF"]
+        self.assertEqual(row["donor"], DONORS["SF"])
+        tx, _fill = mc._tools()
+        with mc._outer_image()(RETAIL) as archive:
+            entries = {e.name_id: e for e in archive.entries}
+            entry = entries[mc.name_id(row["archive"])]
+            raw, donor = archive.read(entry.virtual_offset, entry.size), mc.donor_archive(archive, entries, row)
+        out, _detail = mc.compile_archive(raw, row, donor)
+        before, after = tx.parse_chunks(raw), tx.parse_chunks(out)
+        self.assertEqual([(c.kind, c.offset, c.stored_size) for c in before], [(c.kind, c.offset, c.stored_size) for c in after])
+        rec, _decoded = mc._mm()._scene(out, after[0])
+        names = {str(m) for t in rec["embedded_textures"] for m in (t.get("mapped_material_names") or ())}
+        self.assertIn("hatShader1", names)
+        with self.assertRaises(mc.ModernCoachesError):
+            mc.compile_archive(raw, row)                              # no donor given
+        with self.assertRaises(mc.ModernCoachesError):
+            mc._span_template(raw, dict(row, donor_sha256="0" * 64), donor)
+
+    def test_the_disc_tints_change_only_two_palettes(self):
+        """b81 cw1: the trousers and the hands stay the disc's own textures; only their palettes are recoloured."""
+        row = {r["team"]: r for r in mc.pins()["teams"]}["DAL"]
+        self.assertTrue(set(row["disc_tints"]) <= set(mc.DISC_TINTS))
+        tx, _fill = mc._tools()
+        with mc._outer_image()(RETAIL) as archive:
+            entry = {e.name_id: e for e in archive.entries}[mc.name_id(row["archive"])]
+            raw = archive.read(entry.virtual_offset, entry.size)
+        rec, decoded = mc._mm()._scene(raw, tx.parse_chunks(raw)[0])
+        edited = bytearray(decoded)
+        detail = mc.apply_disc_tints(edited, rec, row["disc_tints"])
+        system = int(rec["system_bytes"])
+        spans = [system + int(rec["embedded_textures"][d["texture_index"]]["palette_offset"]) for d in detail.values()]
+        changed = [i for i, (a, b) in enumerate(zip(decoded, edited)) if a != b]
+        self.assertTrue(changed and all(any(at <= i < at + 1024 for at in spans) for i in changed))
+        with self.assertRaises(mc.ModernCoachesError):
+            mc.apply_disc_tints(edited, rec, {"shoes": {"gain": [256, 256, 256]}})
+
+    def test_the_glasses_get_clear_lenses_and_his_frame_colour(self):
+        """b81 cw2: the three coaches with glasses (only who wears them on the sideline) keep the disc's own pair: the lens turns clear, the rim takes his
+        frame colour, the temples and everything outside the pair stay as they were."""
+        import numpy as np
+        rows = {r["team"]: r for r in mc.pins()["teams"]}
+        clubs = json.loads((ROOT / "tools/b77/cw1_wardrobe.json").read_text(encoding="utf-8"))["clubs"]
+        wearers = {t: c["glasses"] for t, c in clubs.items() if c.get("glasses")}
+        self.assertEqual(set(wearers), {"CLE", "KC", "LAC"})
+        self.assertEqual({t: r["glasses"] for t, r in rows.items() if r.get("glasses")}, wearers)
+        tx, _fill = mc._tools()
+        mm = mc._mm()
+        with mc._outer_image()(RETAIL) as archive:
+            entries = {e.name_id: e for e in archive.entries}
+            for team, look in wearers.items():
+                self.assertFalse(rows[team].get("hide_glasses"), team)
+                entry = entries[mc.name_id(mc.scene_archive(rows[team]))]
+                raw = archive.read(entry.virtual_offset, entry.size)
+                rec, decoded = mm._scene(raw, tx.parse_chunks(raw)[0])
+                tex = mc._texture_rows(rec)[mc.GLASSES_MATERIAL]
+                before = np.asarray(mm.read_p8(decoded, int(rec["system_bytes"]), tex)[0])
+                after = mc.tint_glasses(before, look)
+                lens = (before[..., 3] >= 140) & (before[..., 3] <= 150)
+                self.assertTrue(lens.any(), team)
+                self.assertTrue((after[..., 3][lens] == look["lens_alpha"]).all(), team)
+                self.assertTrue((after[..., 3][~lens] == before[..., 3][~lens]).all(), team)
+                rim = (before[..., 3] > 150) & (np.arange(before.shape[0])[:, None] * 4 < before.shape[0] * 3)
+                self.assertTrue((after[~rim][:, :3] == before[~rim][:, :3]).all(), team)
+                for channel, wanted in enumerate(look["frame"]):
+                    self.assertAlmostEqual(float(after[..., channel][rim].mean()), wanted, delta=12, msg=team)
 
     def test_the_shoe_and_clipboard_come_from_the_disc_not_the_repository(self):
         """Every coach body's retail atlas: the compiled DAL atlas carries the authored headset and the disc's own shoe
@@ -511,20 +603,22 @@ class RetailCompile(unittest.TestCase):
         self.assertLessEqual(int(np.abs(derived[:, 64:].astype(int) - retail[:, 64:]).max()), 25)
 
     def test_glasses_hidden_only_where_the_2026_coach_wears_none(self):
-        pins = {r["team"]: r for r in mc.pins()["teams"]}
-        self.assertEqual(sorted(t for t, r in pins.items() if r["hide_glasses"]), ["CLE", "GB", "LAR", "SEA", "WAS"])
+        """b81 cw1: a coach without glasses stands on a model without them, so no club hides any; Monken, Reid
+        and Jim Harbaugh stand on the model that has them. The switch still clears the lenses and the frame."""
         import numpy as np
-        row = pins["WAS"]
+        pins = {r["team"]: r for r in mc.pins()["teams"]}
+        self.assertEqual([t for t, r in pins.items() if r["hide_glasses"]], [])
+        self.assertEqual({t for t, r in pins.items() if mc.scene_archive(r) in ("c10.iff", "c13.iff", "c23.iff", "c24.iff",
+                                                                                "c26.iff", "c29.iff")}, {"CLE", "KC", "LAC"})
+        row = pins["LAC"]
         with mc._outer_image()(RETAIL) as archive:
             entry = {e.name_id: e for e in archive.entries}[mc.name_id(row["archive"])]
             raw = archive.read(entry.virtual_offset, entry.size)
-        out, detail = mc.compile_archive(raw, row)
-        self.assertTrue(detail["textures"]["glasses"]["hidden"])
-        tx, _fill = mc._tools()
-        rec, decoded = mc._mm()._scene(out, tx.parse_chunks(out)[0])
-        tex = [t for t in rec["embedded_textures"] if mc.GLASSES_MATERIAL in (t.get("mapped_material_names") or ())][0]
-        rgba, _ = mc._mm().read_p8(decoded, int(rec["system_bytes"]), tex)
-        self.assertEqual(int(np.asarray(rgba)[:, mc.GLASSES_KEEP_COLUMNS:, 3].max()), 0)
+        for hidden in (False, True):
+            rec, decoded, _detail = mc.compose_scene(raw, dict(row, hide_glasses=hidden))
+            tex = [t for t in rec["embedded_textures"] if mc.GLASSES_MATERIAL in (t.get("mapped_material_names") or ())][0]
+            rgba, _ = mc._mm().read_p8(bytes(decoded), int(rec["system_bytes"]), tex)
+            self.assertEqual(int(np.asarray(rgba)[:, mc.GLASSES_KEEP_COLUMNS:, 3].max()) == 0, hidden)
 
     def test_sideline_staff_packages_reproduce_their_pins(self):
         row = {r["team"]: r for r in mc.pins()["teams"]}["KC"]
@@ -540,6 +634,21 @@ class RetailCompile(unittest.TestCase):
                 self.assertEqual(mc.sha(after), pkg["applied_sha256"])
                 self.assertEqual(after[:0x20], span[:0x20])
                 self.assertLessEqual(detail["fit"]["scratch_needed"], detail["fit"]["scratch_retail"])
+
+    def test_the_sideline_clothes_are_the_head_coach_s_own(self):
+        """The game draws his shirt, cap and jacket from the club's coachshirt (12/23, running game): it must hold the art of
+        his own archive, cap colour included, and an earlier version of it must read as one."""
+        import numpy as np
+        for row in mc.pins()["teams"]:
+            own = mc._rgba(mc.art_path(row["team"], "shirt"), 128, 128)[..., :3].astype(float)
+            game = mc._rgba(mc.art_path(row["team"], "sideline_dry"), 256, 256)[..., :3].astype(float).reshape(128, 2, 128, 2, 3).mean((1, 3))
+            self.assertLess(np.abs(own - game).mean(), 4.0, row["team"])
+            patch = (slice(2, 20), slice(108, 126))
+            self.assertLess(np.abs(own[patch].mean((0, 1)) - game[patch].mean((0, 1))).max(), 6.0, row["team"])
+            for pkg in row["sideline"]:
+                self.assertTrue(pkg["superseded_sha256"], pkg["package"])
+                self.assertNotIn(pkg["applied_sha256"], pkg["superseded_sha256"])
+                self.assertIn(pkg["sideline_palette_max"], mc.SIDELINE_LADDER)
 
     def test_the_retail_roster_names_each_club_model_and_the_old_pins_read_previous(self):
         pins = mc.pins()
@@ -599,9 +708,9 @@ class RetailCompile(unittest.TestCase):
             pts = models.read_positions(bytes(dec_), shape, models._shape_lanes(rec_, shape, bytes(dec_)))
             zs = [p[2] for p in pts if 0.0 < p[1] < 10.0 and abs(p[0]) < 25.0]
             return max(zs) - min(zs)
-        # c27's average belly (about 43.9 cm deep) takes c26's heavy one (about 50 cm), within a centimetre
-        self.assertGreater(belly(rec, decoded), belly(rec27, dec27) + 4.0)
-        self.assertAlmostEqual(belly(rec, decoded), belly(rec26, dec26), delta=1.0)
+        # b81 cw1 (12/22, he is a big man): deeper than the heaviest 2004 body
+        self.assertGreater(belly(rec, decoded), belly(rec27, dec27) + 6.0)
+        self.assertGreater(belly(rec, decoded), belly(rec26, dec26))
         self.assertIn("geometry", detail["textures"])
 
 
@@ -622,9 +731,11 @@ class RetailMovedCoaches(unittest.TestCase):
                 entry = entries[mc.name_id(row["archive"])]
                 raw = archive.read(entry.virtual_offset, entry.size)
                 span = raw[row["span_offset"]:row["span_offset"] + row["span_size"]]
-                rec, base, _detail = mc.compose_scene(raw, row)
+                donor = mc.donor_archive(archive, entries, row)
+                span = mc._span_template(raw, row, donor)
+                rec, base, _detail = mc.compose_scene(donor or raw, row)
                 after, detail = mc.compile_moved(span, base, rec, row, cls.rows[host])
-                cls.compiled[coach] = dict(raw=raw, span=span, after=after, detail=detail, rec=rec, base=base)
+                cls.compiled[coach] = dict(raw=raw, donor=donor, retail=raw[row["span_offset"]:row["span_offset"] + row["span_size"]], span=span, after=after, detail=detail, rec=rec, base=base)
 
     def test_a_moved_coach_keeps_his_look_and_wears_the_new_club_apparel(self):
         for coach, host in MOVES.items():
@@ -643,7 +754,7 @@ class RetailMovedCoaches(unittest.TestCase):
                 self.assertEqual(mc.apparel_digest(decoded, regions),
                                  self.rows[host]["apparel_sha256"][str(c["detail"]["apparel_palette"])])
                 self.assertEqual(mc.dressed_by(after, row, self.pins), host)
-                # only the three apparel allocations differ from his own 2026 scene
+                # only the apparel allocations differ from his own 2026 scene
                 home = bytes(c["base"])
                 changed = [i for i, (a, b) in enumerate(zip(home, decoded)) if a != b]
                 self.assertTrue(changed)
@@ -656,8 +767,8 @@ class RetailMovedCoaches(unittest.TestCase):
         self.assertEqual(mc._coach_state(c["after"], row, dress, self.pins), "applied")
         self.assertEqual(mc._coach_state(c["after"], row, self.rows["DAL"], self.pins), "moved")
         self.assertEqual(mc._coach_state(c["after"], row, own, self.pins), "moved")         # back home: rewrite
-        self.assertEqual(mc._coach_state(c["span"], row, dress, self.pins), "retail")
-        compiled, _detail = mc.compile_archive(c["raw"], row)
+        self.assertEqual(mc._coach_state(c["retail"], row, dress, self.pins), "retail")
+        compiled, _detail = mc.compile_archive(c["raw"], row, c["donor"])
         home = compiled[row["span_offset"]:row["span_offset"] + row["span_size"]]
         self.assertEqual(mc._coach_state(home, row, dress, self.pins), "home")
         self.assertEqual(mc._coach_state(home, row, own, self.pins), "applied")
@@ -668,7 +779,7 @@ class RetailMovedCoaches(unittest.TestCase):
     def test_the_moved_look_is_the_same_bytes_from_the_2026_scene_and_goes_home_to_its_pin(self):
         coach, host = "WAS", "DAL"
         row, c = self.rows[coach], self.compiled[coach]
-        compiled, _detail = mc.compile_archive(c["raw"], row)
+        compiled, _detail = mc.compile_archive(c["raw"], row, c["donor"])
         home = compiled[row["span_offset"]:row["span_offset"] + row["span_size"]]
         self.assertEqual(mc.sha(home), row["applied_sha256"])
         rec, decoded = mc.decode_span(home)
@@ -715,10 +826,12 @@ class RetailMovedCoaches(unittest.TestCase):
         either art that makes it fail would refuse that move in a build: this test says so first."""
         row, host = self.rows["JAX"], self.rows["BAL"]
         with mc._outer_image()(RETAIL) as archive:
-            entry = {e.name_id: e for e in archive.entries}[mc.name_id(row["archive"])]
+            entries = {e.name_id: e for e in archive.entries}
+            entry = entries[mc.name_id(row["archive"])]
             raw = archive.read(entry.virtual_offset, entry.size)
-        rec, base, _detail = mc.compose_scene(raw, row)
-        after, detail = mc.compile_moved(raw[row["span_offset"]:row["span_offset"] + row["span_size"]], base, rec, row, host)
+            donor = mc.donor_archive(archive, entries, row)
+        rec, base, _detail = mc.compose_scene(donor or raw, row)
+        after, detail = mc.compile_moved(mc._span_template(raw, row, donor), base, rec, row, host)
         self.assertIn(detail["apparel_palette"], mc.PALETTE_LADDER)    # 64 today: the last step
         self.assertEqual(mc.dressed_by(after, row, self.pins), "BAL")
 
@@ -735,38 +848,41 @@ class RetailMovedCoaches(unittest.TestCase):
 
 @unittest.skipUnless(HAVE_RETAIL and HAVE_V08, "retail and v0.8 images not present (NFL2K5_V08_XISO)")
 class ReleasedV08MovedCoaches(unittest.TestCase):
-    """b780 c3-looks on the released v0.8 disc (read only): its coaches read applied with no staff; a staff asks the
-    moved models to be rebuilt from the 2026 scenes on the disc, without the retail image."""
+    """b780 c3-looks on the released v0.8 disc (read only): b81 cw1 and cw2 redrew every coach, so its coaches read
+    as the option's earlier version; a swap is refused without the user's retail image and compiles from it."""
 
-    def test_v08_reads_applied_and_a_swap_compiles_from_the_disc(self):
+    def test_v08_reads_previous_and_a_swap_compiles_from_the_retail_image(self):
         pins = mc.pins()
         rows = {r["team"]: r for r in pins["teams"]}
         states = mc.resource_states(V08)
-        self.assertEqual({v for k, v in states.items() if k.startswith("coach:")}, {"applied"})
+        # b81 cw1, cw2: every coach is redrawn, so the released looks read as the option's earlier version
+        self.assertEqual({v for k, v in states.items() if k.startswith("coach:")}, {"previous"})
         self.assertEqual(states["photo_id:DAL"], "applied")
         staff = {"LV": "KC", "KC": "LV"}
+        with self.assertRaises(mc.ModernCoachesError):
+            mc.plan_image(V08, staff=staff)                       # earlier art needs the user's retail image
         with mc._outer_image()(V08) as archive:
             parts = mc._parts(archive, pins, staff)
             entries = {e.name_id: e for e in archive.entries}
             moved = [p for p in parts if p["kind"] == "coach" and p["host"] != p["team"]]
             self.assertEqual(sorted((p["team"], p["host"], p["state"]) for p in moved),
-                             [("KC", "LV", "home"), ("LV", "KC", "home")])
+                             [("KC", "LV", "previous"), ("LV", "KC", "previous")])
             for part in moved:
-                before, after, detail = mc._coach_plan(archive, entries, part, None)
+                before, after, detail = mc._coach_plan(archive, entries, part, RETAIL)
                 self.assertEqual(mc.dressed_by(after, part["row"], pins), part["host"])
-                self.assertEqual(detail["source"], "home")
+                self.assertEqual(detail["source"], "previous")
         with mc._outer_image()(RETAIL) as archive:
             entries = {e.name_id: e for e in archive.entries}
             row = rows["KC"]
             entry = entries[mc.name_id(row["archive"])]
             raw = archive.read(entry.virtual_offset, entry.size)
-            rec, base, _detail = mc.compose_scene(raw, row)
-            from_retail, _d = mc.compile_moved(raw[row["span_offset"]:row["span_offset"] + row["span_size"]], base,
-                                               rec, row, rows["LV"])
+            donor = mc.donor_archive(archive, entries, row)
+            rec, base, _detail = mc.compose_scene(donor or raw, row)
+            from_retail, _d = mc.compile_moved(mc._span_template(raw, row, donor), base, rec, row, rows["LV"])
         kc = [p for p in moved if p["team"] == "KC"][0]
         with mc._outer_image()(V08) as archive:
             entries = {e.name_id: e for e in archive.entries}
-            _before, from_disc, _detail = mc._coach_plan(archive, entries, kc, None)
+            _before, from_disc, _detail = mc._coach_plan(archive, entries, kc, RETAIL)
         self.assertEqual(from_disc, from_retail)
 
 

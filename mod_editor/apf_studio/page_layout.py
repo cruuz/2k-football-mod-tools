@@ -1,11 +1,11 @@
 """Shared APF workspace spacing, responsive controls and persistent actions."""
 from __future__ import annotations
 
-from PyQt5.QtCore import QEvent, QPoint, QRect, QSize, Qt, QTimer
+from PyQt5.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer
 from PyQt5.QtWidgets import (
-    QAbstractItemView, QApplication, QComboBox, QFrame, QHBoxLayout, QLabel,
-    QHeaderView, QLayout, QLineEdit, QPushButton, QScrollArea, QSizePolicy, QSplitter,
-    QTabWidget, QToolButton, QVBoxLayout, QWidget,
+    QAbstractItemView, QAbstractSpinBox, QApplication, QComboBox, QFrame, QHBoxLayout, QLabel,
+    QAbstractScrollArea, QFormLayout, QGridLayout, QHeaderView, QLayout, QLineEdit, QPushButton, QScrollArea, QSizePolicy, QSplitter,
+    QTableView, QTabWidget, QToolButton, QTreeView, QVBoxLayout, QWidget,
 )
 
 
@@ -101,7 +101,22 @@ def _responsive_layout(layout):
             _responsive_layout(child)
 
 
+class WheelScrollsThePage(QObject):
+    """The wheel over a number or a list scrolls the page. It changes the value only after a click into the field."""
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Wheel and not watched.hasFocus():
+            area = watched.parentWidget()
+            while area is not None and not (isinstance(area, QAbstractScrollArea) and area.verticalScrollBar().maximum()):
+                area = area.parentWidget()
+            if area is not None:
+                QApplication.sendEvent(area.verticalScrollBar(), event)
+            return True
+        return False
+
+
 def prepare_page(page):
+    wheel = WheelScrollsThePage(page)
     layout = QWidget.layout(page)
     if layout:
         layout.setContentsMargins(16, 12, 16, 10)
@@ -109,6 +124,13 @@ def prepare_page(page):
     for widget in (page, *page.findChildren(QWidget)):
         if isinstance(widget, QHeaderView):
             continue
+        if isinstance(widget, (QAbstractSpinBox, QComboBox)):
+            if widget.focusPolicy() == Qt.WheelFocus:
+                widget.setFocusPolicy(Qt.StrongFocus)
+            widget.installEventFilter(wheel)
+        if isinstance(widget, QPushButton) and widget.sizePolicy().horizontalPolicy() == QSizePolicy.Ignored:
+            # A row counts an 'Ignored' width as 0: the scorebug page's buttons lay on top of each other.
+            widget.setSizePolicy(QSizePolicy.Preferred, widget.sizePolicy().verticalPolicy())
         child_layout = QWidget.layout(widget)
         if child_layout:
             child_layout.setSizeConstraint(QLayout.SetNoConstraint)
@@ -145,11 +167,68 @@ def prepare_page(page):
     page.setMinimumWidth(0)
 
 
+def _needed(item, width):
+    """The height a widget or layout needs at this width, with only the open tab of each tab stack counted.
+
+    Qt's own minimum is no help here: the tab stacks and wrapped toolbars report none (see above), so that a page never widens
+    the window. On a 1366 x 768 or a 150 % laptop their contents were squeezed until buttons and fields lay on top of each other."""
+    if isinstance(item, QLayout):
+        margins = item.contentsMargins()
+        inner, frame = width - margins.left() - margins.right(), margins.top() + margins.bottom()
+        if isinstance(item, FlowLayout):
+            return item.heightForWidth(width)
+        parts = [item.itemAt(index) for index in range(item.count())]
+        if isinstance(item, (QGridLayout, QFormLayout)):
+            rows = {}
+            for index, part in enumerate(parts):
+                if isinstance(item, QGridLayout):
+                    row, column, tall, wide = item.getItemPosition(index)
+                    share = inner * wide // max(1, item.columnCount())
+                else:
+                    (row, role), tall, share = item.getItemPosition(index), 1, inner
+                rows[row] = max(rows.get(row, 0), _needed(part, share) // tall)
+            heights = [height for height in rows.values() if height]
+            return frame + sum(heights) + max(0, item.verticalSpacing()) * max(0, len(heights) - 1)
+        # Beside a picture a row of buttons has less width and wraps into more lines than over the full width.
+        side_by_side = isinstance(item, QHBoxLayout)
+        heights = [height for height in (_needed(part, part.geometry().width() if side_by_side and part.geometry().width() > 40 else inner)
+                                         for part in parts) if height]
+        if side_by_side or not heights:
+            return frame + max(heights, default=0)
+        return frame + sum(heights) + item.spacing() * (len(heights) - 1)
+    if not isinstance(item, QWidget):                   # a QLayoutItem
+        inside = item.layout() or item.widget()
+        height = _needed(inside, width) if inside is not None else item.minimumSize().height()
+        if item.widget() is not None and QWidget.layout(inside) is not None and item.hasHeightForWidth() and not inside.isHidden():
+            height = max(height, min(item.heightForWidth(width), inside.maximumHeight()))   # Qt 5 never makes such a panel lower
+        return height
+    if item.isHidden():
+        return 0
+    if isinstance(item, QTabWidget):
+        page = item.currentWidget()
+        height = item.tabBar().sizeHint().height() + 6 + (_needed(page, width - 4) if page else 0)
+    elif isinstance(item, QSplitter):
+        across = item.orientation() == Qt.Horizontal
+        parts = [_needed(item.widget(i), item.widget(i).width() if across and item.widget(i).width() > 40 else width)
+                 for i in range(item.count())]
+        height = max(parts, default=0) if across else sum(parts) + item.handleWidth() * max(0, len(parts) - 1)
+    elif isinstance(item, QAbstractScrollArea):
+        height = max(item.minimumHeight(), 120 if isinstance(item, (QAbstractItemView, QScrollArea)) else 60)
+    elif QWidget.layout(item) is not None and item.minimumHeight() == 0:
+        height = _needed(QWidget.layout(item), width)
+    else:
+        height = item.minimumHeight() or item.minimumSizeHint().height()
+        if item.minimumHeight() == 0 and item.hasHeightForWidth():
+            height = max(height, item.heightForWidth(max(1, width)))
+    return min(height, item.maximumHeight())
+
+
 class EmptyState(QFrame):
     """A list viewport owns its empty guidance; model rows remain untouched."""
     def __init__(self, view, window):
         super().__init__(view.viewport())
         self.view, self.window = view, window
+        self._list_floor = view.minimumHeight()
         self.setObjectName("emptyState")
         box = QVBoxLayout(self)
         box.setContentsMargins(12, 12, 12, 12)
@@ -177,8 +256,17 @@ class EmptyState(QFrame):
                           else "Load your APF game to browse this list.")
         self.load.setVisible(not ready)
         model = self.view.model()
-        self.setVisible(not ready or model is not None and model.rowCount() == 0)
+        shown = not ready or model is not None and model.rowCount() == 0
+        self.setVisible(shown)
         width = min(360, max(0, self.parentWidget().width() - 16))
+        # The list stays high enough for the whole note and its button. On a small screen a table with a header cut both off.
+        floor = self._list_floor
+        if shown and width > 100:
+            header = self.view.horizontalHeader() if isinstance(self.view, QTableView) else self.view.header() if isinstance(self.view, QTreeView) else None
+            around = 2 * self.view.frameWidth() + self.view.horizontalScrollBar().sizeHint().height() + (header.sizeHint().height() if header and not header.isHidden() else 0)
+            floor = max(floor, min(self.sizeHint().height() + around, self.view.maximumHeight()))
+        if self.view.minimumHeight() != floor:
+            self.view.setMinimumHeight(floor)
         self.resize(width, min(self.sizeHint().height(), self.parentWidget().height()))
         self.move(max(0, (self.parentWidget().width() - width) // 2),
                   max(0, (self.parentWidget().height() - self.height()) // 2))
@@ -239,6 +327,11 @@ class PageViewport(QScrollArea):
         self._timer = QTimer(self)
         self._timer.setInterval(250)
         self._timer.timeout.connect(self.refresh_actions)
+        self._timer.timeout.connect(self._fit_height)
+        self._tab_stacks = page.findChildren(WorkspaceTabs)
+        self._fitting = False
+        for tabs in page.findChildren(QTabWidget):
+            tabs.currentChanged.connect(self._fit_height)
         self.refresh_actions()
 
     def _trigger(self, index):
@@ -303,15 +396,40 @@ class PageViewport(QScrollArea):
         super().resizeEvent(event)
         self.footer.setGeometry(0, max(0, self.height() - 48), self.width(), 48)
         self.page.setMaximumWidth(self.viewport().width())
-        # Top-level tab stacks get the available height. Long individual
-        # inspectors retain their own vertical scroll areas.
-        if self.page.findChildren(WorkspaceTabs):
-            self.page.setMaximumHeight(self.viewport().height())
+        self._fit_height()
         self.page.resize(self.viewport().width(), self.page.height())
+
+    def _fit_height(self, *_args):
+        # Top-level tab stacks get the available height. Long individual
+        # inspectors retain their own vertical scroll areas. A page that needs
+        # more than there is scrolls.
+        if not self._tab_stacks or self._fitting:
+            return
+        self._fitting = True
+        try:
+            # A row beside a picture is measured at the width it has now. Right after a change of tab or size that is still the
+            # old width: measure again with the new layout until the heights hold, or buttons lie on the preview for a moment.
+            for _ in range(5):
+                room = self.viewport().height()
+                needed = _needed(QWidget.layout(self.page), self.viewport().width())
+                heights = [_needed(tabs, tabs.width()) if needed > room else 0 for tabs in self._tab_stacks]
+                wanted = (needed if needed > room else 0, max(needed, room), heights)
+                if wanted == (self.page.minimumHeight(), self.page.maximumHeight(), [t.minimumHeight() for t in self._tab_stacks]):
+                    break
+                for tabs, height in zip(self._tab_stacks, heights):     # or the panels above them keep what the tabs need
+                    tabs.setMinimumHeight(height)
+                self.page.setMinimumHeight(wanted[0])
+                self.page.setMaximumHeight(wanted[1])
+                if not self.isVisible():
+                    break
+                QApplication.sendPostedEvents(None, QEvent.LayoutRequest)
+        finally:
+            self._fitting = False
 
     def showEvent(self, event):
         super().showEvent(event)
         self.refresh_actions()
+        self._fit_height()
         self._timer.start()
 
     def hideEvent(self, event):

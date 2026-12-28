@@ -27,7 +27,7 @@
   ],
   "portme": [
     "Apply the exact protected dispatcher, BuildPlan, preset, GUI, packaging and manifest handoff in WIRING.md.",
-    "Run Noah's played-game, simulated-game, failure and forced-quit/reload witness list in ASTRA_FRANCHISE_AUTOSAVE_REPORT.md."
+    "Run the owner's played-game, simulated-game, failure and forced-quit/reload witness list in ASTRA_FRANCHISE_AUTOSAVE_REPORT.md."
   ],
   "public_distribution": {
     "game_data": "never-bundle-retail-data",

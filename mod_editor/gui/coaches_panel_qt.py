@@ -1,4 +1,4 @@
-"""★ Rosters > Coaches: who coaches each club in your build, and the staff changes you want.
+"""Rosters > Coaches: who coaches each club in your build, and the staff changes you want.
 
 The page reads the head coach of every club out of the roster you opened (a game disc), pairs each club with its 2026
 defensive coordinator from the Studio's own data, and lets you change the staff the way a team owner would: swap two
@@ -7,7 +7,7 @@ brand new person), create a coach, change a coordinator, and decide whether a co
 
 Nothing here writes a disc or a save.  The changes are one small document, the ``staff`` section of the roster edits
 (``mod_editor/core/nfl2k5_staff_ui.py`` has its shape and every rule), which Build applies when it makes your disc.
-Every change is announced by ``edit_made(label, before, after)``; ★ Rosters records it on its own Undo stack so the
+Every change is announced by ``edit_made(label, before, after)``; Rosters records it on its own Undo stack so the
 toolbar's Undo and Redo work on staff changes like on any other roster edit.  A franchise save is edited on the
 Franchise page instead (Coaches > Swap, Fire and hire).
 
@@ -297,7 +297,7 @@ _ENGINE_TASKS: set[_EngineTask] = set()
 
 # --------------------------------------------------------------------------------------------- the page
 class CoachesPanel(QWidget):
-    """The Coaches page of ★ Rosters."""
+    """The Coaches page of Rosters."""
 
     edit_made = pyqtSignal(str, object, object)        # label, staff document before, staff document after
     staff_replaced = pyqtSignal()                      # the whole plan changed without a user edit (new roster, undo, file)

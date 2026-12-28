@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Author the v10 pixel/vector template. No retail texture or system font input.
 
-The ESPN paths follow Noah's supplied geometric watermark lineage. The
+The ESPN paths follow the owner's supplied geometric watermark lineage. The
 broadcast photo guides the slim rim, neutral gradients and recessed cells.
 PNG and SVG siblings use the same integer pixel shapes for portable edits.
 """

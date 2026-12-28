@@ -27,6 +27,8 @@ from mod_editor.core import mod_build  # noqa: E402
 from mod_editor.core import nfl2k5_build_settings as settings  # noqa: E402
 from mod_editor.core import nfl2k5_console_memory as cm  # noqa: E402
 from mod_editor.core import nfl2k5_memory_budget as mb  # noqa: E402
+from mod_editor.core import nfl2k5_marks_store as marks_store  # noqa: E402
+from mod_editor.core import nfl2k5_official_marks as official_marks  # noqa: E402
 
 RETAIL = Path(os.environ.get("NFL2K5_RETAIL_XISO", "/media/noah/Storage/for codex 1.0/ESPN NFL 2K5 (USA).xiso.iso"))
 FIELDS = {f.name: f for f in dataclasses.fields(mod_build.BuildPlan)}
@@ -88,6 +90,8 @@ class Closure(unittest.TestCase):
         for label, plan in plans():
             for key, value in mb.recommended_64_profile(plan).items():
                 if key in FIELDS:
+                    if key == "modern_numbers" and value is False:
+                        continue   # b81 modern numbers: False is its documented Off (the Build tab's box left clear)
                     self.assertIsInstance(value, type(default_of(key)), f"{label}: {key}={value!r}")
 
     def test_the_off_values_are_fresh_copies(self):
@@ -122,12 +126,27 @@ class Closure(unittest.TestCase):
 
 @unittest.skipUnless(RETAIL.is_file(), "retail XISO absent (set NFL2K5_RETAIL_XISO)")
 class Preflight(unittest.TestCase):
-    """Every shipped preset with the 64 MB set passes the build's own preflight (about 156 s each)."""
+    """Every shipped preset with the 64 MB set passes the build's own preflight (about 156 s each).
+
+    The logos somebody's own Studio saved never count: an older Studio's set made this red. With NFL2K5_MARKS_PACK set
+    (the release run) the options that need the logos are in; without it they are off, as on the page of a new user."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        own = mock.patch.object(marks_store, "state_root", return_value=Path(folder.name) / "official-marks")
+        own.start()
+        self.addCleanup(own.stop)
+        self.without_logos = {}
+        if not official_marks.selected_root():
+            self.without_logos = dict.fromkeys(
+                {row["feature"] for row in official_marks.CATALOG.values()} | {"espn_marks_2026", "espn_wipes_boards_2026"}, False)
 
     def test_every_preset_with_the_64_mb_set_passes_the_build_preflight(self):
         for name in mod_build.PRESETS:
             with self.subTest(preset=name), tempfile.TemporaryDirectory() as folder:
                 plan = with_64_set(preset_plan(name, RETAIL, Path(folder) / "out.xiso.iso"))
+                plan = dataclasses.replace(plan, **self.without_logos)
                 self.assertEqual(mod_build.validate_plan(plan), [], name)
                 receipt = mod_build._build(plan, None, _preflight_only=True)
                 self.assertIsInstance(receipt, dict, name)

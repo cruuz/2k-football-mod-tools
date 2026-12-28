@@ -1,0 +1,38 @@
+{
+ "atlas_box": {
+  "x1": 136,
+  "y0": 197
+ },
+ "faces": {
+  "0214": {
+   "atlas_source": "1932",
+   "files": {
+    "f": "f0214.png",
+    "h": "h0214.png",
+    "n": "n0214.png"
+   },
+   "mode": "in_place",
+   "player": "Patrick Mahomes"
+  },
+  "1782": {
+   "atlas_source": "2034",
+   "files": {
+    "f": "f1782.png",
+    "h": "h1782.png",
+    "n": "n1782.png"
+   },
+   "mode": "append",
+   "player": "Fernando Mendoza",
+   "shape_source": "9001"
+  }
+ },
+ "schema": "nfl2k5_player_faces_b81/v1",
+ "sha256": {
+  "f0214": "5e3b8c5c234bb7b1ea2045be3dd2f1c70554b6a92e5fed2dadad5519ef40ca61",
+  "f1782": "20880b020d42858bbf904a6c27ab4bcaa92bb28f9225b19e02990a8fb5fc223d",
+  "h0214": "8c44c9f4eab92667b2d27347d71d71ff06742f29d48eced072c21546a8947e83",
+  "h1782": "c2430c315c7c145402f9a1e0889cf72fdf93abb2b44141132ed1318b1c302c9e",
+  "n0214": "d1fa7ca0e09a108d693162095927b52e2809c0785bc208c0346576f131ccf2b4",
+  "n1782": "1a43b20b3512dc69e7cca043ba9fe55e217d56c50608c4e7f48f209b6f7a389b"
+ }
+}

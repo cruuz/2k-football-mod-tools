@@ -118,7 +118,7 @@
      "base_rgba_exact": true
     }
    ],
-   "applied_sha256": "b8ff808dd25eeb52fd935c354cf6e376aa96980808e2773dc67ddfc1d3e917fc"
+   "applied_sha256": "9c80f1389a922d4788aa382269554c9c844db1b80e011e819e8b6ebe8fe6cb76"
   },
   {
    "name": "fullscreen_WipeElectricity",
@@ -444,7 +444,6 @@
   "overlay_wipe",
   "playercard zframe_trim, zplayers_logo",
   "propsgamecoin",
-  "replay_wipe ESPN01/ESPN02 letters",
   "sc_intro",
   "sc_studio",
   "snf_logo_wipe"

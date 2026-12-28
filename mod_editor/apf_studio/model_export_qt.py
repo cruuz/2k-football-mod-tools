@@ -111,14 +111,12 @@ class PlayerEquipmentModelExportPanel(QWidget):
             "Export this stock model as glTF (positions + topology for the same-topology importer)."
             if ready
             else "Load your APF game (0A) first — model export needs the retail archive. "
-            "Click still explains this (buttons stay clickable)."
         )
         import_reason = (
             "Import a same-topology POSITION-only glTF into a new verified 0A copy. "
             "Topology, materials, UVs, and skinning must match the export manifest."
             if ready
             else "Load your APF game (0A) first — model import needs a source archive. "
-            "Click still explains this (buttons stay clickable). "
             "After load: same-topology POSITION-only only."
         )
         # Keep buttons enabled so a gray-looking “dead” control is never silent:

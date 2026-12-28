@@ -174,7 +174,10 @@ class Midfield(unittest.TestCase):
                       (core / "nfl2k5_modern_venues_2026.py").read_text())      # 30 home fields and the special slots
         self.assertIn("midfield_centre.recentre(", (core / "nfl2k5_modern_metlife.py").read_text())   # Modern MetLife
         fields = (core / "nfl2k5_espn25_fields.py").read_text()                 # Anniversary aliases
-        self.assertEqual(fields.count("centred,centre_receipt=_centre_midfield(out,rec,rows,materials)"), 2)  # painted rows and rows 24/25 (retail paint)
+        self.assertEqual(fields.count("_centre_midfield(out,rec,rows,materials)"), 3)    # its definition, painted rows, retail paint
+        # b81: a field with a measured midfield mark places it from the exact middle itself; every other row is centred
+        self.assertIn("(([],None) if dressed and dressed['midfield_yd'] else _centre_midfield(out,rec,rows,materials))", fields)
+        self.assertIn('z, x = r.get("midfield_at", (0.0, 0.0))', (core / "nfl2k5_super_bowl_fields.py").read_text())
 
     @unittest.skipUnless(DISC, "set AR1_DISC to the b776 test disc")
     def test_the_real_titans_field_is_155_cm_off_and_centres_exactly(self):

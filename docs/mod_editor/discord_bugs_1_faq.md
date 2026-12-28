@@ -57,6 +57,9 @@ No new game behavior has been witnessed in this work.
    Build choices. Custom roster JSON, playbook packs, artwork folders and other
    files referenced by Build choices must remain available at their saved paths;
    saving choices does not embed those external files.
+   A build holds one roster file, so with SOFTDRINK 2K28 (recommended) your
+   file takes the place of the 2026 rosters. To change players on a SOFTDRINK
+   disc, use Save disc copy on the finished disc.
 5. Make the disc from the open project. The confirmation must list the shared
    project and roster edits, along with the Gameplay choices you want. Keep
    the output receipt and use its output path when launching.

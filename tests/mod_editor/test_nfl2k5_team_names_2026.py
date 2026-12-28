@@ -260,7 +260,10 @@ class SpareCapacityShiftTests(unittest.TestCase):
             entry = archive.entries[names.ROST_OUTER_INDEX]
             payload = archive.read(entry.virtual_offset, entry.size)
         doc = dict(rr.read_edits(Path(os.environ["B773_NAMES_ROSTER_DOC"])), restore_historic_spare_capacity=True)
-        body, _ = rr.apply_body(payload[32:], doc, scheme="one_pool")
+        # as the build: the names follow the edits, and the dated refresh comes later, on the larger record table
+        for later in ("roster_refresh", "created_history"):
+            doc.pop(later, None)
+        body, _ = rr.apply_body(payload[32:], doc, scheme="one_pool", refresh_follows=True)
         self.assertEqual(spare.status(body), "applied")
         moved = payload[:32] + body
         self.assertEqual(names._shift(body), spare.INSERT_BYTES)

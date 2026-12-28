@@ -4,6 +4,7 @@ import math
 import struct
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import numpy as np
@@ -28,15 +29,28 @@ class Geometry(unittest.TestCase):
         for m in self.model.meshes.values():
             self.assertLess(m.count(), 0xFFFF, m.name)
 
-    def test_field_wall_clears_the_sideline_props(self):
-        """The wall stays outside the retail s20 sideline props (x -40.6 and, after the nudge, 46.4; z -68.7 and 57.3)."""
+    def test_the_sideline_props_stand_before_the_wall(self):
+        """The measured wall stands 36 to 39 m from the field's axis, nearer than the retail s20 props (to 46.4 m after the
+        nudge): the props that reach it move in to stand before it, the ones already clear stay where they are."""
         loop = self.model.loop
-        side = [lp for lp in loop if abs(lp.z) < 40]
-        self.assertGreaterEqual(min(lp.x for lp in side if lp.x > 0), lv.PROP_LIMIT_X + 1.0)
-        self.assertLessEqual(max(lp.x for lp in side if lp.x < 0), -41.5)
-        end = [lp for lp in loop if abs(lp.x) < 12]
-        self.assertGreaterEqual(min(lp.z for lp in end if lp.z > 0), 58.3)
-        self.assertLessEqual(max(lp.z for lp in end if lp.z < 0), -69.5)
+        side = [abs(lp.x) for lp in loop if abs(lp.z) < 40]
+        self.assertTrue(36.0 < min(side) and max(side) < 39.0, (min(side), max(side)))
+        end = [abs(lp.z) for lp in loop if abs(lp.x) < 12]
+        self.assertTrue(60.0 < min(end) and max(end) < 62.0, (min(end), max(end)))
+
+        class Shape:
+            def __init__(self, name, points):
+                self.name, self.points, self.submeshes = name, points, [type("S", (), {"words": b""})()]
+        box = lambda x, z: [(x + a, y, z + b) for a in (0.0, 0.2) for y in (0.0, 0.9) for b in (0.0, 0.2)]  # noqa: E731
+        shape = Shape("sideline_away_south", [tuple(v * 100.0 for v in p) for p in box(42.0, -20.0) + box(33.0, 5.0)])
+        before = np.array(shape.points) / 100.0
+        sb = lv.sb
+        with mock.patch.object(sb, "shape_positions", lambda s_: s_.points), \
+                mock.patch.object(sb, "set_positions", lambda s_, p: setattr(s_, "points", p)):
+            self.assertEqual(lv.settle_sideline(type("C", (), {"shapes": [shape]})(), self.model), 1)
+        after = np.array(shape.points) / 100.0
+        self.assertLess(after[:8, 0].max(), 38.0)
+        self.assertTrue(np.allclose(after[8:], before[8:]))
 
     def test_the_stacks_fit_inside_the_facade(self):
         """Every rim walk ends inside the OpenStreetMap facade outline."""
@@ -58,32 +72,32 @@ class Geometry(unittest.TestCase):
             self.assertGreater(m.roof_height(x, z), sec["rim"][2] + 2.0, (round(x, 1), round(z, 1)))
         la = m.lanai
         self.assertAlmostEqual(la["x0"], -la["x1"], places=6)
-        self.assertLess(la["z"], -140.0)
-        self.assertAlmostEqual(la["y1"], lv.PARAMS["lanai"]["glass_top"], places=6)
-        self.assertTrue(24.0 < la["y0"] < 28.0, la["y0"])
+        self.assertAlmostEqual(la["z"], lv.HOUSE["glass"]["z"], places=6)
+        self.assertAlmostEqual(la["y1"], lv.HOUSE["glass"]["top"], places=6)
+        self.assertAlmostEqual(la["y0"], lv.HOUSE["deck_y"], places=6)
         self.assertGreater(la["header"], la["y1"] + 8.0)
-        self.assertAlmostEqual(la["roof"], m.roof_height(0.0, la["z"]) - 0.4, places=3)
-        self.assertAlmostEqual(m.torch_top, lv.PARAMS["torch"]["top"], places=6)
-        self.assertGreater(lv.PARAMS["torch"]["z"], la["z"])
+        self.assertLess(la["roof"], m.roof_height(0.0, la["z"]))
+        self.assertAlmostEqual(m.torch_top, lv.HOUSE["torch"]["top"], places=6)
+        self.assertGreater(lv.HOUSE["torch"]["z"], la["z"])
         for lp, sec in zip(m.loop, m.secs):
-            if m.lanai_zone(lp):
-                self.assertNotIn("upper", sec)
+            if "upper" in sec and lp.z < -40:         # the upper deck ends beside the lanai's glass, never in front of it
+                x, _y, _z = m.at(lp, sec["up_fascia"][0], 0.0)
+                self.assertGreater(abs(x), lv.HOUSE["upper_x"] - 1.0)
 
     def test_the_measured_heights(self):
-        """The heights the two solved photo poses measured: the lower bowl's ribbon near 16 to 17 m at both ends, the
-        north club tier's top walk near 26 m, the upper decks' top rows in the side stands 54 to 60 m, the roof's ring
-        from 60 m at the outline to 66 m, the drum's top 69 m (OSM: 69 m over the plaza's grade less the dome)."""
+        """The heights triangulated from three solved photographs: the lower ribbon 15.5 to 16.75 m all round, the upper deck's front
+        25.6 to 26.85 m, its last row 48.4 m over the sides and lower toward the ends; the roof's ring 60 to 66 m, the drum 69 m."""
         m = self.model
-        for key, want in (("N", (15.0, 17.5)), ("S", (15.5, 18.0))):
-            lp = min(m.loop[:-1], key=lambda l_, k=key: (l_.nz - (1 if k == "S" else -1)) ** 2 + (l_.x / 30.0) ** 2)
-            rib = m.section(lp)["ribbon"]
-            self.assertTrue(want[0] < rib[2] < want[1], (key, rib))
-        lp = min(m.loop[:-1], key=lambda l_: (l_.nz + 1) ** 2 + (l_.x / 30.0) ** 2)
-        self.assertTrue(25.0 < m.section(lp)["rim"][2] < 27.0)
-        for key in "WE":
-            lp = min(m.loop[:-1], key=lambda l_, k=key: (l_.nx - (1 if k == "E" else -1)) ** 2 + (l_.z / 30.0) ** 2)
-            top = m.section(lp)["upper"][-1][1]
-            self.assertTrue(54.0 < top < 60.0, (key, top))
+        tops = []
+        for lp, sec in zip(m.loop, m.secs):
+            self.assertAlmostEqual(sec["ribbon"][1], 15.5, places=6)
+            self.assertAlmostEqual(sec["ribbon"][2], 16.75, places=6)
+            if "upper2" in sec:
+                self.assertAlmostEqual(sec["up_fascia"][1], 25.6, places=6)
+                tops.append((abs(lp.z), sec["upper2"][-1][1]))
+        self.assertGreater(len(tops), 20)
+        self.assertAlmostEqual(min(tops)[1], 48.4, places=1)
+        self.assertTrue(all(38.0 < t < 48.5 for _z, t in tops), tops)
         q = lv.PARAMS["roof"]
         self.assertAlmostEqual(m.roof_height(0.0, -146.4), q["eave"], delta=0.5)
         self.assertAlmostEqual(q["ring_top"] + q["depth"], 69.0, places=6)
@@ -98,14 +112,14 @@ class Geometry(unittest.TestCase):
 
     def test_seats_tower_and_trusses(self):
         mats = {mat for m in self.model.meshes.values() for mat in m.groups}
-        self.assertTrue({"ag_seat_front", "ag_seat_mid", "ag_seat_back", "crowd", "ag_roof_under", "LIGHT_ag_lanai",
+        self.assertTrue({"ag_seat_front", "ag_seat_mid", "crowd", "ag_roof_under", "ag_edge_truss",
                          "ag_torch", "LIGHT_ag_flame", "LIGHT_ag_lights", "ag_facade", "LIGHT_ag_mesh", "LIGHT_ag_strip",
                          "ag_pyramid", "env_band"} <= mats)
         self.assertTrue(mats <= set(lv.MATERIALS) | {"crowd", "jumbo_tron"}, mats - set(lv.MATERIALS))
 
     def test_the_roof_trusses_hang_under_the_etfe_clear_of_the_bowl(self):
-        """ALG pass 1: the trusses take the alpha truss art, stay inside the dark ring, hang their depth under the ETFE
-        and clear every rim and the boards' tops by more than 4 m."""
+        """The cable net of the 2026 roof photographs: level cables with posts up to the ETFE, inside the dark ring, never
+        above the roof or below the net, clear of every rim and the boards' tops by more than 2.5 m (matched to photograph al2, where the net hangs close over the boards)."""
         m = self.model
         self.assertEqual(lv.MATERIALS["ag_truss"][1], lv.CLASS_ALPHA)
         t = m.meshes["ag_trusses"]
@@ -115,10 +129,10 @@ class Geometry(unittest.TestCase):
         for x, y, z in P:
             self.assertLess(m._roof_rho(x, z), rr)
             self.assertLessEqual(y, m.roof_height(x, z))
-            self.assertGreaterEqual(y, m.roof_height(x, z) - 0.15 - m.p["truss"]["depth"] - 1e-6)
+            self.assertGreaterEqual(y, m._net_y - 0.1)
         rim = max(s["rim"][2] for s in m.secs if "rim" in s)
         boards = float(np.array(m.meshes["ag_boards"].P)[:, 1].max())
-        self.assertGreater(P[:, 1].min(), max(rim, boards) + 4.0)
+        self.assertGreater(P[:, 1].min(), max(rim, boards) + 2.5)
 
     def test_the_etfe_is_mapped_on_the_plan_grid(self):
         """ALG pass 1: the ETFE's art repeats every ROOF_GRID_M metres in plan (u across, v along), not round the ring."""
@@ -158,12 +172,10 @@ class Geometry(unittest.TestCase):
         x, z = ring[0]
         self.assertTrue(any(abs(px - x * (1 - fi)) < 1e-6 and abs(pz - z * (1 - fi * 0.985)) < 1e-6 for px, _y, pz in top.P))
         sp = np.array(m.meshes["ag_speakers"].P)
-        q = lv.PARAMS["speakers"]
-        for x, z in q["at"]:
-            near = sp[(np.abs(sp[:, 0] - x) <= q["w"]) & (np.abs(sp[:, 2] - z) <= q["w"])]
-            self.assertTrue(len(near))
-            self.assertLess(near[:, 1].max(), m.roof_height(x, z) - 0.15 - lv.PARAMS["truss"]["depth"])
-        rim = max(s["rim"][2] for s in m.secs if "rim" in s)
+        self.assertGreater(len(sp), 0)
+        for x, y, z in sp:
+            self.assertLess(y, m.roof_height(x, z))
+        rim = max(s["rim"][1] for s in m.secs if "rim" in s)
         self.assertGreater(sp[:, 1].min(), rim)
 
     def test_the_torch_is_a_chalice(self):
@@ -177,7 +189,7 @@ class Geometry(unittest.TestCase):
         self.assertLess(min(r for h, r in prof if h < 0.5), widest[1] / 2)
         self.assertLess(prof[-1][1], widest[1])
         y = np.array(self.model.meshes["ag_torch"].P)[:, 1]
-        self.assertAlmostEqual(float(y.max()), lv.PARAMS["torch"]["top"] + lv.PARAMS["torch"]["flame"], places=6)
+        self.assertAlmostEqual(float(y.max()), lv.HOUSE["torch"]["top"], places=4)
 
     def test_the_boards_show_the_feed_at_the_pictures_aspect(self):
         """Every board shows a crop of the 640 x 448 feed picture (u 0 to 0.625, v 0 to 0.875 of the render target) at the
@@ -440,13 +452,142 @@ class Pins(unittest.TestCase):
             self.assertEqual((pin["offset"], pin["length"]), (start, end - start))
             self.assertEqual(lv.sha(model[start:end]), pin["model_sha256"], name)
             self.assertEqual(lv.sha(retail[name][start:end]), pin["retail_sha256"])
-            self.assertLess(info["system"] + info["video"], info["retail_system"] + info["retail_video"])
+            # b81: the rebuilt scene may be larger than the 2004 one; its size is pinned, and what counts is the whole stadium's
+            # charge in the memory budget: it stays below the largest stadium the release disc already runs
+            self.assertEqual((info["system"], info["video"]), (pin["system"], pin["video"]))
+            from mod_editor.core.nfl2k5_memory_budget import VENUES as charges
+            self.assertLess(charges["s20"][1], max(row[1] for key, row in charges.items() if key != "s20"))
+
+    def test_the_compiled_reflection_equals_its_pin(self):
+        """model_bundle writes the interior cube into the bundle's own reflection span (the night rain bundle has the
+        smallest span); every other byte outside the stretch stays retail."""
+        retail = lv.read_retail(EXTRACTED)
+        interior = lv.read_interior(EXTRACTED)
+        name = "s20nr.iff"
+        model, info = lv.model_bundle(retail[name], name, lv.build(), cameras=lv.allegiant_shots(),
+                                      dry_bundle=retail[lv.dry_of(name)], interior=interior)
+        pin = lv._pin(name)
+        r = pin["reflection"]
+        self.assertEqual((info["reflection"]["offset"], info["reflection"]["length"]), (r["offset"], r["length"]))
+        self.assertEqual(lv.sha(model[r["offset"]:r["offset"] + r["length"]]), r["model_sha256"])
+        self.assertEqual(lv.sha(retail[name][r["offset"]:r["offset"] + r["length"]]), r["retail_sha256"])
+        start, end = lv.stretch(retail[name])
+        self.assertEqual(lv.sha(model[start:end]), pin["model_sha256"])
+        self.assertEqual(model[:start], retail[name][:start])
+        self.assertEqual(model[end:r["offset"]], retail[name][end:r["offset"]])
+        self.assertEqual(model[r["offset"] + r["length"]:], retail[name][r["offset"] + r["length"]:])
+        self.assertEqual(lv.reflection_chunk(model)[1], interior)
 
     def test_every_bundle_is_pinned_and_under_retail(self):
         pins = lv.model_pins()
         self.assertEqual(sorted(p["name"] for p in pins["bundles"]), sorted(lv.VARIANTS))
         for p in pins["bundles"]:
             self.assertLess(p["vertices"], 30000)
+
+
+@unittest.skipUnless(EXTRACTED.is_dir() and lv.PINS_PATH.is_file(), "needs the hydrated retail archive and pins")
+class HelmetReflection(unittest.TestCase):
+    """b81 (the pink helmets at Allegiant): the row is indoor, so the shells take the bundle's reflection cube at full
+    weight; the retail s20 day and afternoon cubes are Oakland's open sky. Every s20 bundle gets SoFi's interior."""
+
+    @classmethod
+    def setUpClass(cls):
+        from mod_editor.core import nfl2k5_modern_venues_2026 as mv
+        cls.retail = lv.read_retail(EXTRACTED)
+        cls.interior = lv.read_interior(EXTRACTED)
+        ml = lv.sm._ml()
+        pin = next(p for p in mv.venues()["s23"]["bundles"] if p["name"] == lv.INTERIOR_BUNDLE)
+        with ml._outer_image()(str(EXTRACTED)) as archive:
+            e = archive.entries[pin["outer"]]
+            cls.sofi = archive.read(e.virtual_offset, e.size)
+
+    @staticmethod
+    def faces(decoded, chunk, level=0):
+        """[(palette RGBA of each pixel) for the six faces] at one mip level."""
+        tx = lv.sm._ml()._tools()[0]
+        vid = chunk.system_bytes
+        pal = np.frombuffer(decoded[vid + chunk.video_bytes - 1024:vid + chunk.video_bytes], np.uint8).reshape(256, 4)
+        edge = lv.CUBE_EDGE >> level
+        at = sum((lv.CUBE_EDGE >> k) ** 2 for k in range(level))
+        out = []
+        for f in range(lv.CUBE_FACES):
+            o = vid + f * lv.CUBE_FACE_STRIDE + at
+            idx = np.frombuffer(tx.unswizzle_2d(decoded[o:o + edge * edge], edge, edge, 1), np.uint8)
+            out.append(pal[idx].astype(int)[:, [2, 1, 0, 3]])
+        return out
+
+    def test_the_retail_day_cube_is_open_sky(self):
+        """The cause: the retail s20 day cube's top face is blue sky (blue well over red), the afternoon's brown."""
+        chunk, decoded, _t = lv.reflection_chunk(self.retail["s20dd.iff"])
+        top = self.faces(decoded, chunk)[2][:, :3].mean(0)
+        self.assertGreater(top[2], top[0] + 40)
+
+    def test_the_interior_is_sofis_cube_with_a_reduced_top_level(self):
+        """Header, mips, padding and palette are SoFi's bytes; level 0 keeps at most 16 entries of SoFi's palette, and
+        each face's mean stays within 1 of SoFi's."""
+        chunk, sofi, _t = lv.reflection_chunk(self.sofi)
+        interior = self.interior
+        self.assertEqual(len(interior), len(sofi))
+        vid = chunk.system_bytes
+        self.assertEqual(interior[:vid], sofi[:vid])
+        level0 = lv.CUBE_EDGE * lv.CUBE_EDGE
+        for f in range(lv.CUBE_FACES):
+            o = vid + f * lv.CUBE_FACE_STRIDE
+            self.assertEqual(interior[o + level0:o + lv.CUBE_FACE_STRIDE], sofi[o + level0:o + lv.CUBE_FACE_STRIDE])
+        self.assertEqual(interior[-1024:], sofi[-1024:])
+        used = set()
+        for f in range(lv.CUBE_FACES):
+            o = vid + f * lv.CUBE_FACE_STRIDE
+            used |= set(interior[o:o + level0])
+        self.assertLessEqual(len(used), len(lv.REFLECTION_TARGETS))
+        for mine, theirs in zip(self.faces(interior, chunk), self.faces(sofi, chunk)):
+            self.assertLess(np.abs(mine[:, :3].mean(0) - theirs[:, :3].mean(0)).max(), 1.0)
+
+    def test_every_bundle_takes_the_neutral_interior(self):
+        """Each of the nine reflection spans takes the cube at its own stored size, reads back equal to its pin, and
+        reflects no colour: every pixel at every level is grey (R = G = B), so the shells keep their own colour."""
+        pins = {p["name"]: p for p in lv.model_pins()["bundles"]}
+        for name in lv.VARIANTS:
+            bundle = self.retail[name]
+            at, span, info = lv.reflection_span(bundle, self.interior)
+            r = pins[name]["reflection"]
+            self.assertEqual((at, len(span)), (r["offset"], r["length"]), name)
+            self.assertEqual(lv.sha(span), r["model_sha256"], name)
+            out = bundle[:at] + span + bundle[at + len(span):]
+            chunk, decoded, _t = lv.reflection_chunk(out)
+            self.assertEqual(decoded, self.interior, name)
+        chunk, _decoded, _t = lv.reflection_chunk(self.sofi)
+        for level in range(5):
+            for face in self.faces(self.interior, chunk, level):
+                self.assertTrue((face[:, 0] == face[:, 1]).all() and (face[:, 1] == face[:, 2]).all(), level)
+
+    def test_the_bundle_state_needs_the_reflection(self):
+        """A bundle with the model's stretch but the retail reflection (a disc built before b81) reads mixed, so the
+        build refuses it as a source; the stretch and the reflection together read applied."""
+        name = "s20dd.iff"
+        retail = self.retail[name]
+        pin, vpin = lv._pin(name), lv._venue_pins()[name]
+        start, end = pin["offset"], pin["offset"] + pin["length"]
+        model, _info = lv.model_bundle(retail, name, lv.build(), cameras=lv.allegiant_shots(),
+                                       dry_bundle=self.retail[lv.dry_of(name)], interior=self.interior)
+        old = retail[:start] + model[start:end] + retail[end:]
+
+        class Entries:
+            def __init__(self, n):
+                self.n = n
+
+            def __len__(self):
+                return vpin["outer"] + 1
+
+            def __getitem__(self, index):
+                e = _Entry(self.n)
+                e.name_id = vpin["name_id"]
+                return e
+
+        for data, want in ((retail, "retail"), (old, "mixed"), (model, "applied")):
+            archive = _Archive(data)
+            archive.entries = Entries(len(data))
+            self.assertEqual(lv.bundle_state(archive, name), want)
 
 
 class ReleaseCatalog(unittest.TestCase):
@@ -460,7 +601,9 @@ class ReleaseCatalog(unittest.TestCase):
         allow = set((ROOT / "packaging" / "release-allowlist.txt").read_text(encoding="utf-8").split())
         pngs = sorted((lv.DATA_DIR / "art").rglob("*.png"))
         manifest = json.loads((lv.DATA_DIR / "art" / "art.json").read_text(encoding="utf-8"))["art"]
-        self.assertEqual(len(pngs), len(manifest))
+        from mod_editor.core import nfl2k5_official_marks as official
+        external = [p for p in official.CATALOG if p.startswith("data/nfl2k5_allegiant_model/art/")]
+        self.assertEqual(len(pngs) + len(external), len(manifest))
         for png in pngs:
             rel = png.relative_to(ROOT).as_posix()
             row = catalog[rel]
@@ -513,7 +656,7 @@ class Surfaces(unittest.TestCase):
         current = colour.modern_bundle(retail[name])[0] if graded else retail[name]
         team = {"endzone_N_M": np.full((128, 256, 4), PAINT, np.uint8)}
         _n, model, _info = lv._compose((name, retail[name], current, settings, pins[name]["outer"], team,
-                                           retail[lv.dry_of(name)]))
+                                           retail[lv.dry_of(name)], lv.read_interior(EXTRACTED)))
         before = ms.bundle_report(_Archive(model), name, _Entry(len(model)), None, deep=True)
         self.assertEqual(before["state"], "retail", before)
         indoor = vv.ALLEGIANT_WORDS[1] == 1

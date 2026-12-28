@@ -36,7 +36,8 @@ from . import build_steps
 APP_NAME = "2K5 Mod Studio"
 LOG_SUFFIX = ".build-log.txt"
 ZIP_INFIX = ".diagnostic-"
-DISCORD = "the SOFTDRINK Discord"
+from .errors import COMMUNITY_DISCORD  # noqa: E402 - the one invite both Studios offer
+DISCORD = f"the SOFTDRINK Discord, {COMMUNITY_DISCORD}"
 #: Steps whose errors are refusals made before any long work: the message is the fix, so no doctor run.
 NO_DOCTOR_STEPS = frozenset({"preflight", "artwork_recipe", "project_check", "hash", "publish"})
 #: Build logs kept in the log folder's builds/ (oldest removed first).
@@ -166,6 +167,13 @@ def _stopped_line(tracker) -> str:
     return where
 
 
+#: every build gets nfl2k5_b81_text_fit, also with nothing chosen, so such a disc is not byte for byte the original.
+ALWAYS_INCLUDED = ("A build always includes small text fixes, even with nothing chosen: injury reasons, stat lines, team "
+                   "names in the box score, two scouting lines, the owner's welcome mail, one foul name, the penalty "
+                   "banner's distance, the Injury Report title, First Person Football's words, and the Basic Training and full saves windows "
+                   "without the old name.")
+
+
 def header_lines(tracker, *, plan=None, labels=None, result: str | None = None) -> list[str]:
     facts = tracker.facts
     plan = plan if plan is not None else facts.get("plan")
@@ -191,6 +199,7 @@ def header_lines(tracker, *, plan=None, labels=None, result: str | None = None) 
     ]
     options = option_lines(plan, labels)
     lines.append("Options: " + ("; ".join(options) if options else "(the defaults)"))
+    lines.append("Always included: " + ALWAYS_INCLUDED)
     lines.append("Modern colour values: " + ", ".join(colour_values(plan)))
     return lines
 

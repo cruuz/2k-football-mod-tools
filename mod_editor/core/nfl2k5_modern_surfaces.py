@@ -26,7 +26,7 @@ How the field is drawn (PROVED OFFLINE from the retail packs and the executable)
   the retail map's visible grain goes with its alpha, and tf-v1's tilted normals under one alpha showed nothing even
   up close). tf-v3 therefore carries short blades or fibres in the alpha (one flat normal, alpha = the index), every
   mip level's mean on the alpha the colours were measured with (DETAIL_ALPHA) and the spread falling with distance;
-  it is replaced in place (the two compressed chunks take three 64 x 64 tiles in TILE_GRID). tf-v4 (gr3, Noah's pick
+  it is replaced in place (the two compressed chunks take three 64 x 64 tiles in TILE_GRID). tf-v4 (gr3, the owner's pick
   of 2026-10-16) premips the levels so the grain survives to the mips the play camera samples, and a STRENGTH sets
   the spread between tf-v3.1's calm (0) and gr2's candidate A (1): synthetic turf 15 %, natural grass 20 %
   (DETAIL_STRENGTH). The four venues whose normal lends allocation to the field (LOAN_NORMAL_VENUES) take the tiled
@@ -38,7 +38,7 @@ How the field is drawn (PROVED OFFLINE from the retail packs and the executable)
 Colour targets are the medians of 2026 broadcast stills measured with Modern colour's method (see
 ``docs/modern_surfaces/README.md``), per surface and light (day, afternoon, night, dome, rain, snow), and a venue whose
 own 2026 broadcast was measured follows it (``broadcast`` in the venue table). tf-v4: natural grass is deeper, (63,
-98, 45) on screen by day after Broadcast greens (Noah's pick), and a grass venue keeps only the character of its own
+98, 45) on screen by day after Broadcast greens (the owner's pick), and a grass venue keeps only the character of its own
 broadcast at that level (venue_target). The colour map of each bundle is solved
 against the light rig that bundle is drawn under (retail rigs, or Modern colour's configured rigs when that option
 graded the disc) with Modern colour's calibrated screen factor, the bundle's Fldd tint and the grass vertex tint, then
@@ -128,9 +128,9 @@ SYNTHETIC_WEAR = 0x9A2A3324
 #: Measured 2026 broadcast turf medians (docs/modern_surfaces/README.md, same mask as docs/modern_color): synthetic
 #: day = Lumen/Nissan/Paycor, afternoon = Lumen 5:20 PM PT, night = MetLife SNF, dome = Lucas Oil/Reliant/U.S. Bank/
 #: SoFi; grass day = Acrisure/EverBank, afternoon = Lincoln Financial, night = Arrowhead MNF, dome = Allegiant.
-#: Rain and snow are extrapolated (DESIGN). Each look nudges the family's targets (DESIGN, Noah picks).
-#: tf-v4 (gr3, Noah 2026-10-16; the grass part is SUPERSEDED by gr4 below): natural grass was DEEPER. Noah judged the measured grass bright, pale and yellow next to
-#: retail and picked gr2's in-between sheet whose grass sits at tonight's turf level (gr1's MetLife turf, (59, 99, 58)
+#: Rain and snow are extrapolated (DESIGN). Each look nudges the family's targets (DESIGN).
+#: tf-v4 (gr3, 2026-10-16; the grass part is SUPERSEDED by gr4 below): natural grass was DEEPER. The measured grass was bright, pale and yellow next to
+#: retail, so it follows gr2's in-between sheet whose grass sits at tonight's turf level (gr1's MetLife turf, (59, 99, 58)
 #: on screen) a touch warmer: (63, 98, 45) by day ON SCREEN, after Broadcast greens multiplies grass by GR1_GRASS_GAIN.
 #: So the grass targets here are authored before gr1: Bermuda's day is (63, 98, 45) / GR1_GRASS_GAIN, every grass look
 #: takes the same per-channel step from its measured day and lands at Bermuda's luminance (bluegrass stays 4 degrees
@@ -140,9 +140,7 @@ SYNTHETIC_WEAR = 0x9A2A3324
 LIGHT_CLASSES = ("day", "afternoon", "night", "dome", "rain", "snow")
 #: Broadcast greens (nfl2k5_broadcast_greens, gr1, frozen) multiplies every grass green after this option
 GR1_GRASS_GAIN = 102 / 111
-#: gr4 (Noah 2026-10-18, after the b775 playtest video): natural grass takes the SUPER BOWL XLII shade, which Noah called
-#: "how outdoor grass should look": the retail grass the game always had, a little more vibrant. Measured from his video
-#: with the same green-pixel mean as his frames: the XLII moment field (retail s25 colour map x gr1, under the night
+#: gr4 (2026-10-18, after the b775 playtest): natural grass takes the SUPER BOWL XLII shade, the model for outdoor grass: the retail grass the game always had, a little more vibrant. Measured from a video of the game: the XLII moment field (retail s25 colour map x gr1, under the night
 #: indoor rig) draws (45, 59, 27) (hue 86, S 0.54, V 0.23); the retail RFK field of the 10/14 video (42, 59, 23). The
 #: tf-v4 grass (63, 98, 45) drew (57, 98, 38) at Lambeau: hue 100, S 0.60, V 0.40, which is the "too green, too
 #: saturated, artificially dark" look. The new targets keep XLII's hue (88 to 89 degrees) and saturation (0.56 to 0.58)
@@ -189,7 +187,7 @@ OUTSIDE_SHADE = 0.93
 #: (quads, fibre) day 1.35, night 1.25; SoFi (quad, helix, dome) 1.34. The table holds the grid values. INFERRED: the
 #: afternoon is the mean of day and night, rain and snow follow the day, fibre and blade domes follow the helix dome's
 #: ratio to the night (1.035), helix day and night follow fibre scaled by the helix dome.
-#: gr4: the blade (natural grass) response, PER CHANNEL, re-measured on Noah's b775 video (2026-10-18, green-pixel means,
+#: gr4: the blade (natural grass) response, PER CHANNEL, re-measured on the owner's b775 video (2026-10-18, green-pixel means,
 #: 1080p frames, gameplay camera): the table above (scalar 1.085 by day) over-drew red by about 8 percent and blue by
 #: about 17 percent. In game / model (model = map x rig gain x screen factor x Fldd tint x vertex tint, Modern colour at
 #: its defaults, the colour map read from the b775 disc after Broadcast greens): Lambeau s10dd by day (56, 98, 38) vs
@@ -340,11 +338,11 @@ def detail_art(kind, strength=None):
 #: the blades vary around them without moving the mean, whatever the strength.
 DETAIL_ALPHA = {"fibre": 163, "helix": 168, "blade_bermuda": 143, "blade_bluegrass": 143}
 DETAIL_FAMILY = {"fibre": "synthetic", "helix": "synthetic", "blade_bermuda": "grass", "blade_bluegrass": "grass"}
-#: tf-v4 (gr2 and gr3, Noah's pick of 2026-10-16). The alpha spread (standard deviation / mean) of each mip level 0..5:
+#: tf-v4 (gr2 and gr3, the owner's pick of 2026-10-16). The alpha spread (standard deviation / mean) of each mip level 0..5:
 #: ANCHOR is tf-v3.1's (the calm look of v0.6.1: lab 5 found tf-v3's 0.225 at mip 0 read as gravel on painted logos
 #: from the overhead coin-toss camera, and its far mips were a plain box of mip 0, so the play camera, which samples
-#: mips 1.4 to 5, saw almost no grain: 0.025 against retail's 0.103 in Noah's 10/14 frames). FULL is gr2's candidate A
-#: (mips 0 and 1 at about half of retail, mips 2 to 5 at or above retail), which Noah found too noisy. A build goes a
+#: mips 1.4 to 5, saw almost no grain: 0.025 against retail's 0.103 in frames of 10/14). FULL is gr2's candidate A
+#: (mips 0 and 1 at about half of retail, mips 2 to 5 at or above retail), which was too noisy. A build goes a
 #: STRENGTH t of the way from the one to the other, rel_t = anchor + t (full - anchor), through one premipped art per
 #: kind (each level carries its own short clumps, so the grain survives the mips; the PNG stores FULL).
 DETAIL_REL_ANCHOR = {
@@ -354,7 +352,7 @@ DETAIL_REL_ANCHOR = {
     "blade_bluegrass": (0.075, 0.045, 0.034, 0.018, 0.009, 0.005),
 }
 DETAIL_REL_FULL = (0.20, 0.17, 0.15, 0.12, 0.09, 0.065)
-#: Noah 2026-10-16: synthetic turf at the 15 % step, natural grass at the 20 % step (sheets 23_turf_10pct and
+#: 2026-10-16: synthetic turf at the 15 % step, natural grass at the 20 % step (sheets 23_turf_10pct and
 #: 50_pick_sheet of gr2). Bluegrass and Helix follow their family with their own blade or fibre kind.
 DETAIL_STRENGTH = {"synthetic": 0.15, "grass": 0.20}
 #: the mip-0 spread that read as gravel on painted logos at the coin toss (tf-v3, lab 5); no strength may reach it
@@ -489,8 +487,8 @@ def pattern_art(look):
 PATTERN_DETAILS = (2, 1, 0)
 
 
-#: gr4 (Noah 2026-10-18: "the end zones and five-yard line ... those sections are lighter than the rest", "end zones and
-#: 5-yard strips must always match the field"): the light and dark mowing bands (grass) and factory bands (turf) keep
+#: gr4 (2026-10-18):
+#: the light and dark mowing bands (grass) and factory bands (turf) keep
 #: only this share of their tone difference. The shipped art has the light band 11 percent over the dark one (151 and 136
 #: on the map; in game (58..61, 98..105, 38..43) against (53, 96, 35) at Lambeau); at 0.4 the light band is about 4 percent
 #: over the dark one and the field mean is unchanged. The mottle inside each band is kept.
@@ -1389,7 +1387,7 @@ def _span_surfaced(span):
 #: normal loan). Their normal is compressed after this option writes it, and the premipped full-resolution art of tf-v4
 #: does not compress (gr2: 174,029 to 191,864 bytes for every step, against 146,880 to 174,192 stored), so they take
 #: the TILED art, which their reviewed allocation holds with room to spare.
-LOAN_NORMAL_VENUES = frozenset(("s09", "s22", "s29", "s30"))
+LOAN_NORMAL_VENUES = frozenset(("s02", "s09", "s22", "s29", "s30"))
 
 
 def surface_bundle(data, name, *, indoor, colour_settings=None, overrides=None,
@@ -1823,7 +1821,8 @@ def _job(args):
 
 
 def _workers(requested=None):
-    return requested or max(1, min(8, (os.cpu_count() or 2) - 1))
+    from . import nfl2k5_late_steps as late
+    return requested or late.worker_count(len(HOME_BUNDLES), per_worker_mb=700)     # free memory bounds the helpers
 
 
 def _update_colour_receipt(colour_receipt, name, after):
@@ -1839,6 +1838,44 @@ def _update_colour_receipt(colour_receipt, name, after):
             row = combined["bundles"][name]
             combined["bundles"][name] = dict(row, applied_sha256=sha(after), sites=[
                 dict(site, applied=sha(after[site["offset"]:site["offset"] + site["size"]])) for site in row.get("sites", [])])
+
+
+def follow_receipts(target, written):
+    """The side files of a finished disc (Modern colour's, the venue art's, this option's) take the new hashes of the
+    bundles a later step wrote: ``written`` is {bundle name: (bytes before, bytes after)}. Without it the Studio names those
+    stadiums as not recognized when the user opens the disc. A bundle a receipt did not describe any more stays out."""
+    from . import nfl2k5_modern_color as colour, nfl2k5_modern_venues_2026 as venues26
+    changed = []
+    cr, vr, sr = colour.read_image_receipt(target), venues26.read_receipt(target), read_receipt(target)
+    for name, (before, after) in sorted(written.items()):
+        old = sha(before)
+        if cr is not None and (cr.get("bundle_pins") or {}).get(name, {}).get("applied_sha256") == old:
+            _update_colour_receipt(cr, name, after)
+            changed.append(name)
+        for doc in (vr, sr):
+            row = (doc or {}).get("bundles", {}).get(name)
+            if row is not None and row.get("applied_sha256") == old:
+                row["applied_sha256"] = sha(after)
+                changed.append(name)
+    if changed:
+        if cr is not None:
+            colour._save_image_receipt(target, cr)
+        if vr is not None:
+            venues26._save_receipt(target, vr)
+        if sr is not None:
+            save_receipt(target, sr)
+    return sorted(set(changed))
+
+
+def _venue_readback(target, venues_receipt):
+    """The 2026 venue art still reads as installed after the surfaces rewrote its bundles. A build that kept
+    Washington (b81 W4) wrote the venue art without s29 and its receipt says so: read the image the same way, or
+    Washington's retail name and bundles read as foreign."""
+    from . import nfl2k5_modern_venues_2026 as venues26
+    report = venues26.image_report(target, keep_washington=bool((venues_receipt or {}).get("keep_washington")))
+    require(report["state"] in ("applied", "retail"),
+            "the 2026 venue read-back failed after Modern surfaces: " + venues26.readback_details(report))
+    return report
 
 
 def apply_to_image(target, *, progress=None, workers=None, overrides=None, preserve_full_normal_prefixes=(),
@@ -1893,11 +1930,10 @@ def apply_to_image(target, *, progress=None, workers=None, overrides=None, prese
     results = {}
     count = _workers(workers)
     if count > 1:
-        from concurrent.futures import ProcessPoolExecutor
-        with ProcessPoolExecutor(max_workers=count) as pool:
-            for index, (name, out, rec) in enumerate(pool.map(_job, jobs, chunksize=1)):
-                results[name] = (out, rec)
-                say(f"Modern surfaces: {index + 1} of {len(jobs)} bundles", index + 1, len(jobs))
+        from . import nfl2k5_late_steps as late
+        for index, (name, out, rec) in enumerate(late.ordered_map(_job, jobs, count)):
+            results[name] = (out, rec)
+            say(f"Modern surfaces: {index + 1} of {len(jobs)} bundles", index + 1, len(jobs))
     else:
         for index, job in enumerate(jobs):
             name, out, rec = _job(job)
@@ -1945,9 +1981,7 @@ def apply_to_image(target, *, progress=None, workers=None, overrides=None, prese
         colour._save_image_receipt(target, colour_receipt)
     if venues_receipt is not None:
         _save_json(venues26.receipt_path(target), venues_receipt)
-        venue_report = venues26.image_report(target)
-        require(venue_report["state"] in ("applied", "retail"),
-                "the 2026 venue read-back failed after Modern surfaces: " + venues26.readback_details(venue_report))
+        _venue_readback(target, venues_receipt)
     save_receipt(target, receipt)
     require(image_status(target) == "applied", "the Modern surfaces read-back failed")
     looks = {}

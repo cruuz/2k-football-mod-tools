@@ -29,8 +29,8 @@ SCALE = base.SCALE
 rng, _blur, reduce, font, _text, _row = base.rng, base._blur, base.reduce, base.font, base._text, base._row
 #: the Jaguars' colours (teal #006778, gold #D7A22A, black #101820) and white
 JAGS = dict(teal=(0, 103, 120), gold=(215, 162, 42), black=(16, 24, 32), white=(255, 255, 255))
-#: the seats (the 2025 orthophoto: a light teal-blue)
-SEAT_TEAL = (58, 132, 150)
+#: the seats (a sharp 2026 picture of the empty rows before a game: a light blue)
+SEAT_TEAL = (92, 158, 186)
 
 
 def seat(p_dark, seed, size=(64, 128)):
@@ -50,7 +50,7 @@ def seat(p_dark, seed, size=(64, 128)):
         d.rectangle([0, y0 + int(rh * 0.16), W, y0 + int(rh * 0.30)], fill=(28, 34, 40))
         for c in range(cols):
             x = c * pitch
-            basec = (36, 92, 108) if r.random() < p_dark else SEAT_TEAL
+            basec = (62, 122, 148) if r.random() < p_dark else SEAT_TEAL
             tone = int(r.integers(-8, 9))
             fill = tuple(int(np.clip(v + tone, 0, 255)) for v in basec)
             d.rectangle([x + SCALE, y0 + int(rh * 0.30), x + pitch - SCALE, y0 + int(rh * 0.94)], fill=fill)
@@ -64,42 +64,80 @@ def seat(p_dark, seed, size=(64, 128)):
     return im
 
 
-def wall(size=(256, 32)):
-    """The field wall: black padding with a gold line along its top and plain white type."""
+MARKS = None
+
+
+def _mark(name, tint=None):
+    """An official file or a cut from a sharp game picture, from the ``--marks`` folder; ``tint`` repaints it in one colour."""
+    im = Image.open(MARKS / f"{name}.png").convert("RGBA")
+    a = np.asarray(im).copy()
+    if a[..., 3].min() > 250:                      # drawn on white: the paper becomes clear
+        a[..., 3] = 255 - a[..., :3].min(axis=2)
+    if tint is not None:
+        a[..., :3] = tint
+    im = Image.fromarray(a)
+    return im.crop(im.getchannel("A").getbbox())
+
+
+def _place(im, mark, box, fill=0.9):
+    """The mark centred in ``box`` (x0, y0, x1, y1 in the master's pixels) at ``fill`` of it, its own proportions kept."""
+    x0, y0, x1, y1 = box
+    k = min((x1 - x0) * fill / mark.width, (y1 - y0) * fill / mark.height)
+    m = mark.resize((max(1, int(mark.width * k)), max(1, int(mark.height * k))), Image.LANCZOS)
+    im.paste(m, (int((x0 + x1 - m.width) / 2), int((y0 + y1 - m.height) / 2)), m)
+
+
+def wall(size=(32, 64)):
+    """The field wall's two cloths (the 2026 game pictures): plain black along the sides (upper half), plain teal behind the
+    end zones (lower half), a seam every 8 m."""
     W, H = size[0] * SCALE, size[1] * SCALE
-    im = Image.new("RGB", (W, H), JAGS["black"])
+    im = Image.new("RGB", (W, H), (27, 28, 34))
     d = ImageDraw.Draw(im)
-    d.rectangle([0, 0, W, int(H * 0.07)], fill=JAGS["gold"])
-    items = [_text("JACKSONVILLE JAGUARS", JAGS["white"]), _text("EVERBANK STADIUM", JAGS["white"]),
-             _text("JAGUARS", JAGS["gold"]), _text("JACKSONVILLE", JAGS["white"])]
-    band = _row(items, W, int(H * 0.93), SCALE * 12, 0.5)
-    im.paste(band, (0, int(H * 0.07)), band)
+    d.rectangle([0, H // 2, W, H], fill=(0, 108, 124))
+    d.line([0, 0, 0, H // 2], fill=(18, 19, 24), width=SCALE)
+    d.line([0, H // 2, 0, H], fill=(0, 92, 106), width=SCALE)
+    d.rectangle([0, 0, W, SCALE], fill=(44, 46, 52))
+    d.rectangle([0, H // 2, W, H // 2 + SCALE], fill=(20, 124, 140))
     return im
 
 
-def ribbon(size=(256, 64)):
-    """The LED ribbons on the fascias (plain type, no logos): a teal band with JAGUARS and JACKSONVILLE in gold and
-    white; and a band of black, gold, white and teal segments with names as type."""
+def wall_names(size=(256, 128)):
+    """The painted names and marks on the wall: DUUUVAL, JACKSONVILLE and JAGUARS cut from the sharp 2026 broadcast picture,
+    the club's own head, the white and gold stripes (their widths from the same picture)."""
+    W, H = size[0] * SCALE, size[1] * SCALE
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    q = H // 4
+    _place(im, _mark("duuuval"), (0, 0, W // 2, q), 0.97)
+    _place(im, _mark("head"), (W // 2, 0, W * 3 // 4, q), 0.98)
+    _place(im, _mark("jacksonville"), (0, q, W * 3 // 4, 2 * q), 0.97)
+    _place(im, _mark("jaguars"), (0, 2 * q, W // 2, 3 * q), 0.97)
+    ev = _mark("everbank", (240, 240, 244))
+    _place(im, ev, (W // 2, 2 * q, W, 3 * q), 0.97)
+    d = ImageDraw.Draw(im)
+    for x0, w in ((W * 3 // 4, W // 8), (W * 7 // 8, W // 8)):
+        for a, b, c in ((0.08, 0.27, (240, 240, 240)), (0.38, 0.62, (176, 136, 44)), (0.73, 0.92, (240, 240, 240))):
+            d.rectangle([x0 + int(w * a), 0, x0 + int(w * b), q - SCALE], fill=c + (255,))
+    return im
+
+
+def ribbon(size=(512, 32)):
+    """The LED ribbon as it ran in the 2026 game pictures: ticketmaster in white on blue, CSX in white on purple. Drawn in
+    the upper half's place of the old picture, the whole height used."""
     W, H = size[0] * SCALE, size[1] * SCALE
     im = Image.new("RGB", (W, H), (0, 0, 0))
-    h = H // 2
-    top = Image.new("RGB", (W, h), (0, 70, 82))
-    band = _row([_text("JAGUARS", JAGS["gold"]), _text("JACKSONVILLE", JAGS["white"]),
-                 _text("JAGUARS", JAGS["gold"]), _text("EVERBANK STADIUM", JAGS["white"])], W, h, SCALE * 10, 0.56)
-    top.paste(band, (0, 0), band)
-    im.paste(top, (0, 0))
-    segs = [(JAGS["black"], [_text("JACKSONVILLE JAGUARS", JAGS["white"])]), (JAGS["gold"], [_text("JAGUARS", JAGS["black"])]),
-            ((240, 240, 236), [_text("EVERBANK STADIUM", JAGS["black"])]), ((0, 70, 82), [_text("JACKSONVILLE, FL", JAGS["gold"])])]
-    x = 0
-    for (bg, items), w in zip(segs, (0.30, 0.18, 0.28, 0.24)):
-        sw = int(W * w) if x + int(W * w) <= W else W - x
-        seg = Image.new("RGB", (sw, h), bg)
-        b = _row(items, sw, h, SCALE * 6, 0.56)
-        seg.paste(b, (0, 0), b)
-        im.paste(seg, (x, h))
-        x += sw
-    if x < W:
-        im.paste(Image.new("RGB", (W - x, h), (0, 70, 82)), (x, h))
+    d = ImageDraw.Draw(im)
+    n = 8
+    csx = _mark("csx", (255, 255, 255))
+    csx = csx.crop((int(csx.width * 0.19), int(csx.height * 0.13), int(csx.width * 0.80), int(csx.height * 0.69)))
+    tm = _mark("ticketmaster", (255, 255, 255))
+    for i in range(n):
+        x0, x1 = W * i // n, W * (i + 1) // n
+        blue = i < n // 2
+        for x in range(x0, x1, SCALE):
+            t = 0.5 - 0.5 * np.cos(2 * np.pi * (x - x0) / (x1 - x0))
+            a, b = ((30, 62, 226), (62, 104, 250)) if blue else ((92, 62, 190), (128, 96, 226))
+            d.rectangle([x, 0, x + SCALE, H], fill=tuple(int(u + (v - u) * t) for u, v in zip(a, b)))
+        _place(im, tm if blue else csx, (x0, 0, x1, H), 0.70)
     return im
 
 
@@ -156,56 +194,96 @@ def _board_spaced(word, colour, px, gap):
     return out
 
 
-def board_panels(size=(128, 128)):
-    """The boards' stat panels as modern LED screens (the 2014 Daktronics boards): a dark teal screen with a fine unlit
-    LED lattice, a gold top rule, the black live-digit window (kept exactly where ``adjust_digits`` puts the score and
-    clock), then the club's name and the venue's own name in a modern LED-board face. Plain type only: no club or bank
-    mark is drawn. The old fake down and distance is gone; it never changed with the game."""
+def board_panels(size=(256, 256)):
+    """The end boards' four side panels (the 2026 game pictures): left column the two dark slate stat panels (left panel
+    above, right panel below) with the club's head and name and the black window ``adjust_digits`` fills with the game's own
+    score and clock, right column the partner panels: EverBank over Coca-Cola, and the club's teal over Bud Light."""
     W, H = size[0] * SCALE, size[1] * SCALE
-    a = np.zeros((H, W, 3), np.float32)
-    g = np.linspace(0.0, 1.0, H)[:, None]
-    for k, (lo, hi) in enumerate(zip((0, 27, 35), (0, 10, 14))):
-        a[..., k] = lo + (hi - lo) * g
-    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    im = Image.new("RGB", (W, H), (0, 0, 0))
     d = ImageDraw.Draw(im)
-    # the unlit LED lattice: a low-contrast 4-native-pixel pitch, so the panel reads as a screen up close and as a
-    # smooth dark field at broadcast distance
-    for x in range(0, W, SCALE * 4):
-        d.line([x, 0, x, H], fill=(0, 33, 41), width=1)
-    for y in range(0, H, SCALE * 4):
-        d.line([0, y, W, y], fill=(0, 33, 41), width=1)
-    d.rectangle([0, 0, W, int(H * 0.045)], fill=JAGS["gold"])
-    d.rectangle([0, int(H * 0.045), W, int(H * 0.055)], fill=(0, 84, 98))
-    # the live window (adjust_digits: the score and clock at 0.66 of the board's height, inside 0.14 .. 0.50)
-    d.rectangle([int(W * 0.06), int(H * 0.14), int(W * 0.94), int(H * 0.50)], fill=(3, 4, 6),
-                outline=(0, 105, 120), width=SCALE)
-    for x in range(int(W * 0.06), int(W * 0.94), SCALE * 4):
-        d.line([x, int(H * 0.14), x, int(H * 0.50)], fill=(6, 8, 11), width=1)
-    for y in range(int(H * 0.14), int(H * 0.50), SCALE * 4):
-        d.line([int(W * 0.06), y, int(W * 0.94), y], fill=(6, 8, 11), width=1)
-    word = _board_fit(_board_text("JAGUARS", JAGS["white"], int(H * 0.20)), int(W * 0.86), int(H * 0.18))
-    y0 = int(H * 0.555)
-    im.paste(word, ((W - word.width) // 2, y0), word)
-    d.rectangle([int(W * 0.20), y0 + word.height + int(H * 0.012), int(W * 0.80),
-                 y0 + word.height + int(H * 0.020)], fill=JAGS["gold"])
-    sub = _board_fit(_board_spaced("EVERBANK STADIUM", (196, 214, 219), int(H * 0.080), int(W * 0.010)),
-                     int(W * 0.80), int(H * 0.075))
-    im.paste(sub, ((W - sub.width) // 2, y0 + word.height + int(H * 0.040)), sub)
+    h, w = H // 2, W // 2
+    for k in range(2):
+        y = k * h
+        for r in range(0, h, SCALE):
+            t = r / h
+            d.rectangle([0, y + r, w - 1, y + r + SCALE], fill=tuple(int(a + (b - a) * t) for a, b in zip((62, 66, 80), (44, 47, 58))))
+        d.rectangle([int(w * 0.05), y + int(h * 0.20), int(w * 0.95), y + int(h * 0.48)], fill=(5, 6, 9))
+        d.rectangle([int(w * 0.05), y + int(h * 0.05), int(w * 0.95), y + int(h * 0.17)], fill=(0, 116, 132) if k else (24, 26, 33))
+        _place(im, _mark("jaguars"), (int(w * 0.05), y + int(h * 0.05), int(w * 0.95), y + int(h * 0.17)), 0.80)
+        _place(im, _mark("head"), (int(w * 0.10), y + int(h * 0.52), int(w * 0.90), y + int(h * 0.97)), 0.96)
+    cuts = h // 3
+    d.rectangle([w, 0, W, cuts], fill=(244, 244, 246))
+    _place(im, _mark("everbank"), (w, 0, W, cuts), 0.86)
+    d.rectangle([w, cuts, W, h - 1], fill=(228, 20, 34))
+    _place(im, _mark("cocacola"), (w, cuts, W, h), 0.84)
+    d.rectangle([w, h, W, h + h // 2], fill=(0, 150, 164))
+    _place(im, _mark("head"), (w, h, W, h + h // 2), 0.86)
+    d.rectangle([w, h + h // 2, W, H], fill=(22, 24, 44))
+    _place(im, _mark("budlight", (255, 255, 255)), (w, h + h // 2, W, H), 0.84)
     return im
 
 
-def letters(size=(256, 64)):
-    """The venue's name as plain type, white on transparent (the venue's own mark is never drawn)."""
+def letters(size=(256, 32)):
+    """The venue's own sign over the boards: the bank's mark and name (its official file, white) and Stadium after it in the
+    same thin face, as on the 2026 pictures."""
     W, H = size[0] * SCALE, size[1] * SCALE
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    t = _text("EVERBANK STADIUM", JAGS["white"], px=240)
-    h = int(H * 0.62)
-    w = int(t.width * h / t.height)
-    if w > W * 0.96:
-        w = int(W * 0.96)
-        h = int(t.height * w / t.width)
-    t = t.resize((max(1, w), max(1, h)), Image.LANCZOS)
-    im.paste(t, ((W - t.width) // 2, (H - t.height) // 2), t)
+    m = _mark("everbank", (236, 240, 246))
+    h = int(H * 0.74)
+    m = m.resize((int(m.width * h / m.height), h), Image.LANCZOS)
+    f = ImageFont.truetype("/usr/share/fonts/Lato-Light.ttf", int(h * 1.12))
+    d = ImageDraw.Draw(im)
+    tw = int(d.textlength("Stadium", font=f))
+    k = min(1.0, W * 0.98 / (m.width + h * 0.45 + tw))
+    line = Image.new("RGBA", (int(m.width + h * 0.45 + tw) + 4, H), (0, 0, 0, 0))
+    line.paste(m, (0, (H - h) // 2), m)
+    ImageDraw.Draw(line).text((int(m.width + h * 0.45), H // 2), "Stadium", font=f, fill=(236, 240, 246, 255), anchor="lm")
+    line = line.resize((int(line.width * k), int(H * k)), Image.LANCZOS)
+    im.paste(line, ((W - line.width) // 2, (H - line.height) // 2), line)
+    return im
+
+
+def cloth(size=(64, 64)):
+    """The big charcoal cloths over the stripped upper deck. Their sponsor names cannot be read sharply on any picture, so
+    none is drawn."""
+    S = size[0] * SCALE
+    im = Image.new("RGB", (S, S), (76, 74, 84))
+    d = ImageDraw.Draw(im)
+    for k in range(1, 4):
+        d.line([S * k // 4, 0, S * k // 4, S], fill=(66, 64, 74), width=SCALE)
+    d.rectangle([0, 0, S, SCALE], fill=(104, 102, 110))
+    d.rectangle([0, S - SCALE, S, S], fill=(104, 102, 110))
+    return im
+
+
+def flat(rgb, size=16, dark=0.9):
+    """One painted steel tone, a darker lower edge."""
+    S = size * SCALE
+    im = Image.new("RGB", (S, S), rgb)
+    ImageDraw.Draw(im).rectangle([0, S * 3 // 4, S, S], fill=tuple(int(v * dark) for v in rgb))
+    return im
+
+
+def windows(size=(128, 128)):
+    """The club levels under the upper fascias (the 2026 game pictures). Upper half, the west side: the press level's windows,
+    a grey strip and the lower row of openings; lower half, the east side: one row of dark openings between concrete posts
+    under a deep dark soffit."""
+    W, H = size[0] * SCALE, size[1] * SCALE
+    im = Image.new("RGB", (W, H), (28, 30, 34))
+    d = ImageDraw.Draw(im)
+    h = H // 2
+    r = rng(29)
+    for x in range(0, W, W // 8):
+        for y0, y1, base_ in ((0.04, 0.36, (52, 58, 66)), (0.56, 0.94, (36, 39, 44))):
+            t = int(r.integers(-10, 16))
+            d.rectangle([x + SCALE, int(h * y0), x + W // 8 - SCALE, int(h * y1)], fill=tuple(int(v + t) for v in base_))
+    d.rectangle([0, int(h * 0.38), W, int(h * 0.54)], fill=(96, 98, 104))
+    d.rectangle([0, int(h * 0.94), W, h], fill=(150, 150, 148))
+    d.rectangle([0, h, W, H], fill=(24, 25, 29))
+    d.rectangle([0, h, W, h + int(h * 0.30)], fill=(52, 54, 58))
+    for x in range(0, W, W // 4):
+        d.rectangle([x, h + int(h * 0.30), x + SCALE * 2, H], fill=(118, 118, 116))
+    d.rectangle([0, h + int(h * 0.90), W, H], fill=(150, 150, 148))
     return im
 
 
@@ -325,7 +403,7 @@ def truss(size=(32, 32)):
 
 def crane(size=(32, 32)):
     """The tower cranes' lattice (2026): yellow chords and bracing the sky shows through."""
-    im = _mesh(size, (232, 186, 24), 16, 2, 255, frame=(240, 196, 30))
+    im = _mesh(size, (222, 168, 40), 16, 2, 255, frame=(240, 196, 30))
     return im
 
 
@@ -336,11 +414,6 @@ def cab(size=32):
     d = ImageDraw.Draw(im)
     d.rectangle([0, int(S * 0.2), S, int(S * 0.55)], fill=(40, 52, 64))
     return im
-
-
-def netting(size=(32, 32)):
-    """Safety netting (2026): a fine black mesh, mostly see-through."""
-    return _mesh(size, (18, 20, 22), 3, 1, 200)
 
 
 def roof(size=64):
@@ -362,17 +435,19 @@ def drawings():
     return {
         "jx_seat_front": (seat(0.04, 11), (64, 128)), "jx_seat_mid": (seat(0.07, 12), (64, 128)),
         "jx_seat_back": (seat(0.10, 13), (64, 128)),
-        "jx_concrete": (base.concrete(), (64, 64)), "jx_wall": (wall(), (256, 32)),
-        "LIGHT_jx_ribbon": (ribbon(), (256, 64)), "LIGHT_jx_glass": (base.glass(), (128, 64)),
+        "jx_concrete": (base.concrete(), (64, 64)), "jx_wall": (wall(), (32, 64)),
+        "jx_wall_names": (wall_names(), (256, 128)), "jx_cloth": (cloth(), (64, 64)),
+        "jx_pipe": (flat((238, 240, 244)), (16, 16)), "jx_beam": (flat((190, 190, 194), dark=0.74), (16, 16)),
+        "jx_roof_edge": (flat((96, 98, 104)), (16, 16)),
+        "LIGHT_jx_ribbon": (ribbon(), (512, 32)), "LIGHT_jx_glass": (windows(), (128, 128)),
         "LIGHT_jx_concourse": (base.concourse(), (128, 64)), "jx_portal": (base.vomitory(), (32, 32)),
         "jx_dark": (base.dark(), (32, 32)), "jx_black": (hr_art.black(), (32, 32)), "jx_steel": (steel(), (32, 32)),
-        "LIGHT_jx_lights": (hr_art.lamps(), (64, 32)), "LIGHT_jx_board_panel": (board_panels(), (128, 128)),
-        "jx_letters": (letters(), (256, 64)), "jx_facade": (facade(), (128, 128)), "jx_board_back": (board_back(), (64, 64)),
+        "LIGHT_jx_lights": (hr_art.lamps(), (64, 32)), "LIGHT_jx_board_panel": (board_panels(), (256, 256)),
+        "jx_letters": (letters(), (256, 32)), "jx_facade": (facade(), (128, 128)), "jx_board_back": (board_back(), (64, 64)),
         "jx_roof": (roof(), (64, 64)), "jx_riser": (riser(), (64, 64)), "jx_deck": (deck(), (32, 32)),
         "jx_water": (water(), (32, 32)), "jx_drained": (drained(), (32, 32)), "jx_fence": (fence(), (64, 32)),
         "jx_fabric": (fabric(), (64, 64)), "jx_truss": (truss(), (32, 32)), "jx_crane": (crane(), (32, 32)),
-        "jx_cab": (cab(), (32, 32)), "jx_netting": (netting(), (32, 32)),
-        "jx_plaza": (base.plaza(), (32, 32)),
+        "jx_cab": (cab(), (32, 32)),         "jx_plaza": (base.plaza(), (32, 32)),
         "field/jx_grass": (hr_art.field_grass(), (128, 64)), "field/jx_grass_outside": (hr_art.field_outside(), (128, 128)),
     }
 
@@ -381,7 +456,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out")
     ap.add_argument("--masters")
+    ap.add_argument("--marks", required=True, help="the folder of official marks and picture cuts")
     a = ap.parse_args(argv)
+    global MARKS
+    MARKS = Path(a.marks)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "field").mkdir(exist_ok=True)

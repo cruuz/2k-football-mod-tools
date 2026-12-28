@@ -1,17 +1,19 @@
 {
  "schema": "nfl2k5_moment_kits_pins/v1",
- "about": "SOFTDRINK donors as the release-candidate Studio build holds them (measured on 'SOFTDRINK 2K28 v0.6.1 i4 test (2026-10-17)', read only) and the packages ek1's stage composes from them; with these donors every package must equal its pin. Members: the renamed aggregate slots (b776-sm1: helm and mini cards take the slot's own letter, so a swapped H/A kit keeps its helmet facing the right way); team files and SITU: before/after. b779-int1: re-derived after b779-vk2's sideline pass, which repaints donors 06A0, 06H0 and 30H3 before this stage (06a13.iff and 06h13.iff change). b780-b12: re-derived after the D14 sideline fix, which removes the orange collar trim of donor 06H0's sideline atlas (06h13.iff changes). b780-art1: re-derived after the art1 Revolution-shell fixes change donors 08H0 (the old crown stripe's dither) and 30H0, 30A0, 30H3 (the heavy crease arcs): their helmet02 is the Studio importer's span of the cleaned PNG.",
- "data_sha256": "e2fcbb93f376f266f6973626a48e2244521df1f529f3fbe67ec28cfdc7565c18",
+ "about": "SOFTDRINK donors as the release-candidate Studio build holds them (measured on 'SOFTDRINK 2K28 v0.6.1 i4 test (2026-10-17)', read only) and the packages ek1's stage composes from them; with these donors every package must equal its pin. Members: the renamed aggregate slots (b776-sm1: helm and mini cards take the slot's own letter, so a swapped H/A kit keeps its helmet facing the right way); team files and SITU: before/after. b779-int1: re-derived after b779-vk2's sideline pass, which repaints donors 06A0, 06H0 and 30H3 before this stage (06a13.iff and 06h13.iff change). b780-b12: re-derived after the D14 sideline fix, which removes the orange collar trim of donor 06H0's sideline atlas (06h13.iff changes). b780-art1: re-derived after the art1 Revolution-shell fixes change donors 08H0 (the old crown stripe's dither) and 30H0, 30A0, 30H3 (the heavy crease arcs): their helmet02 is the Studio importer's span of the cleaned PNG. b81 history kits: the disc above is gone; the entries of every file under hidden_styles or with default style 0 are measured on the b81 rehearsal discs of 2026-12-23. original_cards: the Team Select cards of those styles on the original disc. Likewise the situation file; the Cardinals' 2005-2022 kit (00h10, 00a10) is composed from the retail 2004 kit, which is what style 9 holds. The Browns' 2015-2019 kit (brown face mask) and the Broncos' 1997 kit, which share a donor, are composed from the packages of the rehearsal disc reh1223-visit of 2026-12-23. b82-commanders-marks: kit K3B copies 29H2 / 29A2 whole, so its pins are the donors'; the three Washington team files were measured on a build of 12/24 (row 6 of the moment table still needs the i4 disc: its after_sha256 is empty).",
+ "data_sha256": "5fe6779f61798a5de9d5bdcffd308d4012505671259b8e562495e859f91a4a2f",
  "donors": {
+  "00A9": "b54f967dbd80efa74ed488cc485643df48d1dba0200b4d1b0f6612c60de9e38f",
+  "00H9": "845e0a464a75d60d08e166e1371ffa726b79be3ed15361487ed05e2da84de9e6",
   "06A0": "0d8e18a75c435b97ed7510b0cf691551a929cd78daa53bc6927a2d904d33940c",
   "06H0": "c53580a068ce1d00c80358017e06cad900a4ca37a8d996110cb20d5e9ed68e1b",
   "07A2": "bf6f09f7ec7edb8144942a3b449f3ed076aa092e878f8380927d6cf4d6506e1a",
   "07A3": "75e7677ce28c5892a3d244fc716d5223365f234d14de4069b4cf6fc6f79e1b38",
   "07H3": "04bb64d9ff1a399e84c9be75d717b1d3651a295a14ff4232a0e54c1e9597b862",
-  "08A7": "4ddb40e12e6004c99ebf032c0d6f2c0d3cc888b80fb3208cf8270883b70bf693",
-  "08H0": "41a173b308ac6f991e918d55784e38651edb15d49c2f5a8972a4ef1cde3bab0e",
+  "08A7": "a2c94dfcbf7c914c1936382e26e71e95d346ee941f7d9043ff8299e6cfc0ca56",
+  "08H0": "8f9d3e15b6ca90289a8a71c8a7c5fa52ca93d0acde43e6450558109a95b72725",
   "08H1": "d71c517e090b5fd063a9970ccb5ae8a115e501d3520b208fe86bf78989002adc",
-  "08H7": "365417ce3be8aa8b770174ab396e253c9b39e07f3f0a53c033339ac6413c3e20",
+  "08H7": "1f952a94ea97a711935dcb3b707be8c245fcd84951d0f0a8edfe331561e32db9",
   "13A2": "2d8649b8735d9c780533dd27b113a9a6f3d34f069e34b79e8b75962225931db2",
   "13H2": "dabc4344bfa887f6286b4b3d28f4c42d47af51c0ce89feb71f30f5b39b117da2",
   "18A0": "ec9725b173a0dea989875512f5620daa90b1826cc888c59a3c1b9ed2d48ee32e",
@@ -27,11 +29,11 @@
   "28H9": "e0963ff21dc1bde2d4800d588b4bcfe964113e0a32fb2abe8fc85c35db965b52",
   "29A2": "b8a25fe31209591884926d9d0eaa3d3149204a87c79ff8ac2332f612c84a6462",
   "29H2": "2930a6d5080dce25b6e3988b6a3aa2285aa71c72b4681c4b03105984df9b754a",
-  "30A0": "00b03851e1b84b2b93782ef3c467dbd08df9244ef4836f8c087146400d2795a9",
+  "30A0": "6c103d523ed194685ef3b4faf449c0fb15bc2799a03c2ffdc9beee450fd64a5d",
   "30A2": "e392efd40647751db448666d2ffb00e9b964dd38ae45be29d7dd19e45b02c565",
-  "30H0": "8d6792b9fb485d7cfcf4f0c179f3bbffa773d6d083c66613e30a40422431aec4",
+  "30H0": "e82968eca6abadce87d84d5163584bcfea4b1ab5bb7121a4147559295ac902a1",
   "30H2": "472bb8d50a290b79b1ec7f447d0f70933a58bc524df80ad0db9c16e93043281b",
-  "30H3": "d58244e59590582a1c13766100539584b538eff8698c3d80e0fcd40e619df5f6"
+  "30H3": "0426212a2aae8472399a0988a5ee0656349a4a8e497fa65819da825b8a7126ab"
  },
  "packages": {
   "18h9.iff": "5a6c242691cfb24bb265fed2625b64886b1b851a3b00a4818096714606f0fdab",
@@ -44,8 +46,8 @@
   "20a6.iff": "611993630be987af8155f2074686d6018ef4e25731b5b642a548a26d5666a313",
   "08h8.iff": "d71c517e090b5fd063a9970ccb5ae8a115e501d3520b208fe86bf78989002adc",
   "08a8.iff": "d71c517e090b5fd063a9970ccb5ae8a115e501d3520b208fe86bf78989002adc",
-  "08h9.iff": "401ae0c9a316aa6b42f68085b0bab878eaad34c3a461efdbba02bda42df603cc",
-  "08a9.iff": "4ddb40e12e6004c99ebf032c0d6f2c0d3cc888b80fb3208cf8270883b70bf693",
+  "08h9.iff": "bd17d9b6a3a0b5eb2ca903b83bf5f39816446dcfbf77d2f7aae994b9b1694bec",
+  "08a9.iff": "a2c94dfcbf7c914c1936382e26e71e95d346ee941f7d9043ff8299e6cfc0ca56",
   "30h5.iff": "e392efd40647751db448666d2ffb00e9b964dd38ae45be29d7dd19e45b02c565",
   "30a5.iff": "472bb8d50a290b79b1ec7f447d0f70933a58bc524df80ad0db9c16e93043281b",
   "26h6.iff": "f6798b34019a1fee8c6c63f9503a37b891e4f269d5788504fa9295f3856344dd",
@@ -54,12 +56,16 @@
   "13a6.iff": "dabc4344bfa887f6286b4b3d28f4c42d47af51c0ce89feb71f30f5b39b117da2",
   "28h14.iff": "772116588370351bbefcf1a64fbe048694ff57359f674704b26cc757034366b7",
   "28a14.iff": "674d5055178cde5117c0511b392f9c0a68629588e6b9fe755c4d9604ca5a6850",
-  "30h14.iff": "254cef1177981af5f58a8c7d8322ad0a2d3cf36951a8c694ff896be318ec2929",
-  "30a14.iff": "5b9c4520778f11db93dd1c4b87520d842b25bdd71d2a6b07bfa531cbff93e72f",
+  "30h14.iff": "6cb50396dbcb97979ba4bb0d328976b4f87b8102d5cdd64b3820cb0c7312dec0",
+  "30a14.iff": "2a6eed59767e79a78606df0a099ce0c633be4d9ce141b5b070c7dec437ca9aea",
   "23h13.iff": "cb380794b5613852d893367ef8c56bca486f2f7bd5e1eff2454e45944fe919e1",
   "23a13.iff": "424ce477e1b807150c7f4bb5128d46bcbf193f99c35c960d9a70fe1ad5437368",
   "06h13.iff": "0ef1d35143d5572bf745f2516df3bb77a995e0b1c0582b158d711a20aba05667",
-  "06a13.iff": "0d8e18a75c435b97ed7510b0cf691551a929cd78daa53bc6927a2d904d33940c"
+  "06a13.iff": "0d8e18a75c435b97ed7510b0cf691551a929cd78daa53bc6927a2d904d33940c",
+  "00h10.iff": "03cd4ec915f22f3b9cc83440f04b9496a631e58a1c2edacc98c60adf16255521",
+  "00a10.iff": "ace28aeaaca8ea79bd8524556c4dedbdcf93b316473e0d8a281a49649c28eefa",
+  "29h11.iff": "2930a6d5080dce25b6e3988b6a3aa2285aa71c72b4681c4b03105984df9b754a",
+  "29a11.iff": "b8a25fe31209591884926d9d0eaa3d3149204a87c79ff8ac2332f612c84a6462"
  },
  "sizes": {
   "18h9.iff": 1490704,
@@ -72,7 +78,7 @@
   "20a6.iff": 1479392,
   "08h8.iff": 1524112,
   "08a8.iff": 1524112,
-  "08h9.iff": 1524496,
+  "08h9.iff": 1548272,
   "08a9.iff": 1546416,
   "30h5.iff": 1464592,
   "30a5.iff": 1412656,
@@ -82,18 +88,22 @@
   "13a6.iff": 1524160,
   "28h14.iff": 1477248,
   "28a14.iff": 1490512,
-  "30h14.iff": 1386912,
-  "30a14.iff": 1409280,
+  "30h14.iff": 1376368,
+  "30a14.iff": 1374832,
   "23h13.iff": 1506416,
   "23a13.iff": 1543808,
   "06h13.iff": 1497248,
-  "06a13.iff": 1546512
+  "06a13.iff": 1546512,
+  "00h10.iff": 1522992,
+  "00a10.iff": 1516864,
+  "29h11.iff": 1523552,
+  "29a11.iff": 1529776
  },
  "members": {
   "logos": {
    "unif_h18_9": "5704685b03b0c2d3c194785cd44f6565aa6fe8dfa54e99d20fbbbdcde6dc9f3c",
    "helm_h18_9": "e193895fa48c14df5419276a7f57cc912471dcdc9381109e126957a0f142ddac",
-   "unif_a18_9": "b52661e79e91bd86fbc02964678a44405f3bda191844ab7bbc0e8284ad826406",
+   "unif_a18_9": "f94e9b679cf517eae0018183851a2d01482e5dee742b4d821d5019163ff039cd",
    "helm_a18_9": "80d52e62e6c478720de061bd672753320e96df71c9983a669aa8764743ccad9e",
    "logo_18_9": "d93978ffd9e49e18cd8c335ffdbbbd2e63e503b6b6fa36e2e1205c56ca54978b",
    "unif_h07_10": "7a465efb9cae82b283d70d0398a74c917574fd4b14eb6a613bc4204a6ca2d6c3",
@@ -116,7 +126,7 @@
    "unif_a08_8": "49eec916a96c3b814dbaea1d8831be6ae722846fd1ab2256fa89c9086e245e2c",
    "helm_a08_8": "d2cc2858d6f4642963a47a0bb111a343ee3a8a8f4f9609045a5af8b969aa1b6d",
    "logo_08_8": "e7174c7e89655c6e4b56af0c876cf22c8ae70ed901a846a7de36c3135e268c57",
-   "unif_h08_9": "bb97152fa759095379e8552de42532d0466941b6e2d163da7c5197611180c0e7",
+   "unif_h08_9": "c52f88f91bb64e524dbab80b1a46717a1bdb1623bd180427e3b523106cbbc957",
    "helm_h08_9": "c132ef6471c71cb4ab164d1a79bdc0beb9928019bf70dfc4fc5715099a0ee7a4",
    "unif_a08_9": "59045eb73bdbaaea30cbc001825075b0bde22cf84ebdc52dbd85b577f1fe413b",
    "helm_a08_9": "c0c40255145d3dec4baf913336b57483a518ba0c0c23d6578e2790c3b219a21f",
@@ -126,7 +136,7 @@
    "unif_a30_5": "c6c2cfffe427dd0d1a73d1ab7ee79732a98cd0b919cbbb558520056850fd1311",
    "helm_a30_5": "0ce9d7aa470cff762056083d85b3445c39ee1cfdd8cc707eed40c77699d28c22",
    "logo_30_5": "eb4c7ca2077e2e65484a31fc3880035b48a91c360d83924c4ea7f1a136326228",
-   "unif_h26_6": "7a98ceb7dfa2361788e8a16129fffc14ef1538e6bf4304645b3f2dd3a61de8eb",
+   "unif_h26_6": "8391e85b96dcf56f883f07fdbf909e6a31b3d2126d7e0878206a9b6cf91121fd",
    "helm_h26_6": "47d124d85241959c43fcfaad4c384c44bac30f054b914f0be335581348cf7a9a",
    "unif_a26_6": "3d7241cc0ac619685929ab8fae7b81031a54ccb83114da90bfa20d5895f92633",
    "helm_a26_6": "701e681ca42360e6e2dace3794991de303e009749bff233bb917939b747fb9bf",
@@ -136,26 +146,36 @@
    "unif_a13_6": "db68f24198eaa2b98df9dcfa235a35d9e7cce95c9b7d5a34326a61d8a12b606d",
    "helm_a13_6": "a2236dc2093ba51ae5370aa693a5916ec72c28b61242d3496d1f6f3658710f47",
    "logo_13_6": "26b1450e2a21c9741a44a292f9c25b2fd29337db23f40f952eb26fce1147fc43",
-   "unif_h28_14": "032e0a03d0b35615cc8fbe15b6ac4ed22e2249927697e3850a0155bf8c976fb8",
-   "helm_h28_14": "362995af639a1c2dcc335e536329099786afc12e1b4af6d0de4c9db5559c9e4d",
-   "unif_a28_14": "c27acafea252bcecbe9118ffdd41a4b52c7ff8d2333628dc1143d56b447ae321",
-   "helm_a28_14": "6861413373c7ee3fe35fcac8f627470a2ff265cd3658ed3f80a28f21b7c7ac7e",
+   "unif_h28_14": "cecc7e1e3b6a4deff1a8f605a009329a5c35581f8f96444549f3d9e13b5533d4",
+   "helm_h28_14": "e0ddb523e234b5cdff53063c2f51c85d8ffbeb20993be18b79ed2d8177e4b120",
+   "unif_a28_14": "ac738a49096185836acbe053c31115d2ba959c134d0b2d27283734570763bbb0",
+   "helm_a28_14": "6dfdf14ec01219500cd755c8dbbee23a51dd3eb7789f34720f6b2d20bd999758",
    "logo_28_14": "90e1300e2e065b378301ef7c9cc9dcdf4f28091e2df929842a62ab3f96f991ba",
-   "unif_h30_14": "916c137a3fe33806de0054506cfc7d34b13bf9c8504abb91b3c5ac50fd6e8bed",
-   "helm_h30_14": "0882ebc6f3b527ecd307f70b5b6a93f087219604784977d0f471dde36139ace3",
-   "unif_a30_14": "4d4d7b0dffab7d8338365df6fc32c31b10a57754fd016802f2cdc3a6c392560d",
-   "helm_a30_14": "94e9c709a5d79b1d47edf5f8826536691899003bd145c11b69c5dd1917bfdbb8",
+   "unif_h30_14": "d4395baf92734ee2663b7a9fe363710ba649bfc262cadf071d3c9e6b52c06102",
+   "helm_h30_14": "1502575f38811b3fbb6ff5176734e63c0f66058298d271c1202836f6acecbc2f",
+   "unif_a30_14": "16127fd8202e22aefd53625ffd54e96e3df28500badcbd2d2ae187ecb11b7bba",
+   "helm_a30_14": "6abdc6d893d37119b52c5fbb644c7fd32026bdff1421f1670376af957eeae181",
    "logo_30_14": "2e3e5db2a66291f210bfad382a6afa66125c920bc5d10a4cd502eaa7441f6073",
-   "unif_h23_13": "1e419d67f1676103ef18ed74f10f20fa925c9fbe5acb61e67447c5fe33f45679",
+   "unif_h23_13": "6db0287070e2dfeac860bc7afca8c0d27ec6e103581d2f34f562674952b9f025",
    "helm_h23_13": "fb54cebcb973210af8d54000db165cb24c39818775d8edb3da900c08cfbea06d",
-   "unif_a23_13": "fe801d7727390709fb831a309b9951a30128a38c1240d368ab9d35bfffdd7bd2",
+   "unif_a23_13": "0d358807c219952447a0e88403097a44dd94aeb4b751a7bc31a53f1b374a549e",
    "helm_a23_13": "999e8be6fd0308ad2b2869eab170de05e801170794bed20c385cf04de86ce1f4",
    "logo_23_13": "60551172feb8e1250e136420e15633eff0c98965eb61d2df00c2171ef555994c",
-   "unif_h06_13": "837acc3bf0ec6945de1bcb593c27be92f75c7d3a544c0ca3297ce0db99dbaf8f",
+   "unif_h06_13": "eb4beba98cd73cfed4a9d2fc3120ce49e158cd3b3697608aee30e31063341161",
    "helm_h06_13": "ded8298bbaeecf5f6ea4bf8429342a92143d7a3cbe9048e99358d49fdbfb4c6a",
    "unif_a06_13": "12f1bd4b5dc5961b8d92bcacfeeb1a469d27a09c1c6d35d5701a51b433453d10",
    "helm_a06_13": "98ed834c4cf6bc715e7b6b48895a5b4464a8d51c7e0d7a89c2ce3e6ee3018088",
-   "logo_06_13": "e2a6367485828c1f294a81232740f91165091521ee9f41cdafebb6c2c562b7f1"
+   "logo_06_13": "e2a6367485828c1f294a81232740f91165091521ee9f41cdafebb6c2c562b7f1",
+   "unif_h00_10": "b286b169c8f01c35a59d76468bae122a51e79208e156efd8fcf062e31c04970f",
+   "helm_h00_10": "ee318ccb27c70f9b17b60ff6acc087c5aef2f9f69313be8e3cbc3d6402f234d1",
+   "unif_a00_10": "567aa85910048d1eaca0361454894972f5b3bfbce05155bc95f5860e6786e098",
+   "helm_a00_10": "b9f50335c2e871a138c6bc8727d9f1654d21a1da6fe1d73d8f1543f2fa2103fb",
+   "logo_00_10": "84c9c9da8d8bf2bcfa4595e31a1eb68cc512ca7e182193179d474f9611f744a3",
+   "unif_h29_11": "d14c09e016360ca691e6d2025cac6d79db0725aefa18280aa57df90472e146e2",
+   "helm_h29_11": "4e737f4bd757c6698747ff0706f0b65769e35e01e76366a9b77ae4d5ea336f93",
+   "unif_a29_11": "42716775e1c5bed7e038bdeeb59041c2eea4201c5f7f9ba81884d2ed85ff6ca6",
+   "helm_a29_11": "41cb100e6463b7ca14d13dd857143c5767436c39488fec4aa71cd7ee49ea64fd",
+   "logo_29_11": "df099e37c1089f4642d86f499935b3db421905614ab68a4e022c2b227ec52a82"
   },
   "mini": {
    "mini_h18_9": "213ce596994d8bee7e0f660258f30df8b79753e06bff02152c5ccfd999c9eb81",
@@ -185,18 +205,24 @@
    "mini_h13_6": "4abf081530ed029ceca68031bae5ce7e43ba90ebe0cc28d4a80d5ffe4f195524",
    "mini_a13_6": "13f6c93e46ca4b9350e6916d8a2ba7cdfb2e6f319b6256f2b905f55c4bb96058",
    "logo_s13_6": "ae6e49885bb2ef006af5a551712b62a550e2d4ca1a81edd6ff676e3e42ff4dc7",
-   "mini_h28_14": "5a07333277eb6869bb11596db8c1a24d6480887e9273de2f0f496498bcb22fd5",
-   "mini_a28_14": "490608aa4af06b2ab000a612bdbee8bb34fccdd3f0b2a5227733d5ece05ecc88",
+   "mini_h28_14": "86e870ccab214da2cee5296b9275fea1deae6a7fab246b6538d79bce8daaec5e",
+   "mini_a28_14": "d39a0832846cda2c799f9b973408e9f3e30e8ed0fa6313c6c8b32a4b0bba8234",
    "logo_s28_14": "7c008443e0f9673cb47c4e4025551f8a4d0b9408af14da1729a2c7bd12fec0aa",
-   "mini_h30_14": "09226922bb423bf7dd20cb6be02ceb18d6cf92446a8cb41a3287ac17ec64a22e",
-   "mini_a30_14": "6c776ef8e33e4f69b63642ca41070a8441ed552dcdccce2e57da43d6e2afd777",
+   "mini_h30_14": "d492a3ad05e5866effad85845aeebb899717c54bc25bd27d9ee047a0fe5aa458",
+   "mini_a30_14": "25b2b688dddc303e57b6af39f45fbffa02faf52cb67997d5cb1263650dc8b917",
    "logo_s30_14": "f98a627ea00cad4d4fef4ded01be967733f59c1b6a7a8a5b41cff667a9573652",
    "mini_h23_13": "c3d23d9d9397183121b24272195c4c159cc94a053a2a7dac315d0f6cccbae8bc",
    "mini_a23_13": "35cf7605158989f20c6ea41eaa0146f1589e5c70ea1f603d1d149d55441adfba",
    "logo_s23_13": "68658c558e5394482daa1d43bf5c754674a03475c3111a000c636b62211236c7",
    "mini_h06_13": "1053f7bdfb2ee080259423a0d50b8f7e2c7befa54a241ddccecdb04def6f47f0",
    "mini_a06_13": "a009eeffeea0d6eeb9e7c83fede6fe3b4cb5153bf9c7daa65ead7510ab789569",
-   "logo_s06_13": "6ef4dd116eb8d782b38891c89631f73672aa3991e6439efb904e6d5cc1a55db0"
+   "logo_s06_13": "6ef4dd116eb8d782b38891c89631f73672aa3991e6439efb904e6d5cc1a55db0",
+   "mini_h00_10": "6a7b04870e98ad0e5bebc9a69cadf9cdab1ead67e0bc4cb365da1f1cb70a7e8a",
+   "mini_a00_10": "f008b8133460145e999c29b110f87b225c67b629298242e4c170a85a58a401c3",
+   "logo_s00_10": "e880e5d6e23e7a3ca6327013309a0e867ca0d27258c37fd8b856c96f6f4f9003",
+   "mini_h29_11": "6d8ae04caf13c42d41f8c8fedc508feeac5b7de483ef299dae82ca178cb95cd5",
+   "mini_a29_11": "5c51a3658dd3f20329dbb78f40eee1871323c2fd9d2bc8be8d82ade1d2b80897",
+   "logo_s29_11": "ea4c5d36bbc89dd5d341664cf9c0340b836e8c8f56680580143a3a235ac2fffc"
   },
   "flipchip": {
    "18_flipchip_00_h9": "a804120d5d8d9279f54ad790f3cc912c57ebfa51d7d143f601b527cabef725c3",
@@ -211,162 +237,535 @@
    "28_flipchip_00_h14": "5933b268e7557cd70fbd0972edb11ca70f1001e5bab02ea0aeec3874d8b4db7b",
    "30_flipchip_00_h14": "29ef765b608cab28bd629bb395839b507ef29bf40b0c9ccf2d858df5487fed08",
    "23_flipchip_00_h13": "c34be83329a8e257a35ebe6daf024e7241b81ad2784a83bb393550422cb70b73",
-   "06_flipchip_00_h13": "e8e0026689b0b2c2433672e63c407513d9b27348762a1f2beb49f81139ebab56"
+   "06_flipchip_00_h13": "e8e0026689b0b2c2433672e63c407513d9b27348762a1f2beb49f81139ebab56",
+   "00_flipchip_00_h10": "4883e573bfd4237de87809f9af3e219ab159101c79e3eb699298b30147f697cb",
+   "29_flipchip_00_h11": "8788682e1062f5d914e312ead932422f1de9969d3567857ff0788d846f22b35d"
   }
  },
  "team_files": {
   "h-29-1982-redskins-2.iff": {
-   "before_sha256": "7024552dc9bd07e059b2a5831880a11a5df9da15a5b1c43f98594ba0405fda5a",
-   "after_sha256": "54729c52e3d25aaf57a46bd9869c5951ab8d2cb7994fb747af25f2173b250dac"
+   "before_sha256": "e6d1abd8fc5352a1d1783e1bbd829048f20c4cfa5da6ea8b37fb3401a3a37656",
+   "after_sha256": "62366fd1c42d2e4114cc32c3f32c3b0275f37d6509958ac1f4560d047d2d165c"
   },
   "h-07-1977-cowboys-3.iff": {
-   "before_sha256": "2612afc1356e8897575c9eb35969b033e07c94b860db6df047125e53161ca54c",
-   "after_sha256": "5d8f9fd175f5610d3a1f3b7256314838ac094ab1286fc0ce83de898b36c5b07e"
+   "before_sha256": "e48997789ff31e8afaec4727d14eb9e1083cf877668e4aabd81677322e242dc6",
+   "after_sha256": "1d55bbfc0821df747bde299c677eac7fa0dbd367102b7dd6b12fa42031904b61"
   },
   "h-20-1983-raiders-0.iff": {
-   "before_sha256": "c2a3b2c96895f9d9a6c34a4ed05c6fb14f01cc09b3f3621bf70a22af4cfe6dad",
-   "after_sha256": "da3cff2ab00e9e8f46cbf607718b0347953150500c465a50bf8c101be285da56"
+   "before_sha256": "fd6216c8ecb0da004351333208e20880018bbe5da644c54b5676e48d1829d26e",
+   "after_sha256": "b6ed698c61bfd0d7d0f657b892ee1cfa23522bbc449054d487d45670f4cd7a54"
   },
   "h-08-1986-broncos-1.iff": {
-   "before_sha256": "c70ff74a7168d8b4d43c9fb564102b97e11a85fe4b43ec7e6cf1288adbe6e649",
-   "after_sha256": "1cdf182303655d03fe73b0d961165eb5f70cf274b63f03e561bf0c3bb1e77590"
+   "before_sha256": "ae1e73d8deb4c8edad8572ab6add51ad3c474603615e7468c564ffc14f02ff5f",
+   "after_sha256": "3809cb86478744407d93adb0763df14398c70c95a5ff5b6b12533dfd8c27d51c"
   },
   "h-30-1986-browns-1.iff": {
-   "before_sha256": "01d7ff5ceba45b46a7a020331952d211bbd3c90c00db1a16e1176d9a11771945",
-   "after_sha256": "05781ffe211b33c83a979c4fa74fea9c966676f725b2fca1e544ed5ca3b26030"
+   "before_sha256": "8f8354e4bdffe79f39ba1eb247181462a187c89bd31e90cfe98eaa4ab0f22151",
+   "after_sha256": "c560a0b5f35553ad79372caaa9cb669fdf857d05bc239d05d5940e5aa57111ba"
   },
   "h-13-1993-chiefs-2.iff": {
    "before_sha256": "c9b5e122f696987d68e290e0343f28cf4692107135d6b502ebf5faf9e08f06bd",
    "after_sha256": "c36033d8d07477d097e12cb2d9f2c4882883165b12319fc9c34b1ded4c24cd7e"
   },
   "h-11-1970-colts-5.iff": {
-   "before_sha256": "d627689ff8c4b0f2d91ed17046ffd178e04ad972d980b5469f0bda5f59982dff",
-   "after_sha256": "40c56567845a150e9f7e96023bcc11dda916f8abcc5d9860424fd2122fc701b5"
+   "before_sha256": "9cf9ca0df77d3ac6b0583f4bf14aa748917ffd959100f8639816ab34f5ab6a97",
+   "after_sha256": "8dc385f6e1cc3dd41aa3d09fb017eaecfcadce9665cc3b788d8287db5138917e"
   },
   "h-18-2007-giants-9.iff": {
-   "before_sha256": "47570d7ae8b2b24ed4d4b738d48612667b023cf15941ff8953c61e633d88dac6",
-   "after_sha256": "095654340d3d6ead24944e6d01f74d5190e395a6a2c2bde279ab763722f3ad29"
+   "before_sha256": "f6aef3a9dec6e8fbc3827179fea878671c6c913554112d03bdf9ddee309ed20f",
+   "after_sha256": "c05189eea769f193ed138213bfab7fa9363b636df43268bc8be0452caaf8b320"
   },
   "h-22-2008-steelers-9.iff": {
-   "before_sha256": "0002afda8d121a50c30b380be70e30d81063e42945d216974052968fc12157a6",
-   "after_sha256": "0002afda8d121a50c30b380be70e30d81063e42945d216974052968fc12157a6"
+   "before_sha256": "b6a96ae0c8e72576a78e85010c8f33a0a5e0fa82f343eacfae37f25bd50aa76e",
+   "after_sha256": "8cf7b22463352d6198369738e6bd07163d482935a9a686918d6ea5d02ac5570c"
   },
   "h-18-2011-giants-9.iff": {
-   "before_sha256": "125f8406c8d5bec425f11492fe028db243be11448544072d9186a8893b586a81",
-   "after_sha256": "47218a6f0dfa10581d7568d65323df8e7205dc648d1f7e17b76ef28c46b3c3e9"
+   "before_sha256": "bfaf89188d4487024ff8603b8536c764183ade07235504efca4e5134b3f1074b",
+   "after_sha256": "253413cb16ba73138ee9c49fefb0f5576489be810691a00c221f74eb8f26ceb0"
   },
   "h-26-2010-seahawks-9.iff": {
-   "before_sha256": "99f9859e3d8fde05408dec4d82640a8718ad3c48465314a6a7c11df302a11bf5",
-   "after_sha256": "9d8520ceceb2e83f433b5f24a0549d6ecac829448a033b5217c06b1c29dfa6f0"
+   "before_sha256": "839959365a16d20436a25d131a0a0302ce3bbc62c7343710977f41594fbd1b7a",
+   "after_sha256": "91143f3f1105428dd617fa05ce8f2f6f9b5b77a7faeab45337b316089485be93"
   },
   "h-08-2012-broncos-9.iff": {
-   "before_sha256": "3a2294a6b6e870a8ad2b435762b05642f4893d14938bf62ee9b2eebd92d344e0",
-   "after_sha256": "d5eb7a60b413b1dbcd832e9decbfbf10e3a19d3fa9e91d52e16996bb10282060"
+   "before_sha256": "ce7be8768e4d99ece1dc45df95020bb762587f5acba177c1ab963d0de1e755f8",
+   "after_sha256": "8233eab0936004e8dd18bfd0f44f12f0b5c05eb26eb37a446b5ee212d8cadc1c"
   },
   "h-23-2021-rams-9.iff": {
-   "before_sha256": "cc46262ad3b440354733f50c3f0bf0edaa7417c1309d24b901339b4a297764e9",
-   "after_sha256": "e831870c9a6db952ce1a257bca244ac6fa849dd2180674c1fed5c251a5ca4aca"
+   "before_sha256": "ddafe93f2dfc1071cbc267faa9770473c26c702a48c3078f2f71a8ab7ab67c3f",
+   "after_sha256": "a91fc6630b417423fa3ba4893efbe0264ab62116b547c80dc3df021af941aa30"
   },
   "h-06-2021-bengals-9.iff": {
    "before_sha256": "ca92fbe8fe528cc6968c7c45f5d2de567bb967455a2f024053c4f7145dd2e2ed",
    "after_sha256": "ce38e15c3fde6341f86d634b7760099bc65548995f970653ed2d87dead882c8f"
   },
   "h-00-2008-cardinals-9.iff": {
-   "before_sha256": "716a0f076fb18409779812a56b1fba3763fc0054772575544014e4344c12ef5d",
-   "after_sha256": "558caee1e86981d607d2450c6a764347deaa3ed34a514ebf1315e338e1a25b6d"
+   "before_sha256": "1c009a993acca422fceee8372a43b2683ab4202fd9b92668cfe5e225ee9e17bc",
+   "after_sha256": "981f60179c390fb1ad71569d06bd98857801b4efb30963758d1f88fe57e12d4d"
   },
   "h-01-2016-falcons-9.iff": {
    "before_sha256": "a32472bcb98e96d753e034bd58ae1cd915b9527e1ec3d06c0f73fe91a0fefa58",
    "after_sha256": "42e4a75acf2eb081691d618da558dc30da3e2f418d637f6387ac48e9098095d9"
   },
   "h-02-2012-ravens-9.iff": {
-   "before_sha256": "a11e7521d9931a6b75da67d56cdcc0815eff7903d544893da460f4d7adea91ac",
-   "after_sha256": "66d50c9671d132cea0f398996611201be7a823f6f178771eda781ff865bdb45d"
+   "before_sha256": "e0643e9ce8d73e0ee39dc53e48a4fe6c6a7fb112073ada91dd3a66b00c28ffd4",
+   "after_sha256": "05ec9c56898991c62be25e5cc8c84ee89b5535e45f0f09c1bcc3da95b68ef416"
   },
   "h-06-2025-bengals-9.iff": {
-   "before_sha256": "ba73fa28ecce6f5f4d39584a1a4ca5c4431b94a96884a94ac18b60919b4ef114",
-   "after_sha256": "5e0fff8420f03a11ab124b681676d84909c233d416bde6f2893fa570237fece2"
+   "before_sha256": "149cf10f85f4350e730623bcd8ead6bdc8b335d44760345e02ca912d46477742",
+   "after_sha256": "90c65eaaa7bcbd39146be45519a1e3d0770e3c836772731db2d109dc082f367c"
   },
   "h-07-1971-cowboys-4.iff": {
-   "before_sha256": "d22abcf91f7c92c70e5fcdf1f451c5f54605f3a9bb837aee4977516fe34bd1f1",
-   "after_sha256": "3db247e8d7d9b2a455b8d09919e10191c71b8326989f0de19bba23c0b8163a3e"
+   "before_sha256": "ee80c13a92e3c677dcf82e4a51d1a0d1899a7549be8aee545115b639216f4181",
+   "after_sha256": "5fdc879ef8269da7a5f7411144c073a67ba002750898aa8645621e5a0c8898ea"
   },
   "h-09-2015-lions-9.iff": {
-   "before_sha256": "56f387b45360a327b968f1f8393aae41ed9d20acd1c0acdb2079c18dc3f632fd",
-   "after_sha256": "855d8238a3f49bfd22ff5daf9a5f57bc6d4ecefae0fb2b573eb4e7d0277b0650"
+   "before_sha256": "fea6ddea9a355018d4b58fed923682e521a636561001ed42318487fbef08ca95",
+   "after_sha256": "433d744e7735e6f69304a986f84763c0a8db7d8d1dfdd6f8d2b71ebcd90c94c7"
   },
   "h-10-1996-packers-2.iff": {
-   "before_sha256": "e4edb1ef0fa54a04892e4f1242fe2721a3d9b4761aa38560f61d6ed4c5b1ba17",
-   "after_sha256": "ab3774b8a2b36c52a033b9aa50352f3ed31d2268b22013ba7b4052b31b8f163b"
+   "before_sha256": "f2643672999cf1325a850a7542ba15575006333babe73e05377fcc99cf741d00",
+   "after_sha256": "dd4bdfdb0520dbf914a36646f686ca207c11e8e4b835cfd1af014a7b69f21abe"
   },
   "h-13-1969-chiefs-4.iff": {
    "before_sha256": "caccee47320898e1fb0022dec6285809bfde95e19c4d54bc34c4b2473b451997",
    "after_sha256": "021af0b04eb4063b303e6a67a4ced64936e6601622190d825a658d9e6f7f19f4"
   },
   "h-16-2017-patriots-9.iff": {
-   "before_sha256": "ebb90a51a71c8dc20dcfc46f1d272ba82cf92e2b298a2dd5c427021e38599b08",
-   "after_sha256": "42bc6ddf5149f7eff560ad58f45bd502ed5729b2e935b2d50c3a25c6076d55cd"
+   "before_sha256": "f16315950703b229728425513ee243b814edc7c614e6707c502c4d11ed802ca0",
+   "after_sha256": "7f60f7f802cf2e5cfb98f72bd5ea63e60944c7b91b149204a16f5af9bb59770a"
   },
   "h-17-1991-saints-4.iff": {
-   "before_sha256": "e8594c0d491afeb0a507fbaa5cb00c930f605397e0ebdf5b7391969951a12225",
-   "after_sha256": "1145fc97d083cbd3ef1f55f88dd8ed5c13193f2aca29e700f55a853e89fb3e8f"
+   "before_sha256": "989debef0b6c0c7c804100ecf34d684b60d511f06c0c5990ded6dfd6f3010cbd",
+   "after_sha256": "65ccd00f8f309b29237d1f50d898757356d017769be785f014e85480fd0084a5"
   },
   "h-17-2009-saints-9.iff": {
-   "before_sha256": "b70d663612a2931b1d1bf849a095177bb53038b29b6e420398ffc0876427657e",
-   "after_sha256": "afad6a25b9dadf0709f2da1853b9cb9e9e3ace72492245438edea1d08af15cdc"
+   "before_sha256": "abe090872fb42cbfbfce41b8ca86c5faeb82be14d6d80141e272e5708b26985b",
+   "after_sha256": "3f3e1a9339fed57673f371057998c206010b4f1515b2a83321aab860caf8e076"
   },
   "h-17-2011-saints-9.iff": {
-   "before_sha256": "cbbc9f5ff0738ace8ad3b0efa560caf9485bf77fbf80fc185624d87320b19487",
-   "after_sha256": "308c6654c840ef18a55bf7e451b77c281fb5898dd4241b38ba8bd3bb70ef3cf0"
+   "before_sha256": "fb8d178b175f5099daa1b6fd0e855e5ebe43ae9b4454e34d7fc4fcd01ea85fb6",
+   "after_sha256": "9443f2a8ea0cd3c867de9a20c5bc77871065e50ad596495212778221f0c4b17d"
   },
   "h-20-1976-raiders-0.iff": {
-   "before_sha256": "191a44592b2929655258553eb59cfbbd3692d6c690813a5198bb0ad057ae9ba1",
-   "after_sha256": "034c3391ffa44c0d8b722d5b19e8da256e37d47e62514c013cd5f363b39ee774"
+   "before_sha256": "ea4f8a749ea2d28cf2d0b407ed26bda5c956e1d0c0cf11e8751e8f8e7dadb331",
+   "after_sha256": "696cf92ad7a87530ba2c5c556934a0939cb2a17c8d76501beb40ed93aea26e20"
   },
   "h-21-2010-eagles-9.iff": {
-   "before_sha256": "a788cac814802613f6acf5cfffcfec8255d1d1bc4f98cc467be402d4ef75eb2f",
-   "after_sha256": "745049c31e0ab82706956af1c41141da51383f5974b9715306d681f9d4fba9c2"
+   "before_sha256": "6f1812344d2842b909057fd20dc083dd556089f83e5e18eeb52d01b44ca756e4",
+   "after_sha256": "78e2d6c96dc3965c749d6399b72c46d01081f115f013540219ae9bc56889935e"
   },
   "h-21-2017-eagles-9.iff": {
-   "before_sha256": "505c979c2e614e957a8897daa305b16abd15422405430d92504f2bb8f9365e1c",
-   "after_sha256": "cf14a3054765c509201afbd8a8a245fe81a55bfbdc3279348953c5d6e9b9a0a0"
+   "before_sha256": "2e27c192ec7928e7fa45c7c24bce5486af6547592121a13ca052ffec5e1a0514",
+   "after_sha256": "bdbf03fa393c0b050ac201617a5f5a56c38bf2acb52612ba6034f5cb551364d9"
   },
   "h-22-2025-steelers-9.iff": {
-   "before_sha256": "ce15aabc6ca7e3e5f39f0f3dccb8e477fbbcec2fde71b09bb81e8480c941f29b",
-   "after_sha256": "00e375ff67d75590995022a2096b5a84cdb1b1bd848d445b5f43e6681134edb1"
+   "before_sha256": "f9bb9e84b7bf54578379ef5a9d12cc6ef2bb0e2ab8718688e476ab682f55c1e7",
+   "after_sha256": "59954912a911e419cb958651e72199b8e35ba05e71e9def6f496b062cc7bd79c"
   },
   "h-28-1979-oilers-2.iff": {
-   "before_sha256": "3eaf6b295eef4235605bddf806e4ac996c43a684a0bfe19ed6fbd189490c6108",
-   "after_sha256": "8c622d1d222846cc118ab1cc79f5cf60cb93bea79e67574504167b151a600ff3"
+   "before_sha256": "c418cdcf2446c3d91911c0b158cb8d388b28d0d2bddadf8bec42275eed24245e",
+   "after_sha256": "f09443680aa92749617b103e9b34b31dcb6dee71c355f34a3900e0f51538d2d3"
+  },
+  "h-25-2023-49ers-9.iff": {
+   "before_sha256": "5b059babb4124d27d17466a967100b4ecc2ea4f5655977c23d338c17f62693a6",
+   "after_sha256": "83b35db378418ff56b16b67daa9881a6b9d5da20acb05d37c3475f785c91ab8a"
+  },
+  "h-01-1998-falcons-9.iff": {
+   "before_sha256": "dfc6b925b905747655d309e8a4676b9bf57a191c0c085a0288804c6c44123b00",
+   "after_sha256": "a09c0a378909ff29573c7f2575d64ea77d29d2dde70ebafad76d1a2d1a308957"
+  },
+  "h-03-1999-bills-9.iff": {
+   "before_sha256": "875361717c5ae910a1b98af03a5240f13c9e7dead894284209624ad42b59e9b6",
+   "after_sha256": "0c5b263b102525fc47763df8846a1482c49b020bfc910b9f6015b7dfeaf152ac"
+  },
+  "h-03-2021-bills-9.iff": {
+   "before_sha256": "4b4d3de415b82c39980b1f89a3564753904b54912075d816c86b10e5096ddddb",
+   "after_sha256": "f2a29c4af311e520a37fab70094bd2ad514051e5336d12a1ed500e0a184bf69f"
+  },
+  "h-03-2022-bills-9.iff": {
+   "before_sha256": "69ed1a4b03c29ec683188371990088f5b164a809fbb115c2b6a055f2223319e1",
+   "after_sha256": "9bafe5085fbaf64b04832df000cd02f92131a1dc33125a87f3ac17e58f09271e"
+  },
+  "h-04-2003-panthers-9.iff": {
+   "before_sha256": "f5b3f80214f550dbdd54c1ce0e9bb0c8bbebd3b47fa7e2a3f5a96d6596d4374e",
+   "after_sha256": "4cb935fa514522a77e6a2c370ac06b4a3c15fd88bcf795deaa201bf4ad639164"
+  },
+  "h-07-2014-cowboys-9.iff": {
+   "before_sha256": "90552b7c46c998e8fbca40f9c608dc08a151181ef8321fef63274dc04c467ef9",
+   "after_sha256": "12d406af10a904fb010302e3a577b769d647d2e065f63b2b9f820d45cf79d0ed"
+  },
+  "h-10-2014-packers-9.iff": {
+   "before_sha256": "58bc14f4ea5ae42a3d0e217e7aaac567346421c269d5551a779a8765af444cde",
+   "after_sha256": "1336908d0d8e46f653f869118814981924b3003bbac1a94ca95648eba315a7fd"
+  },
+  "h-10-2015-packers-9.iff": {
+   "before_sha256": "0e2e14dc1dbb1e7638b8396c951eb1425b791b57d1a385dc441d31b488a368ad",
+   "after_sha256": "1850e39fc173cc23673e5ad28238478df481c7623de02a7f2935711db36ad027"
+  },
+  "h-11-2009-colts-9.iff": {
+   "before_sha256": "411c7110b63dee583c40e759c5a47faff48246e9d76d8d053d571f907d7c5d00",
+   "after_sha256": "b210d9e51aac9d8738ffc84c1f2d3a16e8596b276838300c8720f66e4e61f658"
+  },
+  "h-11-2022-colts-9.iff": {
+   "before_sha256": "6489fc8a9969df7014179879a8b3a94ad33c96bcdd51b2435917c4708e2a5984",
+   "after_sha256": "dde2556c7f4c8794ecb3ee8f8807abcdefb1637f15611305ce4753ca4db9ab06"
+  },
+  "h-13-2019-chiefs-9.iff": {
+   "before_sha256": "71a4ec5a50e154d4283294b811dcad407e4303b6abdb98de52bb47a6f7610230",
+   "after_sha256": "2a96ba73a90980fbff86606ac3ad9e64deffe4c00612fa8185c4926c70628480"
+  },
+  "h-13-2021-chiefs-9.iff": {
+   "before_sha256": "9db5e845c459769117586d0eb64051098f38a3f4d770785525575a809f564b46",
+   "after_sha256": "9ec71fed066032b50b801fda14e7e7ca8530bbe2a3a9af1d529d742c08ad3bc4"
+  },
+  "h-13-2023-chiefs-9.iff": {
+   "before_sha256": "24fc3f7e95ab37fc6e4ef1432c2fc6a60a6c5a9961a57044e155036bf4acd18e",
+   "after_sha256": "33a4bf989b5e3a4a690cee646dd1141674e0fd24afc7e5bbabfb678b998a1df9"
+  },
+  "h-15-1998-vikings-9.iff": {
+   "before_sha256": "8c7abce7e53aa758a6edcab0d6bf8c65e9cfbecb40b0d3ac47e7ae8e1dad9ad2",
+   "after_sha256": "926ca74f51190f8460018b6e5c5686b3cdc9852616230e204103d475496aa61c"
+  },
+  "h-15-2017-vikings-9.iff": {
+   "before_sha256": "a80abb2bfb0fdfe6a8d5366ab81e1fd300bf9704029413020b953aa755fab3fc",
+   "after_sha256": "b37a084b13dab69c91ea1f78f8a5184d10141d92c93b103d1991c5d261740db7"
+  },
+  "h-15-2022-vikings-9.iff": {
+   "before_sha256": "f60118ab392b7fdc3c76598a4522bcb98b9e4fa627cb055db0cb86906364ecfe",
+   "after_sha256": "4ca0032eac0b8e5c97ca8bf43799a07302e33cadcc498001938ffaddbeedaa43"
+  },
+  "h-16-2001-patriots-9.iff": {
+   "before_sha256": "7a93757190c339727c1589cd2a216a685cc818b9000c4ab6a6ce84cc2e544fa2",
+   "after_sha256": "f1ffd5799342459e0f97217172a23a819bf2ae6e1fa6b4a3f54d561401bb6d95"
+  },
+  "h-16-2003-patriots-9.iff": {
+   "before_sha256": "cf6f76b8c903b00408b232d8393ee9072406694374e9be524aa805e35be48907",
+   "after_sha256": "783a1ec38e915e969f3d2d129b6df8a41261ed3059c29f1595fa367432e6fb5f"
+  },
+  "h-16-2007-patriots-9.iff": {
+   "before_sha256": "9b5bea23fbc4b98f99200670963fa9d8e2b88657df6682516bf824ccecb190ed",
+   "after_sha256": "30b95dce1805bcbf370eb7eb85b3dbe2caeca55ccb1f85d72fef03ba5fae8837"
+  },
+  "h-16-2011-patriots-9.iff": {
+   "before_sha256": "b6c0938ab4125eaab30e14a49e36cad5af42c82a35628e028aabb474f7f370e0",
+   "after_sha256": "0fa9460aa34d41a553c9dfefa1027b1493d3dfec860aa9c178b82ffaa267745c"
+  },
+  "h-16-2014-patriots-9.iff": {
+   "before_sha256": "b7780ae2d7a813e25e4320195d7249988e2393c54d62e3aea00036cf2d20624a",
+   "after_sha256": "98f73aa9b88f3d564420f8352b795855f3ceffa90a33a1566c8fdc0641d43a51"
+  },
+  "h-16-2016-patriots-9.iff": {
+   "before_sha256": "32b0f7093f15a6375a10d72b3db31fdb7ec85cc927a5eb3c4cdb10ca7024190b",
+   "after_sha256": "2f6650201cb54a2cc25e8f513abf7f6d91cb49c1923fe63c2bd696022e2178af"
+  },
+  "h-17-2010-saints-9.iff": {
+   "before_sha256": "bafda022d6c841497b56ef2af455ee43278ad35b4f896b75ccda94beb0fe0697",
+   "after_sha256": "02a94c1ca7940188d87b10fcf6cc3bc5715b7fbc08454d6a4976ef5f8cb9fd6c"
+  },
+  "h-17-2017-saints-9.iff": {
+   "before_sha256": "7f918a386a8d895202a3944a480d7fc175d7f21dac538936f9adb91cc89ef565",
+   "after_sha256": "7da467bebdaf619948b401fea10af4fd0e9b4595bd7971ee15c2a6a20a4ec463"
+  },
+  "h-18-2010-giants-9.iff": {
+   "before_sha256": "ece5a96721c77087f119088053b04c4b8c3b777995a6a798e977b6ae7710e048",
+   "after_sha256": "2489589d9375a15bad8b9384ab4179c437ca25f4abb6490e1558be2aafa4f537"
+  },
+  "h-20-2001-raiders-9.iff": {
+   "before_sha256": "35ea1aed5b7584d557ec66d8e3d98366c65cd08fce939463452d13d009f818b4",
+   "after_sha256": "91408202569e6a22b16ae87b557a96c610ae08102f1f7f3578ae6980b7f3d4fd"
+  },
+  "h-25-2011-49ers-9.iff": {
+   "before_sha256": "cb045f477d8e7acb1f46064a5f1c3a9005d599c315182cfd299ce800122a30d8",
+   "after_sha256": "5361142e7dbc84b66f9dd739386347c7f9eb7665c7e66148ec06e2878b994071"
+  },
+  "h-25-2012-49ers-9.iff": {
+   "before_sha256": "33e82aca72bf83c94acb3ffb97a999429b221d24d148ddd9e7960ed4fe08f94c",
+   "after_sha256": "49dc8b0f96b0a5188026d0d2f8e4c3a3318cadb13772f55c7a0a3a82f90dca7a"
+  },
+  "h-25-2019-49ers-9.iff": {
+   "before_sha256": "664fcae6b51bbe203cd72538fc5cb4857eca90d7d3e541701d16c3fecb8a9fc9",
+   "after_sha256": "f61b9cceb78a2caa2245d82adf847b31d16fb232ad589fb567f473d74775726d"
+  },
+  "h-26-2014-seahawks-9.iff": {
+   "before_sha256": "b696cee81f6d038ca07c13c8d817c80aa56dd7c8247b0239ecca2330d44a816d",
+   "after_sha256": "cb3b49c349ad013318a7c893340aaa42706e2a51535653e2b627e41f729cd9ee"
+  },
+  "h-28-1999-titans-9.iff": {
+   "before_sha256": "fe933fd2e8db750e97630e4fe196bd5d45a30b4dd98049bfba60ef630f5646ec",
+   "after_sha256": "580e94667d398606f88936fdfa2551237a8e2ae2a857b7983e90b5c410fa409d"
+  },
+  "h-00-1975-cardinals-3.iff": {
+   "before_sha256": "8f9e368d5578165eb219325282c04f8bb65fa6b554c419a85a3030a3c750663e",
+   "after_sha256": "80af32e0f741334e8799c39e165847f5e6f5c6411fdc3549ecad5ceeed52a69d"
+  },
+  "h-01-1998-falcons-1.iff": {
+   "before_sha256": "ddc22ead83413e0b0e919450e53ad3dc975653d6cd80edca243a8ecfa642241e",
+   "after_sha256": "85a0ca753931ecf15ecff2a982254237656c11b58d2f1997b4bdbd07307292ab"
+  },
+  "h-02-2000-ravens-0.iff": {
+   "before_sha256": "caf640399a8a884ef23d63db93dd702dc3a93a49cf61b416b711ddd1d99c0361",
+   "after_sha256": "928883e8fc5e686ccfcf61623e806054650e75059d5510a440e37e1d7b148731"
+  },
+  "h-03-1964-bills-7.iff": {
+   "before_sha256": "99b2f5f3f287ea85869ff1e84fda10e96016ae149b8bb4f7393fdfa0895d73d8",
+   "after_sha256": "b1e339aacc8879fe0e1d111a5d66b8bfaaf00a0b938397c7aed09e4f9ffcce36"
+  },
+  "h-03-1990-bills-2.iff": {
+   "before_sha256": "2616bee6bdb79943e27029b0fb20431f48ff20d463fc0921280e9374d860fc64",
+   "after_sha256": "5de15982c396de17fc6f2fbd221131be165cbcd76cffeb8cb57131586575bcd6"
+  },
+  "h-04-1996-panthers-1.iff": {
+   "before_sha256": "6df157b320e5e18fe14ea9bfa8fdb410dc1024c11469baeae76cfa11fe901bba",
+   "after_sha256": "dffb42afe63369f6f3255e25ba238adaca6f383368dc283b144e42419a493e2a"
+  },
+  "h-04-2003-panthers-0.iff": {
+   "before_sha256": "40addb9e085c39b61c36f0db8a579bd8d86291995ab8db1352aee0019295f660",
+   "after_sha256": "d65c8c40a709a7ceb79aeffda31f61b7cc60ae8dd713946c06489581783f6dd3"
+  },
+  "h-05-1963-bears-2.iff": {
+   "before_sha256": "ad030462fabf62fd4607b20c3e34d4fafa197fa380480fa9eddfde9415d84205",
+   "after_sha256": "034033363e0468082ea43f04654d17f1ec3dfd63ed980ba77b819d9ace678a7a"
+  },
+  "h-05-1985-bears-1.iff": {
+   "before_sha256": "684def9cfd1094084e00632816f0e82b3788cfc842cf5543fca6320874d6a49a",
+   "after_sha256": "0d6fe4a61c58e34b516a7b3cd265c5d8d5860792d7f35f18c6ff7d8022632f2d"
+  },
+  "h-06-1981-bengals-1.iff": {
+   "before_sha256": "34e260ed253897793db98ff032705bbe1a75274874554cb4b669b65ef966a77e",
+   "after_sha256": "7d500a0fb37ce731ad74f0651de58c2d754d0f4812180b661d466601befee72b"
+  },
+  "h-06-1988-bengals-1.iff": {
+   "before_sha256": "cc587f2d500206973d15d5ca2e2c02c5dfc404efd4bdc45f46ca5d324decbd4d",
+   "after_sha256": "4d7d1752910c73868f628038cd7eb0daa59ce51d79ac0fe37d6f9aeeb66be579"
+  },
+  "h-07-1992-cowboys-2.iff": {
+   "before_sha256": "cb3bf53121c3fe3b2be3ce800150c17a8f5aee6ec5dd0a696c353b53ee46d8a8",
+   "after_sha256": "415128511d5e52b081741d5248abe3e0b776028a1e8707cc9524bc7439b0e758"
+  },
+  "h-08-1977-broncos-2.iff": {
+   "before_sha256": "a22a836c94897f9bebd28282e46aec978a0eb0f056d8ec254066898223c08fc9",
+   "after_sha256": "2fc5908f77ae542f86dc43a9b5d712bdc8609125c79ccf7305bc2f54c33bfa18"
+  },
+  "h-08-1998-broncos-0.iff": {
+   "before_sha256": "b9e09f380f5f907f06214f536ab3f294eae3632ab79a19e6e34d9bd6b13f7c8b",
+   "after_sha256": "21821656a287b70d361bc14feeddccac1bbb5a87351c0436b67f64cdec771d41"
+  },
+  "h-09-1953-lions-6.iff": {
+   "before_sha256": "4c576389e82c3b7ce98d8224e4c7ae9c8f7c75255f4d394f23a391fa77ee29d5",
+   "after_sha256": "8344fa7202693a4d1ecb5d6dd073c6dc1d8a621ed7134ec182aca7fb50a91e50"
+  },
+  "h-09-1991-lions-3.iff": {
+   "before_sha256": "3da3133fb3ff78a425ef31bb217592cdc2b659b2ca7e38493496ada75b6a4659",
+   "after_sha256": "0b06b36c5ed7423ac01a714516209939d413b54bec06e5c32d52adaa7ff9f6dc"
+  },
+  "h-10-1966-packers-3.iff": {
+   "before_sha256": "afad7360f1353b2c6e19bf03e9359d32025baa28dea43aeebc2653001dfde3f1",
+   "after_sha256": "5e98fcc6fafbb74680b40a87afcf78208fadc5c407ac3575658b807df72ea225"
+  },
+  "h-10-2004-packers-0.iff": {
+   "before_sha256": "a0ad779755bb007aafc6f328bf94d8dfabf4e53edf205d51ccf1563554af7333",
+   "after_sha256": "cb850c7808ebaa704af0eb4b3b0ec0f0d1bbdff23c11f627632a3f5f772f76ca"
+  },
+  "h-12-1999-jaguars-1.iff": {
+   "before_sha256": "73e6ff00ccbacaffdb068dc5fca84beb748fc2737b34c399346c28aa8c46c9ee",
+   "after_sha256": "9cdde763e2bd55315a91d661af5c9b818648da229f119851f8ba86f8cc1bde08"
+  },
+  "h-14-1972-dolphins-4.iff": {
+   "before_sha256": "7ce1abb27dc06f3a613c6bb91494da969df77a31bd769c8e1ccc0f9cdecf7066",
+   "after_sha256": "4049a3bfc438bca337118d413432d83a2cafe2028248b879133642e52be9626c"
+  },
+  "h-14-1984-dolphins-3.iff": {
+   "before_sha256": "58d3620b8d1e762439691567c7bb3a155576a2280b8bd34bffbe15a8d082891d",
+   "after_sha256": "0261630a4e33539b8e71030eb2f4d2558adffbda29afeff09e40878d8a731b04"
+  },
+  "h-15-1969-vikings-4.iff": {
+   "before_sha256": "b1bd7cf95a7cdc41093048cde7c8dfc7d355609972dccbdc48c6e85d1d09d15d",
+   "after_sha256": "c99d7827720863532c1401dbf66cb8da8144a68a9bae8d4d826a6c8b5473a3c8"
+  },
+  "h-15-1973-vikings-3.iff": {
+   "before_sha256": "19fffad5ff0c1d3689ed9ad3fdeb0e86b44a4297243bcb4439fb33ffcb27816b",
+   "after_sha256": "81e97d260aa58a82da43e43f86f8c785b1494b89a6e08e25bb954daf5ea2e4b8"
+  },
+  "h-15-1998-vikings-0.iff": {
+   "before_sha256": "86f3fc3c7b1fe310f77569ad8cfa290695302e9ee1d89e3f19daf6a5eafd3bbd",
+   "after_sha256": "7a2bc4e53d000471d0b56a67fd9384274c7942eaafd9fdb160788a19d1665859"
+  },
+  "h-16-1985-patriots-5.iff": {
+   "before_sha256": "5478c88c8742f510dce5cdbe92fcecdffcebacb9976c2aff458645e95fc590eb",
+   "after_sha256": "bf99fb996e1e2f9eedf8c77cb8c920da5ab0cfd8a32d5dde98cc88e085766891"
+  },
+  "h-16-2001-patriots-0.iff": {
+   "before_sha256": "966943cc57e101ad6903934a8d8a608e79c5ae4fc46cf7b953922c91e73455a6",
+   "after_sha256": "0bd01b29f1a59ef1b4427bb10b8cd309c33522832268cecefaead9253a699d22"
+  },
+  "h-16-2003-patriots-0.iff": {
+   "before_sha256": "5fe9439b4bd4fe852106284ef484e2940afe05e1230a775969870ec69cc1e9a5",
+   "after_sha256": "fd8cff567a78316498bc6ba5150c3246145fc41f7365988fa7770d2ce32e6dac"
+  },
+  "h-17-2000-saints-2.iff": {
+   "before_sha256": "a068f39b6a4b7e11a442228959316b48a5a22ea5059b9248b9c6ebee35ddb50b",
+   "after_sha256": "5ff3dd229695be6835fbd4c7c674d4768580356fc6cfa43b9fd974aa4ae58a65"
+  },
+  "h-18-1956-giants-6.iff": {
+   "before_sha256": "b022314932c43b6812f194573f319548e3c82a58283076b57dc7c8555da20a43",
+   "after_sha256": "57ae01be3f316391faa7d31f479be2639fc1f3c5a604b02027b7a638f23c42fb"
+  },
+  "h-18-2003-giants-0.iff": {
+   "before_sha256": "c69d4a99069cca6063ca93645738c50fbb80ccd0d8d7cad39f1f26499f9a7e1e",
+   "after_sha256": "929b1a33642f0f787abae290daa18f1776f54c572636271812274e3d63d8c1b9"
+  },
+  "h-19-1968-jets-4.iff": {
+   "before_sha256": "15a3d7a2e6aef6362dfe95b4aa957acfcc1f18237e2abe2c1fa35c9734e3556f",
+   "after_sha256": "bb9ecbab6d57cdaa67a378414ee2ef2179df6fbaed5c55205c4c90ae990beeaa"
+  },
+  "h-19-1998-jets-0.iff": {
+   "before_sha256": "0646f53b1047e8b0a31477dc0b58c2d1beb155b851f65df334f54dcfab5d938e",
+   "after_sha256": "b5b9651a66c1047376935e160d7b3c0a74da429b73a6494d429d97db5f8f1738"
+  },
+  "h-21-1980-eagles-5.iff": {
+   "before_sha256": "924982123db2aa0268a5d81d727b5bf1954ab89638552c63c5ddf57e4409d02c",
+   "after_sha256": "d2e36bb2c92e520e0d9b07688c93832fc2f48cc4861353cb900ea67b44994c2c"
+  },
+  "h-21-2004-eagles-0.iff": {
+   "before_sha256": "1a00a11a46e3b86cad09c3d8a908ebbb42ca414efe5590dc78f2c52d2bb2e9f0",
+   "after_sha256": "e66fbef7557117cfd4a1c089c805366b9db7f6b39c97b6677c70b2072d5c2805"
+  },
+  "h-22-1975-steelers-1.iff": {
+   "before_sha256": "de933467c11f7a1a0d53e5cff4f7522aee4f194f82053ba5911bc188666ef6f0",
+   "after_sha256": "089b1a0d328046f48ff24d7cde2cefc994dbaf7a3cd74a1b4886ab97e821d3d6"
+  },
+  "h-22-1978-steelers-1.iff": {
+   "before_sha256": "368bc045d5f5b45a3196fc6040da20f819de05f7947c155a249f7db63850e061",
+   "after_sha256": "94d1982c72f27dc4641e2955e4718d163b0bedea1b1de3b8ab4ef597c5ea4f3a"
+  },
+  "h-22-1995-steelers-0.iff": {
+   "before_sha256": "95adc257205829e36c3da06414f38ca36b013edceb2a0c3b4d9edfbb78b9c05e",
+   "after_sha256": "365603682e062e06f80d28c9fe8affa24b49324c99d6a95fc934ee57ce0cddc1"
+  },
+  "h-23-1979-rams-4.iff": {
+   "before_sha256": "f6b892d80d7183d9773a748c372578bc56e71844c96f377e626e51041be7150a",
+   "after_sha256": "4f36b3b13683099adb5ed3c47dbff8a413c72354528ba2254abf1b1fc842debe"
+  },
+  "h-23-1999-rams-2.iff": {
+   "before_sha256": "33dadc7bd2633d477f16f46df8337ece8a3579917439d9e748f88a2584549c0e",
+   "after_sha256": "94e6244fc2c52996d775d8f7b82ee7640fd9941e51e9760f8610b0ec16220513"
+  },
+  "h-24-1980-chargers-4.iff": {
+   "before_sha256": "073d1a31e0d7d28db84da584aa77ff41c23ab19cb91c6c2f24f483291fe71060",
+   "after_sha256": "02d32622c8176a0edb5850a53a6a414e2cb19cb5a39999b7c66e5328b7143e10"
+  },
+  "h-24-1994-chargers-0.iff": {
+   "before_sha256": "7df6e41c3504c9350d4f2c1bc9afce6e42372993d423cec4c138c0489eb1fe63",
+   "after_sha256": "35d28679ff55a2e1846fd4264182d3ff832a7771d439a829cac15bb8b50837e4"
+  },
+  "h-25-1981-49ers-3.iff": {
+   "before_sha256": "674af0942c121c95c6a47b646d4cb8847aaed1389fea9276f2206da7eff8c63f",
+   "after_sha256": "8f8f287d3aef0fe317b361b8616feb56ff7a8d5e96d309fae426f9cdb7b7fd25"
+  },
+  "h-25-1989-49ers-3.iff": {
+   "before_sha256": "71b37039fa1a1bbb2f0cc422a326a7637e1453cc3a1c7eb3aa4c58bce447dea6",
+   "after_sha256": "090727e88dac004c8a8dc8d042f8dd71963d2a768d07460f5003b2f2b0cb2953"
+  },
+  "h-25-1994-49ers-2.iff": {
+   "before_sha256": "fb9f54005c5e37fd73182ad2cf14887318c17599dbaab9ebdc0b69162778fdc3",
+   "after_sha256": "248173243e1d107508b688fdcc1b3aae13e2d1d4ff58b61b7ac1df462e8f73d3"
+  },
+  "h-25-2003-49ers-0.iff": {
+   "before_sha256": "72c0e80e462284165c3b5bd572719b6f3b4151981625464c14a86e7ed95480cd",
+   "after_sha256": "c62ec88132c381a4e2f8106b9db1d883eb38b3292e6edc77ea255285949738eb"
+  },
+  "h-26-1984-seahawks-1.iff": {
+   "before_sha256": "a08b5e6f81000000a7b04f4becb0cfe48ae9085b1d7fbcd10a909109b2fca83f",
+   "after_sha256": "a97ce4b74c24998c020fb590ee6c01e6b962c8058b1985811ac885c3f49427f8"
+  },
+  "h-26-1999-seahawks-1.iff": {
+   "before_sha256": "f828ee33650ad1541054548cdc47e2f3aa6d3e9cd7272fa1218ec695f92aa934",
+   "after_sha256": "7d7b069e5600fa7e44859aba21959a81a9774a1d6505d151d5683ec0bf51c64b"
+  },
+  "h-27-1979-buccaneers-3.iff": {
+   "before_sha256": "dff161c957c20979d01dbb132c4f511f23c46714ee6fc3031142b7e0fe7d330c",
+   "after_sha256": "ea80d9e0b19cb412da31e887dad3db6276d2001eab0bb44d132449cb09197f6a"
+  },
+  "h-27-1999-buccaneers-0.iff": {
+   "before_sha256": "fe3cc449af5d9c11d7f3560967c9e074f4b9554c4ec485d7d098d77ec6d44da1",
+   "after_sha256": "02c83e027d939e24c50062e892337f1598e7d5921066efbc696a980b96b1f6f8"
+  },
+  "h-27-2002-buccaneers-0.iff": {
+   "before_sha256": "ad7e32abff3f2e3f9008b92a4494293b2f699e0f331a08ce2feb267880b3d4c4",
+   "after_sha256": "0fa5d154a35a9f95abd4e86942c01a6d294279d84c6aa96abfece1a3d15e734b"
+  },
+  "h-28-1961-oilers-5.iff": {
+   "before_sha256": "805b58d5ee59b1bef95d10f5238d86d5af7bfecd616fe81030472efa448ab064",
+   "after_sha256": "878ebe503efc72fe312cd580787b03a44d01e1837695532542ebbd4420e4871c"
+  },
+  "h-28-1999-titans-0.iff": {
+   "before_sha256": "9c5cb12ee58001f4d3125cce296a33f4330f50a81bfeebb18d54dde6a761e7e2",
+   "after_sha256": "fa775898cc5d49795bb9560dbb1335c39da45fb17c679f38e07af520f3d882e1"
+  },
+  "h-30-1964-browns-2.iff": {
+   "before_sha256": "356ade770f28fecd8941bd52e06b7be8bf7d45c1bf500f1292c48e6291b5d0ca",
+   "after_sha256": "3ec3fa1f2753de9160a0fa4ff593c6bc8ad19b611f027a7f6e57e63c87f5a8b5"
+  },
+  "h-21-1960-eagles-8.iff": {
+   "before_sha256": "a8e804eb0b559514e1092db367113ba635b4611528d12df78eda59ece9ddf8cc",
+   "after_sha256": "2e69ae9075219b2ad6d14454bc6552a760f09a48cd0fe0d61cb9a1c22a9f23b4"
+  },
+  "h-24-1963-chargers-8.iff": {
+   "before_sha256": "bcb2b544289f40fc698968030705378f14aac68a645080a6f48bc8a3aef1f605",
+   "after_sha256": "d9fd5835504ae132a3f9694d56f5163e17ffae074628f9c1c9f7559bf5d65898"
+  },
+  "h-29-1987-redskins-2.iff": {
+   "before_sha256": "ca432aca6ac0531cb0550a6686244ae32de238cfd5671956cdc5de786da5b7e8",
+   "after_sha256": "2fe83b81dc3f8987ca929d2b434dec57de64689e58cda98d33fa6ebc62709460"
+  },
+  "h-29-1991-redskins-2.iff": {
+   "before_sha256": "b6cdb68407b1781555c035268d9a5415b82c3559f8dd9d38977a48e6806bfe61",
+   "after_sha256": "e443cc57c86bb0eab25a20563d5afc624feb2a7336e9c7f26e8151ac27837266"
   }
  },
  "situ": {
-  "before_sha256": "645bd8534ff34b3ad7994720582c0c1232ae48fa1dc56a6206f16ab42a03c9b6",
-  "after_sha256": "724142d150e0601cf97fa26aa3ba7002ecbf99d0d44fb8ed098a68b6482af46b"
+  "before_sha256": "419c3e067cd4b1c85f23815cc0c83ee04672e480a10b6c1490a00daac79bfadd",
+  "after_sha256": null
  },
  "stock_chunks": {
+  "00A9": {
+   "1": "c85c46436ed113c4847ab3851f569d479a45f364e643854864c896c98c4ca984",
+   "3": "2b7dc5aafddcb1f5b7ce72a1d6a9650f30eefec235a4bf0f831c0e65f6a672ed",
+   "11": "c6f56638ebf3c77993d87f810cd31b6d7abc2b754da8172ed5184e4bc7508725",
+   "12": "aab005a58d257b168f1079b3cb96ef4df15e96a27d59547a357eb133068adcd9",
+   "13": "6500ca12c4427e10fb9b3ffa988d9dc9770d703da87808c9a561a69e272b52de",
+   "14": "882eb118d25d562368ed041d706863e63c353863d253bd845947026424d04cc8",
+   "15": "34923102ff41a1cd3fa1bb3d6a09b27ea12a35800aef6b301f41504b3ca64b8f",
+   "16": "90ba2b06d28352d993da6fba1700fc62b601e961a8103aaa26e651dbc725223e",
+   "17": "7ef32d093b9859093f04075b07bc56f4dd68b68f5a7082c45e3bf19b12b513d0",
+   "18": "7e662de4c4087b3f6b72617c04b32703607b283231118a27a8d9119bed3b3d2a",
+   "19": "e55d9d1603bb8d4a362ac949e85058990d577b883fcf633fc6838245daba6986",
+   "20": "c773df89249fc249fb7ccab3560a5ec6a2267d635b915f5df2383eaa80404d1e",
+   "21": "27230b6aa7ac073978bf27dbe22301d58516dd9853e7d36c3cd3bc8325ecec89",
+   "22": "f227da67fefe39b6323541aceff18c6a15b2c79d2163d2d2eb714ef5246c2070",
+   "33": "c188f37ad3c70ae5c81360c16488c251c06fc26665e4428920df31531890630e",
+   "34": "9e572340c787bde0121b6e9cb3213878cd6df7747336038e55a5dd7a998762b2",
+   "35": "e19900d9b9262d3ed8a5b3a529cc38a526799dce7ad47404bcc719dd0c244658",
+   "36": "085c67417bf5e5a7eba068ec0712cb1ae1b5fd02b34e6dc040044728630f167c",
+   "37": "95a986955a001daf605f831083cfc0b0255cd10b924690787fcec09199ff501a",
+   "38": "a674b18a56dea6fff1af991e2ffe46c5e89c2bfeaff4fc93d2bfd6305123cd78",
+   "39": "a89fa6e2d8c0b80fd282353543f74a1a729396fb5cfc453a9bab107ecc8809c5",
+   "40": "ed53d755b1fc486caf0461d680b8dfd27ebf349188ec3bfa6be9949c7ec59b2e",
+   "41": "0225c8dc8776a1661f9aedd074238c8f90b4d113e06b71ac8ae0c29e863cbf1b",
+   "42": "547e77d44ec61d9ba9df39a4f37e61c84d7617ee730823b78bee444a42ee1659",
+   "49": "003071d59f0b913f1a471d8e034c3fbc7e30a028f4c28a25e7c78797ef73dfa3",
+   "51": "9f16efcd9ac22e1c70b89127784f4b3cc4c5197503a917de81289c692d0451db",
+   "52": "a79f412534decfbc9fd4591c98266b91c3326ab5e678f6723cdb683436f0f1b4"
+  },
+  "00H9": {
+   "1": "a63425cc934ccc8e8abbe1d6fc06d710851703cabd6d03e9718a8b0fe6e60396",
+   "2": "4bc10753b71669771548c8cad03b3af7b1276bc61fe4a0a66a064994000b80c8",
+   "3": "e81445c88048ba0c84df9f99a7e8132a8f3ea2a6b52eae1bd2b8f9719c83d151",
+   "51": "e3d704f2aeb8faf8b7b99657fb9741452ec1cba5f19c776bb6b77473d61b1aeb"
+  },
   "06A0": {
    "2": "0177db3e3ece2335f7748043d37a43dea251f92b41d277e9bf30dddec5146aa0"
-  },
-  "14A0": {
-   "1": "d3ea85722cc41e67e2b70c3bb767806ba71d0008dc83a98780d23965c200be93",
-   "2": "94d6bfe438afc1f1a4dfb0cfdc326d3caeb89e418405d5c44c20a8ede7176392",
-   "3": "23c43da6d047e648bf627228236f16b5afd687656421486ce36a42e212e186cd",
-   "11": "3ad11e324c9dc5b507a1aa94553e8475a384ec8746fdaed667b6c66614728242",
-   "12": "007c146ae6ad240aecd98b396376197ecc308f80764ebb892e5f8e935d118416",
-   "49": "046eaf9b9533222122dea19c3a9f0261110c8db0d46b76e1a4db970e8f0a5cf3",
-   "51": "a553295a16f9d7d0164f1050106dcca4c87e6b5b903bbded7613e1d033099019",
-   "52": "2e77f5df384695556ddb387a179c63dc4d3f06a7d4e2b9d63d0c6a65d1df7aff"
-  },
-  "14H0": {
-   "1": "0a76632280dca56a67d709a32dde08d4bce094bc043b3d5ff479f514fe8314e8",
-   "2": "226b354b817a8be0f9966a4d6cad0c1fa03e1645cab9bd3f463e58709f945ac5",
-   "3": "12d53d6fed27e714b9886e33b4a4312e1bc725bdcd04f744b27267c5b4340b19",
-   "11": "3ad11e324c9dc5b507a1aa94553e8475a384ec8746fdaed667b6c66614728242",
-   "12": "007c146ae6ad240aecd98b396376197ecc308f80764ebb892e5f8e935d118416",
-   "49": "046eaf9b9533222122dea19c3a9f0261110c8db0d46b76e1a4db970e8f0a5cf3",
-   "51": "46c36273e32d269f5a544826f0893fc611a353de123b8bd55e931d2cb2315e46",
-   "52": "2e77f5df384695556ddb387a179c63dc4d3f06a7d4e2b9d63d0c6a65d1df7aff"
   },
   "18A0": {
    "3": "ca3af94c4103a5e2223139d8531d50681dbd7bd8ddf566116abf34e94cd038f3"
@@ -485,5 +884,59 @@
    "42": "2d39d7ea6e8f40630bf281d600c39f09fdc01f9d4b295d6c319dc25166a27632"
   }
  },
- "stock_chunks_about": "b791-h2-kits: sha256 of the chunk spans of the shipped SOFTDRINK pieces that the drawing art steps (poly, multipoly, flood, texels, ring, grow, copy ...) of the Anniversary and classic kits are made for. A donor that is not the shipped set runs those steps only on a chunk listed here or equal to the retail chunk; on any other chunk (the user's own art) they are skipped. Anniversary kit donors: the pieces as the stage reads them (the b775 fixture disc after the sw1 and vk2 passes, every donor package equal to its pin above; the same chunks are in the SOFTDRINK v0.8 disc); classic kit donors (14H0, 14A0): the v0.8 disc, whose shipped 14h14.iff and 14a14.iff recompose from them byte for byte. Derived by tools/b77/h2_stock_pieces.py."
+ "stock_chunks_about": "b791-h2-kits: sha256 of the chunk spans of the shipped SOFTDRINK pieces that the drawing art steps (poly, multipoly, flood, texels, ring, grow, copy ...) of the Anniversary and classic kits are made for. A donor that is not the shipped set runs those steps only on a chunk listed here or equal to the retail chunk; on any other chunk (the user's own art) they are skipped. Anniversary kit donors: the pieces as the stage reads them (the b775 fixture disc after the sw1 and vk2 passes, every donor package equal to its pin above; the same chunks are in the SOFTDRINK v0.8 disc); classic kit donors (14H0, 14A0): none since b81-seamen (the Seamen sides are own_look and draw on any donor piece). Derived by tools/b77/h2_stock_pieces.py.",
+ "original_cards": {
+  "00_6": "dbe538e513d0a9ecee2bf0593db4f60e8fd58bc1e7c5f0cab587e5739d01d731",
+  "00_7": "f27ace0d704d45df7a168b9a4dc280caee5f988e202f61fa87bbfe7718280acf",
+  "01_9": "3f917c2f356ac87457ed3bc3798f732c12b8b2ca8e31d4c11b5a8ff51c42f998",
+  "02_2": "3a42c2699f1347435877910e22cdda798ec91618f03ce2014bb93671cfac45bf",
+  "02_3": "2c073799bd928b418be72dd99b3dc159ddd2f411b25ce8ffe7a838f73fad8c97",
+  "03_3": "10063d3b07b8e15fd4d0e8cc3551bc9748321e7e41ca451bd398d053be73c9a6",
+  "03_8": "37d10e7b4bbb6370e635e5154b65e22fa98c71bc00da893aa65f3c8f1ecc73e5",
+  "03_9": "edeed750e8297497c483bdf2975ed55432f620ca28c213a222908d10bd48463e",
+  "04_2": "6ea0d406d5cc4b1242daf40c5bfd814bc2e4fa259515a8f22ad1c84f690df8a2",
+  "05_4": "1720b5fba9fc98a8393ba7800a7f220eae8b1fd81cb0caba98116b3d53468d21",
+  "06_5": "875d8a562d075825539ba51dbb23cb018cad1ba1d3abe02dc1387176ddea90a3",
+  "07_7": "16aab75cfdd98a483d90b07328b431f1bf4b34d233fb66da83812d798c809ca4",
+  "07_9": "24efc32be47253d8d06e14761b36ca42f40d7928fbf49e105a93e98a7c0902cc",
+  "08_5": "766c694790ab10eea1703b7fb0f1f329584ea28ed870f677cc87d79838eac0bb",
+  "08_6": "3a088742270fda6659a1c8bcfc7945fdc51aa67bb77f2e3c066b5732ffd87ce7",
+  "09_2": "e15ff70e3f785cab9f0c1b0a92189b237b817c6f908f3bfac65e1dd852247a55",
+  "09_9": "d73d7c1348dcaf411aa51bf0772ebef85745f390b8e771c25d5d8245c3ea8b62",
+  "10_5": "a9372e89185cc134320f08ecf3efba8d7b7b9ab51d8fc709054ebfcdd7926a5e",
+  "10_6": "cd4607b4453053ea78181f44acfe2eaedc3fae8ee0fb46c140ac1f53fef64501",
+  "11_3": "a3dfe6a825701a0b91870f4ab35285f65132087b56c9486c6e769921bbc74f08",
+  "11_4": "f1e0d12e5a680e94f9ce97b2d0e51a2824c50da0aff942e4280b35cbad9b89c6",
+  "12_6": "57befcdda51296593a018f193283a21d9a849f611c980ae2e689575a5c63ec9b",
+  "14_10": "47571590d10fbccd056b4aa97ef7bab9268e78be9e5930e7d0198a62e2ca62ca",
+  "15_5": "70cdef828679ba29a47611f6458c93d4ce8e6907d6b8a5c3e3fc262fe0dea2be",
+  "15_6": "1eb0d5723408d601be76d2e8b979688199c80021292ce1991faf46918b162f0e",
+  "16_4": "85f0d68a8d4092319b3a1d344aab1dfa593c0371bb439663e2e2a134e9623e4b",
+  "16_9": "7042e27f685e298134eae1755cb1db44d99961a065c17a81bc3837e53b70e1c2",
+  "17_1": "4fe2a9adaa15e2385e2a3c6d6210467b8513a8b8efeedca7eeaa57bf6ab503ca",
+  "17_3": "3575542f0db9728955b48e1657b633fee7be76e273b8333cb70c677ff091aad8",
+  "17_8": "2984cb4ce28bcf41ba0475ede62682762b1dc9b60fec48d3fccdbff78d5090f6",
+  "18_7": "994ecc8918bf13d941899942392532af74a0eaeb8ae3788ac308f0d092d2d90b",
+  "19_2": "d220dd307ab8e25e49470fd2c79f54963656e28a07b1441bf599a9c52fab1f68",
+  "19_6": "b6c9e71122ca5f14befb6a98c7002af8c743bb26f557f1c9aeae10453d8a71b3",
+  "20_4": "b61c686a40e361af35933c4c1c1ddf2c87f39e1e8b0c5be2d78fdfa9905b69cf",
+  "21_4": "28f097218aedce65f57b2e2208a8ac7e090a6a50187e115e1e5bc11d16e5b3f6",
+  "21_10": "8541251d52bbd4e7acc99ed3e129c6ba63dee042ac7ac851b070dbb1df732f59",
+  "21_12": "536592b8f7d3ef84a0ec7fce53e99c559482972f31e45a2df6da37af2dc398dc",
+  "21_13": "57d161dab6cc854b7f72eb860b554a0b264a6ef0c8cd0c07425817161c150fac",
+  "22_5": "2c809f8987cc045b28540866b23c52684ace4f47be89022480a821ead07c5860",
+  "23_10": "0d364305339e6b1f29f7a6df9ea5d6526ef2c0480f893a4f61fc2943dbb16c00",
+  "23_11": "82b9032855335800c6a724e647975f11df84a00a7edcfe0c53eddc6f49e78160",
+  "23_12": "73a4d3b794188f1cc34cfc767a2b1e12c5e471978de5c393c1b9b2f9e40b367b",
+  "24_9": "e5230d51b4ec1c0ab77bd78c85b30dfd720d0a9f4e59c12276b943c3029a30f0",
+  "24_11": "7ffbf9da75d3f101913a649556387f5085a657b17d121bc6ad1b2a85faad77b6",
+  "25_7": "80fd94b322286b9807e302cd3a9fade0ca56f58fe0b4640abf0ee29f66542827",
+  "26_3": "ef2948cb7bffa2bd0ab033d337df460807e97fce17b3875fbacbf2204d696c7b",
+  "26_4": "fd89803f142a6b3225e37a3d345a2f6cf18b4f342b4a96a7bdc3e5712b2bf11b",
+  "27_2": "cfd52f55c5ab1d7619e5f6475e3b0f2b1830ea12b4e3a74903eeac5921ebec5f",
+  "27_6": "2d26f2c89d8d7163848bf87bd804bdec0d28e3c1c17061f7fb67866720b1b644",
+  "28_7": "28898d92a0de866e36ebe81b1aec18c6c555f8f3a2644e30f7c105a81dbe83ab",
+  "30_3": "bcf4186caeb8298808a8ac7c901fb3e547aae90328734193e5262e8725f634e5",
+  "30_4": "2713dba8b601bfc0dea459703d6185504eab2f9d65f7c2a3af0d3b8ddc5c6789"
+ }
 }

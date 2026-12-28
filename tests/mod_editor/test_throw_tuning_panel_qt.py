@@ -99,7 +99,7 @@ class ThrowTuningPanelTests(unittest.TestCase):
         self.assertLess(max(y for _, y in new), max(y for _, y in old))
         self.assertTrue(self.panel.has_changes())
         self.assertFalse(self.panel.arc_slider.isEnabled())
-        self.assertIn("UNWITNESSED", self.panel.flatter_check.text())
+        self.assertIn("not seen in the game yet", self.panel.flatter_check.text())
 
     def test_flight_modes_are_exclusive_and_reset_is_retail(self):
         self.panel.realistic_check.setChecked(True)

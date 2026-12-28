@@ -87,8 +87,10 @@ LANE_TABLE_CM: tuple[float, ...] = (
 )
 LANE_NONE = 17
 # Take/fake handoff uses a separate nine-entry hole table, 0x521030.
-# Native 0x2B6620 mirrors nonzero holes with 9-hole, and 0x281343
-# indexes exactly nine scoring entries. These are NOT rush-lane indices.
+# Native 0x2B6620 mirrors nonzero holes with 9-hole, and the run lane function
+# 0x281300 indexes exactly nine scoring entries by the hole (b81: with the
+# playbooks a near hole with a path around the end is an outside lane, see
+# nfl2k5_run_lane). These are NOT rush-lane indices.
 HANDOFF_HOLE_CM = (0.0, 533.4, 381.0, 228.6, 76.2, -76.2, -228.6, -381.0, -533.4)
 # Named spot tables (retail 0xaabb30 / 0xaabb3c) used by Block Leg type 9.
 NAMED_SPOT_X_FT: tuple[int, ...] = (11, -14, 2, -6, 7, -11, -2, 8, -9, 37, -36, 0)
@@ -915,8 +917,8 @@ class FormationSlot:
     stance_byte: int      # signed byte at +0 (always 0 in retail)
     mirror_partner: int   # high nibble at +1 (0xB = none)
     stance: int           # low nibble at +1 (retail: 1, 2 or 3)
-    x: list[int]          # three lateral columns (cm)
-    z: list[int]          # three depth columns (cm); the game reads column 0
+    x: list[int]          # lateral (cm): line-up spot, spot after motion to the right, spot after motion to the left
+    z: list[int]          # depth (cm), same three columns; equal columns = this man has no motion that way
 
 
 @dataclass
@@ -983,6 +985,18 @@ class FormationRecord:
         self.slots[slot].x = [xi, xi, xi]
         self.slots[slot].z = [zi, zi, zi]
 
+    def set_motion_spots(self, position_codes: Sequence[int]) -> None:
+        """Columns 1 and 2 of every receiver and back: where he settles when the user (or the CPU) sends him in motion.
+
+        The engine takes the column from the man's motion state (player +0x420, bits 6-7, reader 0x190D50).  With three equal
+        columns there is nowhere to go, so formations written that way had no motion at all."""
+        if self.type_code > 3:
+            return
+        spots = motion_spots([(s.x[0], s.z[0]) for s in self.slots], position_codes)
+        for s, slot in enumerate(self.slots):
+            for column, spot in enumerate(spots[s], 1):
+                slot.x[column], slot.z[column] = spot or (slot.x[0], slot.z[0])
+
     def recompute_mirrors(self, position_codes: Sequence[int] | None = None) -> None:
         """Keep defensive role partners; pair offensive geometry by position.
 
@@ -1019,6 +1033,57 @@ class FormationRecord:
                 slot.mirror_partner = best
                 self.slots[best].mirror_partner = s
         self.flags |= FORMATION_FLAG_HAS_MIRROR
+
+
+MOTION_DEPTH_CM = -219          # one step off the line, as every retail receiver who has crossed the formation
+
+
+def motion_spots(positions: Sequence[tuple[int, int]], position_codes: Sequence[int]) -> list[tuple]:
+    """(spot after motion right, spot after motion left) per slot, None where a man does not motion that way.
+
+    The rules of the 962 retail offensive formations: a receiver crosses the ball into a free lane one step off the line
+    (the widest man inside, a slot man outside), an attached tight end becomes the wing on the other side, a lone back
+    behind the quarterback may leave either way, an offset back only to his own side (never across a shotgun
+    quarterback), the fullback of an I shifts to either offset, and the deep back of an I or a split set stays."""
+    kinds = [int(c) & 0x1F for c in position_codes]
+    movers = [s for s, k in enumerate(kinds) if k in (8, 9, 10, 11)]
+    backs = [s for s in movers if positions[s][1] <= -330]          # by where he stands: a full house uses tight ends
+    ends = [s for s in movers if s not in backs]
+    out: list[tuple] = [(None, None)] * len(positions)
+
+    def lane(me: int, side: int, choices: Sequence[int]) -> tuple | None:
+        others = [side * positions[t][0] for t in ends if t != me]
+        for clear in (230, 150):
+            for x in choices:
+                if all(abs(x - o) >= clear for o in others):
+                    return side * x, MOTION_DEPTH_CM
+        return None
+
+    for s in ends:
+        x, z = positions[s]
+        side = -1 if x > 0 else 1                # the side he crosses to
+        if abs(x) < 520 and z > -60:
+            choices = [451, 600, 750, 900]
+        elif all(abs(positions[t][0]) <= abs(x) for t in ends if positions[t][0] * x > 0):
+            choices = [600, 700, 800, 900, 1000, 1100, 1370, 1500]
+        else:
+            choices = [1370, 1100, 1050, 950, 850, 1500, 700, 600]
+        spot = lane(s, side, choices)
+        out[s] = (spot, None) if side > 0 else (None, spot)
+    for s in backs:
+        x, z = positions[s]
+        if any(positions[t][1] - z >= 100 for t in backs):
+            continue                             # deep back of an I or an offset I
+        if any(z - positions[t][1] >= 100 for t in backs):
+            free = [all(abs(positions[t][0] - side * 250) >= 150 or abs(positions[t][1] - z) >= 150 for t in backs if t != s)
+                    for side in (1, -1)]
+            out[s] = tuple((side * 250, z) if ok and abs(x - side * 250) > 100 else
+                           lane(s, side, [600, 700, 850, 1000, 451]) if side * x > 100 else None
+                           for side, ok in zip((1, -1), free))
+            continue
+        wide = [1150, 1050, 950, 850, 1370, 1500, 700, 627, 451]
+        out[s] = tuple(lane(s, side, wide) if abs(x) < 60 or side * x > 0 else None for side in (1, -1))
+    return out
 
 
 @dataclass

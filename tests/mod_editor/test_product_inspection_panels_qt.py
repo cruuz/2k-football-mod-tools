@@ -18,6 +18,7 @@ from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QApplication, QLabel, QWidget
 
 from mod_editor.core.errors import ValidationError
@@ -33,6 +34,7 @@ from mod_editor.gui.menus_panel_qt import (
     build_main_menu_inspection_model,
 )
 from mod_editor.gui.studio_qt import BrowseOnlyFacade, StudioMainWindow
+from mod_editor.gui.studio_style import shell_stylesheet
 import mod_editor.studio.facade as facade_module
 from mod_editor.studio.facade import (
     Nfl2k5StudioFacade,
@@ -206,15 +208,18 @@ class ProductInspectionOffscreenTests(unittest.TestCase):
             )
             even = gameplay.slider_table.item(0, 1)
             odd = gameplay.slider_table.item(1, 1)
-            self.assertEqual(even.background().color().name(), "#101827")
-            self.assertEqual(odd.background().color().name(), "#17243a")
-            self.assertEqual(even.foreground().color().name(), "#e7edf7")
+            # beta 81: the rows take their colors from the Studio's one style sheet, so the light theme fits too
+            for item in (even, odd):
+                self.assertEqual(item.background().style(), Qt.NoBrush)
+                self.assertEqual(item.foreground().style(), Qt.NoBrush)
+            self.assertTrue(gameplay.slider_table.alternatingRowColors())
             self.assertEqual(even.toolTip(), even.text())
             self.assertEqual(odd.toolTip(), odd.text())
-            table_style = gameplay.styleSheet()
-            self.assertIn("alternate-background-color: #17243a", table_style)
-            self.assertIn("QTableWidget::item:selected", table_style)
-            self.assertIn("QHeaderView::section", table_style)
+            self.assertEqual(gameplay.styleSheet(), "")
+            for theme in ("dark", "light"):
+                sheet = shell_stylesheet(theme)
+                for rule in ("alternate-background-color", "gridline-color", "selection-background-color", "QHeaderView::section"):
+                    self.assertIn(rule, sheet)
 
             raw = QLabel("Universal raw fallback")
             menu_capability = QLabel("Menu capability limitations")
@@ -232,18 +237,11 @@ class ProductInspectionOffscreenTests(unittest.TestCase):
             transition_odd = menus.transition_table.item(1, 1)
             layout_even = menus.layout_table.item(0, 0)
             layout_odd = menus.layout_table.item(1, 0)
-            self.assertEqual(transition_even.background().color().name(), "#101827")
-            self.assertEqual(transition_odd.background().color().name(), "#17243a")
-            self.assertEqual(layout_even.background().color().name(), "#101827")
-            self.assertEqual(layout_odd.background().color().name(), "#17243a")
+            self.assertTrue(menus.transition_table.alternatingRowColors() and menus.layout_table.alternatingRowColors())
             for item in (transition_even, transition_odd, layout_even, layout_odd):
-                self.assertEqual(item.foreground().color().name(), "#e7edf7")
+                self.assertEqual(item.background().style(), Qt.NoBrush)
                 self.assertEqual(item.toolTip(), item.text())
-            menu_table_style = menus.styleSheet()
-            self.assertIn("alternate-background-color: #17243a", menu_table_style)
-            self.assertIn("gridline-color: #33445f", menu_table_style)
-            self.assertIn("QTableWidget::item:selected", menu_table_style)
-            self.assertIn("QHeaderView::section", menu_table_style)
+            self.assertEqual(menus.styleSheet(), "")
             self.assertGreaterEqual(menus.status_label.minimumHeight(), 30)
             self.assertTrue(menus.status_label.wordWrap())
             self.assertEqual(menus.status_label.toolTip(), menus.status_label.text())

@@ -1,6 +1,6 @@
-"""Game-accurate uniforms for the 25th Anniversary moments as NEW kit slots (ek1, Noah 10/17). EXPERIMENTAL / UNWITNESSED.
+"""Game-accurate uniforms for the 25th Anniversary moments as NEW kit slots (ek1; 10/17). EXPERIMENTAL / UNWITNESSED.
 
-Noah asked that every team in the 25th Anniversary mode wear the uniform it wore in that game. Job ek1 compared all
+Every team in the 25th Anniversary mode wears the uniform it wore in that game. Job ek1 compared all
 102 moment sides with per-game references (``data/nfl2k5_moment_kits.json`` lists the evidence): 88 sides already
 select a matching kit. For the rest this stage, run on the Studio build copy after every other uniform writer:
 
@@ -49,10 +49,12 @@ PINS = ROOT / "data/nfl2k5_moment_kits_pins.json"
 SCHEMA = "nfl2k5_moment_kits/v1"
 PIN_SCHEMA = "nfl2k5_moment_kits_pins/v1"
 OWNER = "nfl2k5_moment_kits"
-FEATURE = "Anniversary moment kits"     # the name every refusal and note starts with (the classic teams pass their own)
+FEATURE = "NFL Moments kits"     # the name every refusal and note starts with (the classic teams pass their own)
 FILLER = "ek1_moment_kits_end.bin"     # zero bytes after the new packages: the archive must end on a sector
 MOMENT_ROWS = 51
 MAX_STYLE = 14
+NICKNAME = 0x104                 # team record: the club's nickname
+ALTERNATE_YEAR = 2026            # the main roster's label of this year's alternates ("2026  Alternate n")
 UNIF_COLOURS = 0x50                    # chunk 0 (Unif): facemask/faceshield word, then the turtleneck word
 # The largest decoded allocations an existing kit already has (a5k: 21A14/17A6/02A1 at 2,840,256 video bytes).
 MAX_VIDEO_BYTES = 2_840_256
@@ -74,6 +76,7 @@ def validate_document(doc):
     require(isinstance(doc, dict) and doc.get("schema") == SCHEMA, "the kit data does not have the expected schema")
     doc.setdefault("selections", [])
     doc.setdefault("classic_defaults", [])
+    doc.setdefault("hidden_styles", [])
     ids = [k["id"] for k in doc["kits"]]
     require(len(set(ids)) == len(ids), "two kits in the data share one id")
     seen = set()
@@ -109,8 +112,90 @@ def validate_document(doc):
     files = [c["file"] for c in doc.get("classic_defaults", [])]
     require(len(set(files)) == len(files), "a classic team file has two default uniforms in the data")
     for c in doc.get("classic_defaults", []):
-        require(type(c["style"]) is int and 1 <= c["style"] <= MAX_STYLE, c["file"] + ": classic default style")
+        require(type(c["style"]) is int and 0 <= c["style"] <= MAX_STYLE, c["file"] + ": classic default style")
+    hidden = hidden_styles(doc)
+    require(len(hidden) == len(doc["hidden_styles"]), "a team file is listed twice under hidden_styles")
+    for name, styles in hidden.items():
+        require(styles and all(type(i) is int and 1 <= i <= MAX_STYLE for i in styles), name + ": hidden styles")
+        used = {c["style"] for c in doc["classic_defaults"] if c["file"] == name}
+        used |= {s["style"] for s in doc["selections"] if s["file"] == name}
+        require(not used & set(styles), name + ": a hidden style is the team's default or worn in a moment")
     return doc
+
+
+def hidden_styles(doc):
+    """{team file: (styles)} Team Select does not offer for that team: a "2026 Alternate" that only stands in the list
+    because the extra moment files copy the 2026 team's uniform table (b81)."""
+    return {row["file"]: tuple(row["styles"]) for row in doc.get("hidden_styles", ())}
+
+
+QUICK_GAME = "HTS-"               # the season roster step's copy of a team file: the one Quick Game opens
+
+
+def quick_game_twin(name):
+    """The name a team file has in the data: Quick Game's own copy gets whatever the file it was copied from gets."""
+    return name[len(QUICK_GAME):] if name.startswith(QUICK_GAME) else name
+
+
+def fitted(doc, target):
+    """The document for this disc copy. A row with ``only_club`` counts only while a club of the main roster has that
+    name: the classic Redskins need a uniform index of their own only where styles 1 to 9 show the Commanders mark, not
+    with Keep Washington Redskins. A selection may say what holds ``otherwise``."""
+    lists = ("kits", "selections", "classic_defaults", "hidden_styles")
+    if not any("only_club" in row for key in lists for row in doc.get(key, ())):
+        return doc
+    from . import nfl2k5_historic_styles as hs
+    main = target.get(identity=hs.ROSTER_OUTER_ID)
+    if not main:
+        return doc
+    body = main[32:]
+    clubs = {hs.utf16(body, hs.rel(body, at + NICKNAME)).lower() for at, _code in hs.team_records(main)[:32]}
+    out = dict(doc)
+    for key in lists:
+        rows = []
+        for row in doc.get(key, ()):
+            if "only_club" in row and row["only_club"].lower() not in clubs:
+                if "otherwise" not in row:
+                    continue
+                row = dict({k: v for k, v in row.items() if k not in ("kit", "only_club", "otherwise")}, **row["otherwise"])
+            rows.append(row)
+        out[key] = rows
+    return out
+
+
+def _hidden(inputs, doc):
+    """{team file: (styles)} to take out of its list on this copy. 2026 alternates only where they really are on the disc
+    (``shown_alternates``); the rows that go with a kit of this document (``only_club``) always."""
+    always = {row["file"] for row in doc.get("hidden_styles", ()) if "only_club" in row}
+    return {name: (styles if name in always else shown_alternates(inputs, name, styles))
+            for name, styles in hidden_styles(doc).items()}
+
+
+def shown_alternates(inputs, name, styles):
+    """Those of ``styles`` that really are 2026 alternates on this copy: the main roster labels the style 2026 and its
+    Team Select card is not the original disc's. A build without the SOFTDRINK art still shows the original uniform
+    there, so its team lists stay as they were. Without the pins nothing is taken out."""
+    from . import nfl2k5_historic_styles as hs
+    if not styles:
+        return ()
+    try:
+        original = pins()["original_cards"]
+    except (OSError, ValueError, KeyError):
+        return ()
+    code = quick_game_twin(name)[2:4]
+    aggregate = next(a["name"] for a in hs.AGGREGATES if any(m.startswith("unif_h") for m in a["members"]))
+    out = []
+    for style in styles:
+        member = f"unif_h{code}_{style}"
+        try:
+            card = sha(hs.member_slot(*inputs["members"][aggregate], member))
+            label = main_label(inputs["main"], code, style)
+        except ValueError:                                     # no such card or franchise on this copy
+            continue
+        if (label[0] == ALTERNATE_YEAR
+                and original.get(f"{code}_{style}") not in (None, card)):
+            out.append(style)
+    return tuple(out)
 
 
 def document(path=None):
@@ -182,12 +267,22 @@ def atlas_paints(atlas):
     return any(op.get("op") not in RECOLOUR_OPS for op in (atlas or {}).get("ops", ()))
 
 
+def own_look(side):
+    """b81-seamen: a kit side marked ``own_look`` (the classic Seamen) is a team of its own drawn on a donor that only
+    gives cloth shading and the shell: every art row and the far-sheet edit are that team's look, so they draw on
+    whatever pieces the donor holds and look up no stock piece. (The 11/20 v0.10 build kept the Dolphins' far sheet on
+    both Seamen kits because the sideline step had repaired the 2026 Dolphins sheet, so it was no longer the stock one.)"""
+    return side.get("own_look") is True
+
+
 def stock_needs(doc):
     """{donor selector: [chunk indexes]} whose stock hashes the drawing steps of ``doc`` look up (the chunk each such
     step paints on, and the far-player atlas chunk of every donor a drawing atlas edit reads)."""
     out = {}
     for kit in doc["kits"]:
         for side in kit["sides"].values():
+            if own_look(side):
+                continue
             sources = _expand(side.get("chunks", {}))
             for row in side.get("art", ()):
                 if row_paints(row):
@@ -319,7 +414,7 @@ def _swap_plans(side, packages, retail, stock=None):
             continue
         a, b = have[index], was[index]
         span, original = packages[selector][a.offset:a.end_offset], retail[selector][b.offset:b.end_offset]
-        if stock is not None and index in art and all(
+        if stock is not None and index in art and not own_look(side) and all(
                 row_paints(row) and not stock.is_stock(selector, index, span)
                 for row in side.get("art", []) if row["chunk"] == index):
             art.discard(index)
@@ -368,7 +463,8 @@ def _compose_side(side, packages, swaps, retail=None, who="", unchanged=None, st
     donor_spans = list(spans)          # the pieces as the donors have them: a colour swap below must not hide them
     for row in side.get("art", []):
         i = row["chunk"]
-        if stock is not None and row_paints(row) and not stock.is_stock(origin[i][0], i, donor_spans[i], origin[i][1]):
+        if (stock is not None and row_paints(row) and not own_look(side)
+                and not stock.is_stock(origin[i][0], i, donor_spans[i], origin[i][1])):
             # the user's own art: the step was made for the stock piece and would leave flat colour on this one
             if kept is not None:
                 kept.append(dict(side=who, chunk=i, texture=row.get("texture"), art=row["kind"], donor=origin[i][0],
@@ -402,7 +498,7 @@ def _compose_side(side, packages, swaps, retail=None, who="", unchanged=None, st
             overlays.append((decode_chunk(other, parse_chunks(other)[51])[0], row["boxes"]))
         mixed = era._native_atlas(decoded, c, overlays, atlas["format"])
         draw = bool(atlas.get("ops"))
-        if draw and stock is not None and atlas_paints(atlas):
+        if draw and stock is not None and atlas_paints(atlas) and not own_look(side):
             # the atlas edit draws on the base atlas and on the boxes copied into it: every atlas it reads must be stock
             base_selector, base_swapped = origin[51]
             pieces = [(base_selector, donor_spans[51], base_swapped)]
@@ -561,7 +657,8 @@ def dropped_defaults(doc, skipped):
     "classic default 9 has no year pair in its team file")."""
     if not skipped:
         return []
-    needs = {(s["file"], s["style"]): s["kit"] for s in doc.get("selections", ()) if s.get("kit") in skipped}
+    needs = {(s["file"], s["style"]): s["kit"] for key in ("selections", "classic_defaults") for s in doc.get(key, ())
+             if s.get("kit") in skipped}
     return [dict(file=c["file"], style=c["style"], kit=needs[(c["file"], c["style"])])
             for c in doc.get("classic_defaults", ()) if (c["file"], c["style"]) in needs]
 
@@ -578,6 +675,8 @@ def without_kits(doc, skipped):
     if "classic_defaults" in doc:
         gone = {d["file"] for d in dropped_defaults(doc, skipped)}
         out["classic_defaults"] = [c for c in doc["classic_defaults"] if c["file"] not in gone]
+    if "hidden_styles" in doc:                             # without its own kit the team keeps the list it has
+        out["hidden_styles"] = [row for row in doc["hidden_styles"] if row.get("kit") not in skipped]
     return out
 
 
@@ -595,7 +694,7 @@ def card_sources(kit):
             l, s, c = src(f"{kind}_{letter}", letter.upper())
             require(c == code, kit["id"] + ": card from another franchise")
             if kind != "unif":
-                # sm1 (Noah, b775 video: helmets on three Anniversary menu rows face away from each other): the helmet
+                # sm1 (the owner, b775 video: helmets on three Anniversary menu rows face away from each other): the helmet
                 # cards are drawn facing one way per slot letter (retail mini_h / helm_h face left, mini_a / helm_a face
                 # right; the menu draws the away team with mini_a on the left and the home team with mini_h on the
                 # right). A kit whose jersey look comes from the donor's other letter (a swapped H/A kit, or one built
@@ -626,9 +725,11 @@ def main_label(main_roster, code, style):
     raise ValueError(f"{FEATURE}: no NFL team uses asset code {code}, so the main roster has no year label for style {style}")
 
 
-def file_edit(raw, labels, default=None, name=""):
+def file_edit(raw, labels, default=None, name="", hidden=()):
     """The team file with each {style: (first, last)} pair set where it is still (0, 0) (other pairs stay) and, when
     given, its default style byte (+0x192: the classic team's main uniform in Quick Game) set to ``default``.
+    Style 0, today's kit, has no pair and is always listed.
+    ``hidden``: styles whose pair is cleared, so the team does not list them (never the file's own default).
     ``name`` (the team file's name) is only for the refusal."""
     from . import nfl2k5_historic_styles as hs
     _code, t, pairs = _team_file_pairs(raw)
@@ -637,16 +738,22 @@ def file_edit(raw, labels, default=None, name=""):
         if pairs[style - 1] == (0, 0):
             struct.pack_into("<HH", out, t + hs.TABLE + 4 * (style - 1), *pair)
     if default is not None:
-        require(struct.unpack_from("<HH", out, t + hs.TABLE + 4 * (default - 1)) != (0, 0),
+        require(default == 0 or struct.unpack_from("<HH", out, t + hs.TABLE + 4 * (default - 1)) != (0, 0),
                 f"{name or 'a classic team file'}: its default uniform is style {default} (currently style "
                 f"{raw[t + hs.STYLE]}) but the file has no year pair for style {default}, so the classic default "
                 f"{default} has no year pair in its team file")
         out[t + hs.STYLE] = default
+    for style in hidden:
+        if style != out[t + hs.STYLE]:
+            struct.pack_into("<HH", out, t + hs.TABLE + 4 * (style - 1), 0, 0)
     return bytes(out)
 
 
 def _has_pair(raw, labels, style):
-    """True when ``file_edit(raw, labels)`` leaves a year pair at ``style`` (it has one, or ``labels`` gives one)."""
+    """True when ``file_edit(raw, labels)`` leaves a year pair at ``style`` (it has one, or ``labels`` gives one).
+    Style 0 needs none."""
+    if style == 0:
+        return True
     _code, _t, pairs = _team_file_pairs(raw)
     return pairs[style - 1] != (0, 0) or tuple(labels.get(style, (0, 0))) != (0, 0)
 
@@ -666,6 +773,9 @@ def wanted_labels(doc, main_roster, files):
             require(pair != (0, 0), f"row {s['row']} ({s['file']}): the existing style {s['style']} it reuses has no "
                                     f"year label in the main roster either, so it is listed nowhere")
         out.setdefault(s["file"], {})[s["style"]] = pair
+    for c in doc.get("classic_defaults", ()):
+        if "kit" in c:                                     # a new kit no moment of this team wears
+            out.setdefault(c["file"], {})[c["style"]] = tuple(by_id[c["kit"]]["label"])
     return out
 
 
@@ -674,7 +784,7 @@ def added_pairs():
     doc = document()
     by_id = {k["id"]: k for k in doc["kits"]}
     out = {}
-    for s in doc["selections"]:
+    for s in (*doc["selections"], *doc["classic_defaults"]):
         if "kit" in s:
             out.setdefault(s["file"], {})[s["style"]] = tuple(by_id[s["kit"]]["label"])
     return out
@@ -754,10 +864,14 @@ def read_inputs(target, doc, retail=None, allow_skip=True):
         wanted.setdefault(s["file"], []).append(f"row {s['row']} {s['side']}")
     for c in doc.get("classic_defaults", []):
         wanted.setdefault(c["file"], []).append("its classic default")
+    for name in hidden_styles(doc):
+        wanted.setdefault(name, []).append("the uniforms it no longer lists")
     for name, why in wanted.items():
         require(target.has(name), f"the team file {name} is not on the disc copy; the kits stage needs it for "
-                                  f"{' and '.join(why)} (the historic teams and extra Anniversary moments steps create it)")
+                                  f"{' and '.join(why)} (the historic teams and extra NFL Moments steps create it)")
         inputs["files"][name] = target.get(name)
+        if target.has(QUICK_GAME + name):                      # only with the season rosters step
+            inputs["files"][QUICK_GAME + name] = target.get(QUICK_GAME + name)
     inputs["situ"] = target.get(identity=hs.SITU_OUTER_ID)
     inputs["main"] = target.get(identity=hs.ROSTER_OUTER_ID)
     for a in hs.AGGREGATES:
@@ -826,22 +940,25 @@ def expected(doc, inputs):
                 members[aggregate][new] = hs.rename_slot(donor, new)
     labels = wanted_labels(doc, inputs["main"], inputs["files"])
     defaults = {c["file"]: c["style"] for c in doc.get("classic_defaults", [])}
+    hidden = _hidden(inputs, doc)
     files = {}
     for name, raw in inputs["files"].items():
-        default = defaults.get(name)
-        if default is not None and lenient and not _has_pair(raw, labels.get(name, {}), default):
+        row = quick_game_twin(name)
+        default = defaults.get(row)
+        if default is not None and lenient and not _has_pair(raw, labels.get(row, {}), default):
             # not a left-out kit's default (those are gone already) but a default this file cannot show: a classic
             # team's opening uniform is cosmetic, so the file keeps the one it has and the build says so
             dropped.append(dict(file=name, style=default, kit=None, kept=_default_of(raw),
                                 why=f"the file has no year pair for style {default}"))
             default = None
-        files[name] = file_edit(raw, labels.get(name, {}), default, name)
+        files[name] = file_edit(raw, labels.get(row, {}), default, name,
+                                hidden.get(row, ()))
     inputs["dropped_defaults"] = dropped
     situ = bytearray(inputs["situ"])
     fields = _situ_fields(inputs["situ"])
     if doc.get("selections"):
         require(len({r for r, _s in fields}) == MOMENT_ROWS,
-                f"the disc copy holds {len({r for r, _s in fields})} Anniversary moments, not the {MOMENT_ROWS} "
+                f"the disc copy holds {len({r for r, _s in fields})} NFL Moments, not the {MOMENT_ROWS} "
                 "this stage works on (turn on the 25 more moments)")
     for s in doc["selections"]:
         struct.pack_into("<I", situ, fields[(s["row"], s["side"])][1], s["style"])
@@ -892,7 +1009,7 @@ def _installed_document(doc, inputs):
     return without_kits(doc, skipped)
 
 
-def state_of(doc, inputs, target, *, pinned_packages=None):
+def state_of(doc, inputs, target, *, pinned_packages=None, pinned_members=None):
     """'retail' (nothing installed, every selection as before), 'applied', else 'foreign'.
 
     ``pinned_packages`` ({name: sha256}, the shipped document's pins): a new package also reads as installed when it
@@ -924,35 +1041,56 @@ def state_of(doc, inputs, target, *, pinned_packages=None):
     for aggregate, wanted in members.items():
         record, cdf = inputs["members"][aggregate]
         for name, slot in wanted.items():
-            if hs.member_slot(record, cdf, name) != slot:
+            have = hs.member_slot(record, cdf, name)
+            if have != slot and not (pinned_members and sha(have) == pinned_members.get(f"{aggregate}/{name}")):
                 return "foreign"
     return "applied"
 
 
-def image_status(path, doc=None, retail=None, allow_skip=True, installed=None, why=None):
+def pinned_members():
+    """{"aggregate/name": sha256} of the shipped document's new card members (the pins' "members"), or None when the
+    pins cannot be read (as for the pinned packages)."""
+    try:
+        return {f"{aggregate}/{name}": digest for aggregate, rows in pins()["members"].items()
+                for name, digest in rows.items()}
+    except (OSError, ValueError, KeyError, AttributeError):
+        return None
+
+
+def image_status(path, doc=None, retail=None, allow_skip=True, installed=None, why=None, installed_members=None):
     """``installed`` ({package name: sha256}, b779-int1): the packages a build's own stage wrote and read back on this
     copy; a later read-back of that build accepts exactly those bytes in place of the shipped pins (later passes
     repaint donor kits, so composing again differs; see ``state_of``).
 
     ``why`` (a list, b791-h2-kits): when the copy cannot be read at all, the reason is appended to it (the status is
-    still 'foreign'), so a caller that has to stop can say what was wrong instead of only "foreign"."""
+    still 'foreign'), so a caller that has to stop can say what was wrong instead of only "foreign".
+
+    ``installed_members`` ({"aggregate/name": sha256}, merge round 3): the card members that build's stage wrote,
+    in the same way. b81 kits-1210: for the shipped document each of the two falls back to its own pins on its own
+    (the shipped members are pinned like the packages), so a read without a receipt (a finished disc as the source of
+    another build, this module's image-status, a receipt from before member rows) accepts a Washington style-10 card
+    after stream-art I29 repaints its style-2 donor, where it read 'foreign'."""
     from . import nfl2k5_historic_styles as hs
     from . import nfl2k5_music_archive as archive
     pinned = dict(installed) if installed else None
-    if doc is None and installed:
+    members = dict(installed_members) if installed_members else None
+    if doc is None:
         doc = document()
-    elif doc is None:
-        doc = document()
-        try:
-            pinned = pins()["packages"]
-        except (OSError, ValueError, KeyError):
-            pinned = None
+        if pinned is None:
+            try:
+                pinned = pins()["packages"]
+            except (OSError, ValueError, KeyError):
+                pinned = None
+        if members is None:
+            members = pinned_members()
     try:
         with archive.Disc(Path(path), descriptors=()) as disc:
             target = hs.Target(disc)
             if doc.get("selections") and len(_situ_fields(target.get(identity=hs.SITU_OUTER_ID))) != 2 * MOMENT_ROWS:
                 return "not_applicable"
-            return state_of(doc, read_inputs(target, doc, retail, allow_skip), target, pinned_packages=pinned)
+            doc = fitted(doc, target)
+            return state_of(doc, read_inputs(target, doc, retail, allow_skip), target, pinned_packages=pinned,
+                            pinned_members=members)
     except (ValueError, KeyError, IndexError, struct.error, OSError) as exc:
         if why is not None:
             why.append(f"{type(exc).__name__}: {exc}")
@@ -1014,7 +1152,12 @@ def compile_edits(target, doc, inputs):
                         f"{name}: the new kit {owners.get(name, name)} composed from the shipped SOFTDRINK donors "
                         "differs from its pin")
     rows = [dict(file=n, size=len(d), sha256=sha(d)) for n, d in sorted(packages.items())]
-    return edits, appended, dict(kits=rows, pinned_donors=pinned,
+    # merge round 3: the new card members this stage writes, by bytes. A later pass may repaint a DONOR card
+    # (stream-art I29 copies the Commanders mark into Washington's styles 1..9, the donors of the historic style-10
+    # kit), so renaming the donor again no longer gives what this stage wrote; a later read-back accepts these bytes.
+    member_rows = [dict(aggregate=a, name=n, sha256=sha(slot)) for a, wanted in sorted(members.items())
+                   for n, slot in sorted(wanted.items())]
+    return edits, appended, dict(kits=rows, member_rows=member_rows, pinned_donors=pinned,
                                  donors={selector: sha(data) for selector, data in sorted(inputs["packages"].items())},
                                  members=sum(len(v) for v in members.values()),
                                  team_files=sorted(n for n in files if files[n] != inputs["files"][n]),
@@ -1108,8 +1251,11 @@ def judged_rows(doc=None):
             sources = _expand(side.get("chunks", {}))
             for row in side.get("art", ()):
                 steps = sorted({op.get("op") for op in row.get("ops", ())}) or [row["kind"]]
-                draws = row_paints(row)
-                if draws:
+                draws = row_paints(row) and not own_look(side)
+                if row_paints(row) and own_look(side):
+                    reason = ("draws the kit's own look (b81-seamen own_look: the donor gives cloth shading only), so it "
+                              "runs on any piece, the user's own art included")
+                elif draws:
                     reason = ("draws flat colour (" + ", ".join(s for s in steps if s not in RECOLOUR_OPS) +
                               ") on the stock piece it was made for; on the user's own art it would leave flat patches, "
                               "so it is kept off it and the pixels stay")
@@ -1125,14 +1271,18 @@ def judged_rows(doc=None):
             atlas = side.get("atlas")
             if atlas:
                 steps = sorted({op.get("op") for op in atlas.get("ops", ())}) or ["overlay"]
-                if atlas_paints(atlas):
+                kept_off = atlas_paints(atlas) and not own_look(side)
+                if atlas_paints(atlas) and own_look(side):
+                    reason = ("copies boxes from the donors' far-player sheets and draws the kit's own look on them "
+                              "(b81-seamen own_look): runs on any piece")
+                elif kept_off:
                     reason = ("copies boxes from the donors' far-player sheets (runs on any piece) and then draws "
                               "(" + ", ".join(s for s in steps if s not in RECOLOUR_OPS) + "); the drawing is kept off a "
                               "sheet that is the user's own art and the other steps still run")
                 else:
                     reason = "copies boxes from the donors' far-player sheets and recolours them: runs on any piece"
                 rows.append(dict(kit=kit["id"], side=letter, label=who, chunk=51, kind="atlas", steps=steps,
-                                 donor=sources.get(51, side["base"]), runs_on_user_art=not atlas_paints(atlas),
+                                 donor=sources.get(51, side["base"]), runs_on_user_art=not kept_off,
                                  reason=reason))
             if side.get("unif_colours") or side.get("unif"):
                 rows.append(dict(kit=kit["id"], side=letter, label=who, chunk=0, kind="unif", steps=["colour words"],
@@ -1168,19 +1318,48 @@ def apply_to_image(path, doc=None, retail=None, allow_skip=True, feature=FEATURE
         raise
 
 
+def installed_rows(target, doc, inputs):
+    """(kit rows, member rows) of the new kits and card members on a copy whose kits read 'applied': the same rows
+    ``compile_edits`` reports for an install, read from the copy (a kit an earlier install left out has none)."""
+    from . import nfl2k5_historic_styles as hs
+    doc = _installed_document(doc, inputs)
+    names = sorted(package_name(k["code"], l, k["style"]) for k in doc["kits"] for l in "HA")
+    kits = [dict(file=n, size=len(data), sha256=sha(data)) for n in names for data in (target.get(n),)]
+    wanted = {}
+    for kit in doc["kits"]:
+        for new, (aggregate, _old) in card_sources(kit).items():
+            wanted.setdefault(aggregate, set()).add(new)
+    member_rows = [dict(aggregate=a, name=n, sha256=sha(hs.member_slot(*inputs["members"][a], n)))
+                   for a in sorted(wanted) for n in sorted(wanted[a])]
+    return kits, member_rows
+
+
 def _apply_to_image(path, doc, retail, allow_skip, feature):
     from . import nfl2k5_historic_styles as hs
     from . import nfl2k5_music_archive as archive
+    shipped = doc is None
     doc = doc or document()
     path = Path(path).resolve()
     why = []
-    state = image_status(path, doc, retail, allow_skip, why=why)
-    if state in ("applied", "not_applicable"):
+    # b81 kits-1210: the shipped document is read against its pins (packages and card members), as every other read of
+    # it is; a finished SOFTDRINK disc's donors were repainted after this stage (sleeves, stream-art I29), so composing
+    # again from them differs from what the stage wrote and the disc read 'foreign' here
+    state = image_status(path, None if shipped else doc, retail, allow_skip, why=why)
+    if state == "not_applicable":
         return dict(state=state, written=0)
+    if state == "applied":
+        # the kits and card members already on the copy, by bytes, as an install reports them: the build's read-back
+        # after the intro passes accepts exactly these (later passes in this build repaint donor cards again)
+        with archive.Disc(path, descriptors=()) as disc:
+            target = hs.Target(disc)
+            doc = fitted(doc, target)
+            kits, member_rows = installed_rows(target, doc, read_inputs(target, doc, retail, allow_skip))
+        return dict(state=state, written=0, kits=kits, member_rows=member_rows)
     require(state == "retail", f"the disc copy's kits are {state}, neither untouched nor completely installed"
                                + (f" ({why[0]})" if why else ""))
     with archive.Disc(path, descriptors=()) as disc:
         target = hs.Target(disc)
+        doc = fitted(doc, target)
         inputs = read_inputs(target, doc, retail, allow_skip)
         edits, appended, receipt = compile_edits(target, doc, inputs)
     notes = user_notes(receipt, feature)
@@ -1201,6 +1380,23 @@ def _verified(path, doc, retail, allow_skip):
         raise ValueError(f"{FEATURE}: the rewritten disc copy reads back as {state}, not as installed"
                          + (f" ({why[0]})" if why else ""))
     return True
+
+
+def opens_today(doc):
+    """The team files this data opens in style 0, the kit that is style 0 on the finished disc."""
+    return frozenset(row["file"] for row in doc.get("classic_defaults", ()) if row["style"] == 0)
+
+
+def _name_todays_files():
+    """The historic styles step takes a team file on style 0 for one that still wants the 2004 kit, unless its list names
+    the file. The files this data opens in style 0 are read from the data, so the two can never disagree (12/24: the 2025
+    Bengals and Steelers did). ``mod_editor.core`` loads this module, so the list is whole before anybody reads it."""
+    from . import nfl2k5_historic_styles as hs
+    hs.MODERN_FILES |= opens_today(json.loads(DATA.read_text(encoding="utf-8")))
+
+
+if DATA.is_file():
+    _name_todays_files()
 
 
 def main(argv=None):

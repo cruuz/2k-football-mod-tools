@@ -1,109 +1,187 @@
 {
   "evidence": "DESIGN",
-  "font_sha256": {
-    "/usr/share/fonts/truetype/roboto/unhinted/RobotoCondensed-Bold.ttf": "7f109b2b6d72e7563522d3c3d2c6c8b79ec5a711bfdf483b93e345eab5b5ef94",
-    "/usr/share/fonts/truetype/roboto/unhinted/RobotoTTF/Roboto-Black.ttf": "bbd81322180b38dee7c61668970af6159f7fd180eac6bf615f3d1e06f878d3f0"
-  },
-  "schema": "nfl2k5_event_field_art/v1",
-  "sofi_s40": "Preserve u6 model art unchanged; it already supplies SUPER BOWL LXI.",
-  "style": "u4 plain centered Roboto type, white paint on transparent ground; no marks or lockups",
+  "schema": "nfl2k5_event_field_art/v2",
+  "sofi_s40": "Not touched here; the SoFi model supplies the LXI field",
+  "style": "Real logo files, scaled only: the official Super Bowl mark without numerals at the 20 yard lines and the current NFL shield at midfield (s41 to s45), the 2005 Pro Bowl logo (s31, Honolulu) and the current Pro Bowl logo (s39)",
   "textures": [
     {
       "format": "P8",
-      "lines": [
-        "PRO BOWL",
-        "ALL-STARS"
-      ],
+      "logo": "data/nfl2k5_super_bowl_logos/events/PRO_BOWL_2005.png",
       "material": "center_logo",
       "size": [
         256,
         256
       ],
       "source_rgba_sha256": "207cb2929f7897f9eeaf59e0323c1a99a4e86d3cdd595efc8f8046f597129eb3",
+      "texels_per_metre": [
+        27.98,
+        30.24
+      ],
       "venue": "s31"
     },
     {
       "format": "P8",
-      "lines": [
-        "PRO BOWL",
-        "ALL-STARS"
-      ],
+      "logo": "data/nfl2k5_super_bowl_logos/events/PRO_BOWL.png",
       "material": "center_logo",
       "size": [
         256,
         256
       ],
       "source_rgba_sha256": "f112dfbdceb252b7ede0fc263afaf228e1f6af5483b47665ed376a7635de422b",
+      "texels_per_metre": [
+        27.98,
+        30.24
+      ],
       "venue": "s39"
     },
     {
       "format": "P8",
-      "lines": [
-        "SUPER BOWL",
-        "CHAMPIONSHIP"
-      ],
+      "logo": "data/nfl2k5_super_bowl_logos/super_bowl/SUPER_BOWL.png",
       "material": "logo",
       "size": [
         256,
         256
       ],
       "source_rgba_sha256": "a8e2bf2dc7691e71d14bdf3b0627f45e15c3800542a268d6f0fbdfe70dd65369",
+      "texels_per_metre": [
+        38.79,
+        41.93
+      ],
       "venue": "s41"
     },
     {
       "format": "P8",
-      "lines": [
-        "SUPER BOWL",
-        "CHAMPIONSHIP"
+      "logo": "data/nfl2k5_espn25_fields/row45/center_logo.png",
+      "material": "center_logo",
+      "size": [
+        256,
+        256
       ],
+      "source_rgba_sha256": "c69a5a4bbc1b8f50501f794e81b12acacca156976b05d9fd6abcaf109b8a02ff",
+      "texels_per_metre": [
+        25.86,
+        27.96
+      ],
+      "venue": "s41"
+    },
+    {
+      "format": "P8",
+      "logo": "data/nfl2k5_super_bowl_logos/super_bowl/SUPER_BOWL.png",
       "material": "logo",
       "size": [
         256,
         256
       ],
       "source_rgba_sha256": "27b923de362de2440d59e72a0b9d52e07341aed9bc296e565ea9d9d201efc34e",
+      "texels_per_metre": [
+        38.79,
+        41.93
+      ],
       "venue": "s42"
     },
     {
       "format": "P8",
-      "lines": [
-        "SUPER BOWL",
-        "CHAMPIONSHIP"
+      "logo": "data/nfl2k5_espn25_fields/row45/center_logo.png",
+      "material": "center_logo",
+      "size": [
+        256,
+        256
       ],
+      "source_rgba_sha256": "c69a5a4bbc1b8f50501f794e81b12acacca156976b05d9fd6abcaf109b8a02ff",
+      "texels_per_metre": [
+        25.86,
+        27.96
+      ],
+      "venue": "s42"
+    },
+    {
+      "format": "P8",
+      "logo": "data/nfl2k5_super_bowl_logos/super_bowl/SUPER_BOWL.png",
       "material": "logo",
       "size": [
         256,
         256
       ],
       "source_rgba_sha256": "a7e6e7699b7f2c82f3034e63956095ee55b3bc03662cd76c0d10559af3c9e882",
+      "texels_per_metre": [
+        38.79,
+        41.93
+      ],
       "venue": "s43"
     },
     {
       "format": "P8",
-      "lines": [
-        "SUPER BOWL",
-        "CHAMPIONSHIP"
+      "logo": "data/nfl2k5_espn25_fields/row45/center_logo.png",
+      "material": "center_logo",
+      "size": [
+        256,
+        256
       ],
+      "source_rgba_sha256": "c69a5a4bbc1b8f50501f794e81b12acacca156976b05d9fd6abcaf109b8a02ff",
+      "texels_per_metre": [
+        25.86,
+        27.96
+      ],
+      "venue": "s43"
+    },
+    {
+      "format": "P8",
+      "logo": "data/nfl2k5_super_bowl_logos/super_bowl/SUPER_BOWL.png",
       "material": "logo",
       "size": [
         256,
         256
       ],
       "source_rgba_sha256": "bad3b47f59b1e8c0c6eb0e5ed25bcda3465136a6f495a206679689ab312af1ec",
+      "texels_per_metre": [
+        38.79,
+        41.93
+      ],
       "venue": "s44"
     },
     {
       "format": "P8",
-      "lines": [
-        "SUPER BOWL",
-        "CHAMPIONSHIP"
+      "logo": "data/nfl2k5_espn25_fields/row45/center_logo.png",
+      "material": "center_logo",
+      "size": [
+        256,
+        256
       ],
+      "source_rgba_sha256": "c69a5a4bbc1b8f50501f794e81b12acacca156976b05d9fd6abcaf109b8a02ff",
+      "texels_per_metre": [
+        25.86,
+        27.96
+      ],
+      "venue": "s44"
+    },
+    {
+      "format": "P8",
+      "logo": "data/nfl2k5_super_bowl_logos/super_bowl/SUPER_BOWL.png",
       "material": "logo",
       "size": [
         256,
         256
       ],
       "source_rgba_sha256": "c14f2bb94fb49ee43dc896b9562878e214e4827f926c38bea4d7a360dd816d41",
+      "texels_per_metre": [
+        38.79,
+        41.93
+      ],
+      "venue": "s45"
+    },
+    {
+      "format": "P8",
+      "logo": "data/nfl2k5_espn25_fields/row45/center_logo.png",
+      "material": "center_logo",
+      "size": [
+        256,
+        256
+      ],
+      "source_rgba_sha256": "c69a5a4bbc1b8f50501f794e81b12acacca156976b05d9fd6abcaf109b8a02ff",
+      "texels_per_metre": [
+        25.86,
+        27.96
+      ],
       "venue": "s45"
     }
   ]

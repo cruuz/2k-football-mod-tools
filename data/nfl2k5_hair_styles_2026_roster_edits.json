@@ -2,7 +2,7 @@
  "schema": "2k5_mod_studio_roster_edits/v1",
  "name": "b775 hs1 hair styles (2026 rosters)",
  "author": "b775 hs1",
- "notes": "Sets only the hair_style field (record +0x0D bits 0-3) of 2026 NFL players whose current hair matches an added hair model; needs the Hair styles build step. The Dreads bit is never changed. Evidence per player: the 2026 ESPN roster headshot (a.espncdn.com headshot or espn.com player page), read by eye, plus written sources where found; low-confidence reads and medium-confidence afros were left at style 0. Isaac TeSlaa follows Noah's N20 note.",
+ "notes": "Sets only the hair_style field (record +0x0D bits 0-3) of 2026 NFL players whose current hair matches an added hair model; needs the Hair styles build step. The Dreads bit is never changed. Evidence per player: the 2026 ESPN roster headshot (a.espncdn.com headshot or espn.com player page), read by eye, plus written sources where found; low-confidence reads and medium-confidence afros were left at style 0. Isaac TeSlaa follows the owner's N20 note.",
  "styles": {
   "0": "Retail (Dreads bit)",
   "1": "Retail dreads",
@@ -1415,9 +1415,9 @@
     "style": "LONG_LIGHT",
     "colour": "blond",
     "confidence": "medium",
-    "evidence": "Noah (N20, 2026-10-14) from this season's Lions game frames: long light/blond hair. The ESPN roster headshot (likely his 2025 draft photo) shows shorter curly light-brown hair.",
+    "evidence": "the owner (N20, 2026-10-14) from this season's Lions game frames: long light/blond hair. The ESPN roster headshot (likely his 2025 draft photo) shows shorter curly light-brown hair.",
     "sources": [
-     "Noah 2026-10-14 (b77 FEEDBACK N20)",
+     "playtest 2026-10-14 (b77 N20)",
      "https://a.espncdn.com/i/headshots/nfl/players/full/5123663.png"
     ],
     "evidence_date": "2026-10"

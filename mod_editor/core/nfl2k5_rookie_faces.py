@@ -1,10 +1,9 @@
-"""Rookie faces (job b778-rh1, Noah 2026-10-22): a bank of new fictional draft headshots for generated prospects,
+"""Rookie faces (job b778-rh1; 2026-10-22): a bank of new fictional draft headshots for generated prospects,
 picked by the prospect's own skin tone, build (weight) and the odds his name and position carry, with his in-game
 skin tone, generic head and hair set from the face he gets. EXPERIMENTAL.
 
-Noah: "make sure that the skin tones of rookie prospects perfectly matches their headshot ... I would like to
-increase the variety in rookie headshots by at least 50 more new ones ... when you draft a rookie, the face almost
-always looks different."
+A prospect's skin tone matches his headshot, there are many more headshots, and a drafted rookie keeps the
+face he had in the draft.
 
 What retail does (FUN_000E6780, the class generator's body/face pass, called once per prospect by FUN_002BE6F0)
 -------------------------------------------------------------------------------------------------------------
@@ -48,8 +47,8 @@ What this option does
      nickname is kept one time in (NICKMASK + 1), else redrawn from the ordinary names, about 1 % of prospects.
    The surname, its commentary cue and every rating are left exactly as the generator made them.
 
-b778-rh2 (Noah 10/22: "max out the number", "more types", rare East / South Asian prospects with fitting names, "some
-genuinely ugly people", "it's very rare you stumble onto the same face twice"):
+b778-rh2 (10/22: as many faces as fit, more types, rare East / South Asian prospects with fitting names, the same face very
+rarely twice):
    * rows hold up to 511 faces (count | hanging << 9), so the big cells reach 1.5x the faces alive at once in a fully
      generated league; a face in use is redrawn up to 24 times (was 8).
    * three rare surnames (Nguyen, Chen, Patel: rows RS0..RS0+2 of the shipped pool, US Census 2010 Asian shares above
@@ -60,9 +59,7 @@ genuinely ugly people", "it's very rare you stumble onto the same face twice"):
    * code: region B grows by the 9 nop bytes of padding after its ret 4 (0xE7117..0xE7120, no reference lands there);
      the lean / heavy cut-offs are code immediates; still zero allocator bytes.
 
-b779-rf3 (Noah 10/28: "generate a ton more ... so the ugly faces are drowned out a bit more ... unique ... realistic";
-"an edge rusher is ... probably under 280 ... make sure the prospects ... are roughly, on average, the size and weight
-they should be ... the occasional large edge"; SWeaR 10/27: "Some rookie headshots are cut off/cropped out"):
+b779-rf3 (10/28):
    * bodies: retail rolls weight and height each uniformly and independently between the position's two template
      records, and the SOFTDRINK templates put an EDGE anywhere in 245..320 lb and 72..78 in (mean 282 lb).  Region A now
      also replaces that roll (0xE686E..0xE6923) with the per-position BODY table (nflverse combine means and sds): a
@@ -72,15 +69,18 @@ they should be ... the occasional large edge"; SWeaR 10/27: "Some rookie headsho
      faces (the review's plainest and ugliest, ordered there by tools/b77/rf3_bank.py) are redrawn once when the first
      draw lands there, so they come up about (5/16)^2 = 10 % of the time instead of 31 % (nothing is deleted).  The
      generic head-shape draw moved from region D to region A to make room.
-   * ratings (Noah 10/28 13:00, "make sure rookie ratings are well done"): region C (0xE6D51..0xE6F56) keeps the
+   * ratings (10/28): region C (0xE6D51..0xE6F56) keeps the
      retail rating loop (each of 29 ratings b + r * (a - b) between the position's two templates, so every position
      keeps its own profile) but draws r through qrand: 10 prospects in 256 (BLUEK) are blue-chips whose every rating
      lands in the upper half of his range, the rare 80+ first-rounder.  The three capped rolls after the loop
      (consistency, aggressiveness, composure: templates capped at 100) are the same arithmetic in a small loop, which
      makes the room.  With the rf3 templates (below) and progression, measured with the game's own class loop and OVR
      routine (3 classes of 450): round 1 72.6 OVR (8 at 80+ in 3 classes), round 2 67.7, rounds 4-7 61.9..57.2, UDFA
-     53.7; the real 2026 draft as the SOFTDRINK roster rates it: 74.9, 66.9, 60.7..57.6.
-   * templates (Noah 10/28: "fix the templates ... similar to what makes the game play the best"): templates.json
+     53.7; the real 2026 draft as the SOFTDRINK roster rates it: 74.9, 66.9, 60.7..57.6.  b81 league-aging (11/25-26):
+     qsetup rolls one grade g per prospect and qrand gives r = g + GRADEW (u - g) (GRADEW = the retail .rdata 0.25f),
+     so a prospect's ratings move together and a class has the real spread of stars and busts; the blue-chip draw went
+     (its bytes now hold the grade roll) and templates.json's pairs were widened to keep the tested class.
+   * templates (10/28): templates.json
      holds the 68 template rating bytes fitted to the real 2026 rookies on the SOFTDRINK roster, written into the main
      roster by the build (apply_templates).
    * the rows were laid out again from 13569 so they can grow; every beta-78 id stays a portrait of the same face
@@ -95,13 +95,16 @@ candidate's own class loop and CPU draft under Unicorn, 12 classes of 380 and on
      (the nine 2004 ACC schools and Illinois, Indiana, Iowa, Michigan) took 35 % of all prospects, about 10 each in a
      class, while the 12 SEC schools shared 2.4 % (Alabama and Georgia 0.2 % each, under one prospect a class).  On the
      2026 roster those nine ACC schools account for 8.3 % of the players and the SEC for 17.0 %.  Fix 1 refitted the
-     five ranges (KL(roster || generator) 0.64 -> 0.25 nats); Q84 (Noah 23:05, "everything we've found fixed in 80")
+     five ranges (KL(roster || generator) 0.64 -> 0.25 nats); Q84
      replaces the band pick with a per-college weight table in the same 195 bytes (COLLEGE_CODE: a 4-bit n per row,
      weight n * n, n fitted to the colleges of the players on the 2026 roster, clubs, free agents and reserves): KL
      0.011 nats, the nine ACC schools 8.3 % (roster 8.3 %), the SEC 17.1 % (16.7 %), Ohio State 3.2 % (3.3 %), Alabama
      and Georgia 2.8 % each (2.7 %), Duke 0.71 % (0.73 %); every row with a name keeps at least weight 1.  "Ole Miss"
      (row 93) and "Mississippi" (row 176) are one school: prospects get row 176, where most 2026 players are; "None"
      (row 187) is never drawn.  A draw past a smaller live table gives no college (the retail bounds check).
+     b81: rows 262 to 265 belong to the original's celebrity players and are no colleges ("JBDW Brown Studio", "LA
+     Enriched Studies", "Our Saviour Lutheran", "Barnum & Bailey"); they are not drawn either (JOKE_COLLEGES; in the
+     original, too, a prospect could get one). The table keeps the names, for those players and for created ones.
    * draft numbers: FUN_00325B50 (a drafted player joins his club) called the jersey routine 0x2BD260 with keep = 0, so
      every drafted rookie took the lowest free number of his position's range: in the measured draft 27 of 32 rookie
      WRs wore 80 or 81, 24 of 35 tackles 60 or 61 and every DT and DE a number in the 60s.  It now passes keep = 1 (the
@@ -127,7 +130,7 @@ candidate's own class loop and CPU draft under Unicorn, 12 classes of 380 and on
      the league.  Region B calls namefix (nickfix, then while another player on the roster carries this full name,
      another ordinary first name, at most four redraws); rarefirst and namefix share the scan (taken).
    * hair (Q81): every generated rookie kept the template's hair style 0, so a face with braids, a bun, a mullet, an afro
-     or blond locs showed the retail dreads or no hair under the helmet.  data/nfl2k5_rookie_faces/hair.json gives 697
+     or blond locs showed the retail dreads or no hair under the helmet.  data/nfl2k5_rookie_faces/hair.json gives 1098
      bank faces a style (from the faces' own generation notes, and for the hanging faces without one, the face: long
      locs 2, light locs 11, reviewed by eye); region D calls the rookie hair helper through HAIRPTR right after the
      portrait pick, and the helper sets +0x0D's low nibble.  The helper and its 2,125-byte table are one late allocator
@@ -139,9 +142,29 @@ candidate's own class loop and CPU draft under Unicorn, 12 classes of 380 and on
      (WRAPUP_STRING_VA).  The show's record is then 55,128 bytes instead of 19,872 on the main game heap while the show
      runs (it frees the frontend's copy of the same record first).
 
+b81 rookie-faces:
+   * measured with the game's own class loop under Unicorn (a new franchise's class, then three league years with every
+     earlier prospect kept, 8 seeds, the released v0.9 executable and roster, and the beta-81 candidate bda1e4a4):
+     homely / ugly / extreme faces were 12.9 % of prospects (9.6 % in the first class, 16 % once 1,140 bank faces were
+     worn, 21 % in the tone-3 heavy row).  The rf3 zone was checked on a row's first draw only, so every redraw of a worn
+     face was uniform and reached the zone as the league filled; the 117 homely / ugly faces with hanging hair sit first
+     in their rows (Dreads rule) and were never in the zone; the East / South rows hold more such faces than 5/16.
+   * now the row word counts a row's ordinary faces; its homely / ugly / extreme tail lies past them up to the next row's
+     first id (T_ROWEND follows the last row; NICK0..BUCKETS moved down one or two bytes for it) and only a rare-face
+     prospect, RAREK = 4 in 256, draws it, or the last third of the row's hanging faces.  Region D draws through pick
+     (region C, after gearsetup); 48 tries, the last 8 an overflow into the first half of the tail (mostly homely:
+     333 homely and 43 ugly-labelled faces, the ugly ones in 11 rows).  Measured the same way:
+     1.4 % (about 3 in a class of 224), 1.2 to 1.6 % in every class as the league fills, every skin tone x build row
+     under 3 % (the East / South rows, region D alone over 4,500 rare-surname prospects: 1.0 to 2.0 %, were 6 to 26 %),
+     no face twice.  The plainest 5/16 of the ordinary faces keep the first-draw redraw, so plain faces stay at 11 %
+     (bank share 14 %).  Nothing is deleted and every portrait id keeps its face; the GEN1 code reads "previous" and
+     xbe_apply upgrades it in place.  Old saves get it for every later class (code).  A model of region D in a fully
+     generated league (2,000 generated players alive) runs the white, tone-3 and tone-4 heavy rows out of ordinary faces:
+     3.0 % homely / ugly there (0.9 % ugly), 1.5 % repeats (GEN1: 17.9 %, 0.1 %); more ordinary heavy faces would fix it.
+
 Saves: the code reads the pool, the roster and the position from the live roster, so an old franchise save gets the
 new faces for every class it generates after the update (its own name pool may lack the nicknames; nothing else
-differs).  Players already in a save keep their portrait ids.  The bodies, the blue-chip draw and the zone are
+differs).  Players already in a save keep their portrait ids.  The bodies, the grade roll and the zone are
 code, so old saves get them; the templates are roster data, and a franchise save carries its own roster copy, so the
 fitted templates reach franchises started on the new disc.
 """
@@ -198,9 +221,110 @@ RECORD_NAME = "Portrai2.iff"
 CDF_NAME = "portrai2.cdf"
 RETAIL_RECORD_NAME = "Portrait.iff"
 RETAIL_CDF_NAME = "portrait.cdf"
-# Assembled from tools/b77/rh1_rookie_faces.S (GNU as, linked at 0xE67EA; b780 GEN1 version: rarefirst at the end of
-# region C, region D calls it); the listing is in that file.
+# Assembled from tools/b77/rh1_rookie_faces.S (GNU as, linked at 0xE67EA; b81 rookie-faces version: region D draws
+# through pick (end of region C), the rare-face coin and the moved table fields); the listing is in that file.
 CODE_A = bytes.fromhex(
+    "e9e900000051e8060000005931d2f7f1c3b9a0fce500e94b23f6ff31ff39cf73083904fb740347ebf4c38b4d008b5504"
+    "85c9740c66394206740983c25449ebf083c901c30fb7059f4f4f0039c7722e39cf732a663b3d9d4f4f00730de8b0ffff"
+    "ff8405a14f4f0074140fb70d9f4f4f00e890ffffff89d78b04fb894610c3500fb6d40fb6c001d00fb654240201d0807c"
+    "240304730505800100005a0fb6d50fafc2c1e80a0fb6c901c8c32850460e007a4212166c4510096f43111241440c1d44"
+    "440d1d44440d1a5f420d4051450b4d3d490b374a450d3949450d8834490987514a08825d4b097177480a4b4e480b0fb6"
+    "7e358d3cbd94680e00e813ffffff50668b0fe877ffffff88462ae802ffffff5ac1e00888d00d000000ff668b4f02e85b"
+    "ffffff88462b6a0759e8d7feffff01d2806622f1085622eb00")
+# b81 league-aging (merged on b81 rookie-faces): region C rolls one grade per prospect (qsetup, qrand: a convex mix of the
+# grade and a fresh draw per rating, weight GRADEW = the retail .rdata 0.25f at 0x4E696C), so a class has the real spread
+# of stars and busts; qsetup + qrand keep b779-rf3's 42 bytes (qrand starts a byte later) and nothing after them moves. CODE_C_FACES is b81
+# rookie-faces' region C (one draw per rating): an executable with it reads applied (revision "faces") and upgrade_xbe
+# moves it in place.
+# b81 #47 (combined judge RR2): the capped loop also redraws Durability (+0x3B, the byte at cofs - 1 in the 42-byte
+# qsetup/qrand slot), so a prospect's Durability no longer follows his grade (generated rookies' corr(Durability,
+# overall) was +0.75..+0.92, the real roster's +0.05..+0.20); three bytes differ from CODE_C_GRADE, nothing moves.
+# CODE_C_GRADE is the league-aging merge's region C (240a670b4 .. the #43/#44 integration): it reads applied (revision
+# "grade") and upgrade_xbe moves region C in place, like "faces".
+# b81 #47g: composure and consistency follow the grade too (the capped loop keeps only
+# aggressiveness and Durability: push 1 and the cofs order 0x51, 0x4E, 0x50); on the real 2026 roster consistency
+# couples with overall at +0.62..+0.84 and composure at +0.44..+0.71, the own draw gave generated rookies
+# +0.11..+0.36. Three bytes against CODE_C_DUR (#47 .. #47g2), which reads applied (revision "dur") and is upgraded in
+# place like "grade" and "faces".
+CODE_C = bytes.fromhex(
+    "e87101000089d9ff178944241cdb44241cd95c241089e9ff178944241cdb44241cd95c241cb9a0fce500e887000000d9"
+    "442410d864241c51dec9d8442420d91c24e879d1ffff88c289f1ff57fc83c71481fff84e4f007cad6a015f0fb6971c6e"
+    "0e00520fbe041383f8647c036a64580fbe4c150083f9647c036a645929c85150e825faffff0fb7c05a0fafc2c1f81059"
+    "01c85a8804164f79c2c6460806e9e8010000b9a0fce500e8931df6ffd95c2418bfb44c4f00c3e8841df6ffd8642418d8"
+    "0d6c694e00d8442418c3cc3b514e5051528b4d008b5504394210750f39f2740b508b42143b461458f9740683c254e2e7"
+    "f85a59c352538b4e2a30e983e1038d1c85000000006a045f8d040b6603059d4f4f008b55548b04c24f740de8afffffff"
+    "73064183e103ebe08946105b5ac3e8aaf9ffff6a048b4610e892ffffff731bff0c2478160fb70d9f4f4f00e84ef9ffff"
+    "89d78b04fb894610ebdb59c383fe64730a83fe5b720583f83c73068bb0901b5200e936641d00e82ff9ffffc1e81e0fb6"
+    "4e358d04888b0d1829b7003b4108732e6bc05403410c8b402033462025007c00003146208b462025007c00003d003c00"
+    "000f93c0c0e00680660c3f08460ce9dffeffff510fb74704662b0784ff780980fb09730501c8d1e891e8c0f8ffff3b14"
+    "24731db00838d873170fb64703d1e86bc80bc1e90529d04839c819c030f8d0e059c3")
+CODE_C_DUR = bytes.fromhex(
+    "e87101000089d9ff178944241cdb44241cd95c241089e9ff178944241cdb44241cd95c241cb9a0fce500e887000000d9"
+    "442410d864241c51dec9d8442420d91c24e879d1ffff88c289f1ff57fc83c71481fff84e4f007cad6a035f0fb6971c6e"
+    "0e00520fbe041383f8647c036a64580fbe4c150083f9647c036a645929c85150e825faffff0fb7c05a0fafc2c1f81059"
+    "01c85a8804164f79c2c6460806e9e8010000b9a0fce500e8931df6ffd95c2418bfb44c4f00c3e8841df6ffd8642418d8"
+    "0d6c694e00d8442418c3cc3b4e515051528b4d008b5504394210750f39f2740b508b42143b461458f9740683c254e2e7"
+    "f85a59c352538b4e2a30e983e1038d1c85000000006a045f8d040b6603059d4f4f008b55548b04c24f740de8afffffff"
+    "73064183e103ebe08946105b5ac3e8aaf9ffff6a048b4610e892ffffff731bff0c2478160fb70d9f4f4f00e84ef9ffff"
+    "89d78b04fb894610ebdb59c383fe64730a83fe5b720583f83c73068bb0901b5200e936641d00e82ff9ffffc1e81e0fb6"
+    "4e358d04888b0d1829b7003b4108732e6bc05403410c8b402033462025007c00003146208b462025007c00003d003c00"
+    "000f93c0c0e00680660c3f08460ce9dffeffff510fb74704662b0784ff780980fb09730501c8d1e891e8c0f8ffff3b14"
+    "24731db00838d873170fb64703d1e86bc80bc1e90529d04839c819c030f8d0e059c3")
+CODE_C_GRADE = bytes.fromhex(
+    "e87101000089d9ff178944241cdb44241cd95c241089e9ff178944241cdb44241cd95c241cb9a0fce500e887000000d9"
+    "442410d864241c51dec9d8442420d91c24e879d1ffff88c289f1ff57fc83c71481fff84e4f007cad6a025f0fb6971d6e"
+    "0e00520fbe041383f8647c036a64580fbe4c150083f9647c036a645929c85150e825faffff0fb7c05a0fafc2c1f81059"
+    "01c85a8804164f79c2c6460806e9e8010000b9a0fce500e8931df6ffd95c2418bfb44c4f00c3e8841df6ffd8642418d8"
+    "0d6c694e00d8442418c3cccc4e515051528b4d008b5504394210750f39f2740b508b42143b461458f9740683c254e2e7"
+    "f85a59c352538b4e2a30e983e1038d1c85000000006a045f8d040b6603059d4f4f008b55548b04c24f740de8afffffff"
+    "73064183e103ebe08946105b5ac3e8aaf9ffff6a048b4610e892ffffff731bff0c2478160fb70d9f4f4f00e84ef9ffff"
+    "89d78b04fb894610ebdb59c383fe64730a83fe5b720583f83c73068bb0901b5200e936641d00e82ff9ffffc1e81e0fb6"
+    "4e358d04888b0d1829b7003b4108732e6bc05403410c8b402033462025007c00003146208b462025007c00003d003c00"
+    "000f93c0c0e00680660c3f08460ce9dffeffff510fb74704662b0784ff780980fb09730501c8d1e891e8c0f8ffff3b14"
+    "24731db00838d873170fb64703d1e86bc80bc1e90529d04839c819c030f8d0e059c3")
+CODE_C_FACES = bytes.fromhex(
+    "e87101000089d9ff178944241cdb44241cd95c241089e9ff178944241cdb44241cd95c241cb9a0fce500e886000000d9"
+    "442410d864241c51dec9d8442420d91c24e879d1ffff88c289f1ff57fc83c71481fff84e4f007cad6a025f0fb6971d6e"
+    "0e00520fbe041383f8647c036a64580fbe4c150083f9647c036a645929c85150e825faffff0fb7c05a0fafc2c1f81059"
+    "01c85a8804164f79c2c6460806e9e8010000e803faffff3c0a19c089442418bfb44c4f00c3e8851df6fff64424180174"
+    "0ad9e8dec1d80d84414e00c34e515051528b4d008b5504394210750f39f2740b508b42143b461458f9740683c254e2e7"
+    "f85a59c352538b4e2a30e983e1038d1c85000000006a045f8d040b6603059d4f4f008b55548b04c24f740de8afffffff"
+    "73064183e103ebe08946105b5ac3e8aaf9ffff6a048b4610e892ffffff731bff0c2478160fb70d9f4f4f00e84ef9ffff"
+    "89d78b04fb894610ebdb59c383fe64730a83fe5b720583f83c73068bb0901b5200e936641d00e82ff9ffffc1e81e0fb6"
+    "4e358d04888b0d1829b7003b4108732e6bc05403410c8b402033462025007c00003146208b462025007c00003d003c00"
+    "000f93c0c0e00680660c3f08460ce9dffeffff510fb74704662b0784ff780980fb09730501c8d1e891e8c0f8ffff3b14"
+    "24731db00838d873170fb64703d1e86bc80bc1e90529d04839c819c030f8d0e059c3")
+# b81 league-aging's first revision (job/b81-league-aging up to 0b9b4a92d, the paired-r2 candidate discs): GEN1 with
+# region C = one grade per prospect, g + 0.35 (u - 0.5) clamped, blue-chips (g + 1) / 2 (qsetup2 / qrand2 at the end of
+# region C). Read as previous ("gen1_aging"); upgrade_xbe takes it like GEN1 (the same table layout and region D).
+CODE_C_GEN1_AGING = bytes.fromhex(
+    "e87101000089d9ff178944241cdb44241cd95c241089e9ff178944241cdb44241cd95c241cb9a0fce500e886000000d9"
+    "442410d864241c51dec9d8442420d91c24e879d1ffff88c289f1ff57fc83c71481fff84e4f007cad6a025f0fb6971d6e"
+    "0e00520fbe041383f8647c036a64580fbe4c150083f9647c036a645929c85150e825faffff0fb7c05a0fafc2c1f81059"
+    "01c85a8804164f79c2c6460806e9e8010000e803faffff50e916010000cccccccccccccccce8851df6ffd82584414e00"
+    "d80d4c6f0e00e91b010000cc4e515051528b4d008b5504394210750f39f2740b508b42143b461458f9740683c254e2e7"
+    "f85a59c352538b4e2a30e983e1038d1c85000000006a045f8d040b6603059d4f4f008b55548b04c24f740de8afffffff"
+    "73064183e103ebe08946105b5ac3e8aaf9ffff6a048b4610e892ffffff731bff0c2478160fb70da04f4f00e84ef9ffff"
+    "89d78b04fb894610ebdb59c383fe64730a83fe5b720583f83c73068bb0901b5200e936641d00e82ff9ffffc1e81e0fb6"
+    "4e358d04888b0d1829b7003b4108732e6bc05403410c8b402033462025007c00003146208b462025007c00003d003c00"
+    "000f93c0c0e00680660c3f08460ce9dffeffffb9a0fce500e8721cf6ff583c0a730ad9e8dec1d80d84414e00d95c2418"
+    "bfb44c4f00c3d8442418d9eedbe9dac1ddd9d9e8dbe9dbc1ddd9c33333b33e")
+
+CODE_B = bytes.fromhex(
+    "89068b2d1829b7008b5d548b4d5083c3048b4614e8d3f7ffff897c241431d239cf732289f8c1e8020fb68008504f0089"
+    "f983e10301c9d3e883e0030fbe90744f4f008b4d508954241083eb048b4610e898f7ffffe80dfeffff8b03668b00663b"
+    "05a44f4f00752289f8c1e0050fb70d9f4f4f0031d2f7f183f81f77120fbe90544f4f0001542410eb05834c2414ff0fb6"
+    "463583f810770b0fbe80404f4f00014424108b4424100580000000c1f803790231c083f81f7602b01f0fb6b8784f4f00"
+    "e81df7ffff0fb6c039f819ffe811f7ffffba9c4f4f0031c94131db85ff7408ba984f4f00b104433a02720543424975f7"
+    "0fb6462a31d23c4a7606423c7d720142e964df4000")
+CODE_D = bytes.fromhex(
+    "895c24108b442414662b05a24f4f0083f803731931c93c020f93c18a99514f4f00895c24108d5906e8961dbfff8d3c5b"
+    "01d78d3cbda64f4f00e83b17bfff3c046a305b18ff0fb74f0280e501e8411ebfff722180fb30750c8d0489c1e80429c1"
+    "39ca7310895424140fb70701d0e82017bfff7504fecb75cd668946068b0d34514f00e302ffd18b4e1881e17efcffff8b"
+    "442410c1e00709c10fb64703d1e839442414730141894e185f5e5d5b83c408c20400")
+# b780 GEN1 (SOFTDRINK v0.9 and the beta-81 candidates up to c4406481b): the zone redraw on a row's first draw only, the
+# table fields at their old offsets. These read "previous" (source: git show c4406481b:tools/b77/rh1_rookie_faces.S).
+CODE_A_GEN1 = bytes.fromhex(
     "e9e900000051e8060000005931d2f7f1c3b9a0fce500e94b23f6ff31ff39cf73083904fb740347ebf4c38b4d008b5504"
     "85c9740c66394206740983c25449ebf083c901c30fb705a04f4f0039c7722e39cf732a663b3d9d4f4f00730de8b0ffff"
     "ff8405a24f4f0074140fb70da04f4f00e890ffffff89d78b04fb894610c3500fb6d40fb6c001d00fb654240201d0807c"
@@ -208,7 +332,7 @@ CODE_A = bytes.fromhex(
     "440d1d44440d1a5f420d4051450b4d3d490b374a450d3949450d8834490987514a08825d4b097177480a4b4e480b0fb6"
     "7e358d3cbd94680e00e813ffffff50668b0fe877ffffff88462ae802ffffff5ac1e00888d00d000000ff668b4f02e85b"
     "ffffff88462b6a0759e8d7feffff01d2806622f1085622eb00")
-CODE_C = bytes.fromhex(
+CODE_C_GEN1 = bytes.fromhex(
     "e87101000089d9ff178944241cdb44241cd95c241089e9ff178944241cdb44241cd95c241cb9a0fce500e886000000d9"
     "442410d864241c51dec9d8442420d91c24e879d1ffff88c289f1ff57fc83c71481fff84e4f007cad6a025f0fb6971d6e"
     "0e00520fbe041383f8647c036a64580fbe4c150083f9647c036a645929c85150e825faffff0fb7c05a0fafc2c1f81059"
@@ -219,14 +343,14 @@ CODE_C = bytes.fromhex(
     "89d78b04fb894610ebdb59c383fe64730a83fe5b720583f83c73068bb0901b5200e936641d00e82ff9ffffc1e81e0fb6"
     "4e358d04888b0d1829b7003b4108732e6bc05403410c8b402033462025007c00003146208b462025007c00003d003c00"
     "000f93c0c0e00680660c3f08460ce9dffeffff")
-CODE_B = bytes.fromhex(
+CODE_B_GEN1 = bytes.fromhex(
     "89068b2d1829b7008b5d548b4d5083c3048b4614e8d3f7ffff897c241431d239cf732289f8c1e8020fb68008504f0089"
     "f983e10301c9d3e883e0030fbe90744f4f008b4d508954241083eb048b4610e898f7ffffe80dfeffff8b03668b00663b"
     "05a54f4f00752289f8c1e0050fb70da04f4f0031d2f7f183f81f77120fbe90544f4f0001542410eb05834c2414ff0fb6"
     "463583f810770b0fbe80404f4f00014424108b4424100580000000c1f803790231c083f81f7602b01f0fb6b8784f4f00"
     "e81df7ffff0fb6c039f819ffe811f7ffffba9c4f4f0031c94131db85ff7408ba984f4f00b104433a02720543424975f7"
     "0fb6462a31d23c4a7606423c7d720142e964df4000")
-CODE_D = bytes.fromhex(
+CODE_D_GEN1 = bytes.fromhex(
     "895c24108b442414662b05a34f4f0083f803731931c93c020f93c18a99514f4f00895c24108d5906e8961dbfff8d3c5b"
     "01d78d3cbda84f4f006a185b0fb74f0280e501e82517bfff80fb18750c8d0489c1e80429c139ca7310895424140fb707"
     "01d0e82b17bfff75034b75d0668946068b0d34514f00e302ffd18b4e1881e17efcffff8b442410c1e00709c10fb64703"
@@ -279,15 +403,19 @@ COLLEGE_TABLE_BYTES = COLLEGE_ROWS // 2
 COLLEGE_CODE = bytes.fromhex(
     "7b6a895787b87d58cf87675797b8c78a98788756641343737477632253432242335663252749ab77679aa69ec98e0ba8"
     "6a354463393444135c242342242233133215221112322221212243231214212122231412512212212a22142221012162"
-    "22321332222122231122542322321222541113321222216324222223133122232321121111e81bf8ffffb9181b0000f7"
+    "22321332222122231122542322321222541113321222216324222223133122232321120000e81bf8ffffb9141b0000f7"
     "e131ff89f8d1e80fb680566f0e007303c1e80483e00f0fafc029c2720347ebe38b0d1829b70031c03b792073068b4124"
     "8d04f8")
 COLLEGE_TABLE = COLLEGE_CODE[:COLLEGE_TABLE_BYTES]
-COLLEGE_TOTAL = 6936                                # sum of n * n over COLLEGE_TABLE (an imm32 in COLLEGE_CODE)
+COLLEGE_TOTAL = 6932                                # sum of n * n over COLLEGE_TABLE (an imm32 in COLLEGE_CODE)
 COLLEGE_BAND_WEIGHTS = (0.35, 0.30, 0.21, 0.10, 0.04)
 RETAIL_COLLEGE_BANDS = ((0, 12), (13, 43), (44, 83), (84, 133), (134, COLLEGE_ROWS - 1))
 OLE_MISS, MISSISSIPPI, NO_COLLEGE = 93, 176, 187    # one school under two names: prospects get row 176, where most
                                                     # 2026 players are; row 187 is "None"
+JOKE_COLLEGES = (262, 263, 264, 265)                # the original's celebrity players' schools: never a prospect's
+# The block before them (released v0.9 and the beta-81 test discs): each of the four rows had weight 1 of 6936.
+COLLEGE_CODE_JOKES = (COLLEGE_CODE[:131] + b"\x11\x11" + COLLEGE_CODE[133:COLLEGE_TABLE_BYTES + 6]
+                      + struct.pack("<I", 6936) + COLLEGE_CODE[COLLEGE_TABLE_BYTES + 10:])
 
 
 def college_weights() -> list[int]:
@@ -311,19 +439,51 @@ def retail_college_odds(rows: int = COLLEGE_ROWS) -> list[float]:
     return odds
 
 
-# b780 GEN1 Q81: the hair style from the drawn face (Noah 23:05). Region D calls the helper through HAIRPTR (the last
+# b780 GEN1 Q81: the hair style from the drawn face (the owner 23:05). Region D calls the helper through HAIRPTR (the last
 # four bytes of the table span, 0 = not installed) right after it stores the portrait id. The helper and its table
 # (a 4-bit hair style per bank portrait id from HAIR_BASE, low nibble first; data/nfl2k5_rookie_faces/hair.json) live
 # in one late allocator owner, installed only when the Hair styles owner is on (so 64 MB builds, which turn Hair styles
 # off, never take it).
 HAIR_JSON = DATA_DIR / "hair.json"
+LOOKS_JSON = DATA_DIR / "looks.json"      # b81 prospect heads: what each bank face looks like, for menus and the head bank
+SCHEMA_LOOKS = "nfl2k5_rookie_faces_looks/v1"
+#: field -> (lowest bit, bits, names); a name's place is its value
+LOOK_FIELDS = {
+    "tone": (0, 3, ("0", "1", "2", "3", "4", "5")),
+    "build": (3, 2, ("lean", "medium", "heavy")),
+    "beard": (5, 3, ("none", "stubble", "mustache", "goatee", "short beard", "full beard", "long beard", "other")),
+    "hair": (8, 4, ("bald", "buzz cut or waves", "short", "medium or wavy", "long loose", "curly top",
+                    "high-top or mohawk", "afro", "twists or short locs", "cornrows", "box braids", "hanging locs",
+                    "tied up", "mullet", "thinning", "other")),
+    "age": (12, 2, ("21-22", "23-24", "25 or older", "unknown")),
+    "colour": (14, 2, ("dark", "blond or light", "red", "dyed")),
+}
 SCHEMA_HAIR = "nfl2k5_rookie_faces_hair/v1"
 HAIR_OWNER = "nfl2k5_rookie_faces_hair"
-HAIR_TABLE_AT = 0x30                                # the table's offset in the allocation (after the 42-byte helper)
-HAIR_SIZE = 0x880                                   # 2,176 bytes: helper + up to 2,128 table bytes
+HAIR_TABLE_AT = 0x33                                # the table's offset in the allocation (right after the 51-byte helper)
+HAIR_SIZE = 0x880                                   # 2,176 bytes: helper + 2,125 table bytes. The released v0.9 reserved
+                                                    # exactly this much, so its discs are updated in place: never larger
+#: the helper of the released v0.9 and the beta-81 candidates before b81's hair numbers (42 bytes, its table at 0x30, 697
+#: faces with a style): sha256 of its 2,176 bytes with the table address (4 bytes at 22) zeroed. It reads "previous".
+HAIR_V09_SHA256 = "79bc2b44e6432779f3a77b4e316fb02a0dfc87b2bcc013f329037148903b39ae"
+HAIR_V09_OPERAND, HAIR_V09_TABLE_AT = 22, 0x30
+#: b81 Guardian Caps (12/22): about 1 draft prospect in 50 wears one too, picked at random. The same
+#: helper sets the wearer bit, +0x53 bit 5. Who wears one follows from his portrait number, so the game's own random numbers
+#: stay as they are and a man keeps his answer for good. The bit is only read where the Guardian Cap option is on. The room
+#: comes from the end of the table: the last faces have no style, and a byte of zeros there is not stored.
+CAP_TABLE_AT = 0x5C                                 # the table's offset with the cap code in front of it
+CAP_BIT = 0x20
+CAP_NO_POSITIONS = 3                                # the first three position codes (QB, K, P) never wear one
+CAP_FACTOR, CAP_LIMIT = 0x9E37, 1456                # wears one: (portrait * factor) mod 65536 < limit: 2.2 % of the
+                                                    # others, about 2 % of a whole class
 HAIR_REQUESTS = ((HAIR_OWNER, "code", HAIR_SIZE, 16),)
 HAIRPTR_VA = 0x4F5134                               # TABLE_END - 4
-HAIR_STYLE_MAX = 13                                 # nfl2k5_hair_styles: 0 retail .. 12, 13 = no hair model
+HAIR_STYLE_MAX = 12                                 # nfl2k5_hair_styles: 0 retail .. 12
+#: b81: the 4-bit codes 13..15 are the hair numbers 1..3 of roster +0x09 bits 0-4 (medium locs, afro, twists), which
+#: win over +0x0D where the disc has their models; +0x0D gets the older style that is near enough (HAIR_NEAR, the values
+#: of nfl2k5_hair_styles.record_values), so nobody is bald without them. hair.json lists them under "numbers".
+HAIR_NUMBER_MAX = 3
+HAIR_NEAR = {1: 3, 2: 6, 3: 3}
 
 # b780 GEN1 helper entry points inside region C (from the .S link map; tests run them on their own)
 HELPER_VA = dict(taken=0xE6E20, rarefirst=0xE6E45, namefix=0xE6E7F, dlwrap=0xE6EAD, gearsetup=0xE6EC7,
@@ -352,16 +512,19 @@ WRAPUP_RETAIL, WRAPUP_PATCHED = "portrait.iff".encode("utf-16-le"), "portrai2.if
 # table layout (offsets from TABLE_VA)
 T_POS, T_TONES, T_FIRST, T_LASTCODE, T_SIG = 0x00, 0x11, 0x14, 0x34, 0x38
 T_TCB, T_TCO, T_RFIRST0 = 0x58, 0x5C, 0x5D
-T_NICK0, T_NICKMASK, T_RS0 = 0x60, 0x62, 0x63
-T_CANARY = 0x65                # UTF-16 first letter of pool first name 0: an older save's own pool keeps its name term neutral
-T_BUCKETS, T_LASTBITS = 0x68, 0xC8
+T_NICK0, T_NICKMASK, T_RS0 = 0x5F, 0x61, 0x62   # b81 rookie-faces: NICK0..BUCKETS moved down (0x60, 0x62, 0x63, 0x65,
+T_CANARY = 0x64                # 0x68 before) to make room for T_ROWEND
+                               # T_CANARY: UTF-16 first letter of pool first name 0: an older save's own pool keeps its name
+                               # term neutral
+T_BUCKETS, T_LASTBITS = 0x66, 0xC8
+T_ROWEND = T_BUCKETS + 4 * 24  # u16: the id after the last row (a row's rare tail ends at the next row's first id)
 BUCKETS = 18                  # tone 0..5 x build 0..2, bucket = tone * 3 + build
 ROWS = 24                     # + the rare rows: 18 + 3 * group + build (group 0 East Asian, 1 South Asian)
 ROW_COUNT_MAX = 511           # row word = count | hanging << 9
 ROW_HANGING_MAX = 127
 POOL_COUNT = 485
-# b778-rh2 rare groups (Noah 10/22: "super Asian every now and then", South Asian "maybe one or two appear every few
-# years"): three surnames at adjacent pool rows, drawn like any other surname (1/485 each per prospect), carry their
+# b778-rh2 rare groups (10/22):
+# three surnames at adjacent pool rows, drawn like any other surname (1/485 each per prospect), carry their
 # own face rows and a fitting first name (four per surname at the pool tail, never drawn otherwise).
 RARE_SURNAMES = ("Nguyen", "Chen", "Patel")         # East, East, South (US Census 2010: 96.5 / 96.1 / 94.8 % Asian)
 RARE_FIRSTS = ("Minh", "Tuan", "Huy", "Vinh",       # Nguyen
@@ -425,7 +588,20 @@ BODY = {
 }
 BODY_TABLE_VA = 0xE6894       # the 68 table bytes inside region A (label bodytab in the .S)
 OUTLIER_K, OUTLIER_ADD = 4, 384
-ZONE_NUM, ZONE_SHIFT = 5, 4   # region D: a first draw in the row's last (5 * count) >> 4 faces is drawn again
+ZONE_NUM, ZONE_SHIFT = 5, 4   # region D: a first draw in the last (5 * ordinary) >> 4 ordinary faces is drawn again
+# b81 rookie-faces: each row's homely / ugly / extreme tail (RARE_LOOKS, last in the review's order) is drawn only by a rare-face
+# prospect, RAREK in 256, decided by one random byte per prospect; the row word counts the ordinary faces before the
+# tail.  The last (HANGING_RARE_NUM * hanging) >> 5 hanging-hair faces (where the row's homely and ugly hanging faces sit,
+# the native Dreads rule keeps hanging faces first) go the same way while more than LASTTRIES tries are left.  Of the
+# TRIES draws (a face a player already wears is drawn again), the last LASTTRIES take any face they draw, an ordinary
+# prospect's from his ordinary faces and the first half of the rare tail (the review's order puts homely first, so
+# mostly homely: 333 homely and 43 ugly-labelled faces, the ugly ones in 11 of the 24 rows): only a row whose ordinary
+# faces are all worn (a fully generated league: white, tone-3 and tone-4 heavy rows) then gives one of those instead of
+# a face a player already wears.
+RAREK = 4
+TRIES, LASTTRIES = 48, 8                     # immediates in region D / pick (were 24 tries)
+HANGING_RARE_NUM = 11
+RARE_LOOKS = ("homely", "ugly", "extreme")
 
 
 def body_table() -> bytes:
@@ -433,8 +609,26 @@ def body_table() -> bytes:
 
 
 def zone_start(count: int) -> int:
-    """First row index of the down-weighted zone (the review's plainest / ugliest faces sit there)."""
+    """First index of the plainest (5 * count) >> 4 of ``count`` ordinary faces (a first draw there is drawn again)."""
     return count - ((ZONE_NUM * count) >> ZONE_SHIFT)
+
+
+def rare_tail(bank: Mapping[str, Any], b: int) -> int:
+    """b81 rookie-faces: row b's rare tail, the run of RARE_LOOKS faces at its end (after its hanging faces); a row
+    given without faces (a test layout) may name it as ``rare``."""
+    row = bank["buckets"][b]
+    if "rare" in row or not bank.get("faces"):
+        return int(row.get("rare", 0))
+    looks = {f["id"]: f.get("look") for f in bank["faces"] if f.get("id") is not None}
+    tail = 0
+    while tail < row["count"] - row["hanging"] and looks[row["start"] + row["count"] - 1 - tail] in RARE_LOOKS:
+        tail += 1
+    return tail
+
+
+def hanging_rare(hanging: int) -> int:
+    """b81 rookie-faces: how many of a row's last hanging-hair faces only a rare-face prospect draws."""
+    return (HANGING_RARE_NUM * hanging) >> 5
 
 
 class RookieFacesError(ValueError):
@@ -480,13 +674,73 @@ def load_bank(path: Path | None = None) -> dict[str, Any]:
     return doc
 
 
-def load_hair(path: Path | None = None) -> dict[int, int]:
-    """b780 GEN1 Q81: portrait id -> hair style (nfl2k5_hair_styles numbering) for the bank faces that show hair."""
+def load_hair(path: Path | None = None, numbers: bool = False) -> dict[int, int]:
+    """b780 GEN1 Q81: portrait id -> hair code for the bank faces that show hair: a style (nfl2k5_hair_styles numbering),
+    or 12 + the hair number of +0x09. The numbers belong to the prospects' own heads (a shared head can have hair of its
+    own painted on, which shows through); the build turns them on once it finds those heads and the hair models on the
+    finished disc (apply_hair_numbers)."""
     doc = json.loads(Path(path or HAIR_JSON).read_text(encoding="utf-8"))
     require(doc.get("schema") == SCHEMA_HAIR, "unknown rookie hair document")
     out = {int(k): v for k, v in doc["styles"].items()}
-    require(all(type(v) is int and 0 < v <= HAIR_STYLE_MAX for v in out.values()), "a hair style outside 1..13")
-    return out
+    require(all(type(v) is int and 0 < v <= HAIR_STYLE_MAX for v in out.values()), "a hair style outside 1..12")
+    more = {int(k): v for k, v in doc.get("numbers", {}).items()}
+    require(all(type(v) is int and 0 < v <= HAIR_NUMBER_MAX for v in more.values()), "a hair number outside 1..3")
+    return {**out, **{pid: HAIR_STYLE_MAX + v for pid, v in more.items()}} if numbers else out
+
+
+def load_hair_numbers() -> dict[int, int]:
+    """portrait id -> hair number of +0x09, the faces whose hair needs one of the newer models."""
+    return {pid: v - HAIR_STYLE_MAX for pid, v in load_hair(numbers=True).items() if v > HAIR_STYLE_MAX}
+
+
+def pack_look(**fields: int) -> int:
+    """One face's label word (LOOK_FIELDS)."""
+    require(set(fields) == set(LOOK_FIELDS), "a look needs every field")
+    word = 0
+    for name, (at, _bits, names) in LOOK_FIELDS.items():
+        require(type(fields[name]) is int and 0 <= fields[name] < len(names), f"{name} is out of range")
+        word |= fields[name] << at
+    return word
+
+
+def unpack_look(word: int) -> dict[str, int]:
+    return {name: word >> at & (1 << bits) - 1 for name, (at, bits, _names) in LOOK_FIELDS.items()}
+
+
+def look_table(bank: Mapping[str, Any] | None = None, path: Path | None = None) -> tuple[int, bytes]:
+    """(first portrait id, one little-endian u16 per drawn portrait id): entry = portrait id - first."""
+    base, count = hair_span(bank or load_bank())
+    doc = json.loads(Path(path or LOOKS_JSON).read_text(encoding="utf-8"))
+    require(doc.get("schema") == SCHEMA_LOOKS, "unknown prospect look document")
+    require(doc["first"] == base and len(doc["looks"]) == count, "the prospect looks do not fit the bank")
+    for word in doc["looks"]:
+        require(type(word) is int and 0 <= word < 0x10000 and pack_look(**unpack_look(word)) == word, "a bad look word")
+    return base, struct.pack(f"<{count}H", *doc["looks"])
+
+
+def pack_look(**fields: int) -> int:
+    """One face's label word (LOOK_FIELDS)."""
+    require(set(fields) == set(LOOK_FIELDS), "a look needs every field")
+    word = 0
+    for name, (at, _bits, names) in LOOK_FIELDS.items():
+        require(type(fields[name]) is int and 0 <= fields[name] < len(names), f"{name} is out of range")
+        word |= fields[name] << at
+    return word
+
+
+def unpack_look(word: int) -> dict[str, int]:
+    return {name: word >> at & (1 << bits) - 1 for name, (at, bits, _names) in LOOK_FIELDS.items()}
+
+
+def look_table(bank: Mapping[str, Any] | None = None, path: Path | None = None) -> tuple[int, bytes]:
+    """(first portrait id, one little-endian u16 per drawn portrait id): entry = portrait id - first."""
+    base, count = hair_span(bank or load_bank())
+    doc = json.loads(Path(path or LOOKS_JSON).read_text(encoding="utf-8"))
+    require(doc.get("schema") == SCHEMA_LOOKS, "unknown prospect look document")
+    require(doc["first"] == base and len(doc["looks"]) == count, "the prospect looks do not fit the bank")
+    for word in doc["looks"]:
+        require(type(word) is int and 0 <= word < 0x10000 and pack_look(**unpack_look(word)) == word, "a bad look word")
+    return base, struct.pack(f"<{count}H", *doc["looks"])
 
 
 def hair_span(bank: Mapping[str, Any]) -> tuple[int, int]:
@@ -509,25 +763,71 @@ def hair_table(bank: Mapping[str, Any] | None = None, hair: Mapping[int, int] | 
     return bytes(out)
 
 
-def hair_code(va: int, bank: Mapping[str, Any] | None = None, hair: Mapping[int, int] | None = None) -> bytes:
-    """The rookie hair owner's bytes at ``va``: eax = portrait id (ax) -> +0x0D low nibble = its hair style, ids
-    outside the run left alone; keeps ebx, esi, edi, ebp."""
+def wears_cap(portrait: int, position: int) -> bool:
+    """Does the generated prospect with this portrait number and position code wear a Guardian Cap?"""
+    return position >= CAP_NO_POSITIONS and (portrait * CAP_FACTOR) % 0x10000 < CAP_LIMIT
+
+
+def _hair_code_without_caps(va: int, bank: Mapping[str, Any] | None = None, hair: Mapping[int, int] | None = None) -> bytes:
+    """The helper of b81 before the Guardian Caps, only to know it again on a disc ("previous")."""
     bank = bank or load_bank()
     base, count = hair_span(bank)
+    require(base < 0x10000 and count <= 0x10000 - base, "the drawn portrait ids must fit 16 bits")
     table = hair_table(bank, hair)
-    code = (bytes.fromhex("0fb7c0")                                   # movzx eax, ax
-            + b"\x2d" + struct.pack("<I", base)                       # sub eax, HAIR_BASE
-            + b"\x3d" + struct.pack("<I", count)                      # cmp eax, count
-            + bytes.fromhex("731a")                                   # jae done (the ret)
-            + bytes.fromhex("89c2d1ea")                               # mov edx, eax; shr edx, 1
-            + bytes.fromhex("0fb692") + struct.pack("<I", va + HAIR_TABLE_AT)   # movzx edx, byte [table + edx]
-            + bytes.fromhex("7303c1ea04")                             # jnc 1f; shr edx, 4
-            + bytes.fromhex("83e20f")                                 # 1: and edx, 15
-            + bytes.fromhex("80660df0")                               # and byte [esi+0x0D], 0xF0
-            + bytes.fromhex("08560d")                                 # or [esi+0x0D], dl
+    code = (b"\x66\x2d" + struct.pack("<H", base)                     # sub ax, HAIR_BASE (a lower id wraps above count)
+            + b"\x66\x3d" + struct.pack("<H", count)                  # cmp ax, count
+            + bytes.fromhex("7328")                                   # jae done (the ret)
+            + bytes.fromhex("0fb7c0")                                 # movzx eax, ax
+            + bytes.fromhex("d1e8")                                   # shr eax, 1
+            + bytes.fromhex("8a4401") + bytes([HAIR_TABLE_AT])        # mov al, [ecx + eax + table]
+            + bytes.fromhex("7303c0e804")                             # jnc 1f; shr al, 4
+            + bytes.fromhex("240f")                                   # 1: and al, 15
+            + bytes.fromhex("3c0d720d")                               # cmp al, 13; jb 2f
+            + bytes.fromhex("2403")                                   # and al, 3: 13, 14, 15 -> 1, 2, 3
+            + bytes.fromhex("884609")                                 # mov [esi+0x09], al
+            + bytes.fromhex("3c02b003750200c0")                       # cmp al, 2; mov al, 3; jne 2f; add al, al: HAIR_NEAR
+            + bytes.fromhex("80660df0")                               # 2: and byte [esi+0x0D], 0xF0
+            + bytes.fromhex("08460d")                                 # or [esi+0x0D], al
             + b"\xc3")                                               # done: ret
     require(len(code) <= HAIR_TABLE_AT, "the hair helper outgrew its slot")
     return (code + b"\xcc" * (HAIR_TABLE_AT - len(code)) + table).ljust(HAIR_SIZE, b"\xcc")
+
+
+def hair_code(va: int, bank: Mapping[str, Any] | None = None, hair: Mapping[int, int] | None = None) -> bytes:
+    """The rookie hair owner's bytes: ax = portrait id, ecx = this code's address (region D: mov ecx, [HAIRPTR]; call ecx)
+    -> +0x53 bit 5 = Guardian Cap (wears_cap), +0x0D low nibble = his hair style, or +0x09 = his hair number and +0x0D the
+    older style near it; the hair of ids outside the run is left alone; keeps ebx, ecx, edx, esi, edi, ebp.  The bytes do not
+    depend on ``va``."""
+    bank = bank or load_bank()
+    base, count = hair_span(bank)
+    require(base < 0x10000 and count <= 0x10000 - base, "the drawn portrait ids must fit 16 bits")
+    table = hair_table(bank, hair).rstrip(b"\0")
+    code = (bytes.fromhex("0fb7c0 50 69c0") + struct.pack("<I", CAP_FACTOR)      # movzx eax, ax; push eax; imul eax, eax, factor
+            + b"\x80\x66\x53" + bytes([0xFF ^ CAP_BIT])                 # and byte [esi+0x53], ~bit
+            + b"\x80\x7e\x35" + bytes([CAP_NO_POSITIONS - 1])         # cmp byte [esi+0x35], 2
+            + bytes.fromhex("760a")                                   # jbe 1f
+            + b"\x66\x3d" + struct.pack("<H", CAP_LIMIT)               # cmp ax, limit
+            + bytes.fromhex("7304")                                   # jae 1f
+            + b"\x80\x4e\x53" + bytes([CAP_BIT])                      # or byte [esi+0x53], bit
+            + bytes.fromhex("58 2d") + struct.pack("<I", base)         # 1: pop eax; sub eax, HAIR_BASE (a lower id wraps)
+            + b"\x3d" + struct.pack("<I", count)                      # cmp eax, count
+            + bytes.fromhex("7330")                                   # jae done (the ret)
+            + b"\x3d" + struct.pack("<I", 2 * len(table))             # cmp eax, stored codes
+            + bytes.fromhex("7204 31c0 eb1e")                         # jb 2f; xor eax, eax; jmp 4f (the end of the table: 0)
+            + bytes.fromhex("d1e8")                                   # 2: shr eax, 1
+            + bytes.fromhex("8a4401") + bytes([CAP_TABLE_AT])         # mov al, [ecx + eax + table]
+            + bytes.fromhex("7303c0e804")                             # jnc 3f; shr al, 4
+            + bytes.fromhex("240f")                                   # 3: and al, 15
+            + bytes.fromhex("3c0d720d")                               # cmp al, 13; jb 4f
+            + bytes.fromhex("2403")                                   # and al, 3: 13, 14, 15 -> 1, 2, 3
+            + bytes.fromhex("884609")                                 # mov [esi+0x09], al
+            + bytes.fromhex("3c02b003750200c0")                       # cmp al, 2; mov al, 3; jne 4f; add al, al: HAIR_NEAR
+            + bytes.fromhex("80660df0")                               # 4: and byte [esi+0x0D], 0xF0
+            + bytes.fromhex("08460d")                                 # or [esi+0x0D], al
+            + b"\xc3")                                               # done: ret
+    require(len(code) == CAP_TABLE_AT, "the hair helper does not fit its slot")
+    require(len(code) + len(table) <= HAIR_SIZE, "the hair table is too long for the released slot")
+    return (code + table).ljust(HAIR_SIZE, b"\xcc")
 
 
 def bank_ids(bank: Mapping[str, Any]) -> list[int]:
@@ -655,12 +955,25 @@ def tables(firsts: Sequence[str], lasts: Sequence[str], bank: Mapping[str, Any],
     struct.pack_into("<H", out, T_RS0, rs0)
     struct.pack_into("<H", out, T_RFIRST0, rfirst0)
     out[T_TONES:T_TONES + 2] = bytes(RARE_TONES)
+    _write_rows(out, bank)
+    struct.pack_into("<H", out, T_CANARY, ord(firsts[0][0]))
+    return bytes(out)
+
+
+def _write_rows(out: bytearray, bank: Mapping[str, Any]) -> None:
+    """The 24 row words and the row end (b81 rookie-faces: a word counts the row's ordinary faces; its rare tail runs to
+    the next row's first id)."""
     require(len(bank["buckets"]) == ROWS, f"the bank needs {ROWS} rows")
     for b, row in enumerate(bank["buckets"]):
         require(row["count"] <= ROW_COUNT_MAX and row["hanging"] <= ROW_HANGING_MAX, f"row {b} is too large")
-        struct.pack_into("<HH", out, T_BUCKETS + 4 * b, row["start"], row["count"] | row["hanging"] << 9)
-    struct.pack_into("<H", out, T_CANARY, ord(firsts[0][0]))
-    return bytes(out)
+        ordinary = row["count"] - rare_tail(bank, b)
+        require(row["hanging"] <= ordinary, f"row {b}: the rare tail reaches into the hanging faces")
+        require(ordinary >= 1, f"row {b} needs an ordinary face")
+        if b + 1 < ROWS:
+            require(bank["buckets"][b + 1]["start"] == row["start"] + row["count"], f"row {b + 1} must follow row {b}")
+        struct.pack_into("<HH", out, T_BUCKETS + 4 * b, row["start"], ordinary | row["hanging"] << 9)
+    last = bank["buckets"][-1]
+    struct.pack_into("<H", out, T_ROWEND, last["start"] + last["count"])
 
 
 # ------------------------------------------------------------------------------------------------ XBE
@@ -715,30 +1028,79 @@ def _retail_spans(payload: bytes) -> dict[int, bytes]:
             for va, data in _spans(bytes(TABLE_DATA))}
 
 
+def _gen1_spans(region_c: bytes | None = None) -> dict[int, bytes]:
+    """The b780 GEN1 revision's spans (released v0.9, beta-81 candidates up to c4406481b), the table block's code part
+    without the table bytes and HAIRPTR. region_c: another region C on the GEN1 layout (CODE_C_GEN1_AGING)."""
+    pad = lambda code, size: code + b"\xcc" * (size - len(code))  # noqa: E731
+    spans = dict(_spans(bytes(TABLE_DATA)))
+    spans.update({REGION_A: pad(CODE_A_GEN1, REGION_A_END - REGION_A), REGION_B: pad(CODE_B_GEN1, REGION_B_END - REGION_B),
+                  REGION_C: pad(region_c or CODE_C_GEN1, REGION_C_END - REGION_C),
+                  TABLE_VA: bytes(TABLE_DATA) + pad(CODE_D_GEN1, TABLE_END - TABLE_VA - TABLE_DATA - 4) + bytes(4)})
+    return spans
+
+
+def _faces_spans(region_c: bytes | None = None) -> dict[int, bytes]:
+    """b81 rookie-faces' revision (c6b043363): every span of this release with its region C (one draw per rating).
+    region_c: another region C on this layout (CODE_C_GRADE, the league-aging merge's grade roll)."""
+    code = region_c or CODE_C_FACES
+    spans = dict(_spans(bytes(TABLE_DATA)))
+    spans[REGION_C] = code + b"\xcc" * (REGION_C_END - REGION_C - len(code))
+    return spans
+
+
 def xbe_status(payload: bytes) -> str:
     """retail | applied | previous | foreign (an applied image may carry any table bytes; code and string must match;
-    previous = the beta-79 / v0.8 region D (CODE_D_B779) or the first v0.9 release candidate's (CODE_D_B780RC), both
-    with the b779-rf3 region C (CODE_C_RF3), the retail college bands, draft numbers and Franchise Show record name)."""
+    previous = the b780 GEN1 revision (SOFTDRINK v0.9 and the beta-81 candidates before b81 rookie-faces, CODE_*_GEN1),
+    the beta-79 / v0.8 region D (CODE_D_B779) or the first v0.9 release candidate's (CODE_D_B780RC), the last two with
+    the b779-rf3 region C (CODE_C_RF3), the retail college bands, draft numbers and Franchise Show record name)."""
+    state = xbe_revision(payload)
+    return "previous" if state in PREVIOUS_REVISIONS else "applied" if state in APPLIED_REVISIONS else state
+
+
+PREVIOUS_REVISIONS = ("gen1", "gen1_aging", "b779")   # b780 GEN1 (v0.9, beta-81 candidates), GEN1 with b81 league-aging's
+                                                    # first grade roll; beta-79 / v0.8 and the v0.9 RC
+APPLIED_REVISIONS = ("faces", "grade", "dur")  # b81 rookie-faces without the league-aging grade roll, the merge's grade
+                                        # roll before #47 (Durability on the grade) and #47's (composure and consistency
+                                        # on their own draw): same faces, same tables
+
+
+def xbe_revision(payload: bytes) -> str:
+    """b81 rookie-faces: retail | applied | grade | faces | gen1 | gen1_aging | b779 | foreign.  grade = this release with
+    the league-aging merge's region C before b81 #47 (Durability on the grade; xbe_status reads it applied, upgrade_xbe
+    moves region C).  faces = this release with b81
+    rookie-faces' region C (one draw per rating, before the league-aging merge; xbe_status reads it applied, upgrade_xbe
+    moves region C).  gen1_aging = gen1 with league-aging's first grade roll in region C (candidate discs only; taken as
+    gen1).  gen1 = the b780 GEN1 revision (released v0.9 and the
+    beta-81 candidates up to c4406481b): every span this release writes, with the older region D draw and table layout;
+    its region D calls HAIRPTR like this release's, so the rookie hair helper and MyCareer's draft-number companion accept
+    it.  b779 = beta-79 / v0.8 and the first v0.9 RC: retail college bands, draft numbers and Franchise Show name, and
+    0xCC padding where HAIRPTR sits (no hair helper)."""
     try:
         current = _retail_spans(payload)
     except (RookieFacesError, struct.error):
         return "foreign"
     if all(sha(current[va]) == RETAIL_SPAN_SHA256[va] for va in current):
         return "retail"
-    spans = dict(_spans(bytes(TABLE_DATA)))
+    if current[COLLEGE_VA] == COLLEGE_CODE_JOKES:   # every revision up to the beta-81 test discs; see upgrade_colleges
+        current[COLLEGE_VA] = COLLEGE_CODE
     d = current[TABLE_VA]
-    if all(current[va] == data for va, data in spans.items() if va != TABLE_VA) and \
-            d[TABLE_DATA:-4] == spans[TABLE_VA][TABLE_DATA:-4]:
-        return "applied" if _hair_ok(payload, struct.unpack_from("<I", d, len(d) - 4)[0]) else "foreign"
+    hair_ok = lambda: _hair_ok(payload, struct.unpack_from("<I", d, len(d) - 4)[0])  # noqa: E731
+    for state, spans in (("applied", dict(_spans(bytes(TABLE_DATA)))), ("dur", _faces_spans(CODE_C_DUR)),
+                         ("grade", _faces_spans(CODE_C_GRADE)),
+                         ("faces", _faces_spans()), ("gen1", _gen1_spans()), ("gen1_aging", _gen1_spans(CODE_C_GEN1_AGING))):
+        if all(current[va] == data for va, data in spans.items() if va != TABLE_VA) and \
+                d[TABLE_DATA:-4] == spans[TABLE_VA][TABLE_DATA:-4]:
+            return state if hair_ok() else "foreign"
+    gen1 = _gen1_spans()
     pad = lambda code, size: code + b"\xcc" * (size - len(code))  # noqa: E731
     tail = TABLE_END - TABLE_VA - TABLE_DATA
-    previous = {REGION_A: spans[REGION_A], STRING_VA: spans[STRING_VA],
+    previous = {REGION_A: gen1[REGION_A], STRING_VA: gen1[STRING_VA],
                 REGION_B: pad(CODE_B_RF3, REGION_B_END - REGION_B), REGION_C: pad(CODE_C_RF3, REGION_C_END - REGION_C),
                 COLLEGE_VA: COLLEGE_RETAIL, NUMBER_VA: NUMBER_RETAIL, WRAPUP_STRING_VA: WRAPUP_RETAIL,
                 JERSEY_HOOK_VA: JERSEY_RETAIL}
     if (all(current[va] == data for va, data in previous.items())
             and d[TABLE_DATA:] in (pad(CODE_D_B779, tail), pad(CODE_D_B780RC, tail))):
-        return "previous"   # beta-79 / v0.8 (rare first name from the college's low bits) or the v0.9 RC (GEN1)
+        return "b779"   # beta-79 / v0.8 (rare first name from the college's low bits) or the v0.9 RC
     return "foreign"
 
 
@@ -753,38 +1115,102 @@ def _hair_allocation(payload: bytes) -> dict | None:
     return rows[0] if len(rows) == 1 else None
 
 
-def _hair_ok(payload: bytes, pointer: int) -> bool:
-    """HAIRPTR is 0 (no rookie hair helper) or the entry of the installed helper, byte for byte."""
+def _hair_revision(payload: bytes, pointer: int) -> str:
+    """The installed rookie hair helper HAIRPTR names: off (0) | applied (this release's, without the hair numbers) |
+    numbers (this release's with them) | previous (the released v0.9 helper) | previous numbers (the helper before the
+    Guardian Caps, with them; without them it reads previous) | foreign. Byte for byte."""
     if pointer == 0:
-        return True
+        return "off"
     found = _hair_allocation(payload)
     if found is None:
-        return False
+        return "foreign"
     va = int(found["va"], 16) if isinstance(found["va"], str) else found["va"]
     if pointer != va or found["size"] < HAIR_SIZE:
-        return False
+        return "foreign"
     try:
-        return payload[_offset(payload, va, HAIR_SIZE):_offset(payload, va, HAIR_SIZE) + HAIR_SIZE] == hair_code(va)
+        off = _offset(payload, va, HAIR_SIZE)
+        got = payload[off:off + HAIR_SIZE]
+        for make, name in ((hair_code, ("applied", "numbers")), (_hair_code_without_caps, ("previous", "previous numbers"))):
+            for on in (False, True):
+                if got == make(va, hair=load_hair(numbers=on)):
+                    return name[on]
+        at = HAIR_V09_OPERAND
+        if got[at:at + 4] == struct.pack("<I", va + HAIR_V09_TABLE_AT) and \
+                sha(got[:at] + bytes(4) + got[at + 4:]) == HAIR_V09_SHA256:
+            return "previous"
     except (RookieFacesError, OSError, ValueError):
-        return False
+        pass
+    return "foreign"
+
+
+def _hair_ok(payload: bytes, pointer: int) -> bool:
+    """HAIRPTR is 0 (no rookie hair helper) or the entry of an installed helper of ours, this release's or an earlier."""
+    return _hair_revision(payload, pointer) != "foreign"
 
 
 def hair_status(payload: bytes) -> str:
-    """off (HAIRPTR 0) | applied | foreign, for an executable whose rookie faces read applied."""
-    off = _offset(payload, HAIRPTR_VA, 4)
-    pointer = struct.unpack_from("<I", payload, off)[0]
-    if pointer == 0:
-        return "off"
-    return "applied" if _hair_ok(payload, pointer) else "foreign"
+    """off (HAIRPTR 0) | applied | previous | foreign, for an executable whose rookie faces read applied. With or without
+    the hair numbers is the same state here (hair_numbers_on tells)."""
+    return _hair_revision(payload, struct.unpack_from("<I", payload, _offset(payload, HAIRPTR_VA, 4))[0]).replace(
+        "previous numbers", "previous").replace("numbers", "applied")
+
+
+def hair_numbers_on(payload: bytes) -> bool:
+    """Do this disc's new prospects get the hair numbers of record +0x09?"""
+    return "numbers" in _hair_revision(payload, struct.unpack_from("<I", payload, _offset(payload, HAIRPTR_VA, 4))[0])
+
+
+def set_hair_numbers(payload: bytes, on: bool) -> tuple[bytes, dict[str, Any]]:
+    """The installed helper with or without the hair numbers, in place: the same bytes reserved, nothing moves."""
+    from . import nfl2k5_xbe_space as space  # noqa: PLC0415
+    require(hair_status(payload) == "applied", "the rookie hair helper is not this release's")
+    faces = len(load_hair(numbers=on))
+    if hair_numbers_on(payload) == on:
+        return payload, {"state": "applied", "numbers": on, "already_applied": True, "faces_with_a_style": faces, "changed_bytes": 0}
+    host = xbe_revision(payload)
+    va = struct.unpack_from("<I", payload, _offset(payload, HAIRPTR_VA, 4))[0]
+    off = _offset(payload, va, HAIR_SIZE)
+    out, _ = space.install_code(payload, HAIR_OWNER, hair_code(va, hair=load_hair(numbers=on)), previous=payload[off:off + HAIR_SIZE])
+    require(xbe_revision(out) == host and hair_status(out) == "applied" and hair_numbers_on(out) == on, "hair numbers read-back failed")
+    return out, {"state": "applied", "numbers": on, "faces_with_a_style": faces, "changed_bytes": space.count_differing_bytes(payload, out)}
+
+
+def hair_numbers_wanted(heads: Iterable[int], drawn: Iterable[int]) -> bool:
+    """``heads``: the portrait ids with a head of their own on the finished disc (nfl2k5_player_heads.new_heads);
+    ``drawn``: the hair numbers it draws (nfl2k5_hair_styles.drawn_numbers). Both must cover the whole table."""
+    more = load_hair_numbers()
+    return bool(more) and set(more) <= set(heads) and set(more.values()) <= set(drawn)
+
+
+def upgrade_hair(payload: bytes) -> tuple[bytes, dict[str, Any] | None]:
+    """b81: an earlier rookie hair helper is rewritten in place, in the bytes its own release reserved (HAIR_SIZE is the
+    same, so nothing moves and no other owner is touched). Any other state is returned unchanged (receipt None)."""
+    from . import nfl2k5_xbe_space as space  # noqa: PLC0415
+    if hair_status(payload) != "previous":
+        return payload, None
+    host = xbe_revision(payload)
+    va = struct.unpack_from("<I", payload, _offset(payload, HAIRPTR_VA, 4))[0]
+    off = _offset(payload, va, HAIR_SIZE)
+    numbers = hair_numbers_on(payload)
+    out, _ = space.install_code(payload, HAIR_OWNER, hair_code(va, hair=load_hair(numbers=numbers)), previous=payload[off:off + HAIR_SIZE])
+    require(xbe_revision(out) == host and hair_status(out) == "applied", "rookie hair upgrade read-back failed")
+    return out, {"state": "applied", "owner": HAIR_OWNER, "va": hex(va), "bytes": HAIR_SIZE, "upgraded_from": "previous",
+                 "faces_with_a_style": len(load_hair(numbers=numbers)), "changed_bytes": space.count_differing_bytes(payload, out)}
 
 
 def apply_hair(payload: bytes) -> tuple[bytes, dict[str, Any]]:
     """b780 GEN1 Q81: reserve the rookie hair owner (a late allocator owner appended to the sealed scale-out image),
-    install the helper and table, and point HAIRPTR at it. Needs rookie faces applied; idempotent."""
+    install the helper and table, and point HAIRPTR at it. Needs rookie faces applied; idempotent.  b81 rookie-faces: a
+    GEN1 host (released v0.9, beta-81 candidates; its region D calls HAIRPTR the same way) is accepted as it was before
+    GEN1 read "previous"; the beta-79 / RC states have padding at HAIRPTR and are not."""
     from . import nfl2k5_xbe_space as space  # noqa: PLC0415
-    require(xbe_status(payload) == "applied", "rookie faces must be applied before the rookie hair helper")
+    host = xbe_revision(payload)
+    require(host in ("applied", "dur", "grade", "faces", "gen1", "gen1_aging"),
+            "rookie faces must be applied before the rookie hair helper")
     if hair_status(payload) == "applied":
         return payload, {"state": "applied", "already_applied": True, "changed_bytes": 0}
+    if hair_status(payload) == "previous":
+        return upgrade_hair(payload)
     require(hair_status(payload) == "off", "HAIRPTR holds a foreign value")
     before = payload
     if _hair_allocation(payload) is None:
@@ -801,9 +1227,114 @@ def apply_hair(payload: bytes) -> tuple[bytes, dict[str, Any]]:
         if raw <= off < raw + rsize:
             buf[h + 36:h + 56] = hashlib.sha1(struct.pack("<I", rsize) + bytes(buf[raw:raw + rsize])).digest()  # nosec B324
     out = bytes(buf)
-    require(xbe_status(out) == "applied" and hair_status(out) == "applied", "rookie hair read-back failed")
+    require(xbe_revision(out) == host and hair_status(out) == "applied", "rookie hair read-back failed")
     return out, {"state": "applied", "owner": HAIR_OWNER, "va": hex(va), "bytes": HAIR_SIZE,
                  "faces_with_a_style": len(load_hair()), "changed_bytes": space.count_differing_bytes(before, out)}
+
+
+# The b780 GEN1 table layout (c4406481b): NICK0..CANARY one byte higher, BUCKETS at 0x68 with full row counts, no row end.
+GEN1_T_NICK0, GEN1_T_BUCKETS = 0x60, 0x68
+
+
+def upgrade_xbe(payload: bytes, bank: Mapping[str, Any] | None = None) -> tuple[bytes, dict[str, Any] | None]:
+    """b81 rookie-faces: the in-place routes (v0.9 update, sim-QB and gadget edits) carry this revision, as a full build
+    does.  A GEN1 executable is upgraded in place: its own name tables (from the disc's own pool) move to this layout,
+    the rows are rebuilt from the bank (they must be the bank's rows, so the disc's portrait record holds every face),
+    and xbe_apply writes this release's code, keeping the rookie hair pointer.  Any other state is returned unchanged
+    (receipt None): a single-setting route never adds rookie faces, and beta-79 / RC executables are not taken.  An
+    earlier rookie hair helper is then rewritten in place (upgrade_hair), also where the faces are already current."""
+    out, receipt = _upgrade_faces(payload, bank)
+    if xbe_status(out) != "applied":
+        return out, receipt
+    out, colleges = upgrade_colleges(out)
+    if colleges is not None:
+        receipt = {**colleges, **(receipt or {}), "colleges": colleges}
+    out, hair = upgrade_hair(out)
+    if hair is None:
+        return out, receipt
+    return out, {**(receipt or {"state": "applied", "upgraded_from": "previous", "changed_bytes": hair["changed_bytes"]}),
+                 "hair": hair}
+
+
+def upgrade_colleges(payload: bytes) -> tuple[bytes, dict[str, Any] | None]:
+    """b81: an applied executable that still draws the four joke colleges gets this release's weights in place (three
+    bytes: the two table bytes of rows 262 to 265 and the total). Any other state is returned unchanged (receipt None)."""
+    if xbe_status(payload) != "applied":
+        return payload, None
+    off = _offset(payload, COLLEGE_VA, len(COLLEGE_CODE))
+    if payload[off:off + len(COLLEGE_CODE)] == COLLEGE_CODE:
+        return payload, None
+    buf = bytearray(payload)
+    buf[off:off + len(COLLEGE_CODE)] = COLLEGE_CODE
+    for _sva, raw, rsize, h in _section_map(payload):
+        if raw <= off < raw + rsize:
+            buf[h + 36:h + 56] = hashlib.sha1(struct.pack("<I", rsize) + bytes(buf[raw:raw + rsize])).digest()  # nosec B324
+    out = bytes(buf)
+    require(xbe_status(out) == "applied" and out[off:off + len(COLLEGE_CODE)] == COLLEGE_CODE, "college weights read-back failed")
+    return out, {"state": "applied", "upgraded_from": "joke colleges",
+                 "changed_bytes": sum(x != y for x, y in zip(COLLEGE_CODE, COLLEGE_CODE_JOKES))}
+
+
+def _upgrade_faces(payload: bytes, bank: Mapping[str, Any] | None = None) -> tuple[bytes, dict[str, Any] | None]:
+    if xbe_revision(payload) in ("faces", "grade", "dur"):   # b81 league-aging / #47 / #47g: only region C differs
+        return upgrade_region_c(payload)
+    if xbe_revision(payload) not in ("gen1", "gen1_aging"):
+        return payload, None
+    bank = bank or load_bank()
+    old = xbe_tables(payload)
+    rows = [struct.unpack_from("<HH", old, GEN1_T_BUCKETS + 4 * b) for b in range(ROWS)]
+    if rows != [(r["start"], r["count"] | r["hanging"] << 9) for r in bank["buckets"]]:
+        return payload, None
+    table = table_from_gen1(old, bank)
+    out, receipt = xbe_apply(payload, table)
+    return out, {**receipt, "upgraded_from": "previous", "table_sha256": sha(table)}
+
+
+def region_c_state(payload: bytes) -> str:
+    """'current' (the merged grade roll, Durability on its own draw: b81 #47), 'grade' (the merged grade roll before #47),
+    'faces' (b81 rookie-faces' one draw per rating), 'gen1' (b780), 'gen1_aging' (league-aging's first grade roll) or
+    'other'."""
+    pad = lambda code: code + b"\xcc" * (REGION_C_END - REGION_C - len(code))  # noqa: E731
+    try:
+        off = _offset(payload, REGION_C, REGION_C_END - REGION_C)
+    except (RookieFacesError, struct.error):
+        return "other"
+    got = payload[off:off + REGION_C_END - REGION_C]
+    return ("current" if got == pad(CODE_C) else "dur" if got == pad(CODE_C_DUR) else
+            "grade" if got == pad(CODE_C_GRADE) else
+            "faces" if got == pad(CODE_C_FACES) else
+            "gen1" if got == pad(CODE_C_GEN1) else "gen1_aging" if got == pad(CODE_C_GEN1_AGING) else "other")
+
+
+def upgrade_region_c(payload: bytes) -> tuple[bytes, dict[str, Any] | None]:
+    """b81 league-aging: a "faces" executable (b81 rookie-faces) gets the grade roll in place, region C only; b81 #47: so
+    does a "grade" executable (the merge's roll with Durability on the grade): three bytes."""
+    state = xbe_revision(payload)
+    if state not in ("faces", "grade", "dur"):
+        return payload, None
+    data = CODE_C + b"\xcc" * (REGION_C_END - REGION_C - len(CODE_C))
+    off = _offset(payload, REGION_C, len(data))
+    buf = bytearray(payload)
+    changed = sum(1 for x, y in zip(buf[off:off + len(data)], data) if x != y)
+    buf[off:off + len(data)] = data
+    for sva, raw, rsize, h in _section_map(payload):
+        if raw <= off < raw + rsize:
+            buf[h + 36:h + 56] = hashlib.sha1(struct.pack("<I", rsize) + bytes(buf[raw:raw + rsize])).digest()  # nosec B324
+    out = bytes(buf)
+    require(xbe_revision(out) == "applied" and region_c_state(out) == "current", "rookie faces region C upgrade read-back")
+    return out, {"state": "applied", "upgraded_from": state, "changed_bytes": changed}
+
+
+def table_from_gen1(old: bytes, bank: Mapping[str, Any]) -> bytes:
+    """A GEN1 table block in this release's layout: the same name tables, NICK0..CANARY moved down one byte, the rows
+    from the bank (ordinary counts and the row end).  Equals tables() for the pool the GEN1 build used."""
+    require(len(old) == TABLE_DATA, "the table block has the wrong size")
+    out = bytearray(TABLE_DATA)
+    out[:GEN1_T_NICK0] = old[:GEN1_T_NICK0]
+    out[T_NICK0:T_BUCKETS] = old[GEN1_T_NICK0:GEN1_T_NICK0 + T_BUCKETS - T_NICK0]
+    out[T_LASTBITS:] = old[T_LASTBITS:]
+    _write_rows(out, bank)
+    return bytes(out)
 
 
 def xbe_tables(payload: bytes) -> bytes:
@@ -812,13 +1343,20 @@ def xbe_tables(payload: bytes) -> bytes:
 
 
 def xbe_apply(payload: bytes, table: bytes) -> tuple[bytes, dict[str, Any]]:
+    """Write the generator code and ``table``.  b81 rookie-faces: an applied or previous executable (the b780 GEN1
+    revision, the beta-79 / v0.8 or v0.9 RC ones) is upgraded in place; an installed rookie hair helper stays installed
+    (its pointer is kept when it checks out, see _hair_ok)."""
     require(len(table) == TABLE_DATA, "the table block has the wrong size")
     state = xbe_status(payload)
-    require(state in ("retail", "applied"), f"the executable's generator bytes are {state}, not retail")
+    require(state in ("retail", "applied", "previous"), f"the executable's generator bytes are {state}, not retail")
+    hair_ptr = 0
+    if state != "retail":
+        pointer = struct.unpack_from("<I", payload, _offset(payload, HAIRPTR_VA, 4))[0]
+        hair_ptr = pointer if pointer and _hair_ok(payload, pointer) else 0
     buf = bytearray(payload)
     touched = set()
     changed = 0
-    for va, data in _spans(table):
+    for va, data in _spans(table, hair_ptr):
         off = _offset(payload, va, len(data))
         changed += sum(1 for x, y in zip(buf[off:off + len(data)], data) if x != y)
         buf[off:off + len(data)] = data
@@ -830,13 +1368,14 @@ def xbe_apply(payload: bytes, table: bytes) -> tuple[bytes, dict[str, Any]]:
         buf[h + 36:h + 56] = digest
     out = bytes(buf)
     require(xbe_status(out) == "applied" and xbe_tables(out) == table, "rookie faces executable read-back failed")
-    return out, {"state": "applied", "changed_bytes": changed, "sections_repinned": len(touched),
+    return out, {"state": "applied", "from": state, "changed_bytes": changed, "sections_repinned": len(touched),
+                 "hair_pointer": hex(hair_ptr),
                  "edits": [{"va": hex(va), "bytes": len(d), "label": label}
                            for (va, d), label in zip(_spans(table), SPAN_LABELS)]}
 
 
 SPAN_LABELS = ("class generator skin/face draw and weight/height roll -> body table + helpers", "class generator portrait pick",
-               "class generator rating loop -> blue-chip draw + compact capped rolls",
+               "class generator rating loop -> one grade per prospect + compact capped rolls",
                "rookie-face tables + code (retail generic range table)", "PORTRAIT record file name",
                "class generator college pick -> per-college weight table", "draft pick keeps the rookie's own jersey number",
                "Franchise Show portrait record file name", "jersey walk: DT / DE stay in the 90s before wrapping")
@@ -911,9 +1450,13 @@ def face_pixels(rgb: bytes) -> tuple[bytes, bytes]:
     return indices, palette
 
 
-def bank_faces(bank: Mapping[str, Any]) -> Iterable[tuple[int, bytes]]:
-    """(portrait id, 128x128 RGB) for every bank face. Each atlas ``faces_NN.png`` holds 16 x 16 cells of 8-bit palette
-    indices and ``faces_NN_pal.png`` one 256-colour RGB palette row per cell (both sha256-pinned in bank.json)."""
+def bank_faces(bank: Mapping[str, Any]) -> Iterable[tuple[int, Any]]:
+    """(portrait id, face) for every bank face. Each atlas ``faces_NN.png`` holds 16 x 16 cells of 8-bit palette
+    indices and ``faces_NN_pal.png`` one 256-entry palette row per cell (both sha256-pinned in bank.json).
+
+    b81: the palettes now carry alpha, the cutout the real
+    portraits have, and a face is ``(128 x 128 indices, 1024-byte RGBA palette)`` (the P8 the portrait writer takes
+    as it is).  A face whose palette is fully opaque (an older bank) is still ``128 x 128 RGB`` bytes."""
     import io  # noqa: PLC0415
     from PIL import Image  # noqa: PLC0415
     files = {}
@@ -923,16 +1466,19 @@ def bank_faces(bank: Mapping[str, Any]) -> Iterable[tuple[int, bytes]]:
         files[sheet["file"]] = Image.open(io.BytesIO(data))
     for face in bank["faces"]:
         index = files[face["atlas"]]
-        palette = files[face["atlas"][:-4] + "_pal.png"].convert("RGB")
+        palette = files[face["atlas"][:-4] + "_pal.png"].convert("RGBA")
         col, row = face["cell"]
         require(index.mode == "L", "a face atlas must be 8-bit indices")
         cell = index.crop((col * 128, row * 128, col * 128 + 128, row * 128 + 128)).tobytes()
         pal = palette.crop((0, row * 16 + col, 256, row * 16 + col + 1)).tobytes()
-        rgb = b"".join(pal[3 * i:3 * i + 3] for i in cell)
+        if any(pal[3::4][i] != 255 for i in set(cell)):
+            value: Any = (cell, pal)
+        else:
+            value = b"".join(pal[4 * i:4 * i + 3] for i in cell)
         if face.get("id") is not None:
-            yield face["id"], rgb
+            yield face["id"], value
         if face.get("legacy_id") is not None:     # same person (a re-framed face shows its fixed crop there too)
-            yield face["legacy_id"], rgb
+            yield face["legacy_id"], value
 
 
 def build_portraits(record: bytes, cdf: bytes, faces: Iterable[tuple[int, bytes]]) -> tuple[bytes, bytes, int]:
@@ -965,8 +1511,7 @@ def build_portraits(record: bytes, cdf: bytes, faces: Iterable[tuple[int, bytes]
 
 
 # ------------------------------------------------------------------------------------------------ templates (b779-rf3)
-# Noah 10/28: "fix the templates, of course. All prospects should have ratings similar to what makes the game play the
-# best."  The generator rolls every rating between two of the position's four secondary records (FUN_000E6780, region
+# 10/28: every prospect gets ratings in the range the game plays best with. The generator rolls every rating between two of the position's four secondary records (FUN_000E6780, region
 # C), so the 68 templates are each position's rookie profile.  templates.json holds rating bytes fitted so the drafted
 # prospects match the real 2026 rookies as the SOFTDRINK roster rates them; the build writes them into the main roster
 # (outer 5, the secondary pool) in place, same size, after every other roster writer.  Style channels are not touched.

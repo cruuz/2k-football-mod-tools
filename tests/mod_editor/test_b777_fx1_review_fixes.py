@@ -65,6 +65,22 @@ class Preflights(unittest.TestCase):
             mod_build.preflight_plan(plan, lambda message, *a: progress.append(message))
         self.assertFalse((self.root / "out.iso").exists())
 
+    def test_a_dated_roster_builds_without_the_punter_as_holder(self):
+        """b81: the face mask question used a name that only the punter holder option had set."""
+        import os
+        from mod_editor.core import nfl2k5_roster_refresh as refresh
+        image = os.environ.get("NFL2K5_RETAIL_IMAGE") or os.environ.get("NFL2K5_RETAIL_ISO")
+        if not image or not Path(image).is_file():
+            self.skipTest("NFL2K5_RETAIL_IMAGE (the USA retail disc image) is not set")
+        edits = self.root / "edits.json"
+        edits.write_text(json.dumps({"schema": rr.EDITS_SCHEMA, "edits": [], "roster_refresh": {}}), encoding="utf-8")
+        for holder in (False, True):
+            plan = mod_build.BuildPlan(source=image, target=str(self.root / "out.iso"), roster_edits=str(edits),
+                                       position_pools=True, punter_holder=holder)
+            with self.subTest(holder=holder), patch.object(refresh, "face_mask_shape_problem", return_value="masks asked"):
+                with self.assertRaisesRegex(ValueError, "masks asked"):
+                    mod_build.preflight_plan(plan, lambda *a: None)
+
 
 class RebuildRefusals(unittest.TestCase):
     """pr67 #4, pr68 #1-#3, #5: a disc an earlier Studio build made is refused before any write, not at the end."""
@@ -101,11 +117,35 @@ class RebuildRefusals(unittest.TestCase):
             self.check(payload, run_blocking=True)
         self.check(payload, qb_accuracy=True)               # already there: nothing to append
 
+    def test_a_finished_disc_as_the_source_of_a_full_build_refuses_at_once(self):
+        """The steps after the allocation append their own owners, so a finished disc never holds the build's own set again. The
+        refusal names the way out and comes in the checks before the build, not after the copy and the pictures."""
+        from mod_editor.core import nfl2k5_xbe_space as space, nfl2k5_cpu_kick_range as late
+        from tests.mod_editor.test_mod_build_performance import synthetic_disc
+        options = dict(accelerated_clock=True)
+        seen, disc = [], self.source.with_name("source.iso")
+
+        def preflight(payload, **choices):
+            synthetic_disc(disc, payload)
+            plan = mod_build.BuildPlan(source=str(disc), target=str(disc) + ".out", **choices)
+            return mod_build.preflight_plan(plan, lambda *a: None)
+
+        with patch.object(mod_build, "_rebuild_refusals", side_effect=lambda *a: seen.append(a[-1])):
+            preflight(_retail(), **options)
+        self.assertTrue(seen[0], "the build knows its request set before the copy")
+        built, _ = space.apply(_retail(), seen[0], scaleout=True)
+        preflight(built, **options)                                     # exactly its own set: the step takes it
+        finished, _ = space.apply(_retail(), tuple(seen[0]) + tuple(late.REQUESTS), scaleout=True)
+        with self.assertRaisesRegex(ValueError, "already a finished Studio build.*Choose your original.*Nothing was changed"):
+            preflight(finished, **options)
+        self.assertFalse(Path(str(disc) + ".out").exists())
+        preflight(finished, option_defaults=True)                       # an option that allocates nothing still goes on
+
     def test_older_venue_names_and_the_era_ball_refuse(self):
         from mod_editor.core import nfl2k5_moment_venues as venues, nfl2k5_era_ball as ball
         payload = self.scaleout_with_qb_accuracy()
         with patch.object(venues, "status", return_value="previous"):
-            with self.assertRaisesRegex(ValueError, "older Historical Anniversary venue names"):
+            with self.assertRaisesRegex(ValueError, "older Historical NFL Moments venue names"):
                 self.check(payload, espn25_more_moments=True, espn25_named_previews=True)
         with patch.object(venues, "status", return_value="retail"), patch.object(ball, "enabled", return_value=False), \
                 patch.object(ball, "image_status", return_value="applied"):

@@ -148,6 +148,8 @@ four_minute:
  * window, and the defense needs the ball back with time (estimate > 0 and t < estimate: about 2:55 when down 1 to 8,
  * 5:00 when down 9 or more). Above 120 s the native 0x207310 (offense must stop the clock, t <= 60) is always 0, so
  * the native poll would take the timeout: this path enters its tail 0x188722 with EDI pushed as the poll does.
+ * b82: not from 2:05 down to 2:00. The timeout comes 1.5 s after the whistle while the clock runs on, so it met the
+ * two-minute warning in one step; the original game then keeps the referee's camera for the warning's full 100 s.
  * Displaced: fld [eax+0x10]; fcomp [120]. The retail path resumes at fnstsw 0x18861D. */
 early_timeout:
     test esi, esi
@@ -169,9 +171,13 @@ early_timeout:
     je 4f                             /* tied: retail */
     push eax
     fld dword ptr [eax+0x10]
+.ifdef EARLY120
     fcomp dword ptr [c120]
+.else
+    fcomp dword ptr [c125]            /* b82: from 2:05 down the two-minute warning is about to come */
+.endif
     fnstsw ax
-    test ah, 0x41                     /* clock <= 120: retail gates */
+    test ah, 0x41                     /* clock <= 125: retail gates */
     pop eax
     jnz 4f
     mov ecx, esi
@@ -248,7 +254,7 @@ fg_late:
 /* ---- End-of-half kneel. Site 0x206F10, entry of the CPU kneel test (called by the native caller 0x20B180 and the
  * VIP situation key 0xF7010). Q2: kneel when the offense is on its own side (50 to 92 yards out), down 1 to 3, at
  * most 60 s left, its native estimate asks for no time (it is not trying to score), and the native kneel formula
- * (4 - defense timeouts - down) x play clock + current play clock + 15 > t holds. Other quarters: native. */
+ * (4 - defense timeouts - down) x play clock, plus the current play clock only while running, exceeds t. Other quarters: native. */
 half_kneel:
     cmp dword ptr [0xe602c4], 2
     je 1f
@@ -296,9 +302,17 @@ half_kneel:
     mov eax, dword ptr [eax+8]
     test eax, eax
     jz 8f
+    .ifdef BETA80
     mov ecx, 4
+    .else
+    push 4
+    pop ecx
+    .endif
     sub ecx, dword ptr [eax+4]        /* defense timeouts */
     sub ecx, ebx
+    .ifndef BETA80
+    js 8f                            /* spare defensive timeout can stop the current cycle too */
+    .endif
     mov dword ptr [esp+4], ecx
     fild dword ptr [esp+4]
     fmul dword ptr [0xe602ac]         /* native play-clock reset */
@@ -307,12 +321,20 @@ half_kneel:
     jnz 6f
     mov eax, dword ptr [0xe60294]
     fadd dword ptr [eax+0x10]         /* current play clock */
-6:  fadd dword ptr [c15]
+6:
+.ifdef BETA80
+    fadd dword ptr [c15]
+.endif
     fcomp dword ptr [esp]
     fnstsw ax
     test ah, 0x41                     /* formula <= t: no kneel */
     jnz 8f
+    .ifdef BETA80
     mov eax, 1
+    .else
+    push 1
+    pop eax
+    .endif
     jmp 9f
 7:  fstp st(0)
 8:  xor eax, eax
@@ -452,13 +474,42 @@ ot_window:
     ret
 4:  jmp late_time
 
+/* Site 0x20a6b0: native normally counts touchdowns as seven and recognizes a
+ * one-point remainder as a conversion. Any deficit that is a multiple of 8
+ * (8, 16, 24, ...) can be tied by that many touchdowns with two-point
+ * conversions, so such a step counts eight points: the native loop then needs
+ * ceil(deficit / 8) scores (16 is two, 24 three, 32 four). Beta 81's first
+ * revision (B81_SIXTEEN) recognized only 16 and stays assemblable so its
+ * installs upgrade in place. */
+.ifndef BETA80
+.global estimate_score
+estimate_score:
+.ifdef B81_SIXTEEN
+    cmp esi, -16
+    jne 1f
+.else
+    test esi, 7
+    jnz 1f
+.endif
+    inc esi
+1:  add esi, 7
+    inc ebx
+    cmp esi, -1
+    ret
+.endif
+
     .balign 4
 c600:   .float 600.0
 c300:   .float 300.0
 c120:   .float 120.0
 c60:    .float 60.0
 c40:    .float 40.0
+.ifdef BETA80
 c15:    .float 15.0
+.endif
 c0:     .float 0.0
 c4572:  .float 4572.0
 c8412:  .float 8412.48
+.ifndef EARLY120
+c125:   .float 125.0
+.endif

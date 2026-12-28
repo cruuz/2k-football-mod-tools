@@ -47,6 +47,7 @@ class PlanTests(unittest.TestCase):
 class RetailBuildTests(unittest.TestCase):
     def test_matte_then_glossy_round_trip_on_the_executable(self):
         from mod_editor.core import nfl2k5_helmet_finish as finish
+        from mod_editor.core import nfl2k5_trade_story_guard as guard   # b81: in every build without SportsCenter news
         retail = RETAIL_XBE.read_bytes()
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / "default.xbe"
@@ -60,7 +61,7 @@ class RetailBuildTests(unittest.TestCase):
             glossy = Path(folder) / "glossy.xbe"
             receipt = mod_build.build(mod_build.BuildPlan(str(matte), str(glossy), helmet_finish="glossy"))
             self.assertIn("helmet_finish", [step["step"] for step in receipt["steps"]])
-            self.assertEqual(glossy.read_bytes(), retail)
+            self.assertEqual(glossy.read_bytes(), guard.apply(retail)[0])
             self.assertEqual(source.read_bytes(), retail)
 
 

@@ -1,0 +1,145 @@
+{
+ "what": "real fantasy leaders, full PPR, regular season",
+ "made_by": "tools/fantasy_leaders/years.py",
+ "licence": "nflverse, CC-BY-4.0",
+ "fetched": "2026-12-24",
+ "size": 68997,
+ "sha256": "920f478ed46eacce762517187de6dfda769dd62b349315a41ccffdc52096b539",
+ "sources": {
+  "2025": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2025.csv",
+   "size": 881866,
+   "sha256": "05ef1679989aadcad46b7c85349034cc7599cf657f5949894d92c9c62603683d"
+  },
+  "2024": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2024.csv",
+   "size": 871799,
+   "sha256": "7bb2e183d27dc36a2f6fa86a203da8b1d18c71028dd82c4e93e2f1e3a0c2c155"
+  },
+  "2023": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2023.csv",
+   "size": 849680,
+   "sha256": "ab1233ef9e57e48de352029da64604532e8325bc73e9dee5e56eed070570617c"
+  },
+  "2022": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2022.csv",
+   "size": 877645,
+   "sha256": "4aaa32ba3ebb1d758bdf8f7f268c18812dc52cae76a33e5e74c902c518155837"
+  },
+  "2021": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2021.csv",
+   "size": 911213,
+   "sha256": "45b79c10e5cc86b3d9576952b174702abcf972b96ab59f0d256439f2d4606d1a"
+  },
+  "2020": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2020.csv",
+   "size": 870456,
+   "sha256": "f7fa29b1db5e3776d47c65098f1919fa01819bfa6c1256c71e890e462e5b80ce"
+  },
+  "2019": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2019.csv",
+   "size": 829724,
+   "sha256": "a5227013de1d37ec593d9182b0f3860af4d81d2029d02f98a3cdd40be56cc0b8"
+  },
+  "2018": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2018.csv",
+   "size": 828445,
+   "sha256": "7d9b227631d96943663e156e4cd98fd7b904e01ff16bdf935b4ab697f4224bef"
+  },
+  "2017": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2017.csv",
+   "size": 819229,
+   "sha256": "ecfec5919fea8f27e5b484f45dbac8464eedc597b4709cb7fac75373b34395a1"
+  },
+  "2016": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2016.csv",
+   "size": 815104,
+   "sha256": "fc9c76a154d2932977349839f87bb35e184ec3eed77c434ef1928c55b02aefa3"
+  },
+  "2015": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2015.csv",
+   "size": 810433,
+   "sha256": "89e9719d5988e1bafe95850377707add85c43fab15325bbb53a2f63344e8d60f"
+  },
+  "2014": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2014.csv",
+   "size": 811088,
+   "sha256": "11a190b46529b192b8297dd52a51bab3a0dffe8b66c204e7d0c58cab3013e90a"
+  },
+  "2013": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2013.csv",
+   "size": 786910,
+   "sha256": "71cdcfbdd79d4cc608bc2eecb551ce7475e489efa7dd8e753db5e9ced42132ef"
+  },
+  "2012": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2012.csv",
+   "size": 796241,
+   "sha256": "72866c76b79508b1d43e1dad1b0013e4406be66bc2537ba365e7c1fab9a4fa71"
+  },
+  "2011": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2011.csv",
+   "size": 791734,
+   "sha256": "9dd3ff2894f9d614246637901b42bad21eb15687bb9846343355ddcd3cbd5e0a"
+  },
+  "2010": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2010.csv",
+   "size": 797586,
+   "sha256": "384ac0c6cc67a82f7d83f611c79d34b02b240643dfecfc62391383ba48941659"
+  },
+  "2009": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2009.csv",
+   "size": 783118,
+   "sha256": "38d9a491a2b8c153da5d75a46859d1df6c3df2870e27f09cff4f3f5c380f39e2"
+  },
+  "2008": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2008.csv",
+   "size": 742867,
+   "sha256": "0ff3d7eb517313f6c28d0f90d7b1c44233072c363649a9d641c4a126793d24ab"
+  },
+  "2007": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2007.csv",
+   "size": 747839,
+   "sha256": "f49e80e75b30386b92a72de9a9383077aa677196a30af00ecd3c5239358a1c9f"
+  },
+  "2006": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2006.csv",
+   "size": 733872,
+   "sha256": "2af6db90ba5d3eaabfcb41b35df9e2b673e964e65293f6250483ebbd31f87b1c"
+  },
+  "2005": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2005.csv",
+   "size": 740902,
+   "sha256": "cf81877762cc70281c0483a576a619cbc156e8f2172da72452708aac23ddda35"
+  },
+  "2004": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2004.csv",
+   "size": 742245,
+   "sha256": "391db8d6d8af70c63435a9194f74ce220879b2b50ac4ed14a252f84cd234b771"
+  },
+  "2003": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2003.csv",
+   "size": 724892,
+   "sha256": "494eb1f79f34cc5ac479d7524bd58b2f160fb2b731de63ac2a1fef7f967f393c"
+  },
+  "2002": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2002.csv",
+   "size": 738796,
+   "sha256": "30761f3a1d0aaa8b44b7b13a8ab95665908d1fb31eacce11ec5fdf367f836212"
+  },
+  "2001": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2001.csv",
+   "size": 719373,
+   "sha256": "83a100c23ea7db44a87fccb6f2ca810113da2da8b3161facfd8f2d99e7f108e2"
+  },
+  "2000": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2000.csv",
+   "size": 713907,
+   "sha256": "be6c2c61bdd664701854592c3c9c3095be8e51388be6265aaac3d2c3dd737238"
+  },
+  "1999": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_1999.csv",
+   "size": 728676,
+   "sha256": "d04842bca20a3e31c50d678a44a945bf317ac964184601d686b0cfb9fa91aef5"
+  }
+ }
+}

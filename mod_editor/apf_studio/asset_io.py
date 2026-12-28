@@ -80,7 +80,7 @@ def _exclusive_copy(
     _require_audio_preview_not_cancelled(cancel_requested)
     destination = destination.expanduser()
     destination.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary_name = tempfile.mkstemp(
+    descriptor, temporary_name = platform_compat.temporary_file(
         prefix=f".{destination.name}.", suffix=".exporting", dir=destination.parent
     )
     temporary = Path(temporary_name)
@@ -1148,7 +1148,7 @@ class ApfAssetIO:
         report = progress or (lambda _completed, _total: None)
         destination = destination.expanduser()
         destination.parent.mkdir(parents=True, exist_ok=True)
-        descriptor, temporary_name = tempfile.mkstemp(
+        descriptor, temporary_name = platform_compat.temporary_file(
             prefix=f".{destination.name}.",
             suffix=".exporting",
             dir=destination.parent,

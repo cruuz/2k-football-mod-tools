@@ -272,5 +272,121 @@ class RefreshTests(unittest.TestCase):
             bad=copy.deepcopy(plan);mutation(bad)
             with self.assertRaises(ValueError):refresh.apply_body(raw,bad)
 
+    def test_injured_club_joiner_accepts_contract_initializer_rejoins_ir_and_replays(self):
+        raw=bytearray(self.body);offset=fixture.PLAYERS_OFF+2464*84
+        for field,target in [(0x10,0x68000),(0x14,0x68022)]:
+            raw[target:target+34]='****************'.encode('utf-16le')+b'\0\0'
+            struct.pack_into('<i',raw,offset+field,target-offset-field+1)
+        raw[offset+8]=1
+        plan=copy.deepcopy(self.plan)
+        plan['room_policy']='ir'
+        plan['identity_guards']=[g for g in plan['identity_guards'] if g[0]!=2464]
+        row=plan['players'][2464]
+        row.update(first='Christian',last='Kirk',birth_date='1996-11-18',new=True,gsis_id='00-0034775',
+                   status='RES',team=plan['teams'][0]['team'],ir_weeks=8,ir_injury='knee')
+        row['fields']={k:50 for k in rr.RATING_BYTE_ORDER}
+        row['fields'].update(position=3,jersey=1,height=71,weight=200,birth_year=1996,
+                             birth_month=11,birth_day=18,years_pro=9,photo_id=7100,
+                             contract_length=0,contract_remaining=0,contract_value=0,
+                             contract_type=0,contract_bonus=0,depth_rank=7,depth_side=7)
+        fields=dict(contract_value=60,contract_length=1,contract_remaining=1,contract_type=2,contract_bonus=0)
+        plan['contract_initializations']=[dict(index=2464,fields=fields,
+                                               source='https://example.org/minimum',
+                                               rule='Synthetic injured-joiner initializer')]
+        raw=with_templates(bytes(raw), rr.POSITIONS.index('WR'))
+        out,receipt=refresh.apply_body(raw,plan)
+        self.assertEqual(receipt['initialized_contracts'],1)
+        self.assertEqual(receipt['injured_reserve']['rejoined'],1)
+        self.assertEqual(receipt['injured_reserve']['to_free_agents'],0)
+        doc=rr.RosterDocument(out,scheme='one_pool',reference_year=2026)
+        p=doc.by_pool('primary')[2464]
+        self.assertEqual({k:p.record.get(k) for k in fields},fields)
+        self.assertIn(p.offset,doc.teams[0].slots)
+        self.assertNotIn(p.offset,doc.free_agents)
+        self.assertTrue(bool(p.record.values['unknown_20_high'] & 0x200))
+        replayed,rep_receipt=refresh.apply_body(out,plan)
+        self.assertEqual(replayed,out)
+        self.assertEqual(rep_receipt['initialized_contracts'],0)
+        # Clubless RES row or free-agent index in contract_initializations must still be refused
+        bad_clubless=copy.deepcopy(plan);bad_clubless['players'][2464]['team']=''
+        with self.assertRaises(ValueError):refresh.apply_body(raw,bad_clubless)
+        bad_fa=copy.deepcopy(plan);bad_fa['free_agents'].append(2464)
+        with self.assertRaises(ValueError):refresh.apply_body(raw,bad_fa)
+
+    def test_new_player_stale_numeric_pbp_id_syncs_to_jersey_and_replays_identically(self):
+        raw=bytearray(self.body)
+        for slot,pbp_in,jersey,want_pbp,last in (
+                (2464,9013,83,9083,'Valdes'),
+                (2465,1234,25,1234,'Eskridge')):
+            offset=fixture.PLAYERS_OFF+slot*84
+            base=0x68000+(slot-2464)*0x80
+            for field,target in [(0x10,base),(0x14,base+0x22)]:
+                raw[target:target+34]='****************'.encode('utf-16le')+b'\0\0'
+                struct.pack_into('<i',raw,offset+field,target-offset-field+1)
+            raw[offset+8]=1
+        plan=copy.deepcopy(self.plan)
+        plan['identity_guards']=[g for g in plan['identity_guards'] if g[0] not in (2464,2465)]
+        for slot,pbp_in,jersey,last in ((2464,9013,83,'Valdes'),(2465,1234,25,'Eskridge')):
+            row=plan['players'][slot]
+            row.update(first='Test',last=last,birth_date='1999-05-05',new=True,gsis_id=f'00-009{slot}')
+            row['fields']={k:50 for k in rr.RATING_BYTE_ORDER}
+            row['fields'].update(position=3,jersey=jersey,pbp_id=pbp_in,height=72,weight=200,
+                                 birth_year=1999,birth_month=5,birth_day=5,years_pro=3,photo_id=7100,
+                                 contract_length=1,contract_remaining=1,contract_value=23,
+                                 depth_rank=7,depth_side=7)
+            plan['teams'][0]['active'].append(slot)
+        raw=with_templates(bytes(raw), rr.POSITIONS.index('WR'))
+        out,receipt=refresh.apply_body(raw,plan)
+        doc=rr.RosterDocument(out,scheme='one_pool',reference_year=2026)
+        self.assertEqual(doc.by_pool('primary')[2464].record.get('pbp_id'),9083)
+        self.assertEqual(doc.by_pool('primary')[2465].record.get('pbp_id'),1234)
+        self.assertEqual(refresh.apply_body(out,plan)[0],out)
+
+    def test_roster1_refresh_update_initializes_injured_joiner_and_syncs_numeric_pbp(self):
+        from tools.b780 import roster1_refresh_update as rru
+        raw=bytearray(self.body)
+        for slot in (2464,2465):
+            offset=fixture.PLAYERS_OFF+slot*84
+            base=0x68000+(slot-2464)*0x80
+            for field,target in [(0x10,base),(0x14,base+0x22)]:
+                raw[target:target+34]='****************'.encode('utf-16le')+b'\0\0'
+                struct.pack_into('<i',raw,offset+field,target-offset-field+1)
+            raw[offset+8]=1
+        plan=copy.deepcopy(self.plan)
+        plan['contract_initializations']=[]
+        for r in plan['players']:
+            r.setdefault('team','')
+            r.setdefault('status','UFA')
+        for t in plan['teams']:
+            for i in t['active']:
+                plan['players'][i]['team']=t['team'];plan['players'][i]['status']='ACT'
+        t0=plan['teams'][0]['team']
+        plan['players'][2464].update(first='Injured',last='Joiner',new=True,team='',status='UFA',
+                                     gsis_id='00-0092464',fields={'position':3,'jersey':13,'pbp_id':9013,'years_pro':4})
+        plan['players'][2465].update(first='Jersey',last='Mover',new=True,team=t0,status='ACT',
+                                     gsis_id='00-0092465',fields={'position':3,'jersey':13,'pbp_id':9013,'years_pro':2})
+        with tempfile.TemporaryDirectory() as tmp:
+            rcsv=Path(tmp)/'roster.csv'
+            ccsv=Path(tmp)/'charts.csv'
+            rcsv.write_text(
+                'season,team,position,depth_chart_position,jersey_number,status,full_name,gsis_id,week\n'
+                f'2026,{t0},WR,WR,87,RES,Injured Joiner,00-0092464,12\n'
+                f'2026,{t0},WR,WR,83,ACT,Jersey Mover,00-0092465,12\n',
+                encoding='utf-8')
+            chart_lines=['dt,team,player_name,espn_id,gsis_id,pos_grp_id,pos_grp,pos_id,pos_name,pos_abb,pos_slot,pos_rank']
+            for t in plan['teams']:
+                chart_lines.append(f'2026-11-25,{t["team"]},Jersey Mover,1,00-0092465,1,Offense,1,Wide Receiver,WR,1,1')
+            ccsv.write_text('\n'.join(chart_lines)+'\n',encoding='utf-8')
+            updated,_=rru.update({'roster_refresh':plan},rcsv,ccsv,'2026-11-25',body=bytes(raw))
+        uplan=updated['roster_refresh']
+        by_idx={r['index']:r for r in uplan['players']}
+        self.assertEqual(by_idx[2465]['fields']['jersey'],83)
+        self.assertEqual(by_idx[2465]['fields']['pbp_id'],9083)
+        self.assertEqual(by_idx[2464]['fields']['jersey'],87)
+        self.assertEqual(by_idx[2464]['fields']['pbp_id'],9087)
+        init_ids={c['index'] for c in uplan['contract_initializations']}
+        self.assertIn(2464,init_ids)
+        self.assertIn(2465,init_ids)
+
 
 if __name__=='__main__':unittest.main()

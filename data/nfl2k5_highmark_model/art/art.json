@@ -6,56 +6,175 @@
     64,
     128
    ],
-   "sha256": "49bb67c8d717b1daff166b5e92781b47ce66dc81a0c304e1d4c9dc1902da8caa"
+   "sha256": "5ee4801d7ff097eed3caaa254f7d9d1bc21f67706cab63316d9640208d24a3a0"
   },
   "hm_seat_mid": {
    "size": [
     64,
     128
    ],
-   "sha256": "8b1c3511d9a6cd86821c573be94625acc38955bc3798a6c11071e25309698912"
+   "sha256": "6183398cfdf8c657629ff7cc4040f086adcc16352d99b1954b28bd8162e50873"
   },
   "hm_seat_back": {
    "size": [
     64,
     128
    ],
-   "sha256": "853f553c61022b046766109af53b4a46a971b821109afd9409675fc9cc30d00d"
+   "sha256": "8d76fe93aa7cfb07d9ed812e60cbe9ae90fdd06da7dd19ce80fcb37a1ba73355"
   },
   "hm_concrete": {
+   "size": [
+    32,
+    32
+   ],
+   "sha256": "6262c9aae5d9de12d508ff14ae42dfa26ebcfd812c3c1f98ad665ed022063caf"
+  },
+  "hm_shade": {
+   "size": [
+    32,
+    32
+   ],
+   "sha256": "096561899383770bdbe9bc82bf1f579c92f1c639b6468fb0d22c6265a3196250"
+  },
+  "hm_wall": {
+   "size": [
+    512,
+    128
+   ],
+   "sha256": "fb0fd2d3a8e646f904400e93e47be23eb582746a9d84e3ad327ca1f070e1c92e"
+  },
+  "LIGHT_hm_ribbon": {
+   "size": [
+    512,
+    32
+   ],
+   "sha256": "5d38e6b1e9014538404dc771603988afbe1c31a7b5545d5e1f42f064730afd9e"
+  },
+  "LIGHT_hm_ribbon_night": {
+   "size": [
+    512,
+    32
+   ],
+   "sha256": "cedc415deb6882cd84ce26f08638b912b1b12ca2c91069dfb1717f910fae5128"
+  },
+  "hm_soffit": {
+   "size": [
+    32,
+    32
+   ],
+   "sha256": "c63dd37d218462b0253f16b7b52c9f7e7b544c94bd9d14c87c627b23846cd832"
+  },
+  "hm_gobills": {
+   "size": [
+    512,
+    32
+   ],
+   "sha256": "8141a50caaf6e31475a785fbe5b9af2f1083932b215c17514c280867c97f92df"
+  },
+  "LIGHT_hm_press": {
+   "size": [
+    512,
+    128
+   ],
+   "sha256": "5ed2c1ce8439c2857cb64a9da150ef92525e97a3bef811bce31038da67d83fca"
+  },
+  "LIGHT_hm_lattice": {
    "size": [
     64,
     64
    ],
-   "sha256": "5eea8cb744867719adec94c6bcd9a5981251cd1afaa5317b102c1ac10ea21a7a"
+   "sha256": "a71d218e74b7e2fa0f0184e2d1ab5074dcd77524125274399cda3865b4b33fe0"
   },
-  "hm_wall": {
-   "size": [
-    256,
-    32
-   ],
-   "sha256": "2d1d5817282c06941e0889ee42bb57d06d9aa4ae151d0c93176ecf9016966f07"
-  },
-  "LIGHT_hm_ribbon": {
-   "size": [
-    256,
-    64
-   ],
-   "sha256": "9cff854d46e48065486ddee13d971de55eabc2467b6adcafd3dcba27ee4e1435"
-  },
-  "LIGHT_hm_glass": {
+  "LIGHT_hm_names": {
    "size": [
     128,
     64
    ],
-   "sha256": "bbcdea0203e8e0e11af0ff7aeaf035267bfc8f5a49cc7914ae5ce88e138fd083"
+   "sha256": "4c64f1b7f34f4b05f2cf5660b604ae299d347deca9114ba2072a07ffa42daa6e"
+  },
+  "LIGHT_hm_strip": {
+   "size": [
+    128,
+    32
+   ],
+   "sha256": "26768277c08da437a6ef25683551077c1f2594155f8c0467d366b5c5cdac6ff7"
+  },
+  "LIGHT_hm_highmark": {
+   "size": [
+    512,
+    64
+   ],
+   "sha256": "e218e1f099670ca748f9a1daf28b1045529e1984e1e30fb65ad8006a7d7d12f7"
+  },
+  "hm_pale": {
+   "size": [
+    32,
+    32
+   ],
+   "sha256": "252ebe2e69b3a3f15a390ae383e5f62c86ea3fee8b5ea33dfbd56785ecd28478"
+  },
+  "hm_rail": {
+   "size": [
+    32,
+    32
+   ],
+   "sha256": "d71ea39e0591a5e0fdcf28c87401343194eb2a4ea26cd6c3e4999fabfb340f7e"
+  },
+  "LIGHT_hm_flags": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "1adcf1dfea9739c52dde8e7a2fbd51cd39d43a80fc6f53abef99cc0672fd9273"
+  },
+  "LIGHT_hm_club": {
+   "size": [
+    128,
+    64
+   ],
+   "sha256": "c517986b56f439b88a8c281185e571be9a00502556d737371795bbf94fa002f9"
+  },
+  "LIGHT_hm_ledpanel": {
+   "size": [
+    128,
+    64
+   ],
+   "sha256": "ea9cb86fee94c73d16132c0f7424899f849f3d03a486346caee3f8b608fb462a"
+  },
+  "LIGHT_hm_partners": {
+   "size": [
+    128,
+    128
+   ],
+   "sha256": "0470a0f0857aa594cbbfb4e7ffb08e6a0636ed4982d61926ac9f514070c42764"
+  },
+  "hm_truss": {
+   "size": [
+    64,
+    16
+   ],
+   "sha256": "96088dcbc6c57948618fd8fef751ca57bbef5a6b7a0ce4b10c0967c2f5ec9802"
+  },
+  "hm_edge": {
+   "size": [
+    32,
+    16
+   ],
+   "sha256": "75ceae775cedccdf4e614b7df253251ec5e56ec2950a19450a2b0f5843e607a7"
+  },
+  "LIGHT_hm_glass": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "76db11d680ebdf255c1eb4cfb4f97fb4aa408c5acb070306e0f3fa260e970faf"
   },
   "LIGHT_hm_concourse": {
    "size": [
     128,
     64
    ],
-   "sha256": "9f4cb645d6a1e599a55f53e1cf9d85a40352ea42e2ccd90246e99d4bda7c38bb"
+   "sha256": "8f6db38140ece8fe04ef3559f4b71aec438f4f3b5c29256bfd894fbd41c7715e"
   },
   "hm_portal": {
    "size": [
@@ -73,45 +192,45 @@
   },
   "hm_black": {
    "size": [
-    64,
-    64
+    32,
+    32
    ],
-   "sha256": "8f144c53cd6084263cddc88fcc78aaa12a9c338782219443807af9d96d4768b2"
+   "sha256": "9b9d3c7f1d5918fd8091f9de1be5390fc6de30c24d1d5dc810b61c2ec3b44e19"
   },
   "LIGHT_hm_base": {
    "size": [
-    128,
-    64
-   ],
-   "sha256": "0766104b49999d4c367ffc17ab66303723fbc98552e7a2c6f6438d13e8bba4be"
-  },
-  "hm_roof_top": {
-   "size": [
     64,
     64
    ],
-   "sha256": "0a9958adc312b6a86228c25c06d6978e2685d740b8ff03a26c8bc124339025fe"
+   "sha256": "d5175301fe176c3e185e4f9e21b274c3931f83ba5b898b8f49d999889614a3ec"
+  },
+  "hm_roof_top": {
+   "size": [
+    32,
+    32
+   ],
+   "sha256": "0a64a338060ded12fa94e80d2e161249052596f6d51b2dce2b1072df8b09e37d"
   },
   "hm_roof_under": {
    "size": [
     64,
-    64
+    128
    ],
-   "sha256": "cbd41b05a13d17b12c1e6c1da97068a5f041d2c7218c3591544f391f78fca516"
+   "sha256": "c3a7d78e721d8207c0f5448b9b7446874bffefb394a236237b14562121f284e6"
   },
-  "LIGHT_hm_led": {
+  "hm_roof_under_night": {
    "size": [
     64,
-    16
+    128
    ],
-   "sha256": "caf146f89eb727f836b1fb2ebc3481b2edc4bc3e590406daa60301bd3278a662"
+   "sha256": "2d5ec16ca9d5a8488223e89d3459cf0be04fce896283bd1b0ecc1f54bb88122f"
   },
   "LIGHT_hm_lights": {
    "size": [
     64,
     32
    ],
-   "sha256": "f216ec3e90e15ddc0770d53dd2100f59ce23ca171cfb3a0bcfee7d725550d5b0"
+   "sha256": "dce10a8d5478fd75c02d105903cc86274bdfe2f5a593e0197b69b92df225e6d1"
   },
   "LIGHT_hm_finline": {
    "size": [
@@ -122,108 +241,108 @@
   },
   "hm_facade": {
    "size": [
-    128,
-    128
-   ],
-   "sha256": "17067a090e8cfbfe2887d854845426856062f8a4db07b73a7234e72cef25d266"
-  },
-  "hm_brick": {
-   "size": [
     64,
     64
    ],
-   "sha256": "08cc2cb96b5930b1a313d91cda487e733984eeaa1b337154d7ee1170776a2d90"
+   "sha256": "61d3f2a3fd92c3a672477da1c07c5704dd14f62cba95180d7d697720da265d3e"
   },
   "LIGHT_hm_entry": {
    "size": [
     64,
     64
    ],
-   "sha256": "bb3fbf6349767d2a2fa38c5265c57cde332e3f710edeb94f673ac2440fea24fc"
+   "sha256": "d550e947f81ece8697ca555ea90f05a021823490d73b466d3b1fb9e21ce7a7c3"
   },
   "hm_letters": {
    "size": [
     256,
     64
    ],
-   "sha256": "97288daa30d3e477de4e41e58da4aeee12e4be4df6481499afe454b9e0718159"
+   "sha256": "180e91717ea018f47f241011d6b4c0cd726109bc543cb3721c0c396cf31d7152"
   },
   "hm_letters_out": {
    "size": [
-    256,
+    128,
     64
    ],
-   "sha256": "46c99a41b7f0fb039f76efbfc470b75e52a7bc5ea1464474d1170b9145d67bb8"
-  },
-  "hm_letters_back": {
-   "size": [
-    64,
-    16
-   ],
-   "sha256": "04b96e0b1d38d199a7f19aa2ca1052d8b6cfca79b4765003912ccb4f3a71181b"
+   "sha256": "d42a262387da049fecafe5a470badd83e231a0fe5f2e8d269222eb71c338c088"
   },
   "hm_logo": {
    "size": [
     128,
     64
    ],
-   "sha256": "61d5fdf5d476dbd61ebfbfac83f4929b071b65f35eb88553b7ad735c7492ff2f"
+   "sha256": "21559fc1ca5e598c0f51017c0bf0b25225654bb9c64bc1d32092719e6a6633ad"
   },
-  "LIGHT_hm_board_panel": {
-   "size": [
-    256,
-    64
-   ],
-   "sha256": "ab34aa2b06f9146f5d1784a558c47b590abb0073742f3e32e11a27190363970b"
-  },
-  "hm_plaza": {
+  "LIGHT_hm_base_night": {
    "size": [
     64,
     64
    ],
-   "sha256": "a1ae67fc6c7fb75b05ccbed891f0bda99363d8f04a7d1dca3673f74beee906d0"
+   "sha256": "afe41aa376a42310dc07eec1c99d63754de7f940faa0526a75a757ea9948f6c1"
+  },
+  "LIGHT_hm_entry_night": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "9539cbcaf9a3cb7e03398b9c5a50a58b23cdb9c2d02ba6c6f445d04daada65a5"
+  },
+  "LIGHT_hm_gate_night": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "7c1a28949f3707a4279037f3e426b688a0a6232f9e90a1a15969116e38af75b9"
+  },
+  "hm_ground_night": {
+   "size": [
+    128,
+    128
+   ],
+   "sha256": "6f9707e4e15972191d4d4ab5195dce00d0019956bb484079f5f360bc729f5e0a"
+  },
+  "hm_letters_white": {
+   "size": [
+    128,
+    64
+   ],
+   "sha256": "5f2557cfb0f649a94a03619c6313d26c65a44521b704c919791527f853a50583"
+  },
+  "hm_band": {
+   "size": [
+    32,
+    64
+   ],
+   "sha256": "e55b93104e1de27afc80b0458ff78cc6ec0707e17fdb07016ecc859f0ac4bb95"
+  },
+  "LIGHT_hm_gate": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "97e9024f9c6fc6358cead3e685f87e6157cd0aa4349acc0f5cd3c818b3698fe2"
   },
   "hm_ground": {
    "size": [
-    64,
-    64
+    128,
+    128
    ],
-   "sha256": "2280e0155d627102d78587daaa9b5296aa227d6672859be7bb677dadfdef1a3c"
+   "sha256": "9573f1d27dd3980f37bed6f3892acad9c0e02f0551c0416c295943a4915abae4"
   },
-  "hm_asphalt": {
+  "hm_minifield": {
    "size": [
     64,
-    64
+    32
    ],
-   "sha256": "2ae7fa7141d3ffeeed2e5f7ceab976a1a0cb5e7cbfd060a08d4a503774103e48"
+   "sha256": "eacd191c58c5c2d1a78d86ad82c5f1f4e4026caca5c037e3cbdeac3a2ab34591"
   },
   "hm_dirt": {
    "size": [
-    64,
-    64
+    32,
+    32
    ],
-   "sha256": "5d2d4c9bf4810b5a976daca1488af2778133fc6237430b5a4d2447aa5a1e1cf5"
-  },
-  "hm_road": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "1667373b540062050eb2f12437221f5638d47a06e44fae54d58137a7e9fd94d8"
-  },
-  "hm_building": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "527dc2e0db29d4656c00f8bd230796514537d9de6ce1cad814ddf95d465c874d"
-  },
-  "hm_trees": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "4f3ad3a3bc1f9fc3f0328b4eb52c30272f86480916e4102134ea3ca0827debc1"
+   "sha256": "ccdd1b4f8e171dcab3ab9759e62b5fedbf36abe33e4f55bded52a8cc1aab0775"
   },
   "field/hm_grass": {
    "size": [

@@ -282,7 +282,9 @@ class TheTailAfterTheLastMoveIsLabelledAndAlive(CompactionFixture):
         end = next(i for i in range(start, len(self.events)) if self.events[i][:2] == ("fsync", "end"))
         during = [e for e in self.events[start:end] if e[0] == xc.LABEL_FLUSH]
         self.assertGreaterEqual(len(during), self.PULSES, "the helper keeps reporting for as long as fsync runs")
-        self.assertEqual(self.events[end + 1][0], xc.LABEL_VERIFY, "the read-back follows the flush directly")
+        # the helper may be in the middle of one last report when the flush returns; it is joined before the read-back
+        after = [e for e in self.events[end + 1:end + 3] if e[0] != xc.LABEL_FLUSH]
+        self.assertEqual(after[0][0], xc.LABEL_VERIFY, "the read-back follows the flush directly")
         self.assertFalse([t for t in threading.enumerate() if t.name == "compaction-progress"],
                          "no helper thread outlives the flush")
 
@@ -399,17 +401,21 @@ class ThePublishWaitsForAScannerToo(unittest.TestCase):
     def test_refusals_that_waiting_cannot_cure_are_not_retried(self):
         for error in (PermissionError(13, "read-only folder"), FileExistsError(17, "exists"), self.refusal(183)):
             with self.subTest(error=repr(error)):
-                with mock.patch.object(image_use, "publish_no_replace", side_effect=error):
+                with mock.patch.object(image_use, "publish_no_replace", side_effect=error), \
+                        mock.patch.object(image_use, "_link", side_effect=OSError("refused")), \
+                        mock.patch.object(image_use, "_copy_beside", side_effect=OSError("refused")):
                     with self.assertRaises(type(error)):
                         image_use.publish_image(self.staging, self.target, None)
                 self.assertEqual(self.sleeps, [])
 
     def test_it_gives_up_with_a_plain_sentence_and_keeps_the_staged_disc(self):
-        with mock.patch.object(image_use, "publish_no_replace", side_effect=self.refusal(32)):
+        with mock.patch.object(image_use, "publish_no_replace", side_effect=self.refusal(32)), \
+                mock.patch.object(image_use, "_link", side_effect=self.refusal(32)), \
+                mock.patch.object(image_use, "_copy_beside", side_effect=self.refusal(32)):
             with self.assertRaisesRegex(ValidationError, "Windows is still holding the finished disc open.*disc.iso.*"
                                                          "Nothing was published"):
                 image_use.publish_image(self.staging, self.target, None)
-        self.assertEqual(len(self.sleeps), image_use.PUBLISH_HELD_ATTEMPTS - 1)
+        self.assertEqual(len(self.sleeps), image_use.PUBLISH_HELD_ATTEMPTS - 1 + image_use.KEEP_ROUNDS)
         self.assertGreaterEqual(image_use.PUBLISH_HELD_ATTEMPTS * image_use.PUBLISH_HELD_WAIT_SECONDS, 60)
         self.assertTrue(self.staging.exists() and not self.target.exists())
 
@@ -419,8 +425,8 @@ class TheBuildTabsTimeEstimateCountsTheCurrentStepOnly(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt5.QtCore import QCoreApplication
-        cls.app = QCoreApplication.instance() or QCoreApplication([])
+        from PyQt5.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
 
     def test_estimate_restarts_with_each_step(self):
         from mod_editor.gui.build_panel_qt import _Task
@@ -493,7 +499,13 @@ class TheWholeBuildNeverGoesQuietAfterTheLastMove(unittest.TestCase):
         self.assertEqual(events[last_move][1], events[last_move][2])
         self.assertEqual(labels[last_move + 1], xc.LABEL_FLUSH,
                          "after the last counted unit the very next report names what the drive is doing")
-        self.assertEqual(labels[last_move + 2], xc.LABEL_VERIFY)
+        # An fsync longer than xc.PULSE_SECONDS repeats the flush report by design (_pulse); on a busy drive the battery
+        # saw that. What must follow the flush, however many pulses it took, is the verify step.
+        after = last_move + 1
+        while labels[after] == xc.LABEL_FLUSH:
+            after += 1
+        self.assertTrue(all(events[i] == (xc.LABEL_FLUSH, 0, 0) for i in range(last_move + 1, after)))
+        self.assertEqual(labels[after], xc.LABEL_VERIFY)
 
 
 if __name__ == "__main__":

@@ -52,7 +52,7 @@ class SettingsModelTests(unittest.TestCase):
         for name, _, _ in mc.LIGHT_TABLES:
             retail = mc._retail_table(name)
             self.assertEqual(mc.modern_table(retail, zero), retail)
-            r, h, o = (mc.read_rig(mc.modern_table(retail, d)) for d in (zero, half, one))
+            r, h, o = (mc.read_rig(mc.modern_table(retail, d, calm=False)) for d in (zero, half, one))      # the rig itself; OVERHEAD_CALM comes on top
             self.assertNotEqual(mc.modern_table(retail, half), mc.modern_table(retail, one), name)
             self.assertAlmostEqual(h['ambient_intensity'], (r['ambient_intensity'] + o['ambient_intensity']) / 2, places=5, msg=name)
             for (rc, ri), (hc, hi), (oc, oi) in zip(r['lights'], h['lights'], o['lights']):
@@ -77,8 +77,9 @@ class SettingsModelTests(unittest.TestCase):
         doc = full()
         pins = {r['name']: r for r in mc._pins()['light_tables']}
         night = mc._retail_table('night_indoor')
-        self.assertEqual(mc.sha(mc.modern_table(night, full())),
+        self.assertEqual(mc.sha(mc.modern_table(night, full(), calm=False)),
                          '18c6d914b12edc22d092cea97b7839d4f4611e23b5a898cbceeb4d74222b9fb9', 'the full-strength night rig is the approved v2.1 table')
+        # beta 81: the players' table is that rig with less light from straight above, so that shoulder numbers keep their colour
         self.assertEqual(pins['night_indoor']['applied_sha256'], mc.sha(mc.modern_table(night)), 'default pins are built at the default strength')
         self.assertEqual(len(mc._pins()['bundles']), 477)
         for name, expected, strengths, shadow, target in (

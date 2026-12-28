@@ -69,7 +69,11 @@ WHAT THIS PROGRAM DOES AND DOES NOT DO
     obtained disc or disc image.
   - It never writes to your original disc image. Edits are always written to
     a copy, and every change is verified byte for byte afterwards.
-  - It does not connect to the internet, and it collects nothing about you.
+  - It sends nothing about you or your game. When it starts, it asks GitHub
+    whether there is a newer version; you can turn that off in its Help menu.
+    Beyond that it downloads only what you tell it to, such as an update or
+    the SOFTDRINK 2K28 patch (about 2 GB).
 
-Uninstalling removes everything it installed. You will find it in the normal
-Windows "Apps & features" list.
+Uninstalling removes everything this installer put on your computer. Your
+projects, your discs and the files the program saved in your user folder stay.
+You will find it in the normal Windows "Apps & features" list.

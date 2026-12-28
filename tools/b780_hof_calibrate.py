@@ -113,36 +113,45 @@ PINS_WIKI = {
     'probowl_2025': {'title': '2026 Pro Bowl Games', 'revision': 1378060126, 'sha256': 'b18deb8bc8943f70ccc2a0df592ea6af8c050a0a3bda1d5ec251a74252bf6f60'},
 }
 
+# b81 awards lane (2026-11-25): stats_player_reg_2001..2025 re-pinned to the current public nflverse release. The files
+# first pinned here were lost with a deleted scratch folder and nflverse has regenerated them since; rebuilding the
+# dataset with the current files leaves every stat column of every row unchanged (the differences are negligible).
+# b81 def-credit (2026-11-29, LATER_TRIAGE AW9): draft_picks and roster_2026, whose first pins named files that are lost too,
+# are frozen at the public files fetched 2026-11-25 15:59 EST (b81/fixtures/nflverse, PROVENANCE.txt). With them the dataset
+# has 624 rows: Brandon McManus and Tre'Davious White are on 2026 rosters (still playing, out), Johnny Hekker retired (in),
+# Justin Tucker is active again (kept, active 1: never seeded). The rule is unchanged: ``evaluate`` reads the same on both
+# datasets (recall 47/55 and 49/57, false positives 12/239 and 14/262); the v0.8 roster check puts Hekker on the game roster,
+# so the 25 seeds are the same and only the removed list changes.
 PINS_NFLVERSE = {
     'games': {'file': 'games.csv', 'sha256': 'dcad503d5395076fd5d54b44e7b2253970224bda8d6b14a3ccfd05021b75bb3a', 'extract': 'postseason through 2025: season, type, teams, scores, starting QB ids', 'url': 'https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv'},
-    'draft_picks': {'file': 'draft_picks.csv', 'sha256': 'cc35472c1b12b58ea9588e2174dfd92b3cd02cf6b4fc8d31cb9757a4ea3e5f9f', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/draft_picks/draft_picks.csv'},
+    'draft_picks': {'file': 'draft_picks.csv', 'sha256': 'd00ba47cd95779481237ab434e16fa5c882663ee3387adfaac984a2a74499734', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/draft_picks/draft_picks.csv'},
     'stats_player_reg_1999': {'file': 'stats_player_reg_1999.csv', 'sha256': 'ea3f2092fcc04fa9141ef0976d51eec9e9f8f2448786605a3de03aa89837fc76', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_1999.csv'},
     'stats_player_reg_2000': {'file': 'stats_player_reg_2000.csv', 'sha256': '955a8b895920a2b01ecf02cb1eb29c2df7a9385c5e11385ae09107963dc0cf9a', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2000.csv'},
-    'stats_player_reg_2001': {'file': 'stats_player_reg_2001.csv', 'sha256': 'dfa161eb8a851c8cc3ff0088f24810daf47db4f098c3d920a60836cd7312bf4a', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2001.csv'},
-    'stats_player_reg_2002': {'file': 'stats_player_reg_2002.csv', 'sha256': 'd81c84f3694d8e3e5f228a854aa3caf72d9eeb52f4eb1d312f47d5cbc40d47d4', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2002.csv'},
-    'stats_player_reg_2003': {'file': 'stats_player_reg_2003.csv', 'sha256': 'b25c71e80850a9b9abd1147eb073bd196b32f4a4ae83d2d2702abc83b0f147d3', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2003.csv'},
-    'stats_player_reg_2004': {'file': 'stats_player_reg_2004.csv', 'sha256': 'e8c8353a2826e5cab14dc27c20cae9286bd671c6ddf7e0cf4eb244a07459d84b', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2004.csv'},
-    'stats_player_reg_2005': {'file': 'stats_player_reg_2005.csv', 'sha256': '09968f4edcb50292741e1b3815e76a1e0d08ea97af5e697f2846b97085db733a', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2005.csv'},
-    'stats_player_reg_2006': {'file': 'stats_player_reg_2006.csv', 'sha256': 'e2489849c95d875326e73da0916550e73fe5393216423120b84560b93cc09979', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2006.csv'},
-    'stats_player_reg_2007': {'file': 'stats_player_reg_2007.csv', 'sha256': '40545c443bdf4020d522b740f7ad16e441f23d08a7d726729e9b2be035366793', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2007.csv'},
-    'stats_player_reg_2008': {'file': 'stats_player_reg_2008.csv', 'sha256': '1f79617f3448b0467e9cb4a1d73d171adb0f4fa8df92969d96c70030632d0c55', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2008.csv'},
-    'stats_player_reg_2009': {'file': 'stats_player_reg_2009.csv', 'sha256': '1d18048fed34be4faf476b07de46f4c158e419e03cfb12deb54b93cc26fdd130', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2009.csv'},
-    'stats_player_reg_2010': {'file': 'stats_player_reg_2010.csv', 'sha256': 'a0ea4f139f49cb0542a2f74a4a72a2a72a8eee37f80c81f073d878abc97159b8', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2010.csv'},
-    'stats_player_reg_2011': {'file': 'stats_player_reg_2011.csv', 'sha256': 'f8a8e44ccf198570e3c1b05b7dd1430c7d05bdd977dd85a42398b3e97013dff4', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2011.csv'},
-    'stats_player_reg_2012': {'file': 'stats_player_reg_2012.csv', 'sha256': '6cdfbf3b291cf1349b33fe8e90542d8ae54cca3726769866f94feaf866b329b5', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2012.csv'},
-    'stats_player_reg_2013': {'file': 'stats_player_reg_2013.csv', 'sha256': '342fd27eef619a2aec4a74abf8f689e6b14fab526ae1300095b2654a3981882b', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2013.csv'},
-    'stats_player_reg_2014': {'file': 'stats_player_reg_2014.csv', 'sha256': '9f7aee274dddd6b27ec66ae493507aebf5779ed81d4735a53b87bbf28030f7a1', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2014.csv'},
-    'stats_player_reg_2015': {'file': 'stats_player_reg_2015.csv', 'sha256': '91cc6edbfe16bdc08c680c58ea6d8525c6b7668ef9b94ebdcc6ef9156fcd92d0', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2015.csv'},
-    'stats_player_reg_2016': {'file': 'stats_player_reg_2016.csv', 'sha256': '17063fa01736c41b30ffbb15a284f64611fd8a517bfae5d4cdb0ebb19da78801', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2016.csv'},
-    'stats_player_reg_2017': {'file': 'stats_player_reg_2017.csv', 'sha256': 'ee3ed8e1b9f7998b7b7b43ec1139e1d69186818ad3e2ce100e4467f163f1ca3c', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2017.csv'},
-    'stats_player_reg_2018': {'file': 'stats_player_reg_2018.csv', 'sha256': '8d66bc2dde26951038f6cb68edfcc9082c36423ec7df8185aa7b1b61906c866b', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2018.csv'},
-    'stats_player_reg_2019': {'file': 'stats_player_reg_2019.csv', 'sha256': '324b77e6027839c15bad5d32a6d83d07f998e71e0a1e682a37543efeb5219064', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2019.csv'},
-    'stats_player_reg_2020': {'file': 'stats_player_reg_2020.csv', 'sha256': 'ac90bb97fd0cb8f8ae7783226c50f5db64bb375e99eaedbd32e97b8b16cf1a94', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2020.csv'},
-    'stats_player_reg_2021': {'file': 'stats_player_reg_2021.csv', 'sha256': '2edb2190fa41c92eed8e997c0ba1ff6c737a0fe6d996129487fe34cb63264c6f', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2021.csv'},
-    'stats_player_reg_2022': {'file': 'stats_player_reg_2022.csv', 'sha256': 'af2d534b208af43d4b17bcba242dc949f2d40b367253f78c882c19eee9dfc937', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2022.csv'},
-    'stats_player_reg_2023': {'file': 'stats_player_reg_2023.csv', 'sha256': '0cc79526a678907817713a7f603b75c4424a1cd4dfc98daa2b3018af80312b9c', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2023.csv'},
-    'stats_player_reg_2024': {'file': 'stats_player_reg_2024.csv', 'sha256': 'fbad4e9f1b892e3870a51a4eea808d692cde14ed6dbacd67cce3a0def8ddcbaa', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2024.csv'},
-    'stats_player_reg_2025': {'file': 'stats_player_reg_2025.csv', 'sha256': 'aaa8559478dd8d58569c93e278239e70e9411e79ee649c99d8d506030cd42b12', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2025.csv'},
+    'stats_player_reg_2001': {'file': 'stats_player_reg_2001.csv', 'sha256': '13cf69d19df9631fde8d9bc8bfa2ae9722a0306bddc7c4260592840b678db511', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2001.csv'},
+    'stats_player_reg_2002': {'file': 'stats_player_reg_2002.csv', 'sha256': 'ca103f8da65ffc83ae6eb46776e84c88123f0273eadd1991c0a0551c63dea403', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2002.csv'},
+    'stats_player_reg_2003': {'file': 'stats_player_reg_2003.csv', 'sha256': '52549f658f3975963c56985528113beb3d55150c98eb86878da4ff004e720de9', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2003.csv'},
+    'stats_player_reg_2004': {'file': 'stats_player_reg_2004.csv', 'sha256': '25df786b6d1f117285ca0277bfc8c7ec95b4b7a1dd4c74d050c76b5984325404', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2004.csv'},
+    'stats_player_reg_2005': {'file': 'stats_player_reg_2005.csv', 'sha256': 'dd11ee7385f4a106b814deedd6d7bf04784cc66097a214914b3afc41805109a3', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2005.csv'},
+    'stats_player_reg_2006': {'file': 'stats_player_reg_2006.csv', 'sha256': '4fbf05d6d98d8f862929134766eaa4c6164474beeb1182c150398e0f816739cc', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2006.csv'},
+    'stats_player_reg_2007': {'file': 'stats_player_reg_2007.csv', 'sha256': 'c5c687b89140c9bcf539ba2ce7a603d475367bd5888c2ddee972389b30a746bb', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2007.csv'},
+    'stats_player_reg_2008': {'file': 'stats_player_reg_2008.csv', 'sha256': 'f50f1aef0facccf17669782b98bf6d1d51472d2450c4736a67c847d1e8ab7fac', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2008.csv'},
+    'stats_player_reg_2009': {'file': 'stats_player_reg_2009.csv', 'sha256': '9831c483f7a59632bcdad011a9d4d424d43fab7c48bee737287f53bc3a34233e', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2009.csv'},
+    'stats_player_reg_2010': {'file': 'stats_player_reg_2010.csv', 'sha256': 'faea968204614f16247ac8d75cd437ce98fb285822136598f517a5a1f9a48f30', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2010.csv'},
+    'stats_player_reg_2011': {'file': 'stats_player_reg_2011.csv', 'sha256': 'dff199848635274ccfa1145b6e45b39be88dadc4919bb6d2e5f070938956b998', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2011.csv'},
+    'stats_player_reg_2012': {'file': 'stats_player_reg_2012.csv', 'sha256': 'a353f6e9d5191778ec79fffb78327a7d2d94bf039913bb06c59761344a077e59', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2012.csv'},
+    'stats_player_reg_2013': {'file': 'stats_player_reg_2013.csv', 'sha256': 'fc527e9fd3be8b2b2bda9598352aa65c911f44d14c18e8767c2dbb6c3c926a51', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2013.csv'},
+    'stats_player_reg_2014': {'file': 'stats_player_reg_2014.csv', 'sha256': '47708b80fb9e063c7056cad461bf031258a682048b19063282f5ef8f829ab554', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2014.csv'},
+    'stats_player_reg_2015': {'file': 'stats_player_reg_2015.csv', 'sha256': '0fa5d709ead79f7f6077bcceb9256f73d1c472e43bad7a6a5e80afc29c16fc80', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2015.csv'},
+    'stats_player_reg_2016': {'file': 'stats_player_reg_2016.csv', 'sha256': '257d4324e539b7fb0f74007c22281c34a575cd1134374fff769f4740c720a7ea', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2016.csv'},
+    'stats_player_reg_2017': {'file': 'stats_player_reg_2017.csv', 'sha256': 'b8081a4428a65b67a7db0170e22e88e1571f00c38586ceff9ffc6bee3da4f50a', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2017.csv'},
+    'stats_player_reg_2018': {'file': 'stats_player_reg_2018.csv', 'sha256': '728c7849b4794392a783201b77c83c358ffb6e691ed35329bab9f8e442eb004e', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2018.csv'},
+    'stats_player_reg_2019': {'file': 'stats_player_reg_2019.csv', 'sha256': 'a8cb0d08eb701e688ad00f749f0e7ecc9d99ac64b7eb534cc50920d1df32546c', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2019.csv'},
+    'stats_player_reg_2020': {'file': 'stats_player_reg_2020.csv', 'sha256': '387725144b044835c67c91a15c4e47f3b36def94fca5cc105c59e93b105e7b70', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2020.csv'},
+    'stats_player_reg_2021': {'file': 'stats_player_reg_2021.csv', 'sha256': '61e2eb2f6efd16678ddd1612f09bb5f9ae22508132d0c74ec0e69b15c284d84a', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2021.csv'},
+    'stats_player_reg_2022': {'file': 'stats_player_reg_2022.csv', 'sha256': 'ccdf697fa110cc0f5826e34984fcee60529acf84f12713e595fcd5e474591b33', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2022.csv'},
+    'stats_player_reg_2023': {'file': 'stats_player_reg_2023.csv', 'sha256': '0afceec32f0ae1ab35f96a90b7958bdc30c68b3c43f94294ef94e5aea0e94ff8', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2023.csv'},
+    'stats_player_reg_2024': {'file': 'stats_player_reg_2024.csv', 'sha256': '621f85a4cdd8c80b13d8cb72a703ca852a48099f06f8378b8b29e00230b48ce8', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2024.csv'},
+    'stats_player_reg_2025': {'file': 'stats_player_reg_2025.csv', 'sha256': 'b9d0a108ba6b94f9821f84a0944dadc74fe0fe095b1bda9a3db98f48aba819c7', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2025.csv'},
     'roster_2000': {'file': 'roster_2000.csv', 'sha256': 'c4b205ea7b5506c72ba38f246b7e812ffedc9612e320a4099f5c57ec26d0e30f', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2000.csv'},
     'roster_2001': {'file': 'roster_2001.csv', 'sha256': '33f2579b74b295f60186a5cc988f8b0292e0f9a302eeb20ce2e47ee90f40b445', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2001.csv'},
     'roster_2002': {'file': 'roster_2002.csv', 'sha256': 'a08b5d5fe070c0819bc27ac15ca3d47c7b2dd504fbd6c62d34e00c16a082021a', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2002.csv'},
@@ -169,7 +178,7 @@ PINS_NFLVERSE = {
     'roster_2023': {'file': 'roster_2023.csv', 'sha256': 'f98283e6ef420babc597092b5483109a4570f9b5f63b7bfcce69643290960b6c', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2023.csv'},
     'roster_2024': {'file': 'roster_2024.csv', 'sha256': '97721aa9092edb15c1357f2dac359dba72f63c81cc0e69408c65c229c91f50c1', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2024.csv'},
     'roster_2025': {'file': 'roster_2025.csv', 'sha256': '531ee5de386037bb17de3e3e3d50f7b4ed08789526bbaae9876fdd3dfb4d04ad', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2025.csv'},
-    'roster_2026': {'file': 'roster_2026.csv', 'sha256': 'ec6ad3959ea0846ab9badcf6aeff7a6c2dc83cd24070bbf6ce255b9112cb596a', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2026.csv'},
+    'roster_2026': {'file': 'roster_2026.csv', 'sha256': '268f7fad9c0e9cea3950824f8dd2ec86045624b62028660651f5c29bfb17de3b', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2026.csv'},
 }
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -484,6 +493,22 @@ def _read_csv(path: Path) -> list[dict]:
         return list(csv.DictReader(stream))
 
 
+def main_club(gsis: str, seasons: Mapping, roster_club: Mapping) -> str:
+    """The club of most of a man's career, as the league history counts one who retires in the game: the most seasons played, then the
+    most games, then the later club. ``seasons``: gsis -> year -> his row of the statistics files; ``roster_club``: (gsis, year)
+    -> team, for a lineman's or punter's years without such a row."""
+
+    tally = collections.defaultdict(lambda: [0, 0, 0])
+    for year in range(FIRST_STATS, LAST_STATS + 1):
+        row = seasons.get(gsis, {}).get(year)
+        club = TEAM_NICKNAME.get(row["recent_team"] if row else roster_club.get((gsis, year), ""), "")
+        if club:
+            tally[club][0] += 1
+            tally[club][1] += int(_num(row["games"])) if row else 0
+            tally[club][2] = year
+    return max(tally, key=lambda club: tally[club]) if tally else ""
+
+
 def build_dataset(cache: Path) -> dict:
     """Rebuild the calibration dataset from the pinned inputs in ``cache`` (see ``fetch``). Deterministic."""
 
@@ -593,11 +618,13 @@ def build_dataset(cache: Path) -> dict:
         for r in _read_csv(cache / f"stats_player_reg_{year}.csv"):
             if r["season_type"] == "REG":
                 seasons[r["player_id"]][year] = r
-    roster_rows = {}
+    roster_rows, roster_club = {}, {}
     for year in range(2000, 2027):
         for r in _read_csv(cache / f"roster_{year}.csv"):
             if r["gsis_id"]:
                 roster_rows[r["gsis_id"]] = r                      # the latest year wins (files are read in order)
+                if r["status"] in ("ACT", "INA"):                  # a year on the injured list alone is none he played
+                    roster_club[r["gsis_id"], year] = r["team"]
     active = {r["gsis_id"] for r in _read_csv(cache / "roster_2026.csv") if r["gsis_id"] and r["status"] in ACTIVE_STATUS}
 
     # ---- honors from the pinned pages for players who were never drafted (All-Pro by table, Pro Bowl by name presence)
@@ -659,11 +686,6 @@ def build_dataset(cache: Path) -> dict:
                        for r in per_year.values())
 
     # ---- club, birth date and the active flag for the recent seasons
-    def last_club(c):
-        per_year = seasons.get(c["gsis"], {})
-        team = per_year[max(per_year)]["recent_team"] if per_year else ""
-        return TEAM_NICKNAME.get(team, "")
-
     out_rows, excluded = [], collections.Counter()
     excluded_max = 0
     for c in sorted(everyone, key=lambda c: (c["last"], c["name"], c["gsis"])):
@@ -683,7 +705,7 @@ def build_dataset(cache: Path) -> dict:
                 excluded_max = max(excluded_max, s)
             continue
         recent = c["last"] >= 2016
-        club = last_club(c) if recent else ""
+        club = main_club(c["gsis"], seasons, roster_club) if recent else ""
         r = roster_rows.get(c["gsis"]) if recent else None
         out_rows.append([c["name"], GAME_POSITION.get(c["pos"], c["pos"]), group, c["first"], c["last"], c.get("class", 0) if c["hof"] else 0,
                          c["src"], c["games"], c["ptd"], c["rtd"], c["ryds"], c["recy"], c["rectd"], c["sack2"], c["dint"], c["fgm"],
@@ -761,6 +783,7 @@ DEFINITIONS = {
     "group": "QB RB WR TE OL DL LB DB K P",
     "active": "1 when the player has a 2026 roster row with status ACT, RES, DEV or EXE (RET and CUT rows are not active)",
     "club birth gsis": "only for last season 2016 and later (the seed candidates need them)",
+    "club": "the club of most of his career: most seasons played, then most games, then the later one",
 }
 
 
@@ -961,10 +984,13 @@ def read_game_roster(image: Path | str) -> dict:
     from mod_editor.core import nfl2k5_save_rost as save_rost
     _require(Path(image).is_file(), f"no disc image at {image}")
     try:
-        with records._outer_image()(str(image)) as archive:
-            entry = records._entry(archive)
-            resource = archive.read(entry.virtual_offset, entry.size)
-        body = resource[records.RESOURCE_HEADER_SIZE:]
+        if Path(image).suffix == ".body":                         # a roster body as the roster build writes it
+            body = Path(image).read_bytes()
+        else:
+            with records._outer_image()(str(image)) as archive:
+                entry = records._entry(archive)
+                resource = archive.read(entry.virtual_offset, entry.size)
+            body = resource[records.RESOURCE_HEADER_SIZE:]
         document = save_rost.decode(body, preamble=0, reference_year=FIRST_FRANCHISE_SEASON)
     except (OSError, ValueError) as exc:
         raise CalibrationError(f"the roster could not be read from {Path(image).name}: {exc}") from exc
@@ -1090,7 +1116,7 @@ def seed_document(rows: Sequence[Mapping], roster_check: Mapping | None = None) 
                        "is the last one in the sources). Retirees up to 2020 who were not elected stay out: the real committee passed "
                        "on them, and the rule would only reproduce its false positives. A seeded player must not also exist on the "
                        "game roster: anyone whose name and birth date match a roster player (data/nfl2k5_hof_roster_check_2026.json, read "
-                       "from the v0.8 disc) is left out and listed under removed_by_roster_check, and so is anyone the sources show on a "
+                       "from the game roster it names) is left out and listed under removed_by_roster_check, and so is anyone the sources show on a "
                        "2026 roster (ACT, RES, DEV or EXE). A retirement whose last season is 2025 is INFERRED, not confirmed: it is marked "
                        "retirement_confirmed false and named in inferred_retirements."),
             "roster_check": ({"image": roster_check["roster"]["image"], "resource_sha256": roster_check["roster"]["resource_sha256"],
@@ -1376,7 +1402,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         q.add_argument("--no-roster-check", action="store_true", help="seed without the game roster dedupe (not what ships)")
     rc = sub.add_parser("roster-check")
     rc.add_argument("--data", type=Path, default=DATASET)
-    rc.add_argument("--image", type=Path, required=True, help="a built disc image (read only)")
+    rc.add_argument("--image", type=Path, required=True, help="a built disc image or a roster .body file (read only)")
     rc.add_argument("--out", type=Path, default=ROSTER_CHECK)
     s = sub.add_parser("search")
     s.add_argument("--data", type=Path, default=DATASET)

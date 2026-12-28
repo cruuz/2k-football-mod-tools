@@ -27150,8 +27150,8 @@
           "source_status": "ACT",
           "source_team": "DAL",
           "hand": "Right",
-          "hand_basis": "noah_default_right",
-          "decision_source": "Noah 2026-10-08"
+          "hand_basis": "default_right",
+          "decision_source": "set by hand 2026-10-08"
         },
         {
           "adjacent_season_filler": false,
@@ -41801,8 +41801,8 @@
           "source_status": "ACT",
           "source_team": "KC",
           "hand": "Right",
-          "hand_basis": "noah_default_right",
-          "decision_source": "Noah 2026-10-08"
+          "hand_basis": "default_right",
+          "decision_source": "set by hand 2026-10-08"
         },
         {
           "adjacent_season_filler": true,
@@ -41841,8 +41841,8 @@
           "source_status": "ACT",
           "source_team": "KC",
           "hand": "Right",
-          "hand_basis": "noah_default_right",
-          "decision_source": "Noah 2026-10-08"
+          "hand_basis": "default_right",
+          "decision_source": "set by hand 2026-10-08"
         },
         {
           "adjacent_season_filler": false,
@@ -50146,8 +50146,8 @@
           "source_status": "TRC",
           "source_team": "NE",
           "hand": "Right",
-          "hand_basis": "noah_default_right",
-          "decision_source": "Noah 2026-10-08"
+          "hand_basis": "default_right",
+          "decision_source": "set by hand 2026-10-08"
         },
         {
           "adjacent_season_filler": false,
@@ -52025,8 +52025,8 @@
           "source_status": "ACT",
           "source_team": "NO",
           "hand": "Right",
-          "hand_basis": "noah_default_right",
-          "decision_source": "Noah 2026-10-08"
+          "hand_basis": "default_right",
+          "decision_source": "set by hand 2026-10-08"
         },
         {
           "adjacent_season_filler": false,
@@ -58409,8 +58409,8 @@
           "source_status": "ACT",
           "source_team": "NYJ",
           "hand": "Right",
-          "hand_basis": "noah_default_right",
-          "decision_source": "Noah 2026-10-08"
+          "hand_basis": "default_right",
+          "decision_source": "set by hand 2026-10-08"
         },
         {
           "adjacent_season_filler": false,
@@ -68646,8 +68646,8 @@
           "source_status": "ACT",
           "source_team": "PIT",
           "hand": "Right",
-          "hand_basis": "noah_default_right",
-          "decision_source": "Noah 2026-10-08"
+          "hand_basis": "default_right",
+          "decision_source": "set by hand 2026-10-08"
         },
         {
           "adjacent_season_filler": false,
@@ -70820,8 +70820,8 @@
           "source_status": "RES",
           "source_team": "STL",
           "hand": "Right",
-          "hand_basis": "noah_default_right",
-          "decision_source": "Noah 2026-10-08"
+          "hand_basis": "default_right",
+          "decision_source": "set by hand 2026-10-08"
         },
         {
           "adjacent_season_filler": false,
@@ -89239,8 +89239,8 @@
           "source_status": "ACT",
           "source_team": "CLE",
           "hand": "Right",
-          "hand_basis": "noah_default_right",
-          "decision_source": "Noah 2026-10-08"
+          "hand_basis": "default_right",
+          "decision_source": "set by hand 2026-10-08"
         },
         {
           "adjacent_season_filler": false,

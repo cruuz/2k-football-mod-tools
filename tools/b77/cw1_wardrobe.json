@@ -1,0 +1,677 @@
+{
+ "schema": "cw1_wardrobe/v1",
+ "note": "What each head coach wore on the 2026 sideline (season photographs, checked 12/22/2026). Colours are sRGB; mark.file is official artwork.",
+ "clubs": {
+  "SF": {
+   "style": "crew",
+   "top": "#e8e8ea",
+   "cap": "#a80f16",
+   "mark": {
+    "file": "sf_shirt49.png",
+    "at": "left",
+    "width": 22.0,
+    "xy": [
+     10.0,
+     41.0
+    ]
+   },
+   "cold": {
+    "top": "#17171a"
+   },
+   "skin": [
+    200,
+    146,
+    126
+   ],
+   "donor": "c37.iff",
+   "build": "lean",
+   "face": true
+  },
+  "BAL": {
+   "style": "hoodie",
+   "top": "#17171a",
+   "cap": "#141416",
+   "mark": {
+    "file": "bal_wordmark9.png",
+    "at": "chest",
+    "width": 25.2,
+    "xy": [
+     0.15,
+     34.5
+    ],
+    "tint": "#f2f2f2",
+    "crop": [
+     0,
+     0.4,
+     1,
+     0.72
+    ],
+    "cut": true
+   },
+   "strings": "#9a93c4",
+   "cold": {
+    "top": "#17171a"
+   },
+   "skin": [208, 150, 124],
+   "face": true,
+   "build": "regular",
+   "donor": "c37.iff"
+  },
+  "PIT": {
+   "style": "hoodie",
+   "top": "#17171a",
+   "cap": "#141416",
+   "mark": {
+    "file": "pit_wordmark2.png",
+    "at": "chest",
+    "width": 24.8,
+    "xy": [
+     0.15,
+     34.95
+    ],
+    "tint": "#ffb612"
+   },
+   "strings": "#f2f2f2",
+   "cold": {
+    "top": "#17171a"
+   },
+   "skin": [221, 165, 145],
+   "build": "heavy",
+   "face": true,
+   "brim_edge": "#ffb612"
+  },
+  "IND": {
+   "style": "hoodie",
+   "top": "#123a8c",
+   "cap": "#141416",
+   "mark": {
+    "file": "ind_wordmark4.png",
+    "at": "chest",
+    "width": 25.2,
+    "xy": [
+     0.0,
+     34.65
+    ],
+    "tint": "#f2f2f2"
+   },
+   "strings": "#f2f2f2",
+   "cold": {
+    "top": "#123a8c"
+   },
+   "skin": [200, 146, 122],
+   "face": true,
+   "build": "lean",
+   "donor": "c37.iff"
+  },
+  "NYJ": {
+   "style": "hoodie",
+   "top": "#0f5640",
+   "cap": "#0f5640",
+   "mark": {
+    "file": "nyj_wordmark8.png",
+    "at": "chest",
+    "tint": "#f2f2f2"
+   },
+   "strings": "#f2f2f2",
+   "sleeve": "#ececee",
+   "cold": {
+    "top": "#17171a"
+   },
+   "skin": [112, 72, 56],
+   "face": true,
+   "build": "lean",
+   "donor": "c06.iff"
+  },
+  "WAS": {
+   "trousers": "#20212b",
+   "style": "hoodie",
+   "top": "#17171a",
+   "cap": "#141416",
+   "mark": {
+    "file": "wsh_wm0.png",
+    "at": "chest",
+    "tint": "#f2f2f2"
+   },
+   "strings": "#8d8d92",
+   "cold": {
+    "top": "#17171a"
+   },
+   "skin": [232, 164, 144],
+   "face": true,
+   "build": "big",
+   "donor": "c37.iff",
+   "cap_back": true
+  },
+  "ATL": {
+   "style": "qzip",
+   "top": "#17171a",
+   "cap": "#141416",
+   "mark": {
+    "file": "atl_500.png",
+    "at": "left"
+   },
+   "zip": "#3a3a3e",
+   "cold": {
+    "top": "#17171a"
+   },
+   "skin": [
+    201,
+    144,
+    125
+   ],
+   "face": true,
+   "build": "lean",
+   "donor": "c37.iff"
+  },
+  "GB": {
+   "style": "hoodie",
+   "top": "#17171a",
+   "cap": "#141416",
+   "mark": {
+    "file": "gb_500.png",
+    "at": "left"
+   },
+   "strings": "#f2f2f2",
+   "cold": {
+    "top": "#17171a"
+   },
+   "skin": [
+    206,
+    152,
+    128
+   ],
+   "face": true,
+   "build": "lean",
+   "donor": "c12.iff"
+  },
+  "DEN": {
+   "trousers": "#1d2a40",
+   "style": "qzip",
+   "top": "#0c2340",
+   "cap": "#e9e9ea",
+   "mark": {
+    "file": "den_500.png",
+    "at": "left"
+   },
+   "cuff": "#f2541b",
+   "cold": {
+    "top": "#0c2340"
+   },
+   "skin": [222, 150, 130],
+   "face": true,
+   "build": "regular",
+   "donor": "c37.iff",
+   "brim": "#0c2340"
+  },
+  "CIN": {
+   "style": "hoodie",
+   "top": "#17171a",
+   "cap": "#16181d",
+   "mark": {
+    "file": "cin_500.png",
+    "at": "chest",
+    "width": 22
+   },
+   "strings": "#f2541b",
+   "cold": {
+    "top": "#17171a"
+   },
+   "skin": [222, 162, 140],
+   "face": true,
+   "build": "regular",
+   "donor": "c37.iff"
+  },
+  "PHI": {
+   "style": "hoodie",
+   "top": "#17171a",
+   "cap": "#141416",
+   "mark": {
+    "file": "phi_wordmark6.png",
+    "at": "chest",
+    "width": 25.2,
+    "xy": [
+     -0.15,
+     34.65
+    ],
+    "tint": "#f2f2f2"
+   },
+   "strings": "#8d8d92",
+   "cold": {
+    "top": "#17171a"
+   },
+   "skin": [212, 154, 126],
+   "face": true,
+   "build": "athletic",
+   "donor": "c12.iff"
+  },
+  "CAR": {
+   "trousers": "#3d444d",
+   "style": "crew",
+   "top": "#17171a",
+   "cap": "#141416",
+   "mark": {
+    "file": "car_500.png",
+    "at": "left"
+   },
+   "cold": {
+    "top": "#17171a"
+   },
+   "skin": [204, 144, 116],
+   "face": true,
+   "build": "lean"
+  },
+  "DET": {
+   "style": "crew",
+   "top": "#17171a",
+   "cap": "#141416",
+   "mark": {
+    "file": "det_500.png",
+    "at": "left"
+   },
+   "cold": {
+    "top": "#17171a"
+   },
+   "skin": [214, 146, 122],
+   "face": true,
+   "build": "big",
+   "donor": "c37.iff"
+  },
+  "NE": {
+   "style": "vest",
+   "top": "#0c2244",
+   "cap": "#0c2244",
+   "mark": {
+    "file": "ne_500.png",
+    "at": "left"
+   },
+   "sleeve": "#ececee",
+   "trousers": "#a5a39d",
+   "cold": {
+    "top": "#0c2244"
+   },
+   "skin": [198, 143, 121],
+   "face": true,
+   "build": "big"
+  },
+  "BUF": {
+   "style": "hoodie",
+   "top": "#0a3a9c",
+   "cap": "#0a3a9c",
+   "mark": {
+    "file": "buf_500.png",
+    "at": "left"
+   },
+   "strings": "#0a3a9c",
+   "cold": {
+    "top": "#0a3a9c"
+   },
+   "skin": [
+    226,
+    168,
+    148
+   ],
+   "face": true,
+   "build": "lean",
+   "donor": "c37.iff"
+  },
+  "JAX": {
+   "style": "qzip",
+   "top": "#17171a",
+   "cap": "#141416",
+   "mark": {
+    "file": "jax_500.png",
+    "at": "left"
+   },
+   "zip": "#3a3a3e",
+   "cold": {
+    "top": "#17171a"
+   },
+   "skin": [228, 170, 151],
+   "face": true,
+   "build": "regular",
+   "donor": "c37.iff"
+  },
+  "ARI": {
+   "style": "hoodie",
+   "top": "#9c1f36",
+   "cap": "#141416",
+   "mark": {
+    "file": "ari_500.png",
+    "at": "left"
+   },
+   "strings": "#f2f2f2",
+   "cold": {
+    "top": "#17171a"
+   },
+   "skin": [
+    220,
+    163,
+    146
+   ],
+   "face": true,
+   "build": "regular"
+  },
+  "CHI": {
+   "trousers": "#262d3d",
+   "style": "hoodie",
+   "top": "#0f1b33",
+   "cap": "#0f1b33",
+   "mark": {
+    "file": "chi_wordmark5.png",
+    "at": "chest",
+    "width": 25.2,
+    "xy": [
+     -0.15,
+     34.5
+    ],
+    "tint": "#e2571e"
+   },
+   "strings": "#f2f2f2",
+   "cold": {
+    "top": "#0f1b33"
+   },
+   "skin": [
+    225,
+    173,
+    151
+   ],
+   "face": true,
+   "build": "lean"
+  },
+  "CLE": {
+   "trousers": "#222226",
+   "style": "hoodie",
+   "top": "#3b3c40",
+   "cap": "#33231a",
+   "mark": {
+    "file": "cle_500.png",
+    "at": "left"
+   },
+   "strings": "#f2f2f2",
+   "cold": {
+    "top": "#33261c"
+   },
+   "skin": [
+    218,
+    155,
+    132
+   ],
+   "face": true,
+   "build": "lean",
+   "donor": "c24.iff",
+   "glasses": {
+    "lens_alpha": 36,
+    "frame": [
+     88,
+     78,
+     68
+    ]
+   }
+  },
+  "DAL": {
+   "trousers": "#1e2742",
+   "style": "hoodie",
+   "top": "#10244a",
+   "cap": "#10244a",
+   "mark": {
+    "file": "dal_500.png",
+    "at": "left"
+   },
+   "strings": "#f2f2f2",
+   "cold": {
+    "top": "#10244a"
+   },
+   "skin": [
+    188,
+    132,
+    114
+   ],
+   "face": true,
+   "build": "athletic"
+  },
+  "HOU": {
+   "trousers": "#6f7073",
+   "style": "crew",
+   "top": "#a5142c",
+   "cap": "#0b1a30",
+   "mark": {
+    "file": "hou_500.png",
+    "at": "left"
+   },
+   "cold": {
+    "top": "#0b1a30"
+   },
+   "skin": [134, 79, 56],
+   "face": true,
+   "build": "athletic"
+  },
+  "KC": {
+   "trousers": "#36383b",
+   "style": "qzip",
+   "top": "#c8102e",
+   "cap": "#c8102e",
+   "mark": {
+    "file": "kc_500.png",
+    "at": "left"
+   },
+   "zip": "#7d0a1c",
+   "cold": {
+    "top": "#c8102e"
+   },
+   "skin": [226, 142, 126],
+   "face": true,
+   "build": "heavy",
+   "donor": "c24.iff",
+   "glasses": {
+    "lens_alpha": 36,
+    "frame": [
+     176,
+     172,
+     168
+    ]
+   }
+  },
+  "LAC": {
+   "trousers": "#30313b",
+   "style": "fullzip",
+   "top": "#1a2234",
+   "cap": "#14204a",
+   "mark": {
+    "file": "lac_500.png",
+    "at": "left"
+   },
+   "zip": "#8d929c",
+   "cold": {
+    "top": "#1a2234"
+   },
+   "skin": [220, 159, 138],
+   "face": true,
+   "build": "regular",
+   "glasses": {
+    "lens_alpha": 36,
+    "frame": [84, 84, 88]
+   }
+  },
+  "LAR": {
+   "trousers": "#2c2e35",
+   "style": "hoodie",
+   "top": "#0b3aa0",
+   "cap": "#0b3aa0",
+   "mark": {
+    "file": "lar_alternate2.png",
+    "at": "left"
+   },
+   "strings": "#0b3aa0",
+   "cold": {
+    "top": "#0b3aa0"
+   },
+   "skin": [
+    226,
+    166,
+    140
+   ],
+   "face": true,
+   "build": "lean",
+   "donor": "c12.iff"
+  },
+  "LV": {
+   "style": "hoodie",
+   "top": "#17171a",
+   "cap": "#141416",
+   "mark": {
+    "file": "lv_500.png",
+    "at": "left"
+   },
+   "strings": "#f2f2f2",
+   "cold": {
+    "top": "#17171a"
+   },
+   "skin": [222, 164, 143],
+   "face": true,
+   "build": "regular",
+   "donor": "c37.iff"
+  },
+  "MIA": {
+   "style": "crew",
+   "top": "#e8e8ea",
+   "cap": "#e8e8ea",
+   "mark": {
+    "file": "mia_500.png",
+    "at": "left"
+   },
+   "cold": {
+    "top": "#0a7f88"
+   },
+   "skin": [206, 150, 124],
+   "face": true,
+   "build": "lean"
+  },
+  "MIN": {
+   "style": "hoodie",
+   "top": "#432078",
+   "cap": "#432078",
+   "mark": {
+    "file": "min_wordmark4.png",
+    "at": "chest",
+    "width": 25.2,
+    "xy": [
+     0.0,
+     34.65
+    ],
+    "tint": "#f2f2f2"
+   },
+   "strings": "#f2f2f2",
+   "cold": {
+    "top": "#432078"
+   },
+   "skin": [
+    226,
+    173,
+    149
+   ],
+   "face": true,
+   "build": "athletic",
+   "donor": "c37.iff"
+  },
+  "NO": {
+   "style": "hoodie",
+   "top": "#17171a",
+   "cap": "#141416",
+   "mark": {
+    "file": "no_wordmark5.png",
+    "at": "chest",
+    "width": 25.2,
+    "xy": [
+     0.0,
+     34.95
+    ],
+    "tint": "#d3bc8d"
+   },
+   "strings": "#d3bc8d",
+   "cold": {
+    "top": "#17171a"
+   },
+   "skin": [203, 150, 125],
+   "face": true,
+   "build": "regular",
+   "donor": "c37.iff"
+  },
+  "NYG": {
+   "style": "hoodie",
+   "top": "#12308a",
+   "cap": "#101f4e",
+   "mark": {
+    "file": "nyg_500.png",
+    "at": "chest",
+    "tint": "#f2f2f2",
+    "width": 20
+   },
+   "strings": "#f2f2f2",
+   "trousers": "#1c2338",
+   "cold": {
+    "top": "#12308a"
+   },
+   "skin": [200, 144, 122],
+   "face": true,
+   "build": "regular"
+  },
+  "SEA": {
+   "trousers": "#3b3e45",
+   "style": "qzip",
+   "top": "#0c2340",
+   "cap": "#0c2340",
+   "mark": {
+    "file": "sea_500.png",
+    "at": "left"
+   },
+   "zip": "#5fae2c",
+   "cold": {
+    "top": "#0c2340"
+   },
+   "skin": [210, 149, 124],
+   "face": true,
+   "build": "regular",
+   "donor": "c37.iff"
+  },
+  "TB": {
+   "trousers": "#333337",
+   "style": "hoodie",
+   "top": "#cfd0d4",
+   "strings": "#e6e6e8",
+   "cap": "#b3121f",
+   "mark": {
+    "file": "tb_500.png",
+    "at": "left"
+   },
+   "cold": {
+    "top": "#b3121f"
+   },
+   "skin": [
+    107,
+    67,
+    53
+   ],
+   "face": true,
+   "build": "big",
+   "donor": "c11.iff"
+  },
+  "TEN": {
+   "trousers": "#1a2338",
+   "style": "hoodie",
+   "top": "#0f2344",
+   "cap": "#0f2344",
+   "mark": {
+    "file": "ten_500.png",
+    "at": "left"
+   },
+   "strings": "#b9bdc4",
+   "cuff": "#5a9bdc",
+   "cold": {
+    "top": "#0f2344"
+   },
+   "skin": [176, 116, 88],
+   "face": true,
+   "build": "athletic"
+  }
+ }
+}

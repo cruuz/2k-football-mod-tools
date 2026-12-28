@@ -1,7 +1,7 @@
 # Repaintable ESPN scorebar template, v10
 
 **EXPERIMENTAL / UNWITNESSED.** This is the default art for the existing static
-`scorebug` option. It uses new pixels and Noah's supplied vector design lineage.
+`scorebug` option. It uses new pixels and the owner's supplied vector design lineage.
 The frame, logo and team-block art do not come from the game disc. The installer
 still needs the user's game for the native resource structure and live fonts.
 
@@ -175,7 +175,7 @@ formatters and glyph submissions in a bounded CPU fixture, then a labelled
 software raster. It runs no game or display. The comparison uses the original
 research-hub broadcast JPEG; the old `target_*.png` files are staged mockups,
 despite their filenames. See `ASTRA_SCOREBUG_V10_REPORT.md` for exact tests,
-evidence limits and Noah's played-game witness list.
+evidence limits and the owner's played-game witness list.
 
 ## Default bar and team outlines
 

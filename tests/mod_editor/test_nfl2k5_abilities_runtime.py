@@ -3,11 +3,12 @@ from __future__ import annotations
 import hashlib
 import os
 from pathlib import Path
-import shutil
 import struct
 import subprocess
 import sys
 import unittest
+
+from tests.i386_toolchain import gnu_as_elf32
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -40,7 +41,7 @@ class PureTests(unittest.TestCase):
             self.assertEqual(struct.unpack_from('<i', blob, code.LABELS['config'])[0], -1 if week is None else week)
             self.assertEqual(labels['speed'], 0x14DA000 + code.LABELS['speed'])
 
-    @unittest.skipUnless(shutil.which('as') and sys.platform.startswith('linux'),
+    @unittest.skipUnless(gnu_as_elf32() is None and sys.platform.startswith('linux'),
                          'GNU ELF32 assembler required only for byte-template regeneration')
     def test_assembler_reproduces_template(self):
         subprocess.run([sys.executable, str(ROOT / 'tools/nfl2k5_abilities_runtime_assemble.py'), '--check'], check=True)

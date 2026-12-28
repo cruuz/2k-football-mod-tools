@@ -42,6 +42,31 @@ class PushWords(unittest.TestCase):
             self.assertLessEqual(d, r)
 
 
+class JointRoom(unittest.TestCase):
+    """The game writes joints x 64 bytes at every node's matrices; too little room crashed a real game while it loaded."""
+
+    @staticmethod
+    def _scene(joints):
+        record = bytearray(0x100)
+        struct.pack_into("<HH", record, 0x50, joints, 0)
+        shape = sb.Shape(record, "body", [sb.Transform(bytearray(0x70), f"j{i}") for i in range(joints)], [], [None] * 8)
+        return sb.Scene("s", [], [], [sb.Node(bytearray(0x60), "bodyNode", "body", bytes(64), bytes(64))], [shape], [])
+
+    def test_a_static_shape_builds(self):
+        for joints in (0, 1):
+            out, system, _video = sb.serialize(self._scene(joints))
+            self.assertEqual([r["joints"] for r in sb.node_rooms(out, system)], [joints])
+
+    def test_a_jointed_shape_without_room_stops_the_build(self):
+        with self.assertRaisesRegex(sb.ScneBuildError, r"body has 25 joints and room for .* 1600 needed"):
+            sb.serialize(self._scene(25))
+
+    def test_a_caller_that_makes_the_room_itself_is_checked_too(self):
+        out, system, _video = sb.serialize(self._scene(25), joint_room_follows=True)
+        with self.assertRaisesRegex(sb.ScneBuildError, "crash"):
+            sb.require_joint_room(out, system)
+
+
 @unittest.skipUnless(EXTRACTED.is_dir(), "needs the hydrated retail archive")
 class RetailRoundTrip(unittest.TestCase):
     def test_stadium_scenes_round_trip(self):

@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from PyQt5.QtCore import QObject, QPointF, QRunnable, Qt, QThreadPool, pyqtSignal
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import roomy_pool, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtGui import QColor, QPainter, QPen
 from PyQt5.QtWidgets import (
     QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget,
@@ -95,9 +95,9 @@ class AnimationsPanel(QWidget):
         self._pool = roomy_pool(QThreadPool(self))
         self._pool.setMaxThreadCount(1)
         layout = QVBoxLayout(self)
-        self.badge = QLabel('EXPERIMENTAL / UNWITNESSED')
+        self.badge = QLabel('Not seen in the game yet')
         layout.addWidget(self.badge)
-        intro = QLabel('Inspect poses and check edits before writing a new copy. Animation and limb edits still need game testing.')
+        intro = QLabel('Inspect poses and check edits before writing a new copy.')
         intro.setWordWrap(True)
         layout.addWidget(intro)
         top = QHBoxLayout()
@@ -179,13 +179,13 @@ class AnimationsPanel(QWidget):
         self.check_button.clicked.connect(self.check_changes)
         export_row.addWidget(self.check_button)
         self.import_button = QPushButton('Import to a new copy')
-        self.import_button.setToolTip('Available after the source, native files, poses and output ranges pass checks. Still unwitnessed in game.')
+        self.import_button.setToolTip('Available after the source, native files, poses and output ranges pass checks. Not seen in the game yet.')
         self.import_button.clicked.connect(self._import)
         export_row.addWidget(self.import_button)
         layout.addLayout(export_row)
         limb_row = QHBoxLayout()
         self.limb_button = QPushButton('Check left forearm +1%')
-        self.limb_button.setToolTip('Coordinate both body detail levels, hand and forearm joints, and mesh positions. Experimental.')
+        self.limb_button.setToolTip('Coordinate both body detail levels, hand and forearm joints, and mesh positions.')
         self.limb_button.clicked.connect(self.check_limb)
         limb_row.addWidget(self.limb_button)
         self.variant_button = QPushButton('Check new referee gesture')
@@ -230,9 +230,11 @@ class AnimationsPanel(QWidget):
         self._preview_clip = None
         self._refresh()
 
-    def _run(self,operation,done):
+    def _run(self,operation,done,*,writes=True):
         if self._busy:
             return
+        if writes:
+            operation=writing(self,"The animation file",operation, self._pool)
         generation = self._generation
         task = _Task(operation)
         def finish(result):
@@ -267,7 +269,7 @@ class AnimationsPanel(QWidget):
         def operation():
             source = animation.AnimationSource(index,inventory,xbe)
             return source,source.catalog()
-        self._run(operation,lambda result:self.apply_catalog(*result))
+        self._run(operation,lambda result:self.apply_catalog(*result), writes=False)
 
     def apply_catalog(self,source,catalog):
         self._source,self._catalog = source,catalog
@@ -314,7 +316,7 @@ class AnimationsPanel(QWidget):
         def operation():
             clip = source.load(identity)
             return clip,source.skeleton(clip)
-        self._run(operation,lambda result:self.apply_clip(*result))
+        self._run(operation,lambda result:self.apply_clip(*result), writes=False)
 
     def apply_clip(self,clip,skeleton=None):
         self._import_plan = self._plan_kind = None
@@ -413,12 +415,12 @@ class AnimationsPanel(QWidget):
             receipt = result
             self.details.setPlainText(change_report(receipt))
             self.status_label.setText('Change preview complete. Nothing was written to your game.')
-        self._run(operation,done)
+        self._run(operation,done, writes=False)
 
     def _arm(self,plan,kind):
         self._import_plan,self._plan_kind = plan,kind
         self.details.setPlainText(json.dumps(plan.receipt,indent=2))
-        self.status_label.setText('Checks passed. Choose Import to write a new copy. EXPERIMENTAL / UNWITNESSED.')
+        self.status_label.setText('Checks passed. Choose Import to write a new copy. Not seen in the game yet.')
         if kind in ('clip','variant'):
             from dataclasses import replace
             self._preview_clip = replace(plan.clip,original=plan.replacement.after,body=plan.replacement.after[32:])
@@ -434,7 +436,7 @@ class AnimationsPanel(QWidget):
             plan = bones.compile_limb(ModelSource(*map(Path,paths)))
             bones.image_edits(plan,image)
             return plan
-        self._run(operation,lambda plan:self._arm(plan,'limb'))
+        self._run(operation,lambda plan:self._arm(plan,'limb'), writes=False)
 
     def check_variant(self):
         if self._clip is None or self._busy:
@@ -446,7 +448,7 @@ class AnimationsPanel(QWidget):
             plan = importing.author_referee_variant(fresh)
             importing.image_edits(image,(plan,))
             return plan
-        self._run(operation,lambda plan:self._arm(plan,'variant'))
+        self._run(operation,lambda plan:self._arm(plan,'variant'), writes=False)
 
     def _import(self):
         if self._import_plan is None or self._busy:
@@ -503,7 +505,7 @@ def describe_clip(clip,root_index=0):
 
 def change_report(receipt):
     changes = receipt['changed_keys']
-    lines = ['EXPERIMENTAL / UNWITNESSED',f"{len(changes)} changed keys; {receipt['changed_bytes']} changed bytes.",
+    lines = ['Not seen in the game yet',f"{len(changes)} changed keys; {receipt['changed_bytes']} changed bytes.",
              'Events, movement samples, clip length and root settings are retained.',
              'Nothing was written to your game. Choose primary.gltf to check an import.','']
     lines += [f"Frame {c['frame']+1}, channel {c['packed_channel']}, joint {c['logical_joint']}: "

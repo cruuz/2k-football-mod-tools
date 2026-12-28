@@ -84,7 +84,7 @@ class WiringTests(unittest.TestCase):
         panel.apply_state(dict(retail, uniform_choice='foreign'))
         self.assertFalse(panel.uniform_choice_check.isEnabled())
         self.assertFalse(panel.uniform_choice_mode.isEnabled())
-        self.assertIn('neither retail nor this patch', panel.uniform_choice_check.toolTip())
+        self.assertIn('Not recognized by this Studio', panel.uniform_choice_check.toolTip())
         for name in mod_build.PRESETS:
             self.assertEqual(mod_build.PRESETS[name]['uniform_choice'], '', name)
 
@@ -103,7 +103,7 @@ class WiringTests(unittest.TestCase):
             self.assertEqual(check.text(), captions.uniform_choice_caption(mode))
             self.assertIn('Installed '+str(mode or 'unknown form'), panel.badges['uniform_choice'].text())
         panel.apply_state(dict(retail, uniform_choice='foreign'))
-        self.assertIn('neither retail nor this patch', check.toolTip())
+        self.assertIn('Not recognized by this Studio', check.toolTip())
         panel.apply_state(retail)
         self.assertEqual(check.text(), captions.uniform_choice_caption(''))
         self.assertNotIn('Installed', panel.badges['uniform_choice'].text())

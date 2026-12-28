@@ -90,8 +90,7 @@ class ModernNamingPanel(QWidget):
                 label = "Mapping preview only; source and Build selection are not connected"
             self.model.set_rows(rows)
             changed = sum(row["before"] != row["after"] for row in rows)
-            self.summary.setText(f"{label}. {len(rows)} strings reviewed, {changed} changes. "
-                                 "Experimental / Unwitnessed.")
+            self.summary.setText(f"{label}. {len(rows)} strings reviewed, {changed} changes.")
             self.table.resizeRowsToContents()
             labels = {cell["role"]: naming.career_text(cell["role"]).decode("utf-16le").rstrip("\0")
                       for cell in naming.manifest()["career_labels"]}

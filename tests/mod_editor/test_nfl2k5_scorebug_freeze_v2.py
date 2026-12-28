@@ -112,7 +112,8 @@ class InstallationTests(unittest.TestCase):
     def test_named_budget_and_static_v3_both_orders(self):
         self.assertEqual((r.CODE_SIZE, r.DATA_SIZE), (6336, 128))  # b780 pres2: the pause-screen bar (+416); b780 p2: ball spot and page strip fit; beta 76 s15: records, tabs and the possession arrow; sb: the broadcast states
         code, data = r.sites(self.patched)
-        self.assertLess(len(r.code_for(code['va'], data['va'])[0].rstrip(b'\xcc')), r.CODE_SIZE)
+        # b81 I17a filled the allocation exactly; b81 espn gave 45 bytes back, its exact TIMEOUT rule 7 more; b82 took 8 (letters before the blanks, the 1 at the goal line); code_for raises past the size
+        self.assertEqual(r.CODE_SIZE - len(r.code_for(code['va'], data['va'])[0].rstrip(b'\xcc')), 44)
         left = r.apply(r.scene.apply_xbe(self.retail)[0])[0]
         right = r.scene.apply_xbe(self.patched)[0]
         self.assertEqual(left, right)

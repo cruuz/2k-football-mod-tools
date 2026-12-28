@@ -2,15 +2,15 @@
  "schema": "vb3-d4-star-tags/1",
  "rule": "nfl2k5_player_tags.star_rule_tags: every active NFL club player whose in-game overall (FUN_00246D90, linemen with the1wam's rating) is 90 or better",
  "roster": "retail USA ROST",
- "count": 120,
+ "count": 116,
  "by_position": {
-  "C": 9,
+  "C": 6,
   "CB": 5,
   "DE": 9,
   "DT": 7,
   "FB": 3,
   "FS": 8,
-  "G": 6,
+  "G": 5,
   "HB": 10,
   "ILB": 5,
   "K": 6,
@@ -23,7 +23,6 @@
   "WR": 17
  },
  "player_tags": [
-  "50",
   "71",
   "80",
   "88",
@@ -51,11 +50,11 @@
   "284",
   "291",
   "316",
+  "356",
   "364",
   "380",
   "386",
   "424",
-  "443",
   "451",
   "474",
   "491",
@@ -63,7 +62,6 @@
   "554",
   "565",
   "568",
-  "580",
   "589",
   "607",
   "615",
@@ -96,10 +94,8 @@
   "876",
   "881",
   "884",
-  "886",
   "923",
   "948",
-  "952",
   "958",
   "995",
   "998",
@@ -195,13 +191,6 @@
    "team": "Indianapolis Colts"
   },
   {
-   "tag": "707",
-   "name": "Will Shields",
-   "position": "G",
-   "overall": 98,
-   "team": "Kansas City Chiefs"
-  },
-  {
    "tag": "731",
    "name": "Tony Gonzalez",
    "position": "TE",
@@ -209,25 +198,11 @@
    "team": "Kansas City Chiefs"
   },
   {
-   "tag": "846",
-   "name": "Matt Birk",
-   "position": "C",
-   "overall": 98,
-   "team": "Minnesota Vikings"
-  },
-  {
    "tag": "876",
    "name": "Adam Vinatieri",
    "position": "K",
    "overall": 98,
    "team": "New England Patriots"
-  },
-  {
-   "tag": "1059",
-   "name": "Kevin Mawae",
-   "position": "C",
-   "overall": 98,
-   "team": "New York Jets"
   },
   {
    "tag": "221",
@@ -242,13 +217,6 @@
    "position": "SS",
    "overall": 97,
    "team": "New England Patriots"
-  },
-  {
-   "tag": "1184",
-   "name": "Alan Faneca",
-   "position": "G",
-   "overall": 97,
-   "team": "Pittsburgh Steelers"
   },
   {
    "tag": "1212",
@@ -275,6 +243,13 @@
    "tag": "125",
    "name": "Jamal Lewis",
    "position": "HB",
+   "overall": 96,
+   "team": "Baltimore Ravens"
+  },
+  {
+   "tag": "143",
+   "name": "Jonathan Ogden",
+   "position": "T",
    "overall": 96,
    "team": "Baltimore Ravens"
   },
@@ -349,18 +324,18 @@
    "team": "Tennessee Titans"
   },
   {
-   "tag": "474",
-   "name": "Tom Nalen",
-   "position": "C",
-   "overall": 95,
-   "team": "Denver Broncos"
-  },
-  {
    "tag": "646",
    "name": "Marcus Stroud",
    "position": "DT",
    "overall": 95,
    "team": "Jacksonville Jaguars"
+  },
+  {
+   "tag": "707",
+   "name": "Will Shields",
+   "position": "G",
+   "overall": 95,
+   "team": "Kansas City Chiefs"
   },
   {
    "tag": "710",
@@ -375,6 +350,27 @@
    "position": "T",
    "overall": 95,
    "team": "Kansas City Chiefs"
+  },
+  {
+   "tag": "846",
+   "name": "Matt Birk",
+   "position": "C",
+   "overall": 95,
+   "team": "Minnesota Vikings"
+  },
+  {
+   "tag": "1059",
+   "name": "Kevin Mawae",
+   "position": "C",
+   "overall": 95,
+   "team": "New York Jets"
+  },
+  {
+   "tag": "1184",
+   "name": "Alan Faneca",
+   "position": "G",
+   "overall": 95,
+   "team": "Pittsburgh Steelers"
   },
   {
    "tag": "1437",
@@ -394,13 +390,6 @@
    "tag": "281",
    "name": "Mike Brown",
    "position": "FS",
-   "overall": 94,
-   "team": "Chicago Bears"
-  },
-  {
-   "tag": "316",
-   "name": "Olin Kreutz",
-   "position": "C",
    "overall": 94,
    "team": "Chicago Bears"
   },
@@ -454,13 +443,6 @@
    "team": "Atlanta Falcons"
   },
   {
-   "tag": "143",
-   "name": "Jonathan Ogden",
-   "position": "T",
-   "overall": 93,
-   "team": "Baltimore Ravens"
-  },
-  {
    "tag": "202",
    "name": "Eric Moulds",
    "position": "WR",
@@ -475,20 +457,6 @@
    "team": "Carolina Panthers"
   },
   {
-   "tag": "264",
-   "name": "Jeff Mitchell",
-   "position": "C",
-   "overall": 93,
-   "team": "Carolina Panthers"
-  },
-  {
-   "tag": "284",
-   "name": "Ruben Brown",
-   "position": "G",
-   "overall": 93,
-   "team": "Chicago Bears"
-  },
-  {
    "tag": "364",
    "name": "Chad Johnson",
    "position": "WR",
@@ -501,13 +469,6 @@
    "position": "CB",
    "overall": 93,
    "team": "Denver Broncos"
-  },
-  {
-   "tag": "740",
-   "name": "Casey Wiegmann",
-   "position": "C",
-   "overall": 93,
-   "team": "Kansas City Chiefs"
   },
   {
    "tag": "742",
@@ -543,13 +504,6 @@
    "position": "FB",
    "overall": 93,
    "team": "San Francisco 49ers"
-  },
-  {
-   "tag": "1395",
-   "name": "Steve Hutchinson",
-   "position": "G",
-   "overall": 93,
-   "team": "Seattle Seahawks"
   },
   {
    "tag": "1556",
@@ -601,6 +555,13 @@
    "team": "Dallas Cowboys"
   },
   {
+   "tag": "474",
+   "name": "Tom Nalen",
+   "position": "C",
+   "overall": 92,
+   "team": "Denver Broncos"
+  },
+  {
    "tag": "554",
    "name": "Ahman Green",
    "position": "HB",
@@ -632,13 +593,6 @@
    "tag": "948",
    "name": "Joe Horn",
    "position": "WR",
-   "overall": 92,
-   "team": "New Orleans Saints"
-  },
-  {
-   "tag": "952",
-   "name": "LeCharles Bentley",
-   "position": "C",
    "overall": 92,
    "team": "New Orleans Saints"
   },
@@ -692,11 +646,18 @@
    "team": "Atlanta Falcons"
   },
   {
-   "tag": "443",
-   "name": "Dan Neil",
+   "tag": "284",
+   "name": "Ruben Brown",
    "position": "G",
    "overall": 91,
-   "team": "Denver Broncos"
+   "team": "Chicago Bears"
+  },
+  {
+   "tag": "316",
+   "name": "Olin Kreutz",
+   "position": "C",
+   "overall": 91,
+   "team": "Chicago Bears"
   },
   {
    "tag": "451",
@@ -711,13 +672,6 @@
    "position": "FB",
    "overall": 91,
    "team": "Detroit Lions"
-  },
-  {
-   "tag": "551",
-   "name": "Mike Wahle",
-   "position": "G",
-   "overall": 91,
-   "team": "Green Bay Packers"
   },
   {
    "tag": "668",
@@ -832,6 +786,13 @@
    "team": "San Francisco 49ers"
   },
   {
+   "tag": "1395",
+   "name": "Steve Hutchinson",
+   "position": "G",
+   "overall": 91,
+   "team": "Seattle Seahawks"
+  },
+  {
    "tag": "1440",
    "name": "Anthony McFarland",
    "position": "DT",
@@ -851,13 +812,6 @@
    "position": "OLB",
    "overall": 91,
    "team": "Tennessee Titans"
-  },
-  {
-   "tag": "50",
-   "name": "Pete Kendall",
-   "position": "C",
-   "overall": 90,
-   "team": "Arizona Cardinals"
   },
   {
    "tag": "88",
@@ -895,9 +849,23 @@
    "team": "Carolina Panthers"
   },
   {
-   "tag": "580",
-   "name": "Mike Flanagan",
+   "tag": "264",
+   "name": "Jeff Mitchell",
    "position": "C",
+   "overall": 90,
+   "team": "Carolina Panthers"
+  },
+  {
+   "tag": "356",
+   "name": "Willie Anderson",
+   "position": "T",
+   "overall": 90,
+   "team": "Cincinnati Bengals"
+  },
+  {
+   "tag": "551",
+   "name": "Mike Wahle",
+   "position": "G",
    "overall": 90,
    "team": "Green Bay Packers"
   },
@@ -923,6 +891,13 @@
    "team": "Kansas City Chiefs"
   },
   {
+   "tag": "740",
+   "name": "Casey Wiegmann",
+   "position": "C",
+   "overall": 90,
+   "team": "Kansas City Chiefs"
+  },
+  {
    "tag": "764",
    "name": "Ricky Williams",
    "position": "HB",
@@ -935,13 +910,6 @@
    "position": "DT",
    "overall": 90,
    "team": "Minnesota Vikings"
-  },
-  {
-   "tag": "886",
-   "name": "Matt Light",
-   "position": "T",
-   "overall": 90,
-   "team": "New England Patriots"
   },
   {
    "tag": "1153",

@@ -6,7 +6,8 @@ The real retail code runs in Unicorn on the pinned USA default.xbe with the owne
   count, facing 0x2FA5E0, depth 0x239B20) on a synthetic 4-3 with a walked-up safety on one side;
 * the real pass set 0x23ABB0 for every blocker record (its target coordinator 0x2FAFF0 is replaced by a probe that
   records the set point it is handed: the slide is added before that call);
-* the at-line case 0x18FE65 of 0x18FBE0 with the real 0xFEFA0 for the offense's three-audible menu.
+* the event table's entry 0x18F8C0 for the man a person controls (the way of every press in a normal game) and the at-line
+  case 0x18FE65 of 0x18FBE0 (a controller without a man), with the real 0xFEFA0 for the offense's three-audible menu.
 
 Player skeletons, positions, the ball, the attacked-goal direction and the menu records are supplied inputs.
 """
@@ -269,7 +270,7 @@ class SnapSlideTests(unittest.TestCase):
 
     def test_a_call_replaces_the_slide_toward_the_called_side_in_both_directions(self):
         for attack in (+1, -1):
-            for call, side in ((pc.CALL_RIGHT, +1), (pc.CALL_LEFT, -1)):
+            for call, side in ((pc.CALL_RIGHT, -1), (pc.CALL_LEFT, +1)):
                 for argument in (0, 1):
                     with self.subTest(attack=attack, call=call, argument=argument):
                         w = self.world(attack=attack)
@@ -277,7 +278,7 @@ class SnapSlideTests(unittest.TestCase):
                         w.set_call(call)
                         value, delta = w.slide_call(argument)
                         self.assertEqual(delta, 8)
-                        # local +x is the offense's right; world = attack direction * local
+                        # local +x is the offense's left; world = attack direction * local
                         self.assertAlmostEqual(value, side * attack * SLIDE_MAX, places=2)
                         self.assertAlmostEqual(value, pc.world_slide(call, 4572.0 * attack), places=2)
                         st = w.state()
@@ -291,7 +292,7 @@ class SnapSlideTests(unittest.TestCase):
                 auto, _ = w.slide_call(0)
                 base = [round(w.rf32(RECORDS + 0x20 * i + 0x14), 2) for i in range(5)]
                 self.assertEqual(w.pass_sets()[:5], [round(f32(b + auto), 2) for b in base])
-                for call, side in ((pc.CALL_RIGHT, +1), (pc.CALL_LEFT, -1)):
+                for call, side in ((pc.CALL_RIGHT, -1), (pc.CALL_LEFT, +1)):
                     w.set_call(call)
                     value, _ = w.slide_call(0)
                     got = w.pass_sets()[:5]
@@ -305,9 +306,9 @@ class SnapSlideTests(unittest.TestCase):
         auto = self.auto(+1, -1)
         w.f32(w.CLOCK + 0x10, 1.5)
         w.set_call(pc.CALL_LEFT)
-        self.assertAlmostEqual(w.slide_call(0)[0], -SLIDE_MAX, places=2)       # set at the line (state 0xD)
-        self.assertAlmostEqual(w.slide_call(1)[0], -SLIDE_MAX, places=2)       # live: marks the call used
-        self.assertAlmostEqual(w.slide_call(1)[0], -SLIDE_MAX, places=2)       # every tick of that snap
+        self.assertAlmostEqual(w.slide_call(0)[0], SLIDE_MAX, places=2)       # set at the line (state 0xD)
+        self.assertAlmostEqual(w.slide_call(1)[0], SLIDE_MAX, places=2)       # live: marks the call used
+        self.assertAlmostEqual(w.slide_call(1)[0], SLIDE_MAX, places=2)       # every tick of that snap
         self.assertEqual(w.state()["used"], 1)
         self.assertEqual(w.slide_call(0)[0], auto)                              # the next play set: dropped
         self.assertEqual(w.state()["call"], 0)
@@ -332,7 +333,7 @@ class SnapSlideTests(unittest.TestCase):
         stale.f32(stale.CLOCK + 0x10, 1.5)
         stale.set_call(pc.CALL_LEFT, stamp=41, tick=5000)
         stale.u32(PLAY_LOG, 41); stale.u32(GAME_TICK, 7000)
-        self.assertAlmostEqual(stale.slide_call(0)[0], -SLIDE_MAX, places=2)
+        self.assertAlmostEqual(stale.slide_call(0)[0], SLIDE_MAX, places=2)
         w.uc.mem_write(0x11A540, b"\xc3")                                       # the reset: ret
         end, _delta = w.run(0x648A8, stops=(0x648AD,), budget=2_000_000)
         self.assertEqual(end, 0x648AD)                                          # the reset returned to the game start
@@ -424,6 +425,56 @@ class LineButtonTests(unittest.TestCase):
         self.assertEqual(w.uc.reg_read(x86.UC_X86_REG_EAX), 0x3C3C3C3C)
         self.assertEqual(w.state()["call"], 0)
 
+    def man(self, w, event, team, cpu=False):
+        """A man whose event this is, as 0x18EC40 finds him: +0xC his brain (+0 controller, +0x1C event), +0x38 his team."""
+        p = w.player(team, QB, 0.0, -120.0, cpu=cpu)
+        w.u32(w.ru32(p + 0xC) + 0x1C, event)
+        return p
+
+    def man_press(self, w, event, team, cpu=False, payload=None):
+        """Through the game's own event table; where it ends: the return, or retail's lookup 0xFEFA0."""
+        p = self.man(w, event, team, cpu)
+        entry = w.ru32(0xAABEF8 + 4 * event)
+        self.assertEqual(entry, 0x18F8C0)
+        regs = dict(ecx=p, ebx=0x22222222, esi=0x55555555, edi=0x66666666)
+        end, delta = w.run(entry, regs=regs, stops=(0xFEFA0,))
+        return end, delta, w.ru32(w.ru32(p + 0xC) + 0x1C)
+
+    def test_the_persons_quarterback_calls_the_slide(self):
+        w = self.world()
+        self.panel(w, 0, True, 3)
+        for event, call in ((pc.EVENT_L, pc.CALL_LEFT), (pc.EVENT_R, pc.CALL_RIGHT), (pc.EVENT_R, pc.CALL_NONE)):
+            end, delta, left = self.man_press(w, event, World.OFF)
+            self.assertEqual((end, delta, left), (World.STOP, 4, 0))          # returned, event done
+            for name, value in (("ebx", 0x22222222), ("esi", 0x55555555), ("edi", 0x66666666)):
+                self.assertEqual(w.uc.reg_read(getattr(x86, f"UC_X86_REG_{name.upper()}")), value, name)
+            self.assertEqual({k: v for k, v in w.state().items() if k != "tick"},
+                             dict(team=World.OFF, stamp=41, call=call, used=0))
+            self.assertEqual(w.ru32(PANEL), 1)                                # the menu stays open
+
+    def test_every_other_press_of_a_man_runs_the_retail_lookup(self):
+        w = self.world()
+        self.panel(w, 0, True, 3); self.panel(w, 1, True, 5)
+        cases = [(e, World.OFF, False) for e in (0x37, 0x38, 0x39)]           # X, A, B: the audibles
+        cases += [(pc.EVENT_L, World.DEF, False), (pc.EVENT_R, World.DEF, False), (pc.EVENT_L, World.OFF, True)]
+        for event, team, cpu in cases:
+            with self.subTest(event=hex(event), team=hex(team), cpu=cpu):
+                self.assertEqual(self.man_press(w, event, team, cpu)[0], 0xFEFA0)
+                self.assertEqual(w.uc.reg_read(x86.UC_X86_REG_ECX), team)
+                self.assertEqual(w.uc.reg_read(x86.UC_X86_REG_EDX), event - 0x37)
+                self.assertEqual(w.state()["call"], 0)
+        for open_, count in ((True, 5), (False, 3)):                          # No Huddle's five plays; no menu open
+            self.panel(w, 0, open_, count)
+            self.assertEqual(self.man_press(w, pc.EVENT_L, World.OFF)[0], 0xFEFA0)
+            self.assertEqual(w.state()["call"], 0)
+
+    def test_beta_80_did_nothing_in_a_normal_game(self):
+        w = self.world(self.retail)                                           # beta 80 left 0x18F8C0 as the original has it
+        self.panel(w, 0, True, 3)
+        self.assertEqual(self.man_press(w, pc.EVENT_L, World.OFF)[0], 0xFEFA0)
+        w.u32(0xE6002C, 0)                                                    # as read in the running game
+        self.assertEqual(w.run(0x18FBE0, stops=(0x18FE65,))[0], World.STOP)   # the other way ends before the press is read
+
     def test_retail_l_and_r_find_no_play_on_the_three_audible_menu(self):
         w = self.world(self.retail)
         self.panel(w, 0, True, 3)
@@ -449,7 +500,7 @@ class ShippedExecutableTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.before = _shipped_xbe()
-        cls.patched = cls.before if pc.status(cls.before) == "applied" else pc.apply(cls.before)[0]
+        cls.patched = pc.apply(cls.before)[0]                                 # a disc with beta 80's code is brought up to date
         cls.state_va = pc.allocations(cls.patched)["data"]["va"]
 
     def world(self, payload, attack=+1, overload=-1):
@@ -487,6 +538,12 @@ class ShippedExecutableTests(unittest.TestCase):
         self.assertEqual(w.state()["call"], pc.CALL_RIGHT)
         self.assertEqual(w.run(0x18FE65, regs=dict(ecx=0x38, esi=World.OFF, ebx=0), stops=stops)[0], 0x18FE6F)
         self.assertEqual(w.uc.reg_read(x86.UC_X86_REG_EAX), World.BRAIN_OFF + 0x74 + 12)
+        w.u32(PANEL, 1)                                                       # the man a person controls
+        man = w.player(World.OFF, QB, 0.0, -120.0, cpu=False)
+        for call in (pc.CALL_LEFT, pc.CALL_NONE):                             # L, and L again
+            w.u32(w.ru32(man + 0xC) + 0x1C, pc.EVENT_L)
+            self.assertEqual(w.run(0x18F8C0, regs=dict(ecx=man), stops=(0xFEFA0,))[0], World.STOP)
+            self.assertEqual(w.state()["call"], call)
 
 
 if __name__ == "__main__":

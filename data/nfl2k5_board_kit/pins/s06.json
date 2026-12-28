@@ -2,30 +2,35 @@
   "bundles": [
     {
       "length": 906944,
-      "model_sha256": "208bebab7dde400074d8daf20bf50dffc1ad1f50b4e358d33bab5358fb128636",
+      "model_sha256": "6798b826bd8f636535abfc9afdb52de1fb39a12437f8e851d4694c2f5615d773",
       "name": "s06dd.iff",
       "offset": 491568,
       "published": {
+        "208bebab7dde400074d8daf20bf50dffc1ad1f50b4e358d33bab5358fb128636": [
+          "SOFTDRINK Editor beta 76 to 80"
+        ],
         "7d33a5b555045cebac9d0a548a32f4fd3b82e3b8f42d04c763b1ed105a25acac": [
           "SOFTDRINK 2K28 v0.1",
           "SOFTDRINK 2K28 v0.2",
           "SOFTDRINK 2K28 v0.3",
           "SOFTDRINK 2K28 v0.4",
-          "SOFTDRINK 2K28 v0.5"
+          "SOFTDRINK 2K28 v0.5",
+          "SOFTDRINK 2K28 v0.9",
+          "SOFTDRINK 2K28 v0.9 64MB"
         ]
       },
       "retail_sha256": "0cd2a449e7154def9c4935b1413e69928459d09a4cb92edc736e1faa325c033c",
       "retail_system": 613888,
       "retail_video": 850304,
-      "scratch": 128,
+      "scratch": 16,
       "size": 1533072,
-      "system": 604544,
-      "vertices": 17368,
-      "video": 850304
+      "system": 612224,
+      "vertices": 17422,
+      "video": 822912
     },
     {
       "length": 915728,
-      "model_sha256": "c95a31bb98d466d0e288d7514dd5aa50b556f9e81f9400b6b5d61e08c73aee41",
+      "model_sha256": "1436c372251bb1ff614a6860224ee50788183e02e5a06b717799a04c60c0e60d",
       "name": "s06dr.iff",
       "offset": 493200,
       "published": {
@@ -35,23 +40,37 @@
           "SOFTDRINK 2K28 v0.3",
           "SOFTDRINK 2K28 v0.4",
           "SOFTDRINK 2K28 v0.5"
+        ],
+        "74b1b868f68b12eb020ecbe397e3346955a2131e30182fbb20cfc0220ba1522c": [
+          "SOFTDRINK 2K28 v0.9",
+          "SOFTDRINK 2K28 v0.9 64MB"
+        ],
+        "c95a31bb98d466d0e288d7514dd5aa50b556f9e81f9400b6b5d61e08c73aee41": [
+          "SOFTDRINK Editor beta 76 to 80"
         ]
       },
       "retail_sha256": "d9bd05fee493d56a88fb4a8e16aac606bcd2fbde3de96809099b4c8dd67abc13",
       "retail_system": 613888,
       "retail_video": 850304,
-      "scratch": 128,
+      "scratch": 16,
       "size": 1522192,
-      "system": 604544,
-      "vertices": 17368,
-      "video": 850304
+      "system": 612224,
+      "vertices": 17422,
+      "video": 822912
     },
     {
       "length": 930464,
-      "model_sha256": "13ad1ca2787d7481e3b65774ba16bb5412f59a221b7bda51502c5ab6f0e5bb64",
+      "model_sha256": "96809f35f925d2048711d6a478a53eacb61dbac9c03e1bd98e0d3ffa21709061",
       "name": "s06ds.iff",
       "offset": 451872,
       "published": {
+        "13ad1ca2787d7481e3b65774ba16bb5412f59a221b7bda51502c5ab6f0e5bb64": [
+          "SOFTDRINK Editor beta 76 to 80"
+        ],
+        "64bcb6bdafc0dec25e591a00c800b3a90501774830da0e2859d30c6fb8e295f4": [
+          "SOFTDRINK 2K28 v0.9",
+          "SOFTDRINK 2K28 v0.9 64MB"
+        ],
         "fae8bfb247302948ed0dd8fe081cf618a6b72188830a8c8d4c72e3a613a9cb0d": [
           "SOFTDRINK 2K28 v0.1",
           "SOFTDRINK 2K28 v0.2",
@@ -63,38 +82,45 @@
       "retail_sha256": "a88bcf5c9c6af172741d171059ab53cb2a8170e56d44ada8e4b357dabb215d32",
       "retail_system": 613888,
       "retail_video": 850304,
-      "scratch": 128,
+      "scratch": 16,
       "size": 1500576,
-      "system": 604544,
-      "vertices": 17368,
-      "video": 850304
+      "system": 612224,
+      "vertices": 17422,
+      "video": 822912
     },
     {
       "length": 908128,
-      "model_sha256": "9d74c62cb2d4008e17417f0755dda7355d4352bb74f74f59fff7c7e2ad229fae",
+      "model_sha256": "851dffa46f7b60ebd794728020b7728cf936e1b547d6e9ab618d3bbef00db19f",
       "name": "s06ad.iff",
       "offset": 491616,
       "published": {
+        "9d74c62cb2d4008e17417f0755dda7355d4352bb74f74f59fff7c7e2ad229fae": [
+          "SOFTDRINK Editor beta 76 to 80"
+        ],
         "a44981527228553897e9622b0a0d0807b01297fcfecf314ac505b5ffc3283928": [
           "SOFTDRINK 2K28 v0.1",
           "SOFTDRINK 2K28 v0.2",
           "SOFTDRINK 2K28 v0.3",
           "SOFTDRINK 2K28 v0.4",
           "SOFTDRINK 2K28 v0.5"
+        ],
+        "ca93674986ea7fd392b2ab62803053ad85e91feeec5857bb89137f21f88cda0c": [
+          "SOFTDRINK 2K28 v0.9",
+          "SOFTDRINK 2K28 v0.9 64MB"
         ]
       },
       "retail_sha256": "a228ad7de44941a3cb401e4f97ec79a47fecb27733ec60b7e19542f0c42a16be",
       "retail_system": 610304,
       "retail_video": 850304,
-      "scratch": 128,
+      "scratch": 16,
       "size": 1506736,
-      "system": 601088,
-      "vertices": 17228,
-      "video": 850304
+      "system": 609152,
+      "vertices": 17292,
+      "video": 822912
     },
     {
       "length": 916960,
-      "model_sha256": "e5349887822e9f885b75d39b5480bd88a833b216ed74b877e71c8bd368da2838",
+      "model_sha256": "f62b37b4f00183d6bf9dca71c8e6c63ab8195f6db0e4541759decc764ece1f46",
       "name": "s06ar.iff",
       "offset": 493232,
       "published": {
@@ -103,21 +129,26 @@
           "SOFTDRINK 2K28 v0.2",
           "SOFTDRINK 2K28 v0.3",
           "SOFTDRINK 2K28 v0.4",
-          "SOFTDRINK 2K28 v0.5"
+          "SOFTDRINK 2K28 v0.5",
+          "SOFTDRINK 2K28 v0.9",
+          "SOFTDRINK 2K28 v0.9 64MB"
+        ],
+        "e5349887822e9f885b75d39b5480bd88a833b216ed74b877e71c8bd368da2838": [
+          "SOFTDRINK Editor beta 76 to 80"
         ]
       },
       "retail_sha256": "5f92052b41015816f86fea0bcdd338e031730a074b8e564e933b59cea30eefc7",
       "retail_system": 610304,
       "retail_video": 850304,
-      "scratch": 128,
+      "scratch": 16,
       "size": 1510864,
-      "system": 601088,
-      "vertices": 17228,
-      "video": 850304
+      "system": 609152,
+      "vertices": 17292,
+      "video": 822912
     },
     {
       "length": 931584,
-      "model_sha256": "d36b73a0e35ff93a6b573690adae2c9cb417d9b15e877937fe8a688947d58dd6",
+      "model_sha256": "bd56faf9a8a5e90cb355babe306e88e9a2be9e1ca695805f46393983f103d4a0",
       "name": "s06as.iff",
       "offset": 451888,
       "published": {
@@ -126,44 +157,54 @@
           "SOFTDRINK 2K28 v0.2",
           "SOFTDRINK 2K28 v0.3",
           "SOFTDRINK 2K28 v0.4",
-          "SOFTDRINK 2K28 v0.5"
+          "SOFTDRINK 2K28 v0.5",
+          "SOFTDRINK 2K28 v0.9",
+          "SOFTDRINK 2K28 v0.9 64MB"
+        ],
+        "d36b73a0e35ff93a6b573690adae2c9cb417d9b15e877937fe8a688947d58dd6": [
+          "SOFTDRINK Editor beta 76 to 80"
         ]
       },
       "retail_sha256": "0fc73e30c5e621cfd246179fd675aad1f1c6575d81bf3a9324104e4a8a3d4ddd",
       "retail_system": 610304,
       "retail_video": 850304,
-      "scratch": 128,
+      "scratch": 16,
       "size": 1492544,
-      "system": 601088,
-      "vertices": 17228,
-      "video": 850304
+      "system": 609152,
+      "vertices": 17292,
+      "video": 822912
     },
     {
       "length": 916144,
-      "model_sha256": "2285c8572dbc37eb8b72f4571e24bcb90c654ef82574e024870cd4236e010e62",
+      "model_sha256": "ae99b8214578fa9a8afe2fa111ab2efeff6ca770d8ee30910ac7a7fcbe550765",
       "name": "s06nd.iff",
       "offset": 491248,
       "published": {
+        "2285c8572dbc37eb8b72f4571e24bcb90c654ef82574e024870cd4236e010e62": [
+          "SOFTDRINK Editor beta 76 to 80"
+        ],
         "b7eb0645d7ec90a92d2997885009a8d22816985adbb3ffd25578d7a87ad34194": [
           "SOFTDRINK 2K28 v0.1",
           "SOFTDRINK 2K28 v0.2",
           "SOFTDRINK 2K28 v0.3",
           "SOFTDRINK 2K28 v0.4",
-          "SOFTDRINK 2K28 v0.5"
+          "SOFTDRINK 2K28 v0.5",
+          "SOFTDRINK 2K28 v0.9",
+          "SOFTDRINK 2K28 v0.9 64MB"
         ]
       },
       "retail_sha256": "162150479d77caf0f3444144c5caf49ed3ccda0dd29f45e4ba24c6a1819492d7",
       "retail_system": 615424,
       "retail_video": 850304,
-      "scratch": 128,
+      "scratch": 16,
       "size": 1500352,
-      "system": 606080,
-      "vertices": 17429,
-      "video": 850304
+      "system": 613760,
+      "vertices": 17483,
+      "video": 822912
     },
     {
       "length": 924336,
-      "model_sha256": "b6dec656c068c87c0a1de88941ec88dde73bc3598af84cc9cfb602e8b6070301",
+      "model_sha256": "ffec74f2aba08ce14aafc1e52eb8308326334fed06cf469c76219cd2527e7d16",
       "name": "s06nr.iff",
       "offset": 494832,
       "published": {
@@ -172,21 +213,26 @@
           "SOFTDRINK 2K28 v0.2",
           "SOFTDRINK 2K28 v0.3",
           "SOFTDRINK 2K28 v0.4",
-          "SOFTDRINK 2K28 v0.5"
+          "SOFTDRINK 2K28 v0.5",
+          "SOFTDRINK 2K28 v0.9",
+          "SOFTDRINK 2K28 v0.9 64MB"
+        ],
+        "b6dec656c068c87c0a1de88941ec88dde73bc3598af84cc9cfb602e8b6070301": [
+          "SOFTDRINK Editor beta 76 to 80"
         ]
       },
       "retail_sha256": "24b7c1a1ffd5720bfa0df905dfc63571bab7d69fa410865f150b7da3f1fb2cb6",
       "retail_system": 615424,
       "retail_video": 850304,
-      "scratch": 128,
+      "scratch": 16,
       "size": 1513840,
-      "system": 606080,
-      "vertices": 17429,
-      "video": 850304
+      "system": 613760,
+      "vertices": 17483,
+      "video": 822912
     },
     {
       "length": 936576,
-      "model_sha256": "c90e4b27f15564e0ad7d506ca1927bcfe2f11044bae509086f4366b1ab22245d",
+      "model_sha256": "b66103111df6d38f10495a361a069dc6acfa196da0c6015ebb7b5aafc5848d5f",
       "name": "s06ns.iff",
       "offset": 460992,
       "published": {
@@ -195,17 +241,22 @@
           "SOFTDRINK 2K28 v0.2",
           "SOFTDRINK 2K28 v0.3",
           "SOFTDRINK 2K28 v0.4",
-          "SOFTDRINK 2K28 v0.5"
+          "SOFTDRINK 2K28 v0.5",
+          "SOFTDRINK 2K28 v0.9",
+          "SOFTDRINK 2K28 v0.9 64MB"
+        ],
+        "c90e4b27f15564e0ad7d506ca1927bcfe2f11044bae509086f4366b1ab22245d": [
+          "SOFTDRINK Editor beta 76 to 80"
         ]
       },
       "retail_sha256": "ec1716917d42665638da6aba147934cd6789f6e2cd98801fe1df4279bb2bf943",
       "retail_system": 615424,
       "retail_video": 850304,
-      "scratch": 128,
+      "scratch": 16,
       "size": 1504736,
-      "system": 606080,
-      "vertices": 17429,
-      "video": 850304
+      "system": 613760,
+      "vertices": 17483,
+      "video": 822912
     }
   ],
   "label": "EXPERIMENTAL / UNWITNESSED",
@@ -234,6 +285,19 @@
       "pack_sha256": "b393f99bb4390afb4cd0b6237fe8528b94620edb7e357b55d8f0bd6318aa4d59",
       "result_sha256": "5317a7b16558621e4030f3883789060f37a42af542df431a5d338b2ca1f3c76f",
       "tool": "1.0.0rc110"
+    },
+    "SOFTDRINK 2K28 v0.9": {
+      "pack_sha256": "10cb899837df113fc00e3fd149ebec90c1c124c9468143cc0e2e549083f24e6a",
+      "result_sha256": "1a482a21ac9dc96ef2a4672f18dfed05c34232d26f5e01c10ca37c9dc20d3948",
+      "tool": "1.0.0rc115"
+    },
+    "SOFTDRINK 2K28 v0.9 64MB": {
+      "pack_sha256": "5aaf382ab4cfb75dbcbe892056b185ebbb4a02540856193c8892afee528c3b87",
+      "result_sha256": "778b402fede4ffa0659a8cb2850e48c7b5d8b1234830cd86d8c10088466ff1a9",
+      "tool": "1.0.0rc115"
+    },
+    "SOFTDRINK Editor beta 76 to 80": {
+      "commit": "5d1b77c0429218fec0eaf412a2eec83a70651b78"
     }
   },
   "schema": "nfl2k5_board_kit_pins/v1",

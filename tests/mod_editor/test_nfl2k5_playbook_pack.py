@@ -684,13 +684,11 @@ class RetailPackTests(unittest.TestCase):
 
 
 SRC = pathlib.Path("/media/noah/Storage/for codex 1.0/ESPN NFL 2K5 (USA).xiso.iso")
-CACHE = pathlib.Path(
-    "/home/noah/.cache/2k5-mod-studio/"
-    "7b4b493b9492ecfb353ae97c7243210c8dd4fe1601eb34549eea67ad6ee68bc9"
-)
+# Only the disc is a precondition: load_source creates the private cache entry itself (in default_cache_root()) when it is
+# absent, so requiring that folder made the class skip on every machine that had not opened the disc yet (triage-1211 S).
 
 
-@unittest.skipUnless(SRC.exists() and CACHE.exists(), "retail XISO / private cache missing")
+@unittest.skipUnless(SRC.exists(), "retail XISO missing")
 class FacadeInstallTests(unittest.TestCase):
     """The real install path: facade -> session -> the formation/play writer.
 

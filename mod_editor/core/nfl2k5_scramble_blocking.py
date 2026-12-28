@@ -1,7 +1,7 @@
 """Receivers and backs block for a quarterback who runs past the line, USA retail. EXPERIMENTAL.
 
 Player request (Ptruji, Discord 10/23, +4): "It would be nice if when a qb scrambles the receivers and rbs would block
-defenders down field." Research: b77_session/reports/b780_r5-coverage_RESEARCH.md section 2.8 (job CV7, design G2).
+defenders down field." Research: b780_r5-coverage_RESEARCH.md section 2.8 (job CV7, design G2).
 
 Retail (static disassembly of the USA executable and native Unicorn replays, b780 cv7 report): nothing tells the
 receivers that the play changed when the quarterback runs. The CPU passer task 0x198540 makes him a ball carrier a
@@ -42,7 +42,7 @@ CODE_SIZE = 816                   # 808 bytes of code and constants, rounded to 
 DATA_SIZE = 16                    # the per-play slot mask (one dword) and padding
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16), (OWNER, "data", DATA_SIZE, 16))
 BUILD_CAPTION = "Receivers block for a scrambling QB (test)"
-HELP_TEXT = ("EXPERIMENTAL. Off in every preset: a feel test for Noah. Retail: when the quarterback tucks the ball "
+HELP_TEXT = ("EXPERIMENTAL. Off in every preset: a feel test. Retail: when the quarterback tucks the ball "
              "and runs past the line, his receivers keep running their routes. Patch: once a quarterback carrying the "
              "ball is half a yard past the line of scrimmage on a play with no pass thrown, his tight ends, wide "
              "receivers and backs who are not already blocking turn and block downfield, one blocker per defender, the "

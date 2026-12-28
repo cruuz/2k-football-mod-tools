@@ -3,7 +3,7 @@ beta 80). EXPERIMENTAL.
 
 Players asked for it (clowncollegeprofessor1 10/10 and 10/13, BigTimeEmpire 9/11, LePromisedPrince 9/06: "Coaches and
 coaching carousel since it was absent"). Retail franchise never changes a head coach: its only "firing" is the Owner
-Firing option, which can end the user's time with a club. Design: ``b77_session/reports/b780_r2-coach_RESEARCH.md``
+Firing option, which can end the user's time with a club. Design: ``b780_r2-coach_RESEARCH.md``
 section 3, Design B; the decision model, the owner table and the hiring pool are c5-owners' (``nfl2k5_coach_owners``,
 ``data/nfl2k5_owners_2026.json``, ``data/nfl2k5_coach_pool_2026.json``).
 
@@ -600,7 +600,7 @@ def _career_fix_sites(payload: bytes, image: XbeImage) -> list:
         got = image.read(va, len(before))
         if got == before:
             continue
-        _require(got == after and career_fix.status(payload) == "applied",
+        _require(got == after and career_fix.status(payload) in ("previous", "applied"),
                  f"foreign carousel dependency: {label} ({va:#x})")
         out.append((label, va, before, after))
     return out

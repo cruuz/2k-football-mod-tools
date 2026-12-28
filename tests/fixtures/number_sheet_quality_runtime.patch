@@ -14,7 +14,7 @@
          "tools/nfl_live_helmet_txtr_targets.py": "26b18b9aa8f0afd71e0b137eef52f2cbfd0f2108cb63546979883446bc93325f",
 -        "tools/nfl_live_numbers_nameplate_png_import.py": "e76f7c3949ad3c2e507ffdb8cadb49a629f9562f968c8e1b1439ce09c7ef21ad",
 +        "tools/nfl_live_numbers_nameplate_png_import.py": "60b6d98c011187022e981bdfb501e6c6e38a1e8da70bba59b376314966e01f18",
-         "tools/nfl_live_numbers_nameplate_targets.py": "e122e41055e4d3b02ab35041db2e3cbd828fcf90c1b8f258abeb8718c20fc6a4",
+         "tools/nfl_live_numbers_nameplate_targets.py": "0f925d199fec4d194b0402c4ad30d3663251436d2d9af36b77d09e0c94a44437",
          "tools/nfl_outer.py": "0f27ac4157f13704e4303dbf2e146427cc56d1d910a3e242fac4081a04d9ee6d",
          "tools/nfl_pants_tset_png_import.py": "414c4d37ff8421574ab7a5fc40fb0a411dd348a126425b90f9718e5d2ddc114d",
 @@ -734,7 +735,7 @@

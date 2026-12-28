@@ -1,0 +1,1388 @@
+[
+ {
+  "index": 1648,
+  "first": "Will",
+  "last": "Anderson",
+  "name": "Will Anderson",
+  "was": 4,
+  "byte": 20,
+  "skin": 5
+ },
+ {
+  "index": 1530,
+  "first": "Carnell",
+  "last": "Tate",
+  "name": "Carnell Tate",
+  "was": 4,
+  "byte": 4,
+  "skin": 5
+ },
+ {
+  "index": 1645,
+  "first": "Calen",
+  "last": "Bullock",
+  "name": "Calen Bullock",
+  "was": 4,
+  "byte": 4,
+  "skin": 5
+ },
+ {
+  "index": 1584,
+  "first": "Stefon",
+  "last": "Diggs",
+  "name": "Stefon Diggs",
+  "was": 3,
+  "byte": 3,
+  "skin": 4
+ },
+ {
+  "index": 491,
+  "first": "Jahmyr",
+  "last": "Gibbs",
+  "name": "Jahmyr Gibbs",
+  "was": 4,
+  "byte": 12,
+  "skin": 3
+ },
+ {
+  "index": 534,
+  "first": "Xavier",
+  "last": "McKinney",
+  "name": "Xavier McKinney",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 150,
+  "first": "Zay",
+  "last": "Flowers",
+  "name": "Zay Flowers",
+  "was": 3,
+  "byte": 3,
+  "skin": 4
+ },
+ {
+  "index": 1239,
+  "first": "Alaric",
+  "last": "Jackson",
+  "name": "Alaric Jackson",
+  "was": 3,
+  "byte": 19,
+  "skin": 1
+ },
+ {
+  "index": 163,
+  "first": "Greg",
+  "last": "Rousseau",
+  "name": "Greg Rousseau",
+  "was": 4,
+  "byte": 12,
+  "skin": 3
+ },
+ {
+  "index": 124,
+  "first": "John",
+  "last": "Simpson",
+  "name": "John Simpson",
+  "was": 4,
+  "byte": 20,
+  "skin": 5
+ },
+ {
+  "index": 116,
+  "first": "Travis",
+  "last": "Jones",
+  "name": "Travis Jones",
+  "was": 4,
+  "byte": 20,
+  "skin": 3
+ },
+ {
+  "index": 991,
+  "first": "Jermaine",
+  "last": "Eluemunor",
+  "name": "Jermaine Eluemunor",
+  "was": 3,
+  "byte": 11,
+  "skin": 2
+ },
+ {
+  "index": 1170,
+  "first": "Rayshawn",
+  "last": "Jenkins",
+  "name": "Rayshawn Jenkins",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 1127,
+  "first": "Quinyon",
+  "last": "Mitchell",
+  "name": "Quinyon Mitchell",
+  "was": 3,
+  "byte": 3,
+  "skin": 4
+ },
+ {
+  "index": 14,
+  "first": "Jeremiyah",
+  "last": "Love",
+  "name": "Jeremiyah Love",
+  "was": 4,
+  "byte": 20,
+  "skin": 5
+ },
+ {
+  "index": 1668,
+  "first": "Azeez",
+  "last": "Al-Shaair",
+  "name": "Azeez Al-Shaair",
+  "was": 4,
+  "byte": 4,
+  "skin": 5
+ },
+ {
+  "index": 568,
+  "first": "Javon",
+  "last": "Bullard",
+  "name": "Javon Bullard",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 1519,
+  "first": "Cam",
+  "last": "Ward",
+  "name": "Cam Ward",
+  "was": 3,
+  "byte": 3,
+  "skin": 5
+ },
+ {
+  "index": 312,
+  "first": "Luther",
+  "last": "Burden",
+  "name": "Luther Burden",
+  "was": 4,
+  "byte": 20,
+  "skin": 2
+ },
+ {
+  "index": 747,
+  "first": "Keith",
+  "last": "Cooper",
+  "name": "Keith Cooper",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 1503,
+  "first": "Dan",
+  "last": "Moore",
+  "name": "Dan Moore",
+  "was": 4,
+  "byte": 12,
+  "skin": 2
+ },
+ {
+  "index": 944,
+  "first": "Erik",
+  "last": "McCoy",
+  "name": "Erik McCoy",
+  "was": 4,
+  "byte": 20,
+  "skin": 2
+ },
+ {
+  "index": 1632,
+  "first": "Harold",
+  "last": "Fannin",
+  "name": "Harold Fannin",
+  "was": 3,
+  "byte": 11,
+  "skin": 4
+ },
+ {
+  "index": 345,
+  "first": "Demetrius",
+  "last": "Knight",
+  "name": "Demetrius Knight",
+  "was": 4,
+  "byte": 20,
+  "skin": 5
+ },
+ {
+  "index": 1778,
+  "first": "Owen",
+  "last": "Wright",
+  "name": "Owen Wright",
+  "was": 3,
+  "byte": 3,
+  "skin": 4
+ },
+ {
+  "index": 608,
+  "first": "Grover",
+  "last": "Stewart",
+  "name": "Grover Stewart",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 1266,
+  "first": "Konata",
+  "last": "Mumpfield",
+  "name": "Konata Mumpfield",
+  "was": 4,
+  "byte": 4,
+  "skin": 5
+ },
+ {
+  "index": 2943,
+  "first": "Avery",
+  "last": "Williams",
+  "name": "Damarion Williams",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 3091,
+  "first": "A.J.",
+  "last": "Terrell",
+  "name": "A.J. Terrell",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 217,
+  "first": "Patrick",
+  "last": "Jones",
+  "name": "Patrick Jones",
+  "was": 5,
+  "byte": 13,
+  "skin": 4
+ },
+ {
+  "index": 1238,
+  "first": "Josh",
+  "last": "Wallace",
+  "name": "Josh Wallace",
+  "was": 3,
+  "byte": 3,
+  "skin": 4
+ },
+ {
+  "index": 3120,
+  "first": "Jonathon",
+  "last": "Cooper",
+  "name": "Jonathon Cooper",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 1577,
+  "first": "Chig",
+  "last": "Okonkwo",
+  "name": "Chig Okonkwo",
+  "was": 4,
+  "byte": 20,
+  "skin": 5
+ },
+ {
+  "index": 1555,
+  "first": "Chris",
+  "last": "Paul",
+  "name": "Chris Paul",
+  "was": 3,
+  "byte": 19,
+  "skin": 4
+ },
+ {
+  "index": 478,
+  "first": "Chuck",
+  "last": "Clark",
+  "name": "Chuck Clark",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 117,
+  "first": "Mike",
+  "last": "Green",
+  "name": "Mike Green",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 1180,
+  "first": "Riley",
+  "last": "Nowakowski",
+  "name": "Riley Nowakowski",
+  "was": 3,
+  "byte": 3,
+  "skin": 1
+ },
+ {
+  "index": 2485,
+  "first": "Travis",
+  "last": "Homer",
+  "name": "Travis Homer",
+  "was": 5,
+  "byte": 5,
+  "skin": 2
+ },
+ {
+  "index": 435,
+  "first": "Eyioma",
+  "last": "Uwazurike",
+  "name": "Eyioma Uwazurike",
+  "was": 5,
+  "byte": 21,
+  "skin": 3
+ },
+ {
+  "index": 933,
+  "first": "Khristian",
+  "last": "Boyd",
+  "name": "Khristian Boyd",
+  "was": 5,
+  "byte": 13,
+  "skin": 3
+ },
+ {
+  "index": 3199,
+  "first": "Timmy",
+  "last": "Horne",
+  "name": "Timmy Horne",
+  "was": 4,
+  "byte": 4,
+  "skin": 5
+ },
+ {
+  "index": 698,
+  "first": "Felix",
+  "last": "Anudike-Uzomah",
+  "name": "Felix Anudike-Uzomah",
+  "was": 4,
+  "byte": 20,
+  "skin": 5
+ },
+ {
+  "index": 825,
+  "first": "Jay",
+  "last": "Ward",
+  "name": "Jay Ward",
+  "was": 5,
+  "byte": 13,
+  "skin": 3
+ },
+ {
+  "index": 92,
+  "first": "Avieon",
+  "last": "Terrell",
+  "name": "Avieon Terrell",
+  "was": 4,
+  "byte": 12,
+  "skin": 2
+ },
+ {
+  "index": 1460,
+  "first": "SirVocea",
+  "last": "Dennis",
+  "name": "SirVocea Dennis",
+  "was": 4,
+  "byte": 4,
+  "skin": 2
+ },
+ {
+  "index": 63,
+  "first": "Bralen",
+  "last": "Trice",
+  "name": "Bralen Trice",
+  "was": 4,
+  "byte": 20,
+  "skin": 2
+ },
+ {
+  "index": 72,
+  "first": "Mike",
+  "last": "Ford",
+  "name": "Mike Ford",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 235,
+  "first": "Jonathon",
+  "last": "Brooks",
+  "name": "Jonathon Brooks",
+  "was": 4,
+  "byte": 12,
+  "skin": 2
+ },
+ {
+  "index": 3437,
+  "first": "Da'Shawn",
+  "last": "Hand",
+  "name": "Da'Shawn Hand",
+  "was": 5,
+  "byte": 5,
+  "skin": 3
+ },
+ {
+  "index": 714,
+  "first": "Jeffrey",
+  "last": "Bassa",
+  "name": "Jeffrey Bassa",
+  "was": 4,
+  "byte": 12,
+  "skin": 5
+ },
+ {
+  "index": 3455,
+  "first": "Dorian",
+  "last": "Strong",
+  "name": "Dorian Strong",
+  "was": 5,
+  "byte": 5,
+  "skin": 3
+ },
+ {
+  "index": 1825,
+  "first": "Emany",
+  "last": "Johnson",
+  "name": "Emany Johnson",
+  "was": 2,
+  "byte": 2,
+  "skin": 3
+ },
+ {
+  "index": 1534,
+  "first": "Calvin",
+  "last": "Ridley",
+  "name": "Calvin Ridley",
+  "was": 4,
+  "byte": 4,
+  "skin": 5
+ },
+ {
+  "index": 60,
+  "first": "Za'Darius",
+  "last": "Smith",
+  "name": "Za'Darius Smith",
+  "was": 5,
+  "byte": 21,
+  "skin": 4
+ },
+ {
+  "index": 1880,
+  "first": "Derrick",
+  "last": "Canteen",
+  "name": "Derrick Canteen",
+  "was": 2,
+  "byte": 2,
+  "skin": 4
+ },
+ {
+  "index": 1302,
+  "first": "Marlowe",
+  "last": "Wax",
+  "name": "Marlowe Wax",
+  "was": 3,
+  "byte": 3,
+  "skin": 4
+ },
+ {
+  "index": 1124,
+  "first": "Jalyx",
+  "last": "Hunt",
+  "name": "Jalyx Hunt",
+  "was": 3,
+  "byte": 3,
+  "skin": 5
+ },
+ {
+  "index": 216,
+  "first": "Zakee",
+  "last": "Wheatley",
+  "name": "Zakee Wheatley",
+  "was": 4,
+  "byte": 4,
+  "skin": 2
+ },
+ {
+  "index": 1862,
+  "first": "Elijah",
+  "last": "Jones",
+  "name": "Elijah Jones",
+  "was": 3,
+  "byte": 3,
+  "skin": 4
+ },
+ {
+  "index": 3249,
+  "first": "Mohamoud",
+  "last": "Diabate",
+  "name": "Mohamoud Diabate",
+  "was": 5,
+  "byte": 5,
+  "skin": 3
+ },
+ {
+  "index": 2470,
+  "first": "Tim",
+  "last": "Patrick",
+  "name": "Tim Patrick",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 93,
+  "first": "Jawaan",
+  "last": "Taylor",
+  "name": "Jawaan Taylor",
+  "was": 5,
+  "byte": 21,
+  "skin": 3
+ },
+ {
+  "index": 726,
+  "first": "Kristian",
+  "last": "Fulton",
+  "name": "Kristian Fulton",
+  "was": 3,
+  "byte": 3,
+  "skin": 4
+ },
+ {
+  "index": 232,
+  "first": "Robert",
+  "last": "Hunt",
+  "name": "Robert Hunt",
+  "was": 4,
+  "byte": 20,
+  "skin": 3
+ },
+ {
+  "index": 1336,
+  "first": "C.J.",
+  "last": "West",
+  "name": "C.J. West",
+  "was": 4,
+  "byte": 20,
+  "skin": 5
+ },
+ {
+  "index": 2469,
+  "first": "Jihad",
+  "last": "Ward",
+  "name": "Jihad Ward",
+  "was": 5,
+  "byte": 5,
+  "skin": 4
+ },
+ {
+  "index": 3443,
+  "first": "Alex",
+  "last": "Wright",
+  "name": "Alex Wright",
+  "was": 5,
+  "byte": 5,
+  "skin": 3
+ },
+ {
+  "index": 84,
+  "first": "Josh",
+  "last": "Woods",
+  "name": "Josh Woods",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 515,
+  "first": "Keith",
+  "last": "Abney",
+  "name": "Keith Abney",
+  "was": 4,
+  "byte": 20,
+  "skin": 2
+ },
+ {
+  "index": 2815,
+  "first": "Earnest",
+  "last": "Brown",
+  "name": "Earnest Brown",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 500,
+  "first": "Miles",
+  "last": "Frazier",
+  "name": "Miles Frazier",
+  "was": 4,
+  "byte": 12,
+  "skin": 2
+ },
+ {
+  "index": 3439,
+  "first": "Harold",
+  "last": "Landry",
+  "name": "Harold Landry",
+  "was": 4,
+  "byte": 4,
+  "skin": 2
+ },
+ {
+  "index": 1387,
+  "first": "Uchenna",
+  "last": "Nwosu",
+  "name": "Uchenna Nwosu",
+  "was": 4,
+  "byte": 20,
+  "skin": 3
+ },
+ {
+  "index": 3162,
+  "first": "Rodney",
+  "last": "McGraw",
+  "name": "Rodney McGraw",
+  "was": 5,
+  "byte": 5,
+  "skin": 3
+ },
+ {
+  "index": 2528,
+  "first": "Anthony",
+  "last": "Gould",
+  "name": "Anthony Gould",
+  "was": 3,
+  "byte": 3,
+  "skin": 0
+ },
+ {
+  "index": 1225,
+  "first": "Josaiah",
+  "last": "Stewart",
+  "name": "Josaiah Stewart",
+  "was": 3,
+  "byte": 19,
+  "skin": 4
+ },
+ {
+  "index": 166,
+  "first": "Deone",
+  "last": "Walker",
+  "name": "Deone Walker",
+  "was": 4,
+  "byte": 20,
+  "skin": 3
+ },
+ {
+  "index": 2522,
+  "first": "Mitchell",
+  "last": "Tinsley",
+  "name": "Mitchell Tinsley",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 2476,
+  "first": "Deatrich",
+  "last": "Wise",
+  "name": "Deatrich Wise",
+  "was": 4,
+  "byte": 4,
+  "skin": 2
+ },
+ {
+  "index": 1444,
+  "first": "Sean",
+  "last": "Tucker",
+  "name": "Sean Tucker",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 206,
+  "first": "Keon",
+  "last": "Coleman",
+  "name": "Keon Coleman",
+  "was": 4,
+  "byte": 20,
+  "skin": 3
+ },
+ {
+  "index": 482,
+  "first": "Thomas",
+  "last": "Harper",
+  "name": "Thomas Harper",
+  "was": 5,
+  "byte": 13,
+  "skin": 4
+ },
+ {
+  "index": 1549,
+  "first": "Tim",
+  "last": "Settle",
+  "name": "Tim Settle",
+  "was": 4,
+  "byte": 20,
+  "skin": 3
+ },
+ {
+  "index": 1507,
+  "first": "Tyjae",
+  "last": "Spears",
+  "name": "Tyjae Spears",
+  "was": 4,
+  "byte": 12,
+  "skin": 5
+ },
+ {
+  "index": 2472,
+  "first": "Pharaoh",
+  "last": "Brown",
+  "name": "Pharaoh Brown",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 1316,
+  "first": "David",
+  "last": "Njoku",
+  "name": "David Njoku",
+  "was": 4,
+  "byte": 4,
+  "skin": 5
+ },
+ {
+  "index": 3051,
+  "first": "Shawn",
+  "last": "Bowman",
+  "name": "Shawn Bowman",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 1806,
+  "first": "Audric",
+  "last": "Estime",
+  "name": "Audric Estime",
+  "was": 2,
+  "byte": 2,
+  "skin": 4
+ },
+ {
+  "index": 1193,
+  "first": "Patrick",
+  "last": "Queen",
+  "name": "Patrick Queen",
+  "was": 3,
+  "byte": 19,
+  "skin": 4
+ },
+ {
+  "index": 15,
+  "first": "Bam",
+  "last": "Knight",
+  "name": "Bam Knight",
+  "was": 4,
+  "byte": 4,
+  "skin": 5
+ },
+ {
+  "index": 2502,
+  "first": "Ifeatu",
+  "last": "Melifonwu",
+  "name": "Ifeatu Melifonwu",
+  "was": 5,
+  "byte": 5,
+  "skin": 4
+ },
+ {
+  "index": 480,
+  "first": "Roger",
+  "last": "McCreary",
+  "name": "Roger McCreary",
+  "was": 4,
+  "byte": 12,
+  "skin": 5
+ },
+ {
+  "index": 3178,
+  "first": "Omar",
+  "last": "Cooper",
+  "name": "Omar Cooper",
+  "was": 5,
+  "byte": 5,
+  "skin": 4
+ },
+ {
+  "index": 284,
+  "first": "Jordan",
+  "last": "McFadden",
+  "name": "Jordan McFadden",
+  "was": 4,
+  "byte": 20,
+  "skin": 3
+ },
+ {
+  "index": 1105,
+  "first": "Malik",
+  "last": "Benson",
+  "name": "Malik Benson",
+  "was": 3,
+  "byte": 3,
+  "skin": 4
+ },
+ {
+  "index": 908,
+  "first": "Chase",
+  "last": "Young",
+  "name": "Chase Young",
+  "was": 4,
+  "byte": 20,
+  "skin": 3
+ },
+ {
+  "index": 1682,
+  "first": "Trent",
+  "last": "Brown",
+  "name": "Trent Brown",
+  "was": 5,
+  "byte": 21,
+  "skin": 4
+ },
+ {
+  "index": 1495,
+  "first": "Truman",
+  "last": "Jones",
+  "name": "Truman Jones",
+  "was": 4,
+  "byte": 20,
+  "skin": 5
+ },
+ {
+  "index": 2513,
+  "first": "Noah",
+  "last": "Sewell",
+  "name": "Noah Sewell",
+  "was": 3,
+  "byte": 3,
+  "skin": 2
+ },
+ {
+  "index": 757,
+  "first": "Marcellas",
+  "last": "Dial",
+  "name": "Marcellas Dial",
+  "was": 3,
+  "byte": 3,
+  "skin": 4
+ },
+ {
+  "index": 3042,
+  "first": "Ja'Markis",
+  "last": "Weston",
+  "name": "Ja'Markis Weston",
+  "was": 5,
+  "byte": 5,
+  "skin": 4
+ },
+ {
+  "index": 1373,
+  "first": "Jacob",
+  "last": "Cowing",
+  "name": "Jacob Cowing",
+  "was": 3,
+  "byte": 3,
+  "skin": 4
+ },
+ {
+  "index": 1725,
+  "first": "Josh",
+  "last": "Butler",
+  "name": "Josh Butler",
+  "was": 2,
+  "byte": 2,
+  "skin": 3
+ },
+ {
+  "index": 818,
+  "first": "DeeJay",
+  "last": "Dallas",
+  "name": "DeeJay Dallas",
+  "was": 5,
+  "byte": 13,
+  "skin": 4
+ },
+ {
+  "index": 514,
+  "first": "Mekhi",
+  "last": "Wingo",
+  "name": "Mekhi Wingo",
+  "was": 4,
+  "byte": 20,
+  "skin": 3
+ },
+ {
+  "index": 53,
+  "first": "Mike",
+  "last": "Hughes",
+  "name": "Mike Hughes",
+  "was": 4,
+  "byte": 12,
+  "skin": 3
+ },
+ {
+  "index": 924,
+  "first": "CJ",
+  "last": "Donaldson",
+  "name": "CJ Donaldson",
+  "was": 4,
+  "byte": 12,
+  "skin": 3
+ },
+ {
+  "index": 2347,
+  "first": "Quez",
+  "last": "Watkins",
+  "name": "Quez Watkins",
+  "was": 3,
+  "byte": 3,
+  "skin": 4
+ },
+ {
+  "index": 2493,
+  "first": "Isaiah",
+  "last": "Simmons",
+  "name": "Isaiah Simmons",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 133,
+  "first": "John",
+  "last": "Jenkins",
+  "name": "John Jenkins",
+  "was": 5,
+  "byte": 21,
+  "skin": 4
+ },
+ {
+  "index": 332,
+  "first": "Tahj",
+  "last": "Brooks",
+  "name": "Tahj Brooks",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 1020,
+  "first": "David",
+  "last": "Onyemata",
+  "name": "David Onyemata",
+  "was": 5,
+  "byte": 21,
+  "skin": 4
+ },
+ {
+  "index": 3180,
+  "first": "Quinton",
+  "last": "Bell",
+  "name": "Quinton Bell",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 71,
+  "first": "Billy",
+  "last": "Bowman",
+  "name": "Billy Bowman",
+  "was": 3,
+  "byte": 3,
+  "skin": 2
+ },
+ {
+  "index": 1465,
+  "first": "Miles",
+  "last": "Killebrew",
+  "name": "Miles Killebrew",
+  "was": 3,
+  "byte": 19,
+  "skin": 2
+ },
+ {
+  "index": 1704,
+  "first": "Jaylon",
+  "last": "Jones",
+  "name": "Jaylon Jones",
+  "was": 2,
+  "byte": 2,
+  "skin": 3
+ },
+ {
+  "index": 12,
+  "first": "Jordan",
+  "last": "Burch",
+  "name": "Jordan Burch",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 526,
+  "first": "Tay",
+  "last": "Martin",
+  "name": "Tay Martin",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 653,
+  "first": "Anton",
+  "last": "Harrison",
+  "name": "Anton Harrison",
+  "was": 4,
+  "byte": 4,
+  "skin": 5
+ },
+ {
+  "index": 161,
+  "first": "Davison",
+  "last": "Igbinosun",
+  "name": "Davison Igbinosun",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 438,
+  "first": "J.K.",
+  "last": "Dobbins",
+  "name": "J.K. Dobbins",
+  "was": 4,
+  "byte": 20,
+  "skin": 3
+ },
+ {
+  "index": 311,
+  "first": "Zavion",
+  "last": "Thomas",
+  "name": "Zavion Thomas",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 2510,
+  "first": "Mike",
+  "last": "Brown",
+  "name": "Mike Brown",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 45,
+  "first": "Jalen",
+  "last": "Brooks",
+  "name": "Jalen Brooks",
+  "was": 3,
+  "byte": 11,
+  "skin": 4
+ },
+ {
+  "index": 1096,
+  "first": "Taron",
+  "last": "Johnson",
+  "name": "Taron Johnson",
+  "was": 3,
+  "byte": 3,
+  "skin": 1
+ },
+ {
+  "index": 2532,
+  "first": "Kenneth",
+  "last": "Grant",
+  "name": "Kenneth Grant",
+  "was": 5,
+  "byte": 5,
+  "skin": 4
+ },
+ {
+  "index": 910,
+  "first": "Davon",
+  "last": "Godchaux",
+  "name": "Davon Godchaux",
+  "was": 5,
+  "byte": 13,
+  "skin": 4
+ },
+ {
+  "index": 366,
+  "first": "Dohnte",
+  "last": "Meyers",
+  "name": "Dohnte Meyers",
+  "was": 3,
+  "byte": 19,
+  "skin": 4
+ },
+ {
+  "index": 2521,
+  "first": "Kaevon",
+  "last": "Merriweather",
+  "name": "Kaevon Merriweather",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 386,
+  "first": "DaRon",
+  "last": "Bland",
+  "name": "DaRon Bland",
+  "was": 3,
+  "byte": 11,
+  "skin": 4
+ },
+ {
+  "index": 1813,
+  "first": "Shemar",
+  "last": "Bartholomew",
+  "name": "Shemar Bartholomew",
+  "was": 2,
+  "byte": 2,
+  "skin": 3
+ },
+ {
+  "index": 353,
+  "first": "Jalen",
+  "last": "Davis",
+  "name": "Jalen Davis",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 465,
+  "first": "Tyler",
+  "last": "Onyedim",
+  "name": "Tyler Onyedim",
+  "was": 4,
+  "byte": 12,
+  "skin": 3
+ },
+ {
+  "index": 736,
+  "first": "Xavier",
+  "last": "Worthy",
+  "name": "Xavier Worthy",
+  "was": 4,
+  "byte": 12,
+  "skin": 5
+ },
+ {
+  "index": 1695,
+  "first": "Nathan",
+  "last": "Thomas",
+  "name": "Nathan Thomas",
+  "was": 4,
+  "byte": 12,
+  "skin": 5
+ },
+ {
+  "index": 1242,
+  "first": "Blake",
+  "last": "Corum",
+  "name": "Blake Corum",
+  "was": 3,
+  "byte": 3,
+  "skin": 2
+ },
+ {
+  "index": 545,
+  "first": "Jonathan",
+  "last": "Ford",
+  "name": "Jonathan Ford",
+  "was": 4,
+  "byte": 12,
+  "skin": 3
+ },
+ {
+  "index": 658,
+  "first": "Quintin",
+  "last": "Morris",
+  "name": "Quintin Morris",
+  "was": 4,
+  "byte": 4,
+  "skin": 5
+ },
+ {
+  "index": 2527,
+  "first": "Nate",
+  "last": "Lynn",
+  "name": "Nate Lynn",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 2491,
+  "first": "Malik",
+  "last": "Harrison",
+  "name": "Malik Harrison",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 1329,
+  "first": "Malik",
+  "last": "Mustapha",
+  "name": "Malik Mustapha",
+  "was": 4,
+  "byte": 4,
+  "skin": 5
+ },
+ {
+  "index": 372,
+  "first": "Caelen",
+  "last": "Carson",
+  "name": "Caelen Carson",
+  "was": 3,
+  "byte": 3,
+  "skin": 4
+ },
+ {
+  "index": 1680,
+  "first": "Jaden",
+  "last": "Crumedy",
+  "name": "Jaden Crumedy",
+  "was": 4,
+  "byte": 4,
+  "skin": 5
+ },
+ {
+  "index": 1516,
+  "first": "Jackie",
+  "last": "Marshall",
+  "name": "Jackie Marshall",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 528,
+  "first": "Skyler",
+  "last": "Gill-Howard",
+  "name": "Skyler Gill-Howard",
+  "was": 4,
+  "byte": 4,
+  "skin": 5
+ },
+ {
+  "index": 1273,
+  "first": "Genesis",
+  "last": "Smith",
+  "name": "Genesis Smith",
+  "was": 2,
+  "byte": 10,
+  "skin": 3
+ },
+ {
+  "index": 428,
+  "first": "Tycen",
+  "last": "Anderson",
+  "name": "Tycen Anderson",
+  "was": 3,
+  "byte": 11,
+  "skin": 4
+ },
+ {
+  "index": 98,
+  "first": "Austin",
+  "last": "Hooper",
+  "name": "Austin Hooper",
+  "was": 0,
+  "byte": 0,
+  "skin": 1
+ },
+ {
+  "index": 388,
+  "first": "Nick",
+  "last": "Leverett",
+  "name": "Nick Leverett",
+  "was": 2,
+  "byte": 18,
+  "skin": 3
+ },
+ {
+  "index": 1842,
+  "first": "Devin",
+  "last": "Culp",
+  "name": "Devin Culp",
+  "was": 3,
+  "byte": 3,
+  "skin": 4
+ },
+ {
+  "index": 525,
+  "first": "Jameson",
+  "last": "Williams",
+  "name": "Jameson Williams",
+  "was": 5,
+  "byte": 5,
+  "skin": 4
+ },
+ {
+  "index": 3445,
+  "first": "Coby",
+  "last": "Bryant",
+  "name": "Coby Bryant",
+  "was": 4,
+  "byte": 4,
+  "skin": 3
+ },
+ {
+  "index": 1822,
+  "first": "Tejhaun",
+  "last": "Palmer",
+  "name": "Tejhaun Palmer",
+  "was": 2,
+  "byte": 2,
+  "skin": 3
+ },
+ {
+  "index": 1762,
+  "first": "Samori",
+  "last": "Toure",
+  "name": "Samori Toure",
+  "was": 0,
+  "byte": 0,
+  "skin": 2
+ }
+]

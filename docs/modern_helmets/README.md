@@ -24,11 +24,36 @@ Revolution, 256 x 256 P8).
   family on the 2026 NFL/NFLPA helmet poster: the flex panel's U-shaped cut across the forehead (the claimed design
   of Riddell's US D752,821), the temple, crown, rear and side vents, the jaw flap's seam and the rear shelf above the
   rear bumper. The crown and rear vents sit over the vents already painted in the team art.
-* Facemasks **12-26** become fifteen current Riddell masks: SF-2BD-SW, SF-2BD, SF-2BD-HD, SF-2EG-SW, SF-2EG-SW-HD,
-  SF-2EG-II, SF-2EG-II-HD, SF-2BDC, SF-2BDC-HD, SF-3BD, SF-KICKER and the Axiom W-2B-SW-HP, W-2B-HP, W-2BC-HP and
-  W-2EG-HP, each with its low-LOD texture. Each mask is fitted to riddell.com's front and side product photos of
-  that mask: its bars are traced on the front photo (so its width, height and bar layout are the photo's: wide at
-  the top, flaring, shorter than it is wide) and their depth is read on the side photo.
+* Facemasks **12-26** become fifteen current masks:
+
+  | Slot | Mask | How to read it on a photo |
+  |---|---|---|
+  | 12 | SF-2BD-SW | one bar, two uprights |
+  | 13 | ARCHED-2B | a raised bar with sloped ends and a second bar below it, three uprights |
+  | 14 | SF-2BD-HD | two bars, three uprights |
+  | 15 | SF-2EG-SW | one bar, straight eye guards |
+  | 16 | SF-2EG-BENT | one bar, two uprights, angled eye guards |
+  | 17 | SF-2EG-II | two bars, three uprights, straight eye guards |
+  | 18 | AXIOM W-2EG-SW-HP | one bar, slanted eye guards |
+  | 19 | SF-2BDC | two bars placed higher, three uprights |
+  | 20 | SF-2BDC-TX-HD | criss-cross |
+  | 21 | FAN-2B | two bars, a fan of short uprights |
+  | 22 | SF-KICKER | one low bar |
+  | 23 | AXIOM W-2B-SW-HP | Axiom, one bar, two uprights |
+  | 24 | AXIOM W-2B-HP | Axiom, two bars, two uprights |
+  | 25 | AXIOM W-2BC-HP | Axiom, two bars, three uprights |
+  | 26 | AXIOM W-2EG-HP | Axiom, two bars, slanted eye guards |
+
+  Slots 13, 16, 18, 20 and 26 were redone for beta 81 against photos of the 2026 season. Each has its low-LOD texture.
+  The Riddell masks are fitted to riddell.com's front and side product photos: the bars are traced on the front photo
+  (so width, height and bar layout are the photo's) and their depth is read on the side photo. ARCHED-2B,
+  SF-2EG-BENT and FAN-2B are drawn from dated game photos on the frame of the other SpeedFlex masks.
+* Values 13, 16, 18, 20 and 21 had another shape before, and many players held them. `reused_masks.json` lists who wears the
+  new shapes, by photo, and a stand-in for everybody else: 13 becomes 12 or 14 by position, 16 becomes 15, 18
+  becomes 17, 20 becomes 19 and 21 becomes 14. The build applies the stand-ins only to a roster made before the change (the retail one and the earlier
+  2026 rosters, recognised by the listed players' values). A newer roster and the user's own choices stay as they are,
+  and with the option off nothing is written. `tools/nfl2k5_reused_masks_build.py` writes the list.
+* The **visor** of the Revolution moves back until it sits behind the bars of every modern mask.
 * The **Standard helmet and masks 0-11 stay retail**. They are the classic set that the 75 historic teams and the
   25 Anniversary moments wear. The option moves those files' few other players onto that set: 34 Revolution records
   go to Standard and 26 masks go to the nearest retail mask.
@@ -43,7 +68,7 @@ Revolution, 256 x 256 P8).
 * They are drawn by the helmet decal submesh (`LOGO_helmet_C`), which uses the same team texture without the
   shell's reflection weight, so the vents read as matte openings. That submesh's commands move into the facemask
   run's spare words (its own 26 retail indices first, then the details) and the details' vertices follow the masks
-  in that run. The retail shell, visor, decals and accessories keep every vertex; the distant model is unchanged.
+  in that run. The retail shell, decals and accessories keep every vertex; the distant model is unchanged.
 * The masks are placed at the photos' scale (the frame's outer width is the retail masks' 22.8 cm on this shell),
   their top bar under the front bumper. The Revolution is shallower than the helmet the masks were made for, so
   each mask's depth is compressed just enough that its frame reaches the shell's sides at the temples (80 to 85
@@ -52,7 +77,7 @@ Revolution, 256 x 256 P8).
   The distance plate's texture for each mask is drawn from the same 3D bars, carried onto the plate along rays.
 * The owned parts are re-authored in place inside the existing player shape. The vertex counts, streams, skin
   palette and morph records stay as retail, and the close-up resource is refitted into its retail stored span with
-  its wrapper unchanged (268,981 of 270,336 bytes). The decoded sizes are unchanged, so the option costs no memory.
+  its wrapper unchanged (268,698 of 270,336 bytes). The decoded sizes are unchanged, so the option costs no memory.
 * The **Guardian overlay** composes with the option in either order: the two edits touch disjoint bytes and commute.
   The details stay inside the cap wherever the cap covers the helmet. The Guardian helmet C trial is refused, since
   it reshapes the same shell.

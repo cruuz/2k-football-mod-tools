@@ -1,6 +1,6 @@
 {
  "checked": "2026-09-24",
- "rule": "Noah, 2026-09-23: keep the 2004 buildings. A venue that is still the same building takes its 2026 name; a team that moved to another building keeps the retail name, because the model is the old building. Only the name and display name change; the location, asset code and secondary label stay retail.",
+ "rule": "The 2004 buildings stay (2026-09-23). A venue that is still the same building takes its 2026 name; a team that moved to another building keeps the retail name, because the model is the old building. Only the name and display name change, and the location where the building's town has another name today (Washington: Raljon is Landover); the asset code and secondary label stay retail.",
  "schema": "nfl2k5_modern_venues_2026_names/v1",
  "venues": {
   "s00": {
@@ -471,6 +471,7 @@
    "now": "Northwest Stadium (renamed 2025; retail used a generic name for FedExField)",
    "rename": {
     "display_name": "Northwest Stadium",
+    "location": "Landover, MD",
     "name": "Northwest Stadium"
    },
    "retail": {

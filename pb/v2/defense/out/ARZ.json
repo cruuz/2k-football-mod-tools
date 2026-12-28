@@ -1541,9 +1541,9 @@
   {
    "play": 189,
    "appended": false,
-   "name": "Bear Slant",
+   "name": "Bear Twist",
    "component": "front",
-   "concept": "Front: Bear Slant",
+   "concept": "Front: Bear Twist",
    "band": 1,
    "pressure": false,
    "roles": [
@@ -1979,13 +1979,13 @@
  "receipt": {
   "team": "ARZ",
   "offense_pack": "data/playbooks/softdrink_arz_modern.2k5book",
-  "offense_pack_sha256": "7fcde0bede95064574d0542a3e7d603171930883425621578335d852471f1a41",
-  "source_fingerprint": "da4d6643ef48aa63e984379700ab0237ecf0ab40f41b200f5fc32c5cf0e03236",
-  "replacement_sha256": "a7a01eba86ecf8bc43f3e394c4872b9b7f6920a380811855ddb44af06d092e1d",
-  "semantic_sha256": "c218c6131e01eb9c6b43a2bf0eb0c1919e06f4a8958d0f92daa6afc337ae9d31",
+  "offense_pack_sha256": "0745e6a52f2afb915201dd94fccb527cba07bb6825b50ff6721302c0e31a2d37",
+  "source_fingerprint": "c3c92d13ef485381e5b4678e5d5ce1dffd2f18d04bbb706e6c053ab0cffdf607",
+  "replacement_sha256": "67d6961432323e7d2952d4a81600f93039d8e9f42e487b61534ec37b47c0761e",
+  "semantic_sha256": "d560e2b004e23dd489dded614b43ef5bbc3e3d44a62a597b2963c890de1a6ddf",
   "plays": 64,
   "formations": 4,
-  "nodes": 2681,
+  "nodes": 2649,
   "node_capacity": 3500,
   "formation_count": 50,
   "play_count": 270,
@@ -1993,10 +1993,10 @@
   "band_loss": 0.08402,
   "spy_play": null,
   "native_scoring_faults": 0,
-  "name_pool_units": 5074,
+  "name_pool_units": 5064,
   "name_pool_capacity": 5088,
   "name_mode": 0,
   "pack": "data/playbooks/softdrink_arz_defense.2k5book",
-  "pack_sha256": "959723996d0f8fa34eb748ad8ef8952c3e82ce30dd87d1c67135ef7cbe59235c"
+  "pack_sha256": "111c5dc1fe3c0541fa0a3caf5cd0e3a55e9360e988f612326e40d7b6cd0227eb"
  }
 }

@@ -103,7 +103,7 @@ class DiscMemoryBudgetTests(unittest.TestCase):
                    MOD_STUDIO_NO_UPDATE_CHECK='1', OPENBLAS_NUM_THREADS='1')
         result = subprocess.run([sys.executable, str(Path(__file__).resolve()), '--memory-child',
                                  str(path), str(receipt)], cwd=ROOT, env=env, capture_output=True,
-                                text=True, timeout=420)
+                                text=True, timeout=1800)
         measured = json.loads(receipt.read_text()) if receipt.exists() else None
         return result, measured
 

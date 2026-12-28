@@ -43,7 +43,6 @@ class FixHintTests(unittest.TestCase):
         "Wordmark PNG alpha must be 255 everywhere; use the importer",
         "digital_font RGB must be solid white; draw only in alpha",
         "Helmet PNG blue must be 0; only the R/G mask channels are stored",
-        "That image is 200×300; it must stay 512×512.",
         "DXT1 stadium textures require opaque artwork; flatten transparency first",
         "notes.txt could not be read as an image: cannot identify image file",
         "FFmpeg was not found to convert it.",
@@ -555,9 +554,9 @@ class FaceScanRefusalTests(unittest.TestCase):
             notes = browser.detail_notes.text()
             self.assertIn("Free in this package: 917 bytes", notes)
             self.assertIn("Band: tight", notes)
-            self.assertIn("overflow check", notes)
+            self.assertIn("moved to a larger place during the build", notes)
             # The honesty line from the family panel travels with the row.
-            self.assertIn("usually fits", notes)
+            self.assertIn("digits are not refused for their", notes)
         finally:
             browser.deleteLater()
             self.application.processEvents()

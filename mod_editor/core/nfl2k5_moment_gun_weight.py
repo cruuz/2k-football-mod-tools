@@ -1,6 +1,6 @@
 """Era-correct shotgun weight for the ESPN 25th Anniversary moments (job a4, beta 77). EXPERIMENTAL / UNWITNESSED.
 
-Noah, 2026-10-08, playing the Mile High Miracle: "broncos are not in shotgun, playbooks are awful". The book each side
+In the Mile High Miracle the Broncos hardly stood in shotgun (2026-10-08). The book each side
 loads is decided by ``nfl2k5_stock_books`` (a side whose season word is 2005 or later gets its franchise's current book,
 an older side gets the preserved retail bank). What that does not decide is how often the CPU *calls* a shotgun set from
 the book it has, and that is a retail engine rule, not book data:

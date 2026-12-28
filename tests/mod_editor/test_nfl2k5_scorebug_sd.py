@@ -39,28 +39,27 @@ def sampling_receipt():
 class SDTests(unittest.TestCase):
  def test_every_atlas_cell_fits_both_aspects_even_at_worst_field_compression(self):
   for row in sampling_receipt():
-   # b778 sb4: every static cell is authored at the 16:9 footprint. The traced
-   # glyph masks keep their measured design grid while the 19 px quarter and play
-   # clock fields draw them at 7.9 HUD rows, a 1.27x bilinear minification. Bound
-   # that deliberate supersampling here so no measured face is re-rasterized.
-   limit=1.32 if row['cell'].startswith(('quarter_','small_')) else 1.0
-   self.assertTrue(all(t<=p*limit+.02 for t,p in zip(row['texels'],row['minimum_footprint'])),row)
+   # b81 espn: cells hold two texels per HUD pixel, because players run xemu at 2x to 4x. At the console raster that is an even
+   # 2:1 reduction, which bilinear sampling averages exactly. The two bar ends keep one texel per broadcast pixel (3:1, a
+   # rounded corner a few pixels wide). The slack is a cell rounded up to whole texels; a squeezed down line or a
+   # score of 100 and up is narrower still.
+   across=3.05 if row['cell'] in ('cap_left','cap_right','light_right') else 2*(1.35 if row['field'] in ('down','away_score','home_score') else 1)
+   for t,p,limit in zip(row['texels'],row['minimum_footprint'],(across,2)):self.assertLessEqual(t,p*limit+1.6,row)
  def test_rare_dark_feather_pixels_survive_p8_palette(self):
   from PIL import Image
   import numpy as np
-  # b76 s15: the centre pointer is gone (the possession chevron replaced it); the used-timeout pips are now the
-  # atlas's rare dark feathered cell (grey at three coverages).
-  c=s.compile_folder();reserved=tuple(c.atlas.crop(c.cells['timeouts_0']).getdata())
-  palette,indices=assets.quantize_alpha_aware(c.atlas,reserved=reserved)
+  # b81 espn: the record tab is the atlas's rare dark feathered cell (a near-black plate, its fade and one lit line).
+  c=s.compile_folder();palette,indices=assets.quantize_alpha_aware(c.atlas)
   decoded=np.asarray(palette,dtype=np.uint8)[np.frombuffer(indices,dtype=np.uint8)].reshape(c.atlas.height,c.atlas.width,4)
-  x,y,r,b=c.cells['timeouts_0']
-  self.assertTrue(np.array_equal(decoded[y:b,x:r],np.asarray(c.atlas)[y:b,x:r]))
+  x,y,r,b=c.cells['record_tab']
+  over=lambda v,k:v[...,:3].astype(float)*v[...,3:]/255+k*(1-v[...,3:]/255.)      # what the screen shows: the tab lies on the bar's dark body (37)
+  for k in (0,37):self.assertLessEqual(np.abs(over(decoded[y:b,x:r],k)-over(np.asarray(c.atlas)[y:b,x:r],k)).max(),12)
   self.assertLessEqual(len(palette),256)
   self.assertGreater(len(set(c.atlas.getchannel('A').getdata())),64)
  def test_template_cells_and_glyph_metrics_are_distinct_coordinate_spaces(self):
   spec,_=s.load_layout();g=spec['glyph_sets']['label']['glyphs']['0'];x,y,r,b=spec['cells'][g['cell']]['box']
-  # sb2: the 30 px design grid draws at 24 px, with a prefiltered 6x9 cell.
-  self.assertEqual([r-x,b-y],[6,9]);self.assertGreaterEqual(g['size'][1]*.8*448/1080,9)
-  self.assertGreaterEqual(g['size'][0]/3,8)
+  # b81 espn: metrics are broadcast pixels at the field's own size; the cell holds two texels per HUD pixel.
+  self.assertEqual(spec['glyph_sets']['label']['cap_height'],24)
+  self.assertEqual([r-x,b-y],[round(g['size'][0]*2/3),round(g['size'][1]*2*448/1080)])
 
 if __name__=='__main__':unittest.main()

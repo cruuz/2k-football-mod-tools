@@ -16,6 +16,9 @@ years pro counts the rookie season as 0 (v0.5) or 1 (beta 77 F12): F12's slot sh
 stats. Only completed seasons (slot below years pro) are written. Existing words are never changed; a word already
 present (same field, slot, regular class, live) is skipped, so applying the same data twice changes nothing.
 
+Two passes: the build runs ``apply`` with the other history owners, on the roster of the game's own size, and
+``apply_after_refresh`` once the dated refresh has signed its men.
+
 The pool is rewritten through ``nfl2k5_franchise_history.repack`` (ownership, capacity and read-back checks); bytes
 outside the pool, the ``+0x2C`` stream pointers and the used count are untouched.
 """
@@ -88,12 +91,13 @@ def validate(data: Mapping) -> None:
 
 
 def _decode(body: bytes, base_year: int) -> sr.SaveRost:
-    _require(len(body) == records.BODY_SIZE, "honors history needs the bare 0x90F60 disc ROST body")
+    grown = len(body) != records.BODY_SIZE and records.RESOURCE_HEADER_SIZE + len(body) in records.MAIN_ROSTER_RESOURCE_SIZES
+    _require(len(body) == records.BODY_SIZE or grown, "honors history needs a main ROST body, bare or grown for 128 MB")
     try:
         document = sr.decode(body, preamble=0, reference_year=base_year)
     except sr.SaveRostError as exc:
         raise HonorsHistoryError(str(exc)) from exc
-    _require(document.layout.version == 17, "honors history accepts disc version 17 only")
+    _require(document.layout.version == (18 if grown else 17), "honors history accepts disc versions 17 and 18 (grown) only")
     _require(document.pool is not None, "history pool pointer is missing")
     return document
 
@@ -276,5 +280,36 @@ def apply(path, spec: str = "builtin", *, base_year: int = 2026, progress=None) 
     return {"status": "applied", "spec": spec, "virtual_offset": f"0x{entry.virtual_offset:x}", **summary}
 
 
-__all__ = ["SCHEMA", "resolve", "apply", "FIELDS", "HONORS", "DEFAULT_DATA", "HonorsHistoryError", "load", "validate", "plan",
+def apply_after_refresh(path, *, base_year: int = 2026, progress=None) -> dict:
+    """The second pass of the built-in award history, after the dated roster refresh.
+
+    ``apply`` runs before the refresh, so it cannot meet the men the refresh signs (Myles Garrett among them) and passes
+    over them. This pass reads the finished lists: an award that is already there stays as it is, so it only adds.
+    ``not_on_the_roster`` and ``no_season`` name every listed man or award that still has no place; the build shows them,
+    and a release build stops on them."""
+
+    data = load(DEFAULT_DATA)
+    if base_year != data["base_year"]:
+        return {"status": "skipped", "reason": f"the built-in award history is for {data['base_year']}", "added": 0,
+                "not_on_the_roster": [], "no_season": []}
+    with records._outer_image()(path, writable=True) as archive:
+        entry = records._entry(archive)
+        before = archive.read(entry.virtual_offset, entry.size)
+        header, body = before[:records.RESOURCE_HEADER_SIZE], before[records.RESOURCE_HEADER_SIZE:]
+        _require(header[:4] == b"ROST", "the roster resource is foreign")
+        (progress or (lambda _m: None))("Writing the award history of the players who joined with the roster refresh")
+        new_body, receipt = apply_body(body, data, strict=False)
+        if new_body != body:
+            count = archive.write(entry.virtual_offset, header + new_body)
+            _require(count == len(before), "short write of the roster resource")
+            _require(archive.read(entry.virtual_offset, entry.size) == header + new_body,
+                     "read-back of the roster resource differs")
+    return {"status": "applied" if receipt["changed"] else "unchanged", "added": receipt["added"],
+            "players": receipt["players"], "already_present": receipt["already_present"],
+            "not_on_the_roster": [m["expected"] for m in receipt["identity_mismatches"]],
+            "no_season": [f"{r['player']}, {r['honor']} {r['season']}" for r in receipt["skipped"]],
+            **{k: receipt[k] for k in ("used_after", "capacity", "free_after") if k in receipt}}
+
+
+__all__ = ["SCHEMA", "resolve", "apply", "apply_after_refresh", "FIELDS", "HONORS", "DEFAULT_DATA", "HonorsHistoryError", "load", "validate", "plan",
            "apply_body", "read_body", "to_csv", "from_csv", "word"]

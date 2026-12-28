@@ -90,6 +90,9 @@ class WiringTests(unittest.TestCase):
         self.root = Path(self.temp.name).resolve()
         self.source = self.root / "source.iso"
         self.source.write_bytes(b"unchanged synthetic image")
+        from mod_editor.core import mod_build
+        self.enterContext(patch.object(mod_build, "_apply_trade_story_guard"))   # the made-up image has no program for it
+        self.enterContext(patch.object(mod_build, "_apply_save_room"))   # nor for the room check
         self.build = BuildPanel()
         self.gameplay = GameplayPatchesPanel()
         state = {"path": str(self.source), "container": "xiso", "momentum_settings": {"status": "retail"},
@@ -118,7 +121,10 @@ class WiringTests(unittest.TestCase):
         self.gameplay.checks["catch_slider"].setChecked(True)
         self.build.catch_check.setChecked(True)
         self.assertEqual(self.gameplay.plan().catch_slider, self.build.plan().catch_slider)
-        with patch.object(mod_build.tt, "write_copy", return_value={"changed_byte_count": 1}) as write, \
+        def copied(source, target, *_args, **_kwargs):
+            Path(target).write_bytes(Path(source).read_bytes())       # the later steps look into the copy
+            return {"changed_byte_count": 1}
+        with patch.object(mod_build.tt, "write_copy", side_effect=copied) as write, \
              patch.object(mod_build, "inspect", return_value={}):
             receipt = mod_build._build(self.build.plan())
         self.assertEqual(write.call_count, 1)
@@ -223,7 +229,7 @@ class WiringTests(unittest.TestCase):
         self.assertIn("Open your game disc", _build_blocker_message(ready=False, edit_count=0, busy=False))
         # Beta 71.1 (T5): a project with nothing ticked is no longer refused. Build makes a
         # verified unchanged copy, and the message names the next step for customizing it.
-        self.assertIn("Choose changes on ★ Build & Share", _build_blocker_message(ready=True, edit_count=0, busy=False))
+        self.assertIn("Choose changes on Build & Share", _build_blocker_message(ready=True, edit_count=0, busy=False))
         self.assertIn("Wait", _build_blocker_message(ready=True, edit_count=1, busy=True))
 
 

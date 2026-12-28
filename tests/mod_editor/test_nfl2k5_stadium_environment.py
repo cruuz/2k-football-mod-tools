@@ -204,15 +204,18 @@ class Light(unittest.TestCase):
                     self.assertTrue(np.all(np.abs(outer - haze) <= 1.0), (venue, tod, w, outer, haze))
                     band = env.light("env_band", foot, N, tod, w, venue)[0, :3].astype(float)
                     if env.STYLE[venue].get("sky_haze"):
-                        # pass 3: the band's foot row takes the haze (the sky's horizon), its upper rows keep the band's
-                        # own light (the family haze, white at night)
-                        self.assertTrue(np.all(np.abs(band - haze) <= 1.0), (venue, tod, w))
+                        # the band's three foot rows show the haze (light times the drawing's own foot), its top keeps the
+                        # band's own light (the family haze, white at night)
+                        drawn = env._png(env.texture_name(env.materials(venue)["env_band"][0], tod))[-1, :, :3].mean(axis=0)
+                        shown = np.minimum(haze, drawn)                 # a light only darkens; the night's foot is up to 8 short
+                        self.assertLessEqual(float(np.abs(shown - haze).max()), 8.0, (venue, tod, w))
+                        self.assertTrue(np.all(np.abs(band * drawn / 255.0 - shown) <= 1.5), (venue, tod, w))
                         rows = np.array([[env.BAND_RADIUS, 5.0 + y, 0.0] for y in
                                          (-env.BAND_FOOT, env.BAND_MID, env.BAND_MID + 1.0, env.BAND_TOP)])
                         vc = env.light("env_band", rows, np.repeat(N, 4, axis=0), tod, w, venue)[:, :3].astype(float)
                         own = np.full(3, 255.0) if tod == "n" else np.clip(env.band_light(venue, tod, w), 0, 255)
-                        self.assertTrue(np.all(np.abs(vc[:2] - haze) <= 1.0), (venue, tod, w))
-                        self.assertTrue(np.all(np.abs(vc[2:] - own) <= 1.0), (venue, tod, w))
+                        self.assertTrue(np.all(np.abs(vc[:3] * drawn / 255.0 - shown) <= 1.5), (venue, tod, w))
+                        self.assertTrue(np.all(np.abs(vc[3] - own) <= 1.0), (venue, tod, w))
                     else:
                         self.assertTrue(np.all(np.abs(band - (255.0 if tod == "n" else haze)) <= 1.0), (venue, tod, w))
 
@@ -237,37 +240,47 @@ EXTRACTED = ROOT / "extracted" / "ESPN NFL 2K5 (USA)"
 
 @unittest.skipUnless(EXTRACTED.is_dir(), "needs the hydrated retail archive")
 class SkyHaze(unittest.TestCase):
-    def test_the_sky_haze_is_the_sky_textures_horizon(self):
-        """SKY_HAZE is the mean of rows 238 to 250 of the "sky" TXTR of each time of day and weather (the same texture in
-        every bundle of that kind; PROVED on the nine s00 bundles and the day ones of three more venues)."""
+    def test_the_sky_picture_ends_in_the_haze_of_the_ground(self):
+        """nfl2k5_stadium_light.haze_bundle_sky: the picture's lowest rows are SKY_HAZE, what stands over the stands' rims is
+        the original, nothing between is darker or jumps, and the file keeps its size."""
         import nfl_txtr as tx
         from mod_editor.core import nfl2k5_modern_metlife as ml
         from mod_editor.core import nfl2k5_modern_venues_2026 as mv
-
-        def sky(archive, pin):
-            e = archive.entries[pin["outer"]]
-            data = archive.read(e.virtual_offset, e.size)
-            for c in tx.parse_chunks(data, allow_trailing=True):
-                if c.kind != "TXTR":
-                    continue
-                dec, _ = tx.decode_chunk(data, c)
-                t = tx.parse_texture(dec, c)
-                if t.name == "sky":
-                    a = np.frombuffer(tx.texture_to_rgba(dec, c, t), np.uint8).reshape(t.height, t.width, 4)
-                    return a[238:251, :, :3].reshape(-1, 3).astype(float).mean(axis=0)
-            return None
-        table = mv.venues()
+        from mod_editor.core import nfl2k5_stadium_light as light
         from tests.nfl2k5_retail_fixtures import require_nfl_retail_packs
+
+        def sky(data):
+            for c in tx.parse_chunks(data, allow_trailing=True):
+                if c.kind == "TXTR":
+                    dec, _ = tx.decode_chunk(data, c)
+                    t = tx.parse_texture(dec, c)
+                    if t.name == "sky":
+                        return np.frombuffer(tx.texture_to_rgba(dec, c, t), np.uint8).reshape(t.height, t.width, 4)[..., :3].astype(int)
+            return None
         require_nfl_retail_packs(EXTRACTED)
         with ml._outer_image()(str(EXTRACTED)) as archive:
-            pins = {p["name"]: p for p in table["s00"]["bundles"]}
+            for pin in (p for venue in ("s07", "s14") for p in mv.venues()[venue]["bundles"]):
+                name = pin["name"]
+                e = archive.entries[pin["outer"]]
+                data = archive.read(e.virtual_offset, e.size)
+                haze = env.haze_colour(name[:3], name[3], name[4])
+                out, state = light.haze_bundle_sky(data, haze)
+                self.assertEqual((state, len(out)), ("hazed", len(data)), name)
+                self.assertEqual(light.haze_bundle_sky(out, haze), (out, "kept"), name)
+                old, new = sky(data), sky(out)
+                self.assertLessEqual(int(np.abs(new[light.HAZE_FULL:] - haze).max()), 3, name)
+                self.assertLessEqual(int(np.abs(new[:light.HAZE_FROM] - old[:light.HAZE_FROM]).max()), 4, name)
+                rows = new.mean(axis=1)
+                self.assertLess(float(np.abs(np.diff(rows[light.HAZE_FROM - 4:], axis=0)).max()), 9.0, name)
+
+    def test_only_rebuilt_surroundings_get_the_haze(self):
+        """Every stadium named in OWN_SKY is one of ours, and its haze differs from the shared picture's."""
+        self.assertLessEqual(set(env.OWN_SKY), set(env.ST3_PASS3))
+        for venue in env.ST3_PASS3:
             for tod in "dan":
-                for w in "drs":
-                    got = sky(archive, pins[f"s00{tod}{w}.iff"])
-                    self.assertTrue(np.all(np.abs(got - np.array(env.SKY_HAZE[(tod, w)])) <= 1.0), (tod, w, got))
-            for venue in ("s07", "s20", "s25"):
-                pin = next(p for p in table[venue]["bundles"] if p["name"] == f"{venue}dd.iff")
-                self.assertTrue(np.all(np.abs(sky(archive, pin) - np.array(env.SKY_HAZE[("d", "d")])) <= 1.0), venue)
+                own = [tuple(env.haze_colour(venue, tod, w)) != env.SKY_HAZE[tod, w] for w in "drs"]
+                self.assertEqual(set(own), {venue in env.OWN_SKY}, (venue, tod))
+
 
 if __name__ == "__main__":
     unittest.main()

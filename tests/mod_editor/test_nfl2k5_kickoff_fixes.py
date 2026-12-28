@@ -12,6 +12,7 @@ from unittest.mock import patch
 from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tests.mod_editor.test_nfl2k5_dynamic_kickoff import Machine, RETAIL, PRIVATE_REASON, uni, x86, Cs
+from tests.nfl2k5_kick_rules_test import apply_as_released
 from mod_editor.core import nfl2k5_dynamic_kickoff as dk, nfl2k5_kick_rules as kr
 from mod_editor.core import nfl2k5_dynamic_kickoff_relocated as relocated, nfl2k5_xbe_space as space
 from mod_editor.core import nfl2k5_kickoff_returns as returns, nfl2k5_play_library as lib
@@ -34,7 +35,7 @@ class RuntimeTests(unittest.TestCase):
         cls.retail = RETAIL.read_bytes()
         if hashlib.sha256(cls.retail).hexdigest() != RETAIL_XBE_SHA256:
             raise unittest.SkipTest('private retail XBE SHA-256 differs')
-        cls.base = kr.apply(cls.retail)[0]
+        cls.base = apply_as_released(cls.retail)
         cls.fixed = dk.apply(cls.base)[0]
         cls.grown = relocated.apply(space.apply(cls.fixed, relocated.REQUESTS)[0])[0]
 

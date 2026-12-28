@@ -21,7 +21,7 @@ Ground truth (all offline, nothing here is a gameplay witness):
   the game mirrors them when flipped (the CPU also scores mirrored copies).
 * A pass target must finish in front of the QB's release (job p13's
   ``CHECKDOWN_BACKWARD`` rule): every back route here gains depth first.
-* There is no pre-snap motion in this engine (Start nodes sit at 0,0), so no
+* Generated Start nodes do not script pre-snap motion. Players can motion manually, so no
   jet motion is faked; an end around is a QB-direct exchange with a slot
   receiver inside the retail exchange envelope.
 """
@@ -525,7 +525,7 @@ def _default_spec(ctx: FormationContext, label: str, player: Player) -> tuple:
     if player.kind in (HB, FB) and label in ("B", "B2"):
         return ("check", "Back Flat") if label == "B" else ("block",)
     number = int(label[1:]) if label[1:].isdigit() else 1
-    # b776 pb1 (Noah 10/18: "the default shouldn't just be a go route"): an unassigned receiver runs a breaking
+    # b776 pb1 (10/18): an unassigned receiver runs a breaking
     # complement, a comeback outside and a curl inside, not a vertical
     return ("route", "Comeback", 13) if number == 1 else ("route", "Curl", 10)
 

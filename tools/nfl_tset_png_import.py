@@ -203,12 +203,38 @@ _ADAM7 = ((0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8), (2, 0, 4, 4),
           (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2))
 
 
+# Bits per pixel -> PNG colour type of a plain 8-bit picture with that many samples.
+_PLAIN_PNG = {8: 0, 16: 4, 24: 2, 32: 6}
+
+
+def _unfilter_plain(raw: bytes, width: int, height: int, bits_per_pixel: int) -> bytes:
+    """Undo the row filters of 8-bit samples in C: the checked rows go to Pillow as a minimal PNG."""
+    import io
+    from PIL import Image
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+
+    picture = (PNG_SIGNATURE
+               + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, _PLAIN_PNG[bits_per_pixel], 0, 0, 0))
+               + chunk(b"IDAT", zlib.compress(raw, 0)) + chunk(b"IEND", b""))
+    with Image.open(io.BytesIO(picture)) as image:
+        out = image.tobytes()
+    require(len(out) == width * height * bits_per_pixel // 8, "PNG rows could not be unfiltered")
+    return out
+
+
 def _png_unfilter(raw: bytes, width: int, height: int, bits_per_pixel: int) -> bytes:
     """Reverse the five PNG row filters for one (sub)image."""
     row_bytes = (width * bits_per_pixel + 7) // 8
     step = max(1, bits_per_pixel // 8)
     expected = (row_bytes + 1) * height
     require(len(raw) == expected, "PNG scanline block is the wrong size")
+    filters = raw[::row_bytes + 1]
+    for filter_type in filters:
+        require(filter_type <= 4, f"unsupported PNG filter {filter_type}")
+    if height and row_bytes and max(filters) and bits_per_pixel in _PLAIN_PNG:
+        return _unfilter_plain(raw, width, height, bits_per_pixel)
     out = bytearray(row_bytes * height)
     previous = bytearray(row_bytes)
     for y in range(height):
@@ -325,6 +351,32 @@ def _png_samples_to_rgba(compressed: bytes, width: int, height: int, bit_depth: 
         rgba[3::4] = b"\xff" * (width * height)
         return bytes(rgba)
 
+    if interlace == 0 and bit_depth == 8:
+        import numpy as np
+        samples = np.frombuffer(_png_unfilter(raw, width, height, bits_per_pixel),
+                                dtype=np.uint8).reshape(width * height, channels)
+        rgba = np.full((width * height, 4), 255, dtype=np.uint8)
+        if color_type == 3:
+            entries = len(plte) // 3
+            require(not samples.size or int(samples.max()) < entries, "PNG palette index is outside the PLTE")
+            table = np.full((256, 4), 255, dtype=np.uint8)
+            table[:entries, :3] = np.frombuffer(plte, dtype=np.uint8).reshape(-1, 3)
+            alpha = (trns or b"")[:256]
+            table[:len(alpha), 3] = np.frombuffer(alpha, dtype=np.uint8)
+            rgba = table[samples[:, 0]]
+        elif color_type == 2:
+            rgba[:, :3] = samples
+            if trns and len(trns) >= 6:
+                clear = np.array([value & 0xFF for value in struct.unpack(">HHH", trns[:6])], dtype=np.uint8)
+                rgba[(samples == clear).all(axis=1), 3] = 0
+        else:
+            rgba[:, :3] = samples[:, :1]
+            if color_type == 4:
+                rgba[:, 3] = samples[:, 1]
+            elif trns and len(trns) >= 2:
+                rgba[samples[:, 0] == struct.unpack(">H", trns[:2])[0] & 0xFF, 3] = 0
+        return rgba.tobytes()
+
     palette_entries = len(plte) // 3 if plte else 0
     scale = {1: 255, 2: 85, 4: 17, 8: 1, 16: 1}[bit_depth]
 
@@ -389,6 +441,17 @@ def read_rgba_png(path: Path) -> tuple[int, int, bytes, str]:
     return width, height, rgba, sha256_bytes(payload)
 
 
+def halved_rgba(rgba: bytes, width: int, height: int, next_width: int, next_height: int) -> bytes:
+    """Rounded mean of each 2 x 2 block; a picture one pixel wide or high repeats that pixel."""
+    import numpy as np
+    source = np.frombuffer(rgba, dtype=np.uint8).reshape(height, width, 4).astype(np.uint16)
+    top = np.minimum(np.arange(next_height) * 2, height - 1)
+    left = np.minimum(np.arange(next_width) * 2, width - 1)
+    below, right = np.minimum(top + 1, height - 1), np.minimum(left + 1, width - 1)
+    rows = source[top] + source[below]
+    return ((rows[:, left] + rows[:, right] + 2) // 4).astype(np.uint8).tobytes()
+
+
 def generate_mips(rgba: bytes, width: int, height: int,
                   levels: int = MIP_LEVELS) -> list[MipLevel]:
     require(len(rgba) == width * height * 4, "base RGBA size mismatch")
@@ -401,20 +464,7 @@ def generate_mips(rgba: bytes, width: int, height: int,
                 "mip dimensions cannot be halved exactly")
         next_width = current_width // 2
         next_height = current_height // 2
-        downsampled = bytearray(next_width * next_height * 4)
-        for y in range(next_height):
-            for x in range(next_width):
-                sources = (
-                    ((y * 2) * current_width + x * 2) * 4,
-                    ((y * 2) * current_width + x * 2 + 1) * 4,
-                    (((y * 2) + 1) * current_width + x * 2) * 4,
-                    (((y * 2) + 1) * current_width + x * 2 + 1) * 4,
-                )
-                target = (y * next_width + x) * 4
-                for channel in range(4):
-                    total = sum(current[source + channel] for source in sources)
-                    downsampled[target + channel] = (total + 2) // 4
-        current = bytes(downsampled)
+        current = halved_rgba(current, current_width, current_height, next_width, next_height)
         current_width = next_width
         current_height = next_height
         result.append(MipLevel(level, current_width, current_height, current))
@@ -428,60 +478,72 @@ def rgba_tuples(rgba: bytes) -> list[tuple[int, int, int, int]]:
     return [tuple(rgba[offset:offset + 4]) for offset in range(0, len(rgba), 4)]  # type: ignore[misc]
 
 
+def _packed_colours(colors):
+    """One integer per RGBA colour; their order is the order of the (r, g, b, a) tuples."""
+    import numpy as np
+    parts = np.asarray(colors, dtype=np.int64).reshape(-1, 4)
+    return parts[:, 0] << 24 | parts[:, 1] << 16 | parts[:, 2] << 8 | parts[:, 3]
+
+
+def _colour_tuples(keys) -> list[tuple[int, int, int, int]]:
+    return [(key >> 24, key >> 16 & 255, key >> 8 & 255, key & 255) for key in keys.tolist()]
+
+
 def median_cut_palette(histogram: Counter[tuple[int, int, int, int]],
                        maximum: int = 256) -> list[tuple[int, int, int, int]]:
     require(histogram and maximum > 0, "quantizer input/maximum is invalid")
     colors = sorted(histogram)
     if len(colors) <= maximum:
         return colors
-    boxes: list[list[tuple[int, int, int, int]]] = [colors]
+    import numpy as np
+    return _colour_tuples(_median_cut(_packed_colours(colors),
+                                      np.fromiter((histogram[color] for color in colors), np.int64, len(colors)), maximum))
+
+
+def _median_cut(keys, counts, maximum: int):
+    """The packed palette of ascending packed colours and their pixel counts."""
+    import numpy as np
+    if len(keys) <= maximum:
+        return keys
+    shifts = (24, 16, 8, 0)
+    parts = np.stack([keys >> shift & 255 for shift in shifts], axis=1)
 
     def box_metrics(box):
         if len(box) < 2:
             return None
-        ranges = tuple(max(color[channel] for color in box) -
-                       min(color[channel] for color in box)
-                       for channel in range(4))
-        channel = max(range(4), key=lambda item: (ranges[item], -item))
-        return (max(ranges), sum(histogram[color] for color in box), len(box)), channel
+        values = parts[box]
+        ranges = (values.max(axis=0) - values.min(axis=0)).tolist()
+        widest = max(ranges)
+        return (widest, int(counts[box].sum()), len(box)), ranges.index(widest)
 
+    # A box is a list of row numbers. Rows ascend with the colour, so a colour tie falls to the lower row.
     # Only the two children change after a split. Reuse every other box's
     # exact range/population, but attach its current index for the same tie rule.
-    metrics = [box_metrics(colors)]
+    boxes = [np.arange(len(keys))]
+    metrics = [box_metrics(boxes[0])]
     while len(boxes) < maximum:
-        candidates: list[tuple[tuple[int, int, int, int], int, int]] = []
+        best = None
         for box_index, metric in enumerate(metrics):
-            if metric is None:
-                continue
-            priority, channel = metric
-            candidates.append(((*priority, -box_index), box_index, channel))
-        if not candidates:
+            if metric is not None and (best is None or metric[0] > metrics[best][0]):
+                best = box_index            # the first box wins a tie
+        if best is None:
             break
-        _, box_index, channel = max(candidates)
-        box = sorted(boxes[box_index], key=lambda color: (color[channel], color))
-        population = sum(histogram[color] for color in box)
+        (_widest, population, size), channel = metrics[best]
+        box = boxes[best]
+        box = box[np.argsort(parts[box, channel] << 32 | box)]
         target = (population + 1) // 2
-        accumulated = 0
-        split = len(box) - 1
-        for color_index, color in enumerate(box[:-1], start=1):
-            accumulated += histogram[color]
-            if accumulated >= target:
-                split = color_index
-                break
+        split = min(int(np.searchsorted(np.cumsum(counts[box]), target)) + 1, size - 1)
         children = [box[:split], box[split:]]
-        boxes[box_index:box_index + 1] = children
-        metrics[box_index:box_index + 1] = [box_metrics(child) for child in children]
+        boxes[best:best + 1] = children
+        metrics[best:best + 1] = [box_metrics(child) for child in children]
 
-    representatives: list[tuple[int, int, int, int]] = []
-    for box in boxes:
-        population = sum(histogram[color] for color in box)
-        representative = tuple(
-            (sum(color[channel] * histogram[color] for color in box) + population // 2)
-            // population
-            for channel in range(4)
-        )
-        representatives.append(representative)  # type: ignore[arg-type]
-    palette = sorted(set(representatives))
+    order = np.concatenate(boxes)
+    starts = np.cumsum([0] + [len(box) for box in boxes[:-1]])
+    weight = counts[order]
+    population = np.add.reduceat(weight, starts)
+    representative = (np.add.reduceat(parts[order] * weight[:, None], starts, axis=0)
+                      + (population // 2)[:, None]) // population[:, None]
+    palette = np.unique(_packed_colours(representative))
     require(len(palette) <= maximum, "quantizer produced too many palette entries")
     return palette
 
@@ -599,6 +661,30 @@ def preserve_reserved_mips(levels: list[MipLevel], reservation: dict | None) -> 
     return result,sorted(protected)
 
 
+def _nearest_indices(colors, palette) -> list[int]:
+    """The index of each colour's nearest palette entry (squared RGBA distance; the lowest index wins a tie)."""
+    try:
+        import numpy as np
+    except ImportError:
+        return [min(range(len(palette)), key=lambda index: (
+            sum((color[channel] - palette[index][channel]) ** 2 for channel in range(4)), index)) for color in colors]
+    out: list[int] = []
+    entries = np.asarray(palette, dtype=np.int32)
+    if not len(colors):
+        return out
+    # |c - p|^2 without |c|^2, which is the same for every entry of a row and cannot change the choice.
+    size = (entries ** 2).sum(axis=1)
+    colors = np.asarray(colors, dtype=np.int32)
+    for start in range(0, len(colors), 1024):
+        part = 2 * colors[start:start + 1024]
+        score = np.multiply.outer(part[:, 0], -entries[:, 0])
+        for channel in range(1, 4):
+            score -= np.multiply.outer(part[:, channel], entries[:, channel])
+        score += size
+        out.extend(score.argmin(axis=1).tolist())
+    return out
+
+
 def quantize_levels(levels: list[MipLevel], maximum: int = 256, *, locked_colors=()) -> tuple[
     list[tuple[int, int, int, int]], list[bytes], dict[str, int]
 ]:
@@ -612,53 +698,43 @@ def quantize_levels(levels: list[MipLevel], maximum: int = 256, *, locked_colors
 
     require(1 <= maximum <= 256,
             "quantizer maximum must be from 1 through 256 entries")
-    histogram: Counter[tuple[int, int, int, int]] = Counter()
-    level_colors: list[list[tuple[int, int, int, int]]] = []
+    import numpy as np
     for level in levels:
-        colors = rgba_tuples(level.rgba)
-        level_colors.append(colors)
-        histogram.update(colors)
+        require(len(level.rgba) % 4 == 0, "RGBA byte stream is unaligned")
+    pixels = np.concatenate([np.frombuffer(level.rgba, dtype=">u4") for level in levels] or [[]]).astype(np.uint32)
+    keys, place, counts = np.unique(pixels, return_inverse=True, return_counts=True)
+    keys, place = keys.astype(np.int64), place.reshape(-1)
     locked=sorted(set(tuple(c) for c in locked_colors))
     require(len(locked)<=maximum and all(len(c)==4 and all(type(v) is int and 0<=v<=255 for v in c) for c in locked),
             'locked palette colors exceed the palette budget or contain invalid RGBA values')
     if locked:
-        remaining=Counter({c:n for c,n in histogram.items() if c not in locked})
-        additions=median_cut_palette(remaining,maximum-len(locked)) if remaining and len(locked)<maximum else []
-        palette=sorted(set(locked+additions))
+        held = _packed_colours(locked)
+        free = ~np.isin(keys, held)
+        additions = (_median_cut(keys[free], counts[free], maximum-len(locked)) if free.any() and len(locked)<maximum
+                     else held[:0])
+        entries = np.unique(np.concatenate([held, additions]))
     else:
-        palette = median_cut_palette(histogram, maximum)
-    color_to_index: dict[tuple[int, int, int, int], int] = {}
-    total_squared_error = 0
-    maximum_channel_error = 0
-    differing_pixels = 0
-    for color in sorted(histogram):
-        best_index = min(
-            range(len(palette)),
-            key=lambda index: (
-                sum((color[channel] - palette[index][channel]) ** 2
-                    for channel in range(4)),
-                index,
-            ),
-        )
-        color_to_index[color] = best_index
-        mapped = palette[best_index]
-        error = sum((color[channel] - mapped[channel]) ** 2 for channel in range(4))
-        total_squared_error += error * histogram[color]
-        maximum_channel_error = max(
-            maximum_channel_error,
-            *(abs(color[channel] - mapped[channel]) for channel in range(4)),
-        )
-        if color != mapped:
-            differing_pixels += histogram[color]
-    indices = [bytes(color_to_index[color] for color in colors) for colors in level_colors]
+        require(len(keys) > 0, "quantizer input/maximum is invalid")
+        entries = _median_cut(keys, counts, maximum)
+    palette = _colour_tuples(entries)
+    shifts = np.array((24, 16, 8, 0))
+    colours = keys[:, None] >> shifts & 255
+    nearest = np.array(_nearest_indices(colours, palette), dtype=np.int64)
+    difference = colours - (entries[:, None] >> shifts & 255)[nearest]
+    indices, cursor = [], 0
+    numbers = nearest.astype(np.uint8)[place]
+    for level in levels:
+        size = len(level.rgba) // 4
+        indices.append(numbers[cursor:cursor + size].tobytes())
+        cursor += size
     return palette, indices, {
         **({'locked_palette_entries':len(locked)} if locked else {}),
-        "input_unique_rgba_colors": len(histogram),
+        "input_unique_rgba_colors": len(keys),
         "palette_entries": len(palette),
-        "total_squared_rgba_error": total_squared_error,
-        "maximum_channel_error": maximum_channel_error,
-        "differing_pixel_count": differing_pixels,
-        "total_pixel_count": sum(histogram.values()),
+        "total_squared_rgba_error": int(((difference ** 2).sum(axis=1) * counts).sum()),
+        "maximum_channel_error": int(np.abs(difference).max()) if len(keys) else 0,
+        "differing_pixel_count": int(counts[difference.any(axis=1)].sum()),
+        "total_pixel_count": int(counts.sum()),
     }
 
 

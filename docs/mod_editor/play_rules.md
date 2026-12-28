@@ -82,4 +82,4 @@ The exact round-trip case replaces the source play with its own complete rules,
 without changing name, flags, geometry or links. The rules wrapper explicitly
 allows that no-op after all writer checks. Ordinary writer calls still reject
 no-op clones. See [the research report](../../ASTRA_PLAY_RULES_REPORT.md) for
-static proof, remaining hypotheses, test results and Noah's gameplay witness list.
+static proof, remaining hypotheses, test results and the owner's gameplay witness list.

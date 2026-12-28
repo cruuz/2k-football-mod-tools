@@ -1,0 +1,136 @@
+{
+ "schema": "nfl2k5_captain_patch/geometry/v1",
+ "material": "CAPTAIN_patch",
+ "scenes": {
+  "o3c114": {
+   "vertex_count": 7396,
+   "strides": [
+    10,
+    6,
+    8
+   ],
+   "vertices": 25,
+   "strips": [
+    [
+     0,
+     5,
+     1,
+     6,
+     2,
+     7,
+     3,
+     8,
+     4,
+     9
+    ],
+    [
+     5,
+     10,
+     6,
+     11,
+     7,
+     12,
+     8,
+     13,
+     9,
+     14
+    ],
+    [
+     10,
+     15,
+     11,
+     16,
+     12,
+     17,
+     13,
+     18,
+     14,
+     19
+    ],
+    [
+     15,
+     20,
+     16,
+     21,
+     17,
+     22,
+     18,
+     23,
+     19,
+     24
+    ]
+   ],
+   "records_b64": "IvLcQB4CDoDOceaX8adFAP/Lv/4AgBzGn/PdQAwCv9iObtzR8adFAO0zPesAKJzDBPXgQNEBerBPbtIL8adFAPgj/vIAyNvAefbWQIQB1mjMcshF8adFAOhbfecAWF3N5vfWQC8B1mjMcr5/8adFAOhbfecAWF3NEfJTP4ICVv+EfOaX5dxFAPHbABUAkN/rnvNTP78Ct9BEfNzR5dxFAO8jv+kAmJ/sCvVTP3wCt9BEfNIL5dxFAO8jv+kAmJ/sefZqPyEC1mjMcshF5dxFAOhbfecAWF3N5vdqP8wB1mjMcr5/5dxFAOhbfecAWF3NEfLnPbwCV/eEfOaX2BFFAPHTwBQAkB/snvPnPfcCt9BEfNzR2BFFAO8jv+kAmJ/sCvXnPbQCt9BEfNIL2BFFAO8jv+kAmJ/sdvbnPXECt9BEfMhF2BFFAO8jv+kAmJ/s4/fnPS4Ct9BEfL5/2BE2AO8jv+kAmJ/sEfJ7PPYCV/eEfOaXy0Y2APHTwBQAkB/snvN6PC8Dt9BEfNzRy0Y2AO8jv+kAmJ/sCvV6POwCt9BEfNILy0Y2AO8jv+kAmJ/sdvZ6PKkCt9BEfMhFy0Y2AO8jv+kAmJ/s0PeaPF4C9EdPcL5/y0Y2AP8zQAEAGBzDEfIOOzADV/eEfOaXvns2APHTwBQAkB/snvMOO2gDt9BEfNzRvns2AO8jv+kAmJ/sCvUOOyUDt9BEfNILvns2AO8jv+kAmJ/sZPYtOx4D9EdPcMhFvns2AP8zQAEAGBzD0PctOyMD9EdPcL5/vns2AP8zQAEAGBzD",
+   "shape": {
+    "jersey_shoulderpad_big": "AACEAjkD6f/B+AAAjgIUAxHggfcAAL4CgAI0YMH4AADiAmYCQeAA+QAABgNiAkp4QPkAAFMCGwP9JwL4AACRAjADIEBC9wAAxgJJAyggwvYAAOwCRwMwwAH3AAAQA0MDOVhB9wAAAAIaAwXQwfgAADoCcgMUeMH5AABvAooDHFhB+QAApAKiAyQ4wfgAANoCuwMrIEH4AACoAV0D+QdB+wAA4gG0AwiogPwAABcCzAMQkAD8AABNAuQDGHCA+wAAggL8Ax9QAPsAAFEBnwPuPwD+AACLAfYD/Oc//wAAwAEOBATAv/4AALsBKQQAoH/+AAC0AUQE/Yc//g==",
+    "jersey_gut_big": "AAAAAEcD/h+D9gAAAAA/A/qfAvcAAAAAIAMPUEL3AAAAAB4DExBC9wAAAAAfAxXIgfcAAAAAZgP4z8L2+f8AAKYDCbBC9///AACvAwuYwvYAAAAAsQMOUAL3AAAAALMDEAAC9/L/AACTA+03AvjV/wAAEQQG8MH53P8AABkECNBB+eL/AAAiBAu4Afnp/wAAKwQNmIH4zv8AAP4D62+B+rL/AAB7BAQwQfy4/wAAhAQGEMH7vv8AAI0ECPBA+8X/AACVBAvYAPuq/wAAagTprwD9jv8AAOYEAWjA/pT/AADvBARQQP6j/wAA9AQESED+sf8AAPkEA0CA/g==",
+    "jersey_shoulderpad_small": "BAD7/5j/8u//AAgA9v+F/+/HfwEAAAAAp//zzz8BAAAAAMv/+Oe/AAAAAADt//3/fwAAAAAAjv/w1z8BAAAAAHL/67e/AQAAAACH/+6/fwEAAAAAp//zzz8BAAAAAMn/+Oe/AAAAAACb//HPPwEAAAAAmv/xzz8BAAAAAK//9Nf/AAAAAADD//fnvwAAAAAA2P/6778AAAAAAMP/9+e/AAAAAADD//fnvwAAAAAA1//6778AAAAAAOz//f9/AAAAAAAAAAAAAAAAAAAA6//9938AAAAAAOv//fd/AAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+   }
+  },
+  "o3c113": {
+   "vertex_count": 5065,
+   "strides": [
+    10,
+    6,
+    8
+   ],
+   "vertices": 25,
+   "strips": [
+    [
+     0,
+     5,
+     1,
+     6,
+     2,
+     7,
+     3,
+     8,
+     4,
+     9
+    ],
+    [
+     5,
+     10,
+     6,
+     11,
+     7,
+     12,
+     8,
+     13,
+     9,
+     14
+    ],
+    [
+     10,
+     15,
+     11,
+     16,
+     12,
+     17,
+     13,
+     18,
+     14,
+     19
+    ],
+    [
+     15,
+     20,
+     16,
+     21,
+     17,
+     22,
+     18,
+     23,
+     19,
+     24
+    ]
+   ],
+   "records_b64": "wPLwOPoBJICPbwnn8adpAP5zP/wA8NvBHPTwOOwBJICPb80A8adpAP5zP/wA8NvBifXtOJkB3qgObpIa8adpAOfDvOcAONzD5fbtOEEB3qgOblc08adpAOfDvOcAONzDQfjtOOkA3qgObhtO8adRAOfDvOcAONzDrfJ1N2ACVgeFfAnn49xpAPHbABUAkN/rKfR1N5oCt9BEfM0A49xpAO8jv+kAmJ/shfV1N1oCt9BEfJIa49xpAO8jv+kAmJ/s5faRN/oB3qgOblc049xpAOfDvOcAONzDQfiRN6MB3qgObhtO49xRAOfDvOcAONzDrfIZNpgCWO+EfAnn1hFpAPHTwBQAkB/sKfQZNtACt9BEfM0A1hFpAO8jv+kAmJ/shfUZNpACt9BEfJIa1hFpAO8jv+kAmJ/s4vYZNlACt9BEfFc01hFpAO8jv+kAmJ/sPvgZNhACt9BEfBtO1hFRAO8jv+kAmJ/srfK9NM8CWO+EfAnnyEZRAPHTwBQAkB/sKfS8NAYDt9BEfM0AyEZRAO8jv+kAmJ/shfW8NMUCt9BEfJIayEZRAO8jv+kAmJ/s4va8NIUCt9BEfFc0yEZRAO8jv+kAmJ/sLPjaND0C9EdPcBtOyEZRAP8zQAEAGBzDrfJgMwYDWO+EfAnnuntRAPHTwBQAkB/sKfRgMzsDt9BEfM0AuntRAO8jv+kAmJ/shfVgM/sCt9BEfJIauntRAO8jv+kAmJ/s0PZ+M/UC9EdPcFc0untRAP8zQAEAGBzDLPh+M/oC9EdPcBtOuntRAP8zQAEAGBzD",
+   "shape": {
+    "jersey_shoulderpad_big": "AABrAg8DEPgA+QAAdALsAjiwwPYAAJMCAwNDiID6AACzAiADTGDA/gAA0wI8A1U4AAMAADgC+AIgeIH1AAB0Ag0DN/iA9QAApwIkA0PwAPkAAMkCQANM0ED9AADpAlwDVahAAQAA6QH4AiewQfQAACACTAMoqID4AABUAmMDNKjA+wAAhwJ6Az+gQP8AALoCkQNLmMACAACWATcDGGAB9wAAzQGLAxlgQPsAAAACogMlWMD+AAAzArkDMVAAAgAAZgLQAzxIgAUAAEIBdwMJEAH6AAB5AckDCxAA/gAArAHgAxYIgAEAAKgB+gMV+H8BAAChARQEE+g/AQ==",
+    "jersey_gut_big": "AAAwAPwC/2cB+gAANwDwAgZIQfgAADcAAgME+ED6AAA2ABYDAqBA/AAANgArA/9PQP4AADQAGgME0AH3+f8/AEcDB8gB9///RgBUAwhIQfgAAEYAaAMG8ED6AABFAH0DA5iA/PP/KwBQAwGIAvbX/ygAwQP230L53f8vAM4D92fC+uP/NQDbA/jnAfzq/zsA6QP6b0H90P8UAMoD8Z9D+LX/EQA7BOb3w/u7/xgASATndwP9wf8eAFUE6P9C/sf/JABjBOmHwv+u//3/RQTgt8T6k//6/7UE1QcF/pn/AADCBNaPRP+n/wMAxQTYl0T/tf8FAMgE2afE/g==",
+    "jersey_shoulderpad_small": "AAAAALD/9zfA/wAAAACO//JPgP8AAAAAqP/2P8D/AAAAAMj/+SfA/wAAAADo//0XAAAAAAAAmv/0R8D/AAAAAHj/8FeA/wAAAACL//JPgP8AAAAAqv/2P8D/AAAAAMr/+ifA/wAAAACf//U/wP8AAAAAnv/0P8D/AAAAALL/9zfA/wAAAADG//knwP8AAAAA2f/7H8D/AAAAAMb/+SfA/wAAAADF//knwP8AAAAA2f/7H8D/AAAAAOz//g8AAAAAAAAAAAAAAAAAAAAA7P/+FwAAAAAAAOz//hcAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+   }
+  }
+ }
+}

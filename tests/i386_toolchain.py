@@ -32,6 +32,16 @@ def _first_line(done: subprocess.CompletedProcess) -> str:
 @functools.lru_cache(maxsize=None)
 def gcc_freestanding_i386(optimize: str = "-Os") -> str | None:
     """None when ``gcc`` compiles freestanding 32-bit x86 ELF with the repo's flags, else why not."""
+    return _gcc_probe(optimize, link=False)
+
+
+@functools.lru_cache(maxsize=None)
+def gnu_ld_elf_i386(optimize: str = "-Os") -> str | None:
+    """None when gcc and ld produce a linked i386 ELF object, else why not."""
+    return _gcc_probe(optimize, link=True)
+
+
+def _gcc_probe(optimize: str, *, link: bool) -> str | None:
     gcc = shutil.which("gcc")
     if not gcc:
         return "no gcc on PATH"
@@ -42,34 +52,30 @@ def gcc_freestanding_i386(optimize: str = "-Os") -> str | None:
                                "-o", str(base / "probe.o")], capture_output=True)
         if done.returncode != 0:
             return "gcc cannot build freestanding i386 code with the repo's flags: " + _first_line(done)
-        if (base / "probe.o").read_bytes()[:6] != _ELF32_LE:
+        if not _elf32(base / "probe.o"):
             return "gcc -m32 does not write 32-bit ELF objects here"
-    return None
+        return _link(base) if link else None
 
 
-@functools.lru_cache(maxsize=None)
-def gnu_ld_elf_i386(optimize: str = "-Os") -> str | None:
-    """None when gcc (as above) and ``ld -r -m elf_i386`` both work, else why not."""
-    reason = gcc_freestanding_i386(optimize)
-    if reason:
-        return reason
+def _elf32(path: Path) -> bool:
+    return path.is_file() and path.read_bytes().startswith(_ELF32_LE)
+
+
+def _link(base: Path) -> str | None:
     ld = shutil.which("ld")
     if not ld:
         return "no ld on PATH"
-    with tempfile.TemporaryDirectory(prefix="i386-probe-") as folder:
-        base = Path(folder)
-        (base / "probe.c").write_text("int probe(int x) { return x + 1; }\n", encoding="utf-8", newline="\n")
-        subprocess.run([shutil.which("gcc"), optimize, *FREESTANDING_I386_FLAGS, "-c", str(base / "probe.c"),
-                        "-o", str(base / "probe.o")], capture_output=True, check=True)
-        done = subprocess.run([ld, "-r", "-m", "elf_i386", "-o", str(base / "out.o"), str(base / "probe.o")],
-                              capture_output=True)
-        if done.returncode != 0:
-            return "ld has no elf_i386 emulation: " + _first_line(done)
+    done = subprocess.run([ld, "-r", "-m", "elf_i386", "-o", str(base / "out.o"), str(base / "probe.o")],
+                          capture_output=True)
+    if done.returncode != 0:
+        return "ld has no elf_i386 emulation: " + _first_line(done)
+    if not _elf32(base / "out.o"):
+        return "ld does not write 32-bit ELF objects here"
     return None
 
 
 @functools.lru_cache(maxsize=None)
-def gnu_as_elf32() -> str | None:
+def gnu_as_elf32(*, link: bool = False) -> str | None:
     """None when ``as --32`` assembles to a little-endian 32-bit ELF object, else why not."""
     assembler = shutil.which("as")
     if not assembler:
@@ -81,6 +87,6 @@ def gnu_as_elf32() -> str | None:
                               capture_output=True)
         if done.returncode != 0:
             return "as is not GNU as for i386: " + _first_line(done)
-        if (base / "probe.o").read_bytes()[:6] != _ELF32_LE:
+        if not _elf32(base / "probe.o"):
             return "as --32 does not write 32-bit ELF objects here (PE/COFF toolchain)"
-    return None
+        return _link(base) if link else None

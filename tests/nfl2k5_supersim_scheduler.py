@@ -25,6 +25,9 @@ class Machine(CareerMachine):
         self.put(0xE602AC, 0x42200000)  # native initial play clock: 40 seconds
         self.put(self.get(0xE60294) + 0x10, 0x42200000)  # b780 n2: a fresh pre-snap's running play clock
         self.put(self.get(0xE60294) + 0x18, 1)
+        self.put(0xE6028C, self.ARENA + 0x92000)          # the game clock, 1:40 of a five minute quarter: not its first play
+        self.put(0xE602B0, 0x43960000)
+        self.put(self.get(0xE6028C) + 0x10, 0x42C80000)
         self.actors = [self.body + 0x100*i for i in range(22)]
         for i, actor in enumerate(self.actors):
             task, phase = self.ARENA + 0xA0000 + i*0x1000, self.ARENA + 0xA0800 + i*0x1000

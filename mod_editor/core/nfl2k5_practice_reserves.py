@@ -12,6 +12,13 @@ practice-squad reserves (a Tournament has none). The staging now tests 2; the ro
 staging (tools/roster_arena/lifecycle.h, arena_stage) is corrected the same way. A staging routine with the earlier
 test reads "previous" and apply() upgrades it in place (one byte).
 
+b81 freeze: MyCareer Practice hung on the loading screen. 0x136E00 clears a table with one
+8-byte entry per loaded man (0xBB8590, 130 entries: two rosters of 65) and sets each entry's second word, but the retail
+loop steps to the next entry before it writes. The 130th man's write lands on 0xBB89A4, the word after the table, which
+0x136D40 hands out as a player: 0x18B4C6 then reads [1+0x18] and the console stops on LOADING. Retail never loads 130
+men; Practice with this patch does as soon as both clubs carry 53 + 12. The same three instructions now write first and
+step afterwards, so every man's entry is set and nothing behind the table is. A disc without it reads "previous".
+
 No cave, new runtime flag, source-roster mutation, or save-format change.
 Requires the practice-squad runtime and Franchise Practice patch first.
 This is bounded-function verified; controller/rendering acceptance is manual.
@@ -41,6 +48,9 @@ RETAIL_STAGE = bytes.fromhex(
     "84c97620b94c0cb300b201890c856408b3008851340fb6358009b3004083c1543bc67ce7"
     "baa021b300b9580ab300e8b72406008a0d740bb30033c084c97624b9a021b300b2028d64"
     "2400890c85580ab3008851340fb635740bb3004083c1543bc67ce75ec3")
+TABLE_VA = 0x136EFB
+RETAIL_TABLE = bytes.fromhex("83c608 8bc8 c70601000000")     # add esi,8; mov ecx,eax; mov [esi],1
+TABLE = bytes.fromhex("c70601000000 83c608 8bc8")
 RETAIL_COPY_PLAYERS = bytes.fromhex(
     "8a811c0100005333db84c076365556578d7a543bd78b34998bc273128d6424008b2e"
     "892883c00483c6043bc772f20fb6811c01000083c25483c754433bd87cd35f5e5d5bc3")
@@ -50,7 +60,8 @@ class PracticeReservesError(ValueError):
     """Unsupported staging bytes or absent prerequisites."""
 
 
-def code(league: int = LEAGUE_FRANCHISE) -> bytes:
+def code(league: int = LEAGUE_FRANCHISE, capped: bool = True) -> bytes:
+    """``capped`` (b81): a club count past the 65 player copies, only possible in a damaged save, is staged as 65."""
     a = _Asm(STAGE_VA)
     a.b("53 56 57 55 52")                    # save nonvolatiles and home source
     a.b("8bf1 bf6408b300 b97d000000 f3a5")    # copy away's 125 dwords
@@ -70,6 +81,11 @@ def code(league: int = LEAGUE_FRANCHISE) -> bytes:
     a.b("00831c010000")                      # expand only the game copy
     a.b("c6839b01000000 66c783f20100000000")  # game copy has no hidden reserve tail
     a.label("copy")
+    if capped:
+        a.b("80bb1c01000041")                # cmp byte [ebx+0x11c],65
+        a.j8("76", "fits")
+        a.b("c6831c01000041")
+        a.label("fits")
     a.b("8bcb 8bd7")
     a.call(COPY_PLAYERS_VA)
     a.b("0fb68b1c010000 33f6 85c9")
@@ -87,12 +103,30 @@ def code(league: int = LEAGUE_FRANCHISE) -> bytes:
     return result
 
 
-def sites(league: int = LEAGUE_FRANCHISE) -> list[tuple[str, int, bytes, bytes]]:
+def stage_sites(league: int = LEAGUE_FRANCHISE, capped: bool = True) -> list[tuple[str, int, bytes, bytes]]:
     return [("practice_reserve_staging", STAGE_VA, RETAIL_STAGE,
-             code(league).ljust(STAGE_SIZE, b"\x90"))]
+             code(league, capped).ljust(STAGE_SIZE, b"\x90"))]
+
+
+#: earlier stagings, each upgraded in place: beta 80 (Franchise, no cap) and beta 61 .. v0.9 RC (Tournament by mistake)
+EARLIER = ((LEAGUE_FRANCHISE, False), (PREVIOUS_LEAGUE, False))
+
+
+def _earlier(payload: bytes):
+    return next((stage_sites(*form) for form in EARLIER if rdata.status(payload, stage_sites(*form)) == "applied"), None)
+
+
+def table_sites() -> list[tuple[str, int, bytes, bytes]]:
+    return [("loaded_men_table", TABLE_VA, RETAIL_TABLE, TABLE)]
+
+
+def sites(league: int = LEAGUE_FRANCHISE) -> list[tuple[str, int, bytes, bytes]]:
+    return stage_sites(league) + table_sites()
 
 
 def status(payload: bytes) -> str:
+    from . import nfl2k5_menu_areas as menu_areas  # b82: the areas of the menus change words in our places; read beneath them
+    payload = menu_areas.underlying_view(payload)
     try:
         from . import nfl2k5_roster_arena_growth as growth
         normalized = growth.project(payload)
@@ -106,8 +140,13 @@ def status(payload: bytes) -> str:
                     career.status(payload) not in ("applied", "previous")):   # b780 n6: the beta-79 MyCareer too
                 return "foreign"
         # the grown roster arena projects its overflow block away before the retail-site check
-        state = rdata.status(normalized, sites())
-        if state == "foreign" and rdata.status(normalized, sites(PREVIOUS_LEAGUE)) == "applied":
+        state = rdata.status(normalized, stage_sites())
+        if state == "foreign" and _earlier(normalized):
+            state = "previous"
+        table = rdata.status(payload, table_sites())
+        if table == "foreign" or (table == "applied" and state == "retail"):
+            return "foreign"
+        if table == "retail" and state == "applied":     # through beta 81's previews: the loop writes past the table
             state = "previous"
         if state in ("applied", "previous") and (ps.status(payload) != "applied" or fp.status(payload) != "applied"):
             return "foreign"
@@ -122,12 +161,17 @@ def apply(payload: bytes) -> tuple[bytes, dict[str, object]]:
     if status(payload) == "foreign":
         raise PracticeReservesError("foreign practice staging routine or player-copy helper")
     from . import nfl2k5_roster_arena_growth as growth
-    if growth.status(payload) in ('applied', 'previous'):
-        return payload, {'already_applied': True, 'changed_bytes': 0, 'overflow_projection': True}
-    edits = sites()
-    if status(payload) == "previous":   # b780 modes2: the earlier staging becomes this one in place (one byte)
-        edits = [(name, va, old, new) for (name, va, _b, new), (_n, _v, _b2, old) in zip(sites(), sites(PREVIOUS_LEAGUE))]
+    grown = growth.status(payload) in ('applied', 'previous')      # its own staging replaces the one here
     try:
+        edits = [] if rdata.status(payload, table_sites()) == "applied" else table_sites()
+        if not grown and rdata.status(payload, stage_sites()) != "applied":
+            old = _earlier(payload)
+            if old:                                  # an earlier staging becomes this one in place
+                edits += [(name, va, was[3], new) for (name, va, _b, new), was in zip(stage_sites(), old)]
+            else:
+                edits += stage_sites()
+        if not edits:
+            return payload, {"already_applied": True, "changed_bytes": 0, "edits": [], "overflow_projection": grown}
         patched, receipt = rdata.apply(payload, edits, "Practice reserves")
     except rdata.RdataSiteError as exc:
         raise PracticeReservesError(str(exc)) from exc

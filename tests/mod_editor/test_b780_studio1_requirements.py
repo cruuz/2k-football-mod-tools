@@ -35,7 +35,8 @@ class OneTableTests(unittest.TestCase):
         # the shapes the older tests and callers rely on
         self.assertEqual(r62_ui.CHILDREN["coverage_trail"], ("coverage_hitch_brake",))
         self.assertEqual(r62_ui.CHILDREN["weekly_prep"], ("weekly_prep_cpu", "weekly_prep_remember"))
-        self.assertEqual(r62_ui.CHILDREN["k128_memory"], ("k128_roster_heap", "k128_early"))
+        self.assertEqual(r62_ui.CHILDREN["k128_memory"][:2], ("k128_roster_heap", "k128_early"))
+        self.assertEqual(r62_ui.CHILDREN["k128_memory"][2:], r62_ui.CHILDREN["widescreen"])      # b82: the menus need both
         self.assertEqual(r62_ui.REQUIRES["cpu_clock2_overtime"], ("cpu_clock2",))
         self.assertEqual(set(r62_ui.VALIDATED_TOGETHER) - set(r62_ui.CHILDREN), set())      # only real parents
 
@@ -106,6 +107,20 @@ class _Pages(unittest.TestCase):
         for box in self.build._boxes().values():
             box.setChecked(False)
         self.app.processEvents()
+
+    def test_team_ratings_and_return_blockers_bring_what_they_need(self) -> None:
+        """b81: ticked alone, both went through "Make my disc?" and the build refused them afterwards."""
+        for child, parent in (("team_ratings", "position_pools"), ("kickoff_return_blocking", "dynamic_kickoff")):
+            with self.subTest(child=child):
+                self.reset()
+                boxes = self.build._boxes()
+                boxes[child].setChecked(True)
+                self.app.processEvents()
+                self.assertTrue(boxes[parent].isChecked())
+                self.assertTrue(getattr(self.build._plan_for_build(), parent))
+                boxes[parent].setChecked(False)
+                self.app.processEvents()
+                self.assertFalse(boxes[child].isChecked())
 
     def both(self, key):
         return (self.build._boxes()[key].isChecked(), self.fixes.checks[key].isChecked() if key in self.fixes.checks else None)

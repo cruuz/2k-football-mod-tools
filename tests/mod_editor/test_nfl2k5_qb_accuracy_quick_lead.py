@@ -6,7 +6,8 @@ whenever he runs within 45 degrees of the throw line: quick outs, flats and bubb
 scales that offset by the target's depth past the line (none to 8 yd and behind the line, retail from 10 yd).
 Compared here: the owner with the placement tail put back to retail ("qb3") against the full owner ("qb4").
 Proves: quick outs, flats and bubbles land on the receiver's path; slants, hitches and drags (never offset) and
-every intermediate and deep route are byte-for-byte unchanged; the 8-10 yd band fades; registers and the x87 stack
+every intermediate and deep route are byte-for-byte unchanged for a computer passer and for lobs, while a person's bullet
+deeper than 8 yd lands on the receiver's path (b81); the 8-10 yd band fades; registers and the x87 stack
 match retail at 0x2DADBB. Skipped without the pinned retail XBE.
 """
 import math
@@ -35,7 +36,8 @@ LONGER = {"out10": (10., 10., 7.0, -0.5), "out12_wide": (14., 11., 7.0, -0.3), "
           "dig12": (-8., 12., 7.5, 0.), "curl10": (8., 10., 0., -1.), "seam20": (-6., 20., 0., 9.),
           "go30": (14., 30., 0., 9.5), "post25": (-10., 25., 4., 8.), "fade18": (16., 14., 1., 8.5),
           "wheel20": (12., 16., 1.5, 8.5), "corner18": (8., 14., 5., 6.)}
-STATES = (("set", 7), ("roll_human", 7), ("roll_human", 23), ("roll_cpu", 7), ("roll_cpu", 23))
+LOBS = ("go30", "post25")           # the fixture throws these two with hold 0
+STATES = (("set", 7), ("set_human", 7), ("roll_human", 7), ("roll_human", 23), ("roll_cpu", 7), ("roll_cpu", 23))
 
 
 def off_path(row, geom):
@@ -85,7 +87,7 @@ class QuickLeadTests(unittest.TestCase):
             for state, seed in STATES:
                 old, new, _ = self.rows[(route, state, seed)]
                 before, after = off_path(old, geom), off_path(new, geom)
-                if state == "set":
+                if state.startswith("set"):
                     self.assertAlmostEqual(before, 1.5, delta=0.02, msg=route)        # retail: 1.5 yd underneath
                     self.assertLess(abs(after), 0.02, route)                          # now on his path
                     self.assertLess(new["miss_yd"], 0.7, route)
@@ -96,9 +98,22 @@ class QuickLeadTests(unittest.TestCase):
         for route in list(QUICK_NO_OFFSET) + list(LONGER):
             for state, seed in STATES:
                 old, new, _ = self.rows[(route, state, seed)]
+                if state.endswith("human") and route in LONGER and route not in LOBS:
+                    continue                                                                    # b81: see the next test
                 self.assertEqual(old["raw"], new["raw"], (route, state, seed))
                 self.assertEqual(old["launch"], new["launch"], (route, state, seed))
                 self.assertEqual(old["aim"], new["aim"], (route, state, seed))
+
+    def test_a_persons_bullet_deeper_than_eight_yards_lands_on_the_path(self):
+        offset = 0
+        for route, geom in LONGER.items():
+            if route in LOBS:
+                continue
+            old, new, _ = self.rows[(route, "set_human", 7)]
+            offset += abs(off_path(old, geom)) > 1.4
+            self.assertLess(abs(off_path(new, geom)), 0.35, route)
+            self.assertLessEqual(new["miss_yd"], old["miss_yd"] + 0.35, route)
+        self.assertGreaterEqual(offset, 4)                      # the 2004 solver aims these 1.5 yd beside his path
 
     def test_eight_to_ten_yard_band_fades(self):
         old, new, _ = self.rows[("qout9", "set", 7)]

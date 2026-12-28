@@ -1,150 +1,1370 @@
 {
-  "boards": [
-    {
-      "frame": {
-        "border": 0.25,
-        "depth": 0.12,
-        "material": "boxshadow"
-      },
-      "inset": 0.35,
-      "name": "bk_board_n",
-      "path": [
-        [
-          -62.9,
-          118.1
-        ],
-        [
-          -32.0,
-          128.4
-        ],
-        [
-          32.0,
-          128.4
-        ],
-        [
-          62.9,
-          118.1
-        ]
-      ],
-      "width": 101.5,
-      "y": [
-        52.75,
-        64.33
-      ]
-    },
-    {
-      "frame": {
-        "border": 0.25,
-        "depth": 0.12,
-        "material": "boxshadow"
-      },
-      "inset": 0.35,
-      "name": "bk_board_s",
-      "path": [
-        [
-          -62.9,
-          -118.1
-        ],
-        [
-          -32.0,
-          -128.4
-        ],
-        [
-          32.0,
-          -128.4
-        ],
-        [
-          62.9,
-          -118.1
-        ]
-      ],
-      "width": 101.5,
-      "y": [
-        52.75,
-        64.33
-      ]
-    }
-  ],
-  "cut": [
-    {
-      "box": {
-        "x": [
-          30.0,
-          45.0
-        ],
-        "y": [
-          53.5,
-          62.5
-        ],
-        "z_abs": [
-          125.0,
-          128.6
-        ]
-      },
-      "materials": [
-        "corp_temp_adbanner01",
-        "boxshadow"
-      ]
-    },
-    {
-      "box": {
-        "x": [
-          -45.0,
-          -30.0
-        ],
-        "y": [
-          53.5,
-          62.5
-        ],
-        "z_abs": [
-          125.0,
-          128.6
-        ]
-      },
-      "materials": [
-        "corp_temp_adbanner01",
-        "boxshadow"
-      ]
-    }
-  ],
-  "drop": [
-    {
-      "materials": [
-        "jumbo_tron"
-      ],
-      "shape": "group355"
-    }
-  ],
-  "help": "the 2016 boards, 333 x 38 ft",
-  "markers": {
-    "jumboMarkerAShape": "bk_board_s",
-    "jumboMarkerB": "bk_board_n"
+ "art": [
+  {
+   "like": "swall1",
+   "name": "bk_name",
+   "png": "s17_name.png"
   },
-  "name": "Caesars Superdome",
-  "replace": [
+  {
+   "colours": 64,
+   "like": "swall1",
+   "name": "bk_wallart",
+   "png": "s17_wall.png"
+  },
+  {
+   "colours": 32,
+   "like": "swall1",
+   "name": "bk_wallcorner",
+   "png": "s17_wallcorner.png"
+  }
+ ],
+ "boards": [
+  {
+   "frame": {
+    "border": 0.25,
+    "depth": 0.12,
+    "material": "boxshadow"
+   },
+   "inset": 0.35,
+   "name": "bk_board_n",
+   "path": [
+    [
+     -62.9,
+     118.1
+    ],
+    [
+     -32.0,
+     128.4
+    ],
+    [
+     32.0,
+     128.4
+    ],
+    [
+     62.9,
+     118.1
+    ]
+   ],
+   "width": 101.5,
+   "y": [
+    52.75,
+    64.33
+   ]
+  },
+  {
+   "frame": {
+    "border": 0.25,
+    "depth": 0.12,
+    "material": "boxshadow"
+   },
+   "inset": 0.35,
+   "name": "bk_board_s",
+   "path": [
+    [
+     -62.9,
+     -118.1
+    ],
+    [
+     -32.0,
+     -128.4
+    ],
+    [
+     32.0,
+     -128.4
+    ],
+    [
+     62.9,
+     -118.1
+    ]
+   ],
+   "width": 101.5,
+   "y": [
+    52.75,
+    64.33
+   ]
+  }
+ ],
+ "compact": {
+  "colour": 8,
+  "grid_cm": 0.5,
+  "uv": 8
+ },
+ "cut": [
+  {
+   "box": {
+    "x": [
+     30.0,
+     45.0
+    ],
+    "y": [
+     53.5,
+     62.5
+    ],
+    "z_abs": [
+     125.0,
+     128.6
+    ]
+   },
+   "materials": [
+    "corp_temp_adbanner01",
+    "boxshadow"
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     -45.0,
+     -30.0
+    ],
+    "y": [
+     53.5,
+     62.5
+    ],
+    "z_abs": [
+     125.0,
+     128.6
+    ]
+   },
+   "materials": [
+    "corp_temp_adbanner01",
+    "boxshadow"
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     42.0,
+     42.5
+    ],
+    "y": [
+     0.5,
+     2.8
+    ],
+    "z": [
+     -24.8,
+     -20.7
+    ]
+   },
+   "materials": [
+    "corp_temp_adbanner02"
+   ]
+  },
+  {
+   "box": {
+    "x": [
+     -46.0,
+     45.0
+    ],
+    "y": [
+     57.0,
+     66.5
+    ],
+    "z": [
+     -128.2,
+     -125.0
+    ]
+   },
+   "materials": [
+    "lambert49",
+    "lambert50"
+   ]
+  }
+ ],
+ "drop": [
+  {
+   "materials": [
+    "jumbo_tron"
+   ],
+   "shape": "group355"
+  },
+  {
+   "materials": [
+    "swall4",
+    "swall6",
+    "swall7"
+   ],
+   "shape": "group313"
+  },
+  {
+   "materials": [
+    "swall4",
+    "swall5"
+   ],
+   "shape": "group316"
+  },
+  {
+   "materials": [
+    "swall4",
+    "swall5"
+   ],
+   "shape": "group318"
+  },
+  {
+   "materials": [
+    "swall4"
+   ],
+   "shape": "group319"
+  },
+  {
+   "materials": [
+    "swall4"
+   ],
+   "shape": "group323"
+  },
+  {
+   "materials": [
+    "swall4",
+    "swall5"
+   ],
+   "shape": "group324"
+  },
+  {
+   "materials": [
+    "swall4"
+   ],
+   "shape": "group340"
+  },
+  {
+   "materials": [
+    "swall4",
+    "swall5"
+   ],
+   "shape": "group341"
+  },
+  {
+   "materials": [
+    "swall4"
+   ],
+   "shape": "group350"
+  },
+  {
+   "materials": [
+    "swall4",
+    "swall6",
+    "swall7"
+   ],
+   "shape": "group357"
+  }
+ ],
+ "help": "the 2016 boards, 333 x 38 ft",
+ "markers": {
+  "jumboMarkerAShape": "bk_board_s",
+  "jumboMarkerB": "bk_board_n"
+ },
+ "name": "Caesars Superdome",
+ "panels": [
+  {
+   "name": "late_sign_name",
+   "parts": [
     {
-      "keep": [
-        "new_orleans3_lambert37",
-        "lambert42"
+     "colour": [
+      232,
+      232,
+      232
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       17.9,
+       65.35,
+       128.05
       ],
-      "shape": "group191"
+      [
+       -17.9,
+       65.35,
+       128.05
+      ],
+      [
+       -17.9,
+       69.2,
+       128.05
+      ],
+      [
+       17.9,
+       69.2,
+       128.05
+      ]
+     ],
+     "toward": [
+      0.0,
+      67.1,
+      78.05
+     ],
+     "uv": [
+      0.001171875,
+      0.0078125,
+      0.7234375,
+      0.603125
+     ]
     },
     {
-      "keep": [
-        "new_orleans3_lambert37",
-        "lambert42"
+     "colour": [
+      232,
+      232,
+      232
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       -17.9,
+       65.35,
+       128.17
       ],
-      "shape": "group194"
+      [
+       17.9,
+       65.35,
+       128.17
+      ],
+      [
+       17.9,
+       69.2,
+       128.17
+      ],
+      [
+       -17.9,
+       69.2,
+       128.17
+      ]
+     ],
+     "toward": [
+      0.0,
+      67.1,
+      178.05
+     ],
+     "uv": [
+      0.0009765625,
+      0.0078125,
+      0.0068359375,
+      0.0546875
+     ]
+    },
+    {
+     "colour": [
+      232,
+      232,
+      232
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       -17.9,
+       65.35,
+       -128.05
+      ],
+      [
+       17.9,
+       65.35,
+       -128.05
+      ],
+      [
+       17.9,
+       69.2,
+       -128.05
+      ],
+      [
+       -17.9,
+       69.2,
+       -128.05
+      ]
+     ],
+     "toward": [
+      0.0,
+      67.1,
+      -78.05
+     ],
+     "uv": [
+      0.001171875,
+      0.0078125,
+      0.7234375,
+      0.603125
+     ]
+    },
+    {
+     "colour": [
+      232,
+      232,
+      232
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       17.9,
+       65.35,
+       -128.17
+      ],
+      [
+       -17.9,
+       65.35,
+       -128.17
+      ],
+      [
+       -17.9,
+       69.2,
+       -128.17
+      ],
+      [
+       17.9,
+       69.2,
+       -128.17
+      ]
+     ],
+     "toward": [
+      0.0,
+      67.1,
+      -178.05
+     ],
+     "uv": [
+      0.0009765625,
+      0.0078125,
+      0.0068359375,
+      0.0546875
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "LIGHT_vip2",
+     "quad": [
+      [
+       24.8,
+       13.72,
+       70.168
+      ],
+      [
+       23.82,
+       13.72,
+       70.235
+      ],
+      [
+       23.82,
+       14.48,
+       70.235
+      ],
+      [
+       24.8,
+       14.48,
+       70.168
+      ]
+     ],
+     "toward": [
+      24.3,
+      14.1,
+      20.0
+     ],
+     "uv": [
+      0.86,
+      0.975,
+      0.98,
+      0.99
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_away_score_L",
+     "quad": [
+      [
+       24.72,
+       13.8,
+       70.124
+      ],
+      [
+       24.33,
+       13.8,
+       70.15
+      ],
+      [
+       24.33,
+       14.42,
+       70.15
+      ],
+      [
+       24.72,
+       14.42,
+       70.124
+      ]
+     ],
+     "toward": [
+      24.3,
+      14.1,
+      20.0
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      255,
+      255,
+      255
+     ],
+     "material": "digit_away_score_R",
+     "quad": [
+      [
+       24.28,
+       13.8,
+       70.154
+      ],
+      [
+       23.9,
+       13.8,
+       70.18
+      ],
+      [
+       23.9,
+       14.42,
+       70.18
+      ],
+      [
+       24.28,
+       14.42,
+       70.154
+      ]
+     ],
+     "toward": [
+      24.3,
+      14.1,
+      20.0
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "colour": [
+      170,
+      170,
+      170
+     ],
+     "material": "lambert48",
+     "quad": [
+      [
+       19.04,
+       29.54,
+       93.52
+      ],
+      [
+       -19.27,
+       29.54,
+       93.52
+      ],
+      [
+       -19.27,
+       31.31,
+       93.52
+      ],
+      [
+       19.04,
+       31.31,
+       93.52
+      ]
+     ],
+     "toward": [
+      0.0,
+      30.4,
+      43.0
+     ],
+     "uv": [
+      0.47,
+      0.7,
+      0.5,
+      0.82
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       10.91,
+       29.78,
+       93.46
+      ],
+      [
+       2.81,
+       29.78,
+       93.46
+      ],
+      [
+       2.81,
+       31.08,
+       93.46
+      ],
+      [
+       10.91,
+       31.08,
+       93.46
+      ]
+     ],
+     "toward": [
+      6.86,
+      30.4,
+      43.0
+     ],
+     "uv": [
+      0.0013671875,
+      0.6515625,
+      0.2798828125,
+      0.9890625
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       -3.49,
+       29.78,
+       93.46
+      ],
+      [
+       -11.59,
+       29.78,
+       93.46
+      ],
+      [
+       -11.59,
+       31.08,
+       93.46
+      ],
+      [
+       -3.49,
+       31.08,
+       93.46
+      ]
+     ],
+     "toward": [
+      -7.54,
+      30.4,
+      43.0
+     ],
+     "uv": [
+      0.2982421875,
+      0.6515625,
+      0.5767578125,
+      0.9890625
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       49.387,
+       53.0,
+       122.057
+      ],
+      [
+       34.587,
+       53.0,
+       126.99
+      ],
+      [
+       34.587,
+       58.2,
+       126.99
+      ],
+      [
+       49.387,
+       58.2,
+       122.057
+      ]
+     ],
+     "toward": [
+      25.99,
+      55.6,
+      77.52
+     ],
+     "uv": [
+      0.0029296875,
+      0.65625,
+      0.005859375,
+      0.671875
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       49.361,
+       54.35,
+       121.981
+      ],
+      [
+       34.562,
+       54.35,
+       126.914
+      ],
+      [
+       34.562,
+       56.84,
+       126.914
+      ],
+      [
+       49.361,
+       56.84,
+       121.981
+      ]
+     ],
+     "toward": [
+      25.96,
+      55.59,
+      77.45
+     ],
+     "uv": [
+      0.0013671875,
+      0.64375,
+      0.2798828125,
+      0.990625
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       -34.587,
+       53.0,
+       126.99
+      ],
+      [
+       -49.387,
+       53.0,
+       122.057
+      ],
+      [
+       -49.387,
+       64.1,
+       122.057
+      ],
+      [
+       -34.587,
+       64.1,
+       126.99
+      ]
+     ],
+     "toward": [
+      -25.99,
+      58.55,
+      77.52
+     ],
+     "uv": [
+      0.0009765625,
+      0.0078125,
+      0.0068359375,
+      0.0546875
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       -34.562,
+       57.199999999999996,
+       126.914
+      ],
+      [
+       -49.361,
+       57.199999999999996,
+       121.981
+      ],
+      [
+       -49.361,
+       64.1,
+       121.981
+      ],
+      [
+       -34.562,
+       64.1,
+       126.914
+      ]
+     ],
+     "toward": [
+      -25.96,
+      60.65,
+      77.45
+     ],
+     "uv": [
+      0.7318359375,
+      0.0109375,
+      0.9986328125,
+      0.6140625
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       -35.51,
+       53.35,
+       126.598
+      ],
+      [
+       -47.369,
+       53.35,
+       122.645
+      ],
+      [
+       -47.369,
+       56.73,
+       122.645
+      ],
+      [
+       -35.51,
+       56.73,
+       126.598
+      ]
+     ],
+     "toward": [
+      -25.44,
+      55.04,
+      77.62
+     ],
+     "uv": [
+      0.59453125,
+      0.6453125,
+      0.78046875,
+      0.9796875
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       34.587,
+       53.0,
+       -126.99
+      ],
+      [
+       49.387,
+       53.0,
+       -122.057
+      ],
+      [
+       49.387,
+       57.9,
+       -122.057
+      ],
+      [
+       34.587,
+       57.9,
+       -126.99
+      ]
+     ],
+     "toward": [
+      25.99,
+      55.45,
+      -77.52
+     ],
+     "uv": [
+      0.0009765625,
+      0.0078125,
+      0.0068359375,
+      0.0546875
+     ]
+    },
+    {
+     "colour": [
+      245,
+      245,
+      245
+     ],
+     "material": "bk_name",
+     "quad": [
+      [
+       35.985,
+       54.0,
+       -126.44
+      ],
+      [
+       45.282,
+       54.0,
+       -123.341
+      ],
+      [
+       45.282,
+       56.4,
+       -123.341
+      ],
+      [
+       35.985,
+       56.4,
+       -126.44
+      ]
+     ],
+     "toward": [
+      24.63,
+      55.2,
+      -77.89
+     ],
+     "uv": [
+      0.7939453125,
+      0.65,
+      0.9951171875,
+      0.975
+     ]
     }
-  ],
-  "schema": "nfl2k5_board_kit/v1",
-  "sources": [
-    "Wikipedia, Caesars Superdome (fetched 2026-09-25, st/renov/NO.txt): 'During the 2016 off-season, the smaller videoboards formerly located along the end zone walls above the upper seating bowl were replaced with two large Panasonic HD LED displays that stretch 330 ft wide and 35 ft tall' (The Times-Picayune, 27 May 2016; SportsNOLA, 24 August 2016).",
-    "New Orleans Saints (neworleanssaints.com), 24 August 2016, 'New Orleans Saints unveil new high-definition end zone boards at Mercedes-Benz Superdome': 'The new video boards are 333 feet wide by 38 feet high, which represents a 900% increase from the previous boards'. The kit uses the team's figure at the unveiling (Wikipedia's 330 x 35 ft is the Times-Picayune's figure of 27 May 2016, before the boards were finished): 101.5 x 11.58 m, the bottom on the last row (y 52.75), the top under the roof ring (y 64.6) with a 0.25 m frame.",
-    "The retail s17 scene (PROVED OFFLINE): the old boards' feed quads (group355, jumbo_tron) 15.8 x 10.8 m at z +-126.6, y 52.8 to 63.6; their frames and ad strips on the end walls (group191, group194: black, corp_temp_adbanner01, boxshadow) in front of the wall face (new_orleans3_lambert37) at z +-128.4; the end wall runs flat for x -32 to 32 and turns toward (62.9, 118.1) on each side.",
-    "The retail s17 scene (PROVED OFFLINE): beside the north board's housing two framed sponsor panels stand on the end wall (group106 and group108: corp_temp_adbanner01 in boxshadow, x 30.3 to 44.3, y 53.8 to 62.2, z 125.6 to 128.4), inside the band the 2016 board now covers. Since the 2026 venue art repaints corp_temp_adbanner01 (its defunct 2004 sponsors, 2026-09-29), they are cut with the old board's housing rather than left behind the new board (the rule on the venue art); the south end has no such panels.",
-    "The rule on the 2026 venue art (main, 2026-09-28 21:26): the kit never covers the venue art on a structure that still stands in 2026 and may remove a venue-art panel of a board housing the renovation replaced. The old boards' side ad panels on the end walls (group106 and group108: corp_temp_adbanner01 on boxshadow), which the 2016 boards stand in front of, are cut with the old boards (bk.covered_venue_art found them covered)."
-  ],
-  "team": "NO",
-  "venue": "s17"
+   ]
+  }
+ ],
+ "reduce": {
+  "clear_unused": true
+ },
+ "repaint": [
+  {
+   "material": "LIGHT_vip2",
+   "png": "s17_sign_LIGHT_vip2.png"
+  },
+  {
+   "material": "corp_temp_adbanner01",
+   "png": "s17_sign_corp_temp_adbanner01.png"
+  },
+  {
+   "material": "corp_temp_adbanner02",
+   "png": "s17_sign_corp_temp_adbanner02.png"
+  },
+  {
+   "material": "lambert42",
+   "png": "s17_sign_lambert42.png"
+  },
+  {
+   "material": "lambert45",
+   "png": "s17_sign_lambert45.png"
+  },
+  {
+   "material": "lambert48",
+   "png": "s17_sign_lambert48.png"
+  },
+  {
+   "material": "lambert63",
+   "png": "s17_sign_lambert63.png"
+  },
+  {
+   "material": "level_trim",
+   "png": "s17_sign_level_trim.png"
+  },
+  {
+   "material": "new_orleans3_lambert11",
+   "png": "s17_sign_new_orleans3_lambert11.png"
+  },
+  {
+   "material": "new_orleans3_lambert12",
+   "png": "s17_sign_new_orleans3_lambert12.png"
+  },
+  {
+   "material": "new_orleans3_lambert13",
+   "png": "s17_sign_new_orleans3_lambert13.png"
+  },
+  {
+   "material": "new_orleans3_lambert14",
+   "png": "s17_sign_new_orleans3_lambert14.png"
+  },
+  {
+   "material": "new_orleans3_lambert15",
+   "png": "s17_sign_new_orleans3_lambert15.png"
+  },
+  {
+   "material": "new_orleans3_lambert17",
+   "png": "s17_sign_new_orleans3_lambert17.png"
+  },
+  {
+   "material": "new_orleans3_lambert18",
+   "png": "s17_sign_new_orleans3_lambert18.png"
+  },
+  {
+   "material": "new_orleans3_lambert26",
+   "png": "s17_sign_new_orleans3_lambert26.png"
+  },
+  {
+   "material": "new_orleans3_lambert39",
+   "png": "s17_sign_new_orleans3_lambert39.png"
+  }
+ ],
+ "replace": [
+  {
+   "keep": [
+    "new_orleans3_lambert37",
+    "lambert42"
+   ],
+   "shape": "group191"
+  },
+  {
+   "keep": [
+    "new_orleans3_lambert37",
+    "lambert42"
+   ],
+   "shape": "group194"
+  },
+  {
+   "keep": [],
+   "shape": "banners_corp01"
+  },
+  {
+   "keep": [],
+   "shape": "banners_fan01"
+  }
+ ],
+ "schema": "nfl2k5_board_kit/v1",
+ "shrink": true,
+ "sources": [
+  "Wikipedia, Caesars Superdome (fetched 2026-09-25, st/renov/NO.txt): 'During the 2016 off-season, the smaller videoboards formerly located along the end zone walls above the upper seating bowl were replaced with two large Panasonic HD LED displays that stretch 330 ft wide and 35 ft tall' (The Times-Picayune, 27 May 2016; SportsNOLA, 24 August 2016).",
+  "New Orleans Saints (neworleanssaints.com), 24 August 2016, 'New Orleans Saints unveil new high-definition end zone boards at Mercedes-Benz Superdome': 'The new video boards are 333 feet wide by 38 feet high, which represents a 900% increase from the previous boards'. The kit uses the team's figure at the unveiling (Wikipedia's 330 x 35 ft is the Times-Picayune's figure of 27 May 2016, before the boards were finished): 101.5 x 11.58 m, the bottom on the last row (y 52.75), the top under the roof ring (y 64.6) with a 0.25 m frame.",
+  "The retail s17 scene (PROVED OFFLINE): the old boards' feed quads (group355, jumbo_tron) 15.8 x 10.8 m at z +-126.6, y 52.8 to 63.6; their frames and ad strips on the end walls (group191, group194: black, corp_temp_adbanner01, boxshadow) in front of the wall face (new_orleans3_lambert37) at z +-128.4; the end wall runs flat for x -32 to 32 and turns toward (62.9, 118.1) on each side.",
+  "The retail s17 scene (PROVED OFFLINE): beside the north board's housing two framed sponsor panels stand on the end wall (group106 and group108: corp_temp_adbanner01 in boxshadow, x 30.3 to 44.3, y 53.8 to 62.2, z 125.6 to 128.4), inside the band the 2016 board now covers. Since the 2026 venue art repaints corp_temp_adbanner01 (its defunct 2004 sponsors, 2026-09-29), they are cut with the old board's housing rather than left behind the new board (the rule on the venue art); the south end has no such panels.",
+  "The rule on the 2026 venue art (main, 2026-09-28 21:26): the kit never covers the venue art on a structure that still stands in 2026 and may remove a venue-art panel of a board housing the renovation replaced. The old boards' side ad panels on the end walls (group106 and group108: corp_temp_adbanner01 on boxshadow), which the 2016 boards stand in front of, are cut with the old boards (bk.covered_venue_art found them covered).",
+  "The field wall: 2026 broadcast frames of the home games (words, places and colours), the marks from the club files",
+  "NAME SIGN: CAESARS SUPERDOME, white, over the middle of the end boards (2025 fan video 8qB8fHEgpkg / 9f510tDi1sc, one end seen; the boards are twins), official/NO/caesars_superdome.svg in white.",
+  "END BANDS: Ochsner and Toyota on the lower band, CAESARS, the club name above (2026 game frames, week 10: fieldart/real/signs/NO_w10_2026_2.6.jpg, 6.5, 7.4); official/NO/ochsner_health.png without the word Health as on the sign, official/NE/toyota.png; the 2004 matrix text and orange strips are gone, live score and clock digits stay.",
+  "AWAY SCORE at the +z end: the 2004 scene draws the home score in both boxes (group355, digit_home_score twice at x 24 and 27); real away digits cover the wrong pair.",
+  "VENTURE GLOBAL and ROUSES MARKETS on the strip between the two end boards at the +z end: ROUSES MARKETS is the sign itself, straightened from the week 10 2026 opening (frames averaged), VENTURE GLOBAL the company's own file on the sign's slate, at their measured places between the boards.",
+  "SIGNS AT THE BOARDS' ENDS, week 4 of 2026 (fieldart/real/signs/NO_w4_2026_boards.jpg, NO_w4_2026_boards2.jpg): at the +z end VENTURE GLOBAL on slate under the live tile on the left, Coca-Cola on red over Louisiana CAT on the right; at the -z end entergy at the lower right (frame NO_w4_147). Marks from the companies' own files (official/NO/SOURCES.txt). What stands on the -z board's left and over entergy is not in any frame and is left as board. Two banners of 2004 on the wall behind that board are cut, their tops stood out over it (they are in no 2026 frame)."
+ ],
+ "team": "NO",
+ "turn": [
+  {
+   "materials": [
+    "lambert63"
+   ],
+   "shape": "group316"
+  },
+  {
+   "materials": [
+    "lambert63"
+   ],
+   "shape": "group318"
+  },
+  {
+   "materials": [
+    "lambert63"
+   ],
+   "shape": "group319"
+  },
+  {
+   "materials": [
+    "lambert63"
+   ],
+   "shape": "group350"
+  }
+ ],
+ "venue": "s17",
+ "wrap": [
+  {
+   "box": {
+    "x": [
+     -34,
+     34
+    ],
+    "y": [
+     -0.3,
+     3.1
+    ],
+    "z": [
+     -90,
+     -54
+    ]
+   },
+   "facing": [
+    0,
+    -1
+   ],
+   "from": [
+    "swall1",
+    "swall2",
+    "swall3"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_n",
+   "plain": "bk_wallcorner",
+   "runs": [
+    [
+     1.1,
+     11.15,
+     0.0125,
+     0.15208
+    ],
+    [
+     11.35,
+     21.4,
+     0.17917,
+     0.31875
+    ],
+    [
+     38.475,
+     48.525,
+     0.34583,
+     0.48542
+    ]
+   ],
+   "u_m": 72,
+   "v": [
+    0.504,
+    0.996
+   ],
+   "y": [
+    0,
+    2.7
+   ],
+   "foot": 176
+  },
+  {
+   "box": {
+    "x": [
+     -34,
+     34
+    ],
+    "y": [
+     -0.3,
+     3.1
+    ],
+    "z": [
+     54,
+     90
+    ]
+   },
+   "facing": [
+    0,
+    1
+   ],
+   "from": [
+    "swall1",
+    "swall2",
+    "swall3"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_s",
+   "u_m": 72,
+   "v": [
+    0.504,
+    0.996
+   ],
+   "y": [
+    0,
+    2.7
+   ],
+   "foot": 176
+  },
+  {
+   "box": {
+    "x": [
+     24,
+     60
+    ],
+    "y": [
+     -0.3,
+     3.1
+    ],
+    "z": [
+     -52,
+     52
+    ]
+   },
+   "facing": [
+    1,
+    0
+   ],
+   "from": [
+    "swall1",
+    "swall2",
+    "swall3"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_e",
+   "plain": "bk_wallcorner",
+   "runs": [
+    [
+     1.612,
+     11.388,
+     0.02575,
+     0.22125
+    ],
+    [
+     17.7,
+     27.75,
+     0.273,
+     0.474
+    ],
+    [
+     30.3,
+     40.35,
+     0.523,
+     0.724
+    ],
+    [
+     42.9,
+     52.95,
+     0.773,
+     0.974
+    ],
+    [
+     55.5,
+     65.55,
+     0.023,
+     0.224
+    ]
+   ],
+   "u_m": 50,
+   "v": [
+    0.004,
+    0.496
+   ],
+   "y": [
+    0,
+    2.7
+   ],
+   "foot": 176
+  },
+  {
+   "box": {
+    "x": [
+     -60,
+     -24
+    ],
+    "y": [
+     -0.3,
+     3.1
+    ],
+    "z": [
+     -52,
+     52
+    ]
+   },
+   "facing": [
+    -1,
+    0
+   ],
+   "from": [
+    "swall1",
+    "swall2",
+    "swall3"
+   ],
+   "material": "bk_wallart",
+   "name": "bk_wall_w",
+   "plain": "bk_wallcorner",
+   "runs": [
+    [
+     4.767,
+     14.817,
+     0.023,
+     0.224
+    ],
+    [
+     17.433,
+     27.483,
+     0.273,
+     0.474
+    ],
+    [
+     30.1,
+     40.15,
+     0.523,
+     0.724
+    ],
+    [
+     42.767,
+     52.817,
+     0.773,
+     0.974
+    ],
+    [
+     55.433,
+     65.483,
+     0.023,
+     0.224
+    ]
+   ],
+   "u_m": 50,
+   "v": [
+    0.004,
+    0.496
+   ],
+   "y": [
+    0,
+    2.7
+   ],
+   "foot": 176
+  },
+  {
+   "box": {
+    "x": [
+     -60,
+     60
+    ],
+    "y": [
+     -0.3,
+     3.1
+    ],
+    "z": [
+     -90,
+     90
+    ]
+   },
+   "from": [
+    "swall1",
+    "swall2",
+    "swall3",
+    "new_orleans3_lambert15"
+   ],
+   "material": "bk_wallcorner",
+   "name": "bk_wall_c",
+   "u_m": 4,
+   "v": [
+    0,
+    1
+   ],
+   "y": [
+    0,
+    2.7
+   ],
+   "foot": 176
+  }
+ ]
 }

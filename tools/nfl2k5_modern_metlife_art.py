@@ -509,25 +509,30 @@ def away_generic(args, venue, size):
     return cloth(im, ret)
 
 
-#: The Jets' end zones as painted for 2026 home games (newyorkjets.com gallery "MetLife Stadium Ready for the Jets
-#: White Out", 2026-09-20, photo q99xuauee1ju4cbxpyav): rectified through a homography fitted on six yard lines
-#: crossed with the hash rows and the far sideline (mean error 1.0 px; both back pylons land on the end zone's
-#: corners). Seen from the field, left to right: the plane roundel (the 2024 oval with the plane alone: a white rim,
-#: a green ring, the white field and the green plane), then JETS in the 2024 wordmark's letters without the plane,
-#: white on the green paint. Boxes in yards from the end zone's left edge (as seen from the field) and the end line.
-JETS_EZ_ROUNDEL_YD = (2.85, 1.65, 14.30, 8.62)
-JETS_EZ_LETTERS_YD = (15.65, 2.17, 50.08, 7.95)
+#: The Jets' end zones on a normal 2026 home day: week 14 broadcast, two frames straightened on the hash rows, the goal
+#: line, the end line and the sideline corners; weeks 2 and 5 show the same paint. Seen from the field, left to right:
+#: the plane roundel as a white rim and a white plane on the green paint, then JETS in the 2024 wordmark's letters
+#: without the plane, white. Boxes in yards from the end zone's left edge (as seen from the field) and the end line.
+#: (Until 12/22/2026 this was the larger art with a filled white oval of the September white-out photo.)
+JETS_EZ_ROUNDEL_YD = (5.55, 1.87, 15.90, 8.10)
+JETS_EZ_LETTERS_YD = (17.75, 2.45, 48.10, 7.55)
+#: the retail quads show texels 0-254, 2-254 and 2-256 of the three textures (u 0.0078 to 0.9922 at the joints), so
+#: neighbours share four texels: 14.222 texels a yard, first texel at these yards from the zone's left edge
+EZ_TEXELS_YD = 768 / 54.0
+EZ_TILE_START_YD = (-0.055, 17.664, 35.384)
 #: the plane inside the oval's box (fractions): the tail tip and the nose, from the same photo (the wall wraps'
 #: roundels agree within 0.03); it is the wordmark's own plane (apex to nose 825 x 178 px there, 7.58 x 1.61 yd here)
 JETS_PLANE_TIP = (0.224, 0.290)
 JETS_PLANE_NOSE = (0.886, 0.518)
 WORDMARK_APEX, WORDMARK_NOSE_X, WORDMARK_BAR_Y = (775, 0), 1600, 190
+JETS_EZ_PLANE_TIP, JETS_EZ_PLANE_NOSE = (0.220, 0.272), (0.905, 0.500)     # the painted one, inside its oval
+JETS_EZ_RIM = 0.030                      # the painted rim, a fraction of the oval's length
 WORDMARK_LETTERS_Y0 = 237                # the letters start below the plane and the J's connector
 
 
 def jets_plane_roundel(logos, w, h, style="field"):
-    """RGBA (w, h): the Jets' plane roundel. 'field': a white rim, a green ring, the white field and the green plane
-    (the painted end zones); 'wrap': a green outline and the green plane on white (the wall wraps)."""
+    """RGBA (w, h): the Jets' plane roundel. 'field': a white rim and the white plane on green (the painted end
+    zones); 'wrap': a green outline and the green plane on white (the wall wraps)."""
     from scipy import ndimage as ndi
     green = np.array(TEAMS["s19"]["primary"], float)
     white = np.array((245, 246, 244), float)
@@ -536,22 +541,22 @@ def jets_plane_roundel(logos, w, h, style="field"):
     inside = oval > 0.5
     depth = ndi.distance_transform_edt(np.pad(inside, 2))[2:-2, 2:-2]     # the oval touches the image's edges
     wm = load_mark(Path(logos) / "New_York_Jets_2024_wordmark.png")
-    k = (JETS_PLANE_NOSE[0] - JETS_PLANE_TIP[0]) * w / (WORDMARK_NOSE_X - WORDMARK_APEX[0])
+    tip, nose = (JETS_EZ_PLANE_TIP, JETS_EZ_PLANE_NOSE) if style == "field" else (JETS_PLANE_TIP, JETS_PLANE_NOSE)
+    k = (nose[0] - tip[0]) * w / (WORDMARK_NOSE_X - WORDMARK_APEX[0])
     blade = wm.crop((WORDMARK_APEX[0] - 4, 0, WORDMARK_NOSE_X, WORDMARK_BAR_Y))
     blade = blade.resize((max(1, int(blade.width * k)), max(1, int(blade.height * k))), Image.Resampling.LANCZOS)
     plane = Image.new("L", (w, h), 0)
-    plane.paste(blade.getchannel("A"), (int(round(JETS_PLANE_TIP[0] * w - 4 * k)), int(round(JETS_PLANE_TIP[1] * h))))
+    plane.paste(blade.getchannel("A"), (int(round(tip[0] * w - 4 * k)), int(round(tip[1] * h))))
     pl = np.asarray(plane, dtype=np.float64) / 255.0
     bar = np.zeros((h, w))                   # the fuselage runs on to the ring, on the mark's own bar rows
-    top = JETS_PLANE_TIP[1] * h + (WORDMARK_BAR_Y - 25) * k
+    top = tip[1] * h + (WORDMARK_BAR_Y - 25) * k
     y0, y1 = int(round(top)), int(round(top + 25 * k))
-    bar[y0:y1, :int(round(JETS_PLANE_TIP[0] * w + 100 * k))] = 1.0
+    bar[y0:y1, :int(round(tip[0] * w + 100 * k))] = 1.0
     pl = np.maximum(pl, bar)
     rgb = np.empty((h, w, 3)); rgb[:] = white
     if style == "field":
-        ring = (depth > 0.029 * w) & (depth <= 0.053 * w)
-        fill = depth > 0.053 * w
-        cover = np.clip(ndi.gaussian_filter(ring.astype(float), 0.6) + pl * fill, 0, 1)[..., None]
+        fill = ndi.gaussian_filter((depth > JETS_EZ_RIM * w).astype(float), 0.6)
+        cover = np.clip(fill * (1 - pl), 0, 1)[..., None]
     else:
         ring = depth <= 0.027 * w
         cover = np.clip(ndi.gaussian_filter(ring.astype(float), 0.6) * inside + pl * inside, 0, 1)[..., None]
@@ -565,32 +570,59 @@ def jets_endzones(args):
     53.33 x 10 yards."""
     t = TEAMS["s19"]
     W, H = 768, 128
-    px, py = W * S / 53.333, H * S / 10.0
+    px, py = EZ_TEXELS_YD * S, H * S / 10.0
+    left = -EZ_TILE_START_YD[0]                           # the canvas starts at the first tile's first texel
     im = canvas(W, H, t["primary"] + (255,))
     x0, y0, x1, y1 = JETS_EZ_ROUNDEL_YD
     roundel = jets_plane_roundel(args.logos, int(round((x1 - x0) * px)), int(round((y1 - y0) * py)), "field")
-    im.alpha_composite(roundel, (int(round(x0 * px)), int(round(y0 * py))))
+    im.alpha_composite(roundel, (int(round((x0 + left) * px)), int(round(y0 * py))))
     wm = load_mark(Path(args.logos) / "New_York_Jets_2024_wordmark.png")
     letters = tint(wm.crop((0, WORDMARK_LETTERS_Y0, wm.width, wm.height)).crop(
         wm.crop((0, WORDMARK_LETTERS_Y0, wm.width, wm.height)).getbbox()), WHITE)
     x0, y0, x1, y1 = JETS_EZ_LETTERS_YD
     im.alpha_composite(letters.resize((int(round((x1 - x0) * px)), int(round((y1 - y0) * py))), Image.Resampling.LANCZOS),
-                       (int(round(x0 * px)), int(round(y0 * py))))
+                       (int(round((x0 + left) * px)), int(round(y0 * py))))
     arr = np.asarray(im, dtype=np.float64).copy()
     arr[..., 3] = 255
     im = Image.fromarray(arr.clip(0, 255).astype(np.uint8), "RGBA")
-    return [im.crop((k * 256 * S, 0, (k + 1) * 256 * S, H * S)) for k in range(3)]
+    starts = [int(round((yd + left) * px)) for yd in EZ_TILE_START_YD]
+    return [im.crop((x, 0, x + 256 * S, H * S)) for x in starts]
 
 
-#: The Jets' midfield as painted for 2026 home games (newyorkjets.com gallery "MetLife Stadium Ready for the Jets
-#: White Out", 2026-09-20): the 2024 logo with its colours reversed (a white oval, a thin green ring just inside
-#: the white rim, green JETS and plane), about 14.8 yards along the field (measured against the yard lines around
-#: it) and 8.85 across: the logo keeps its own 1.67:1 oval, which the hash rows at 10 ft 3 in confirm. The retail center_logo quad is 10 x 9.26 yards; the s19 quad rule makes it 15.2 x 9.26.
+#: The Jets' standard midfield at MetLife Stadium (green oval with white outer rim, white JETS and plane),
+#: about 14.8 yards along the field (measured against the yard lines around it) and 8.85 across: the logo keeps
+#: its own 1.67:1 oval, which the hash rows at 10 ft 3 in confirm. The retail center_logo quad is 10 x 9.26 yards;
+#: the s19 quad rule makes it 15.2 x 9.26. The whiteout reversal is kept in jets_midfield_whiteout() for W3.
 JETS_MIDFIELD_YD = (14.8, 8.85)
 JETS_QUAD_YD = (7.6, 4.63)             # half extents: along, across
 
 
 def jets_midfield(args):
+    """Standard Jets green-oval midfield with white outer rim and white JETS lettering."""
+    from scipy import ndimage as ndi
+    logo = np.asarray(load_mark(Path(args.logos) / "New_York_Jets_2024.png"), dtype=np.float64)
+    a = logo[..., 3] / 255.0
+    ys, xs = np.where(a > 0.5)
+    logo, a = logo[ys.min():ys.max() + 1, xs.min():xs.max() + 1], a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    white = (logo[..., :3].min(-1) > 180) & (a > 0.5)
+    inside = ndi.binary_fill_holes((a > 0.5) & ~white)            # the green interior with the letters in it
+    letters = white & inside
+    green = np.array([17, 87, 64], float)
+    rgb = np.empty(logo.shape[:2] + (3,))
+    rgb[:] = (245, 246, 244)
+    m = ndi.gaussian_filter((inside & ~letters).astype(float), 1.0)[..., None]
+    rgb = rgb * (1 - m) + green * m
+    mark = Image.fromarray(np.dstack([rgb, a * 255]).clip(0, 255).astype(np.uint8), "RGBA")
+    W, H = 256 * S, 256 * S
+    w = int(round(W * JETS_MIDFIELD_YD[0] / (2 * JETS_QUAD_YD[0])))
+    h = int(round(H * JETS_MIDFIELD_YD[1] / (2 * JETS_QUAD_YD[1])))
+    im = canvas(256, 256, (0, 0, 0, 0))
+    im.alpha_composite(mark.resize((w, h), Image.LANCZOS), ((W - w) // 2, (H - h) // 2))
+    return im
+
+
+def jets_midfield_whiteout(args):
+    """Alternate Jets White Out midfield (white oval, thin green ring, green JETS and plane; W3)."""
     from scipy import ndimage as ndi
     logo = np.asarray(load_mark(Path(args.logos) / "New_York_Jets_2024.png"), dtype=np.float64)
     a = logo[..., 3] / 255.0
@@ -713,9 +745,9 @@ def giants_midfield_helmet(args):
     outline = ndi.gaussian_filter(outline.astype(float), 1.5) > 0.5
 
     white = np.array([244, 245, 247], float)
-    # the painted blue measured on the rectified photo's shell (13, 55, 107), at the luminance of the earlier value
-    # (24, 55, 140), which was bluer and more saturated than the paint (k2, 2026-09-24)
-    blue_paint = np.array([14, 60, 117], float)
+    # the painted blue is the end zones' blue: helmet and zone show one paint in the 2026 games of weeks 1, 6 and 11
+    # (night, shade, day; hue about 222 degrees). It was (14, 60, 117), taken from a single photo.
+    blue_paint = np.array([29, 64, 146], float)
     red_paint = np.array([167, 25, 48], float)         # Giants red, #A71930
     grey = np.array([165, 172, 175], float)            # facemask grey, #A5ACAF
     navy = np.array([10, 26, 72], float)

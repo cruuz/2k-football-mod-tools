@@ -1,7 +1,7 @@
 """SOFTDRINK default game options: 7-minute quarters, 15-minute sim quarters, Chop Block on (b779 df1).
 
-Noah (10/28): quarters should be about 6 to 7 minutes, franchise simming should always sit at 12 or 15 minutes, and
-the realism switches should be on by default "for everybody".  This module changes only what a **fresh profile**
+Quarters of about 6 to 7 minutes, simulated Franchise games at 12 or 15 minutes, and the realism
+switches on by default (10/28). This module changes only what a **fresh profile**
 starts with; it never edits a saved value.
 
 How retail picks defaults (USA ``default.xbe`` sha256 73105b17..., all addresses read from the binary):

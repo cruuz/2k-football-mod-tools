@@ -306,17 +306,23 @@ class V6Tests(unittest.TestCase):
 
     def test_exact_current_patch_receipt(self):
         if self.saved is not None:
-            # b780 sl1: like v3's receipt, this one is exact under the allocator union recorded with it. An owner
-            # that later grows in tests/nfl2k5_allocator_stack.REQUESTS (b780 p2: sprite scorebug code 5376 -> 5920
-            # bytes) moves other owners' allocations and section digests, never this patch. So: the evidence rebuilt
-            # under the recorded union matches byte for byte, and under the live union the kickoff's own legacy and
-            # relocated edits are unchanged.
+            # b780 sl1 / b81 sim kickoff (135cbcc0b): like v3's receipt, this immutable v6 receipt is exact under the
+            # allocator union and CPU rates (90/90) recorded with it. Later union growth (b780 p2) moves other owners,
+            # and b81 sim kickoff 135cbcc0b retuned the default CPU aim/touchback immediates from 90/90 to 72/65 (2025
+            # NFL rates). Rebuild under the recorded union + recorded CPU rates to prove byte-for-byte identity, and
+            # prove the live 72/65 build differs from that historical 90/90 build solely by those two retuned bytes.
             saved = self.saved['executable']
             recorded = tuple(tuple(row) for row in saved['union_requests'])
-            self.assertEqual(digest(patch_evidence(self.retail, recorded)[1]), digest(saved))
+            rec_cpu = dict(cpu_landing_probability=saved['legacy']['cpu_landing_probability'],
+                           cpu_touchback_probability=saved['legacy']['cpu_touchback_probability'])
+            (_, rec_legacy, _, _), rec_ev = patch_evidence(self.retail, recorded, **rec_cpu)
+            self.assertEqual(digest(rec_ev), digest(saved))
+            (_, live90_legacy, _, live90_grown), live90_ev = patch_evidence(self.retail, **rec_cpu)
             for key in ('legacy_input_sha256', 'legacy_output_sha256', 'legacy', 'legacy_section_digest_edits'):
-                self.assertEqual(digest(self.evidence[key]), digest(saved[key]), key)
-            self.assertEqual(digest(self.evidence['relocated']['edits']), digest(saved['relocated']['edits']))
+                self.assertEqual(digest(live90_ev[key]), digest(saved[key]), key)
+            self.assertEqual(digest(live90_ev['relocated']['edits']), digest(saved['relocated']['edits']))
+            self.assertEqual(dk.retune_cpu(self.legacy, **rec_cpu)[0], rec_legacy)
+            self.assertEqual(dk.retune_cpu(self.grown, **rec_cpu)[0], live90_grown)
         self.assertEqual(self.evidence['code_bytes_used'], 1939)
         self.assertEqual(self.evidence['code_allocation'], 1939)
         self.assertEqual(self.evidence['state_allocation'], 10)
