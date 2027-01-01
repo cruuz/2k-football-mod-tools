@@ -1033,6 +1033,11 @@ class BuildPlan:
     # error say a 128 MB save shows as Damaged there and still loads on the standard edition. On only in the 64 MB
     # profile (memory_budget.PROFILE_64_ON); every preset leaves it off, so the standard edition is unchanged.
     edition_save_notes: bool = False
+    # hotfix 81.1 (12/31): an overturned ruling (challenge or replay review) is booked to the play that was reviewed, not to the
+    # next play's event (a 2004 bug: after a ruling that changed possession, the real play's points and yards went to the other
+    # club and the saved result could differ from the scoreboard). One late owner (nfl2k5_overturn_log, 112 code bytes and 16 of
+    # state, four call sites inside the overturn), at 64 MB too; on an earlier build of ours it reads "previous" and is added in place. On in every preset.
+    overturn_log: bool = False
     # b780 c1-coachdata (wired at b780-int): the season rollover adds one Super Bowl trip to a head coach's record
     # (+0x32) for every winning season. One in-place site (0x247CD6, inc -> nop) stops it so a coach's Super Bowl
     # count only changes when his own numbers do (nfl2k5_coach_career_fix). A pure bug fix: on in every preset.
@@ -1253,7 +1258,7 @@ class BuildPlan:
                 or self.guardian_overlay or self.my_career or self.screen_hooks or self.coverage_trail or self.franchise_edit_player or self.cpu_money_downs != "retail" or self.accelerated_clock or self.coin_defer or self.decided_clock or self.cpu_scrambles == "modern" or self.weather_haze or self.number_kerning or self.modern_color or self.weekly_prep or self.weekly_prep_cpu or self.weekly_prep_remember or self.coach_ai or self.playbook_pair or self.deep_zone_facing or self.deep_zone_bail or self.reserves_16 or bool(self.created_teams_extra) or self.franchise_autosave or self.historic_teams_quick_game or self.espn25_more_moments or self.historic_stock_books or self.espn25_era_rules or self.k128_memory or self.team_ratings or self.play_art_routes or self.letter_grades or self.honors_page or self.sim_cb_tackles or self.sim_stats or self.option_defaults or self.custom_slider_default or self.forward_pass_line or self.smooth_names or self.name_small_c or self.sim_rb_injuries or self.sim_realism or self.coach_carousel or self.heavy_neck or self.first_person_helmet or self.title_any_button or self.history_screen or self.full_picture
                 or self.momentum_collisions or self.scorebug_runtime or self.indicator_names_style != "retail" or self.momentum > 0 or self.momentum_contact or self.defensive_try or self.zone_drop_cap or self.all_stadiums or self.music_shuffle or self.practice_squad_screen or self.abilities or self.qb_spy or self.calendar_engine or self.coverage_slider or self.scramble_tuning or self.flatter_deep_ball or self.chop_block_toggle or self.music_policy != "retail" or self.music_unlock or self.music_userlist
                 or bool(self.music_library and _music_library_document(self.music_library)["bank"] == "cribmusic")
-                or self.pass_protection or self.pass_rush_stats or self.standings_records or self.cpu_passer_iq or self.cpu_passer_rules or any(self.carrier_burst_choices) or self.easier_running or self.cpu_clock2 or self.scramble_blocking or self.rookie_caps or self.new_league_settings or self.charged_rush or self.line_reach or self.protection_calls or self.audible_legend or self.intro_autoskip or self.modern_injured_reserve or self.load_user_team_guard or self.save_list_type_guard or self.show_block_guard or self.edition_save_notes or self.trade_slots)  # b778-pr1, b779-st1, b780-j1, b780 mc1, b81 M1
+                or self.pass_protection or self.pass_rush_stats or self.standings_records or self.cpu_passer_iq or self.cpu_passer_rules or any(self.carrier_burst_choices) or self.easier_running or self.cpu_clock2 or self.scramble_blocking or self.rookie_caps or self.new_league_settings or self.charged_rush or self.line_reach or self.protection_calls or self.audible_legend or self.intro_autoskip or self.modern_injured_reserve or self.load_user_team_guard or self.save_list_type_guard or self.show_block_guard or self.edition_save_notes or self.trade_slots or self.overturn_log)  # b778-pr1, b779-st1, b780-j1, b780 mc1, b81 M1, hotfix 81.1
 
     def to_recipe(self) -> dict[str, Any]:
         d = asdict(self)
@@ -1980,6 +1985,8 @@ for _preset in PRESETS.values():
     _preset["coach_career_fix"] = True
     # b780 hist1: the history pool fix is a 2004 bug fix (wrapped career totals, a stalled full pool): on in every preset
     _preset["history_pool"] = True
+    # hotfix 81.1: an overturned ruling booked to the reviewed play is a 2004 bug fix: on in every preset
+    _preset["overturn_log"] = True
 del _preset
 # b778-cb1: cornerback tackle credit: on in the Advanced and Experimental presets (the SOFTDRINK 2K28 recipe builds
 # from Experimental); Basic keeps the retail merge byte for byte.
@@ -2697,6 +2704,7 @@ _LATE_OWNER_OPTIONS = (
     ("nfl2k5_line_play", "Line play: charged rush and tackles' reach", lambda p: p.charged_rush or p.line_reach),  # b81
     ("nfl2k5_open_catch", "Open receivers' catch roll", lambda p: p.catch_slider),  # b81
     ("nfl2k5_qb_break", "Your quarterback can break a tackle", lambda p: p.scramble_tuning),  # b81
+    ("nfl2k5_overturn_log", "Overturned rulings count for the right club", lambda p: p.overturn_log),  # hotfix 81.1
 )
 _REBUILD_HINT = " Build from your unmodified retail dump instead."
 #: a disc this Studio already finished, chosen as the source of another full build
@@ -3613,6 +3621,24 @@ def _apply_contract_college_guard(plan: "BuildPlan", target: Path, receipt: dict
         raise RuntimeError("The Player Contracts college guard: the output does not read back as applied")
     receipt["steps"].append({"step": "contract_college_guard", **{k: v for k, v in guard_receipt.items() if k != "reservations"}})
     receipt["result"]["contract_college_guard"] = "applied"
+
+
+@_core_step("overturn_log")
+def _apply_overturn_log(plan: "BuildPlan", target: Path, receipt: dict, progress) -> None:
+    """hotfix 81.1: an overturned ruling is booked to the reviewed play. The last late owner, at 64 MB too, on every executable
+    with the scale-out sections; an earlier build of ours ("previous", e.g. v0.10) gets it appended in place."""
+    if not plan.overturn_log or not space_is_scaleout(_xbe_bytes(target)):
+        return
+    from . import nfl2k5_overturn_log as module  # static import: keeps provider closure complete
+    progress("Overturned rulings count for the right club", 0, 0)
+    current = _xbe_bytes(target)
+    payload, overturn_receipt = module.apply(current)
+    if payload != current:
+        _write_xbe_bytes(target, payload)
+    if _xbe_bytes(target) != payload or module.status(payload) != "applied":
+        raise RuntimeError("Overturned rulings: the output does not read back as applied")
+    receipt["steps"].append({"step": "overturn_log", **{k: v for k, v in overturn_receipt.items() if k != "reservations"}})
+    receipt["result"]["overturn_log"] = "applied"
 
 
 @_core_step("coach_career_fix")
@@ -5608,7 +5634,8 @@ def _apply_squads_in_place(target, receipt, progress):
 # form the owner's own apply() upgrades in place, so the update brings them as a full build has them. Each row: the
 # receipt key, the module, the state the released v0.9 executable reads (the update refuses any other before it copies),
 # and the call. Every row rides EVERY v0.9 update (V09_UPDATE_TRUTH says why, by the features that depend on it). Order:
-# the full build's late-owner order among them; none moves an allocation (each rewrites its own sites or its own space).
+# the full build's late-owner order among them; none moves an allocation (each rewrites its own sites or its own space;
+# the last row, hotfix 81.1's overturn log, appends its own behind every other one).
 _V09_CATCH_UP = (
     ("sim_stats", "nfl2k5_sim_stats", "previous", "apply"),
     ("returner_fix", "nfl2k5_returner_fix", "legacy", "apply"),
@@ -5626,6 +5653,10 @@ _V09_CATCH_UP = (
     ("music_shuffle", "nfl2k5_music_playlist", "previous", "apply"),   # v0.9's shared song list never sounds
     ("sim_cb_tackles", "nfl2k5_sim_cb_tackles", "previous", "apply"),  # the vote and the weekly growth count both men of a tackle
     ("team_ratings", "nfl2k5_team_ratings", "previous", "apply"),      # Team Select counted men the game heals at kickoff
+    # hotfix 81.1: an overturned ruling booked to the reviewed play (the 2004 game's own fault). The one row that adds an
+    # allocation: the owner is appended behind every other one in the scale-out space (extend_scaleout), so it moves
+    # nothing and must stay the last row, as it is the last late owner of a full build.
+    ("overturn_log", "nfl2k5_overturn_log", "previous", "apply"),
 )
 
 
@@ -5716,6 +5747,8 @@ V09_UPDATE_TRUTH = (
                                                                      "line overalls"),
     ("team_ratings", "every", ("team_ratings",), "Team Select rates every club with everybody healthy, as the game plays it "
                                                  "outside a season"),
+    ("overturn_log", "every", ("overturn_log",), "an overturned challenge or replay review counts for the club that ran the "
+                                                 "play, so the score, the stats and the saved result agree (hotfix 81.1)"),
 )
 # The owners a full build installs that the v0.9 update leaves as they are on the released disc, and why (task 1
 # classes: "rebuild" = this release refuses the v0.9 form in place (layout grew, an allocation would move, or it is
@@ -7977,6 +8010,7 @@ def availability(official_marks_pack=None) -> dict[str, bool]:
                                ("player_progress", "nfl2k5_player_progress_screen"),  # b778-pg2
                                ("contract_college_guard", "nfl2k5_contract_college_guard"),  # b778-cr1
                                ("coach_career_fix", "nfl2k5_coach_career_fix"),  # b780 c1 (wired at b780-int)
+                               ("overturn_log", "nfl2k5_overturn_log"),  # hotfix 81.1
                                ("history_pool", "nfl2k5_history_pool"),  # b780 hist1
                                ("sim_cb_tackles", "nfl2k5_sim_cb_tackles"),  # b778-cb1
                                ("sim_rb_injuries", "nfl2k5_sim_rb_injuries"),  # b779-sim2
@@ -8462,6 +8496,8 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     out["open_catch"] = open_catch.status(_xbe_bytes(source))
     from . import nfl2k5_qb_break as qb_break  # b81 (static import: the module is in the provider closure)
     out["qb_break"] = qb_break.status(_xbe_bytes(source))
+    from . import nfl2k5_overturn_log as overturn_log  # hotfix 81.1 (static import: the module is in the provider closure)
+    out["overturn_log"] = overturn_log.status(_xbe_bytes(source))
     line_play = _core_module("nfl2k5_line_play")  # b81
     for key in ("charged_rush", "line_reach"):
         out[key] = line_play.status(_xbe_bytes(source), key) if line_play is not None else "unavailable"
@@ -12744,6 +12780,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         raise ValueError("The Player Contracts college guard must be Off or On.")
     if type(plan.coach_career_fix) is not bool:  # b780 c1 (wired at b780-int)
         raise ValueError("The coach career counter fix must be Off or On.")
+    if type(plan.overturn_log) is not bool:  # hotfix 81.1
+        raise ValueError("Overturned rulings counting for the right club must be Off or On.")
     if type(plan.history_pool) is not bool:  # b780 hist1
         raise ValueError("The career history pool fix must be Off or On.")
     _modern_numbers_level(plan)  # b81 modern numbers: refuses anything but None, True, False, "retail", "modern"
@@ -16249,7 +16287,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         _apply_team_select_pictures(target, receipt, progress)
     _apply_new_league(plan, target, receipt, progress)  # b82: behind the menus; copies the page's rows as they are now
     _apply_open_catch(plan, target, receipt, progress)  # b81: behind the new league
-    _apply_qb_break(plan, target, receipt, progress)  # b81: the last owner of all
+    _apply_qb_break(plan, target, receipt, progress)  # b81: the last owner of beta 81
+    _apply_overturn_log(plan, target, receipt, progress)  # hotfix 81.1: the last owner of all
     _apply_small_y(target, receipt, progress)  # b82: after the menus, which decide what the names need
 
     if tt.is_disc_image(target):
@@ -16477,6 +16516,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         raise ValueError("the open receivers' catch roll did not survive the final passes")
     if receipt["result"].get("qb_break") == "applied" and _core_module("nfl2k5_qb_break").status(_xbe_bytes(target)) != "applied":  # b81
         raise ValueError("the quarterback's broken tackle did not survive the final passes")
+    if receipt["result"].get("overturn_log") == "applied" and _core_module("nfl2k5_overturn_log").status(_xbe_bytes(target)) != "applied":  # hotfix 81.1
+        raise ValueError("overturned rulings counting for the right club did not survive the final passes")
     for _key in ("charged_rush", "line_reach"):  # b81 line play
         if getattr(plan, _key) and _core_module("nfl2k5_line_play").status(_xbe_bytes(target), _key) != "applied":
             raise RuntimeError("Line play: the output does not read back as applied")

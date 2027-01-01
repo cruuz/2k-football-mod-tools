@@ -1320,7 +1320,29 @@ def _comparable(key, value):
             return "custom" if colour.is_custom(colour.normalize_settings(value or None)) else "default"
         except (ValueError, TypeError):
             return "custom"
+    if key == "modern_numbers" and value is True:
+        return "modern"          # hf811: the Build tab's ticked box; the build reads True and "modern" alike
     return value
+
+
+#: hf811: options with which the build itself switches Extra patch space on (mod_build._build), so a release build whose
+#: recipe leaves xbe_space off was built with it on.
+_XBE_SPACE_WITH = ("reserves_16", "created_teams_extra", "practice_squad_screen", "season_cap", "calendar_engine", "coach_ai",
+                   "read_option_runtime", "guardian_overlay", "my_career", "screen_hooks", "coverage_trail",
+                   "franchise_edit_player", "music_shuffle", "abilities", "qb_spy", "franchise_autosave",
+                   "historic_teams_quick_game", "espn25_more_moments", "historic_stock_books", "espn25_era_rules",
+                   "k128_memory", "letter_grades", "honors_page", "weekly_prep_cpu", "weekly_prep_remember",
+                   "deep_zone_facing", "deep_zone_bail", "scorebug_runtime", "kickoff_relocated")
+
+
+def _as_built(options: dict) -> dict:
+    """``options`` (comparable values) as the build uses them: Extra patch space on where the build switches it on."""
+    momentum = options.get("momentum") or 0
+    collisions = options.get("momentum_collisions") and (options.get("momentum_collision_level") or 0)
+    if (any(options.get(key) for key in _XBE_SPACE_WITH) or options.get("cpu_money_downs") not in (None, "retail")
+            or (isinstance(momentum, (int, float)) and momentum > 0) or collisions):
+        options = dict(options, xbe_space=True)
+    return options
 
 
 def _plan_options(plan) -> dict:
@@ -1343,6 +1365,7 @@ def release_gates() -> list:
         options = {key: _comparable(key, value) for key, value in _plan_options(plan).items()}
         for key, value in (gate.get("overrides") or {}).items():
             options[key] = _comparable(key, value) if not (isinstance(value, dict) and set(value) == {"given"}) else value
+        options = _as_built(options)
         out.append(dict(id=gate["id"], label=gate["label"], platforms=list(gate.get("platforms", ())), options=options,
                         release=document.get("release", "")))
     return out
@@ -1377,11 +1400,12 @@ def untested_options(plan, *, labels=None, platform=None) -> dict:
     gates = release_gates()
     defaults = _plan_options(mod_build.BuildPlan("x.iso", "y.iso"))
     mine = _plan_options(plan)
+    as_built = _as_built({key: _comparable(key, value) for key, value in mine.items()})    # hf811: as the build uses them
     items = []
     for key, value in sorted(mine.items()):
         if value == defaults.get(key):
             continue
-        comparable = _comparable(key, value)
+        comparable = as_built[key]
         built = [g for g in gates if g["options"].get(key, _comparable(key, defaults.get(key))) == comparable]
         if built:
             continue

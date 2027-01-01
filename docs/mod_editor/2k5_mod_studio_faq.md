@@ -1,6 +1,16 @@
-# 2K5 Mod Studio FAQ, beta 81
+# 2K5 Mod Studio FAQ, beta 81.1
 
-To play SOFTDRINK 2K28 v0.10, follow the five-step installation guide. To build your own mod, start with the Studio walkthrough. [Install the game](install_softdrink_2k28.md) · [Getting Started in Studio](2k5_mod_studio_getting_started.md)
+To play SOFTDRINK 2K28 v0.10.1, follow the five-step installation guide. To build your own mod, start with the Studio walkthrough. [Install the game](install_softdrink_2k28.md) · [Getting Started in Studio](2k5_mod_studio_getting_started.md)
+
+## Quick tips from beta 81 players
+
+- **Steam Deck:** quit xemu from its own menu. Leaving with the Steam button or shutting the Deck down can damage the MyNFL save.
+- **AMD graphics card, or a choppy picture in xemu:** try xbased. One player went from 20 to 30 frames a second to smooth.
+- **Black screen at the start:** Full needs 128 MB. In xemu: Machine, Settings, System, System Memory **128 MiB** and Flash ROM
+  **Complex 4627**, then close xemu and open it again. In xbased: Settings, System, Console memory **128**.
+- **Sprint:** tap A for speed.
+- **MyNFL will not start the regular season because your club is over the salary cap:** release or trade in Front Office until you
+  are under the cap, then press **Start Season** again.
 
 ## Which studio and emulator do I need?
 
@@ -176,7 +186,7 @@ select your controller there, then set the other port to none. Unplug controller
 
 ## Can I play SOFTDRINK 2K28 on Android, in hakuX?
 
-Use the LITE (64 MB) edition of v0.10, the pack with 64MB in its name. Press **Install SOFTDRINK 2K28** in Studio and choose **LITE**. The Full (128 MB) edition is for xemu with the 4627 BIOS and for xbased set to 128 MB. We have not tested LITE on a physical Xbox or on Android. [Both packs](https://github.com/cruuz/softdrink-2k28/releases/tag/v0.10)
+Use the LITE (64 MB) edition of v0.10.1, the pack with 64MB in its name. Press **Install SOFTDRINK 2K28** in Studio and choose **LITE**. The Full (128 MB) edition is for xemu with the 4627 BIOS and for xbased set to 128 MB. We have not tested LITE on a physical Xbox or on Android. [Both packs](https://github.com/cruuz/softdrink-2k28/releases/tag/v0.10)
 
 If you already have a franchise from the Full edition with **Player Progress**, keep using the 128 MiB edition for that save. The Full edition opened the 987,836-byte expanded franchise. If a 64 MiB game displays **Damaged**, keep both signed files and cancel the delete prompt. Reopen the franchise in the Full edition. The LITE edition can read smaller franchise saves. A custom disc built with beta 81’s recommended 64 MiB profile includes a reminder on the Delete and load-error screens.
 
@@ -307,7 +317,7 @@ with Sprite scorebug off. Passing offline checks do not reproduce every boot or 
 ## The game froze and the commentators keep repeating. What should I post?
 
 That sound means the game has stopped while the sound card replays its last audio. First check your disc copy:
-`python -m mod_editor.core.nfl2k5_disc_check "SOFTDRINK 2K28 v0.10.xiso.iso"` says whether it matches the released
+`python -m mod_editor.core.nfl2k5_disc_check "SOFTDRINK 2K28 v0.10.1.xiso.iso"` says whether it matches the released
 disc or names the damaged file (a cut-short or damaged copy stops the game at the first failed read). If it
 matches, turn on freeze capture and post the capture file from the next freeze. Both steps, for Linux, Steam Deck,
 macOS and Windows, are in [When the game freezes](freeze_capture_and_disc_check.md).
@@ -705,8 +715,8 @@ For a play-call or audible freeze, record the last offensive and defensive calls
 For a new MyNFL franchise, set **Owner Firing** to **Off** during setup. The Full edition of v0.10 honors that choice after a final warning. To change an existing franchise, use a save from before the dismissal.
 
 1. In Studio, open **Gameplay → Saves & Sliders**. Choose your game disc or its `default.xbe`, then the franchise’s `SAVEGAME.DAT`. Keep its matching `EXTRA` in the same folder.
-2. Select **Turn off Owner Firing in the signed franchise copy**. If the panel says **Owner Firing is Off in this franchise**, you can load that save directly with v0.10. To change only Owner Firing, clear any selected changes under **Game defaults** and leave the sliders as they are.
-3. Choose **Make a signed save copy…**. The suggested destination is a new folder. Use its `SAVEGAME.DAT` and `EXTRA` together when returning the copy to your save container, then load it with v0.10.
+2. Select **Turn off Owner Firing in the signed franchise copy**. If the panel says **Owner Firing is Off in this franchise**, you can load that save directly with v0.10.1. To change only Owner Firing, clear any selected changes under **Game defaults** and leave the sliders as they are.
+3. Choose **Make a signed save copy…**. The suggested destination is a new folder. Use its `SAVEGAME.DAT` and `EXTRA` together when returning the copy to your save container, then load it with v0.10.1.
 
 ## How do I edit one roster on a PCSX2 memory card?
 
@@ -726,7 +736,7 @@ The new playbooks and audibles need a full build from your original disc, or **I
 
 One thing in MyCareer does change on an updated disc: your player keeps his team when the computer cuts its roster. The kick meter for your kicker or punter, and taking his kicks yourself after SuperSim, need a new disc built from your original game disc.
 
-An updated disc does not get the repair for the black screen at the start of the halftime or postgame show. For that, install v0.10 or build a new disc from your original game disc.
+An updated disc does not get the repair for the black screen at the start of the halftime or postgame show. For that, install v0.10.1 or build a new disc from your original game disc.
 
 After a two-point try, LAST PLAY still shows 15 yards on an updated disc. A newly built disc shows it right.
 

@@ -58,11 +58,11 @@
   },
   {
    "file": "faces_05.png",
-   "sha256": "093876ffa8acdcb496bf82a3cd1fc2c77293808294c32c9e265ef8136cdb4162"
+   "sha256": "806414d0c0bda9d44b3e3dfb80a074881cae83b331ba1cfab59dd069b4f18098"
   },
   {
    "file": "faces_05_pal.png",
-   "sha256": "70e997865d320fb3c75b59cf6e459bbc99f63a128251e0c0177399209d0355e8"
+   "sha256": "c28dd7a1bd6dfe826091de105174c526bd5e20c7086fb8bf7858c30e531d344a"
   },
   {
    "file": "faces_06.png",
@@ -40785,6 +40785,594 @@
     10
    ],
    "review": "ok"
+  },
+  {
+   "id": 31449,
+   "gsis_id": "00-0035270",
+   "first": "Amani",
+   "last": "Oruwariye",
+   "position": "CB",
+   "college": "Penn State",
+   "birth_month": 2,
+   "birth_day": 9,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/aqg1eu9fdnoqmaff8cb4",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Fri, 10 Jul 2026 05:39:09 GMT",
+   "source_bytes": 3989643,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "7aeba195a2e0df27f7f8aa3e01d4e33f4780561892c764d5d9f4b0aa57479397",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    14,
+    10
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31450,
+   "gsis_id": "00-0035961",
+   "first": "Krys",
+   "last": "Barnes",
+   "position": "LB",
+   "college": "UCLA",
+   "birth_month": 4,
+   "birth_day": 2,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/bo9qthfxsf0yljhtsovr",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Sun, 11 Oct 2026 09:23:14 GMT",
+   "source_bytes": 4054715,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "b78220dc48f1e87e7775bbb4936351275e294124b95378e0a827f8fbcd1aef7d",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    15,
+    10
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31451,
+   "gsis_id": "00-0038740",
+   "first": "Jalen",
+   "last": "Cropper",
+   "position": "WR",
+   "college": "Fresno State",
+   "birth_month": 5,
+   "birth_day": 3,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/key7qkukzlgva9oz7k2r",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Mon, 04 Aug 2025 01:03:42 GMT",
+   "source_bytes": 3566792,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "78d42f013b96c339d64e31133b14d7a3d198fd6c1c482bd53d49065da53625fe",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    0,
+    11
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31452,
+   "gsis_id": "00-0039346",
+   "first": "Junior",
+   "last": "Colson",
+   "position": "LB",
+   "college": "Michigan",
+   "birth_month": 12,
+   "birth_day": 6,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/ub3hkpifora1vkrgula4",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Sun, 19 Jul 2026 09:13:18 GMT",
+   "source_bytes": 5410575,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "e8af0e3fc576f52aa9095de1580e1d116d406e5a1d57bd705af1b221f215686b",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    1,
+    11
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31453,
+   "gsis_id": "00-0039544",
+   "first": "Will",
+   "last": "Putnam",
+   "position": "C",
+   "college": "Clemson",
+   "birth_month": 8,
+   "birth_day": 13,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/clwvsywtoyawl9dhn7gv",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Tue, 12 Aug 2025 00:24:32 GMT",
+   "source_bytes": 3845033,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "a0293a742f22b00250cc4afdbf9626857c01414c616ccef2f3a592f80544fd4b",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    2,
+    11
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31454,
+   "gsis_id": "00-0040012",
+   "first": "Collin",
+   "last": "Oliver",
+   "position": "EDGE",
+   "college": "Oklahoma State",
+   "birth_month": 9,
+   "birth_day": 23,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/x4fwy10q9nxoupf37ggz",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Thu, 16 Jul 2026 00:15:00 GMT",
+   "source_bytes": 4671495,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "ca9f2a5fe83efd56adb9ada79935682fcf1049945809f882f2b0a52559124821",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    3,
+    11
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31455,
+   "gsis_id": "00-0040073",
+   "first": "Bilhal",
+   "last": "Kone",
+   "position": "CB",
+   "college": "Western Michigan; Iowa Central CC-Eagle Grove",
+   "birth_month": 3,
+   "birth_day": 3,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/jvaonihwki5f94bdzmwa",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Mon, 13 Jul 2026 18:11:20 GMT",
+   "source_bytes": 4388634,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "41af754b7d82bb395566cd081a4812c477e4615d07a7f0c608e22787a2de44d5",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    4,
+    11
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31456,
+   "gsis_id": "00-0040094",
+   "first": "Tre",
+   "last": "Watson",
+   "position": "TE",
+   "college": "Texas A&M; Fresno State",
+   "birth_month": 10,
+   "birth_day": 12,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/ugdci6mdpfinji42u1om",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Sun, 26 Jul 2026 09:12:09 GMT",
+   "source_bytes": 4761318,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "3ac7d003eddcf5f231b08d4894d4e8cc99c967ee401145fd80dd76fe35d1b875",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    5,
+    11
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31457,
+   "gsis_id": "00-0040259",
+   "first": "Gage",
+   "last": "Larvadain",
+   "position": "WR",
+   "college": "South Carolina; Miami (Ohio)",
+   "birth_month": 1,
+   "birth_day": 3,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/k0olwdxot32da8syp0a2",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Sat, 07 Nov 2026 12:04:54 GMT",
+   "source_bytes": 5017788,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "84a6edac2b506c0f6afc2d61aa59a6769380205fc41942c2a7ec240361103d3a",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    6,
+    11
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31458,
+   "gsis_id": "00-0040414",
+   "first": "Junior",
+   "last": "Tafuna",
+   "position": "DT",
+   "college": "Utah",
+   "birth_month": 2,
+   "birth_day": 27,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/umjd8s1lox97yq5cecon",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Sat, 10 Oct 2026 16:37:57 GMT",
+   "source_bytes": 5273134,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "48a14bdee8d7fa6d697509df936047538f3f84e2278ecc70be820c5fa13d3962",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    7,
+    11
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31459,
+   "gsis_id": "00-0040895",
+   "first": "Emmanuel",
+   "last": "Henderson",
+   "position": "WR",
+   "college": "Kansas; Alabama",
+   "birth_month": 3,
+   "birth_day": 21,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/eje0zmvfl2fetzvpsl6c",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Fri, 17 Jul 2026 18:07:08 GMT",
+   "source_bytes": 3304816,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "30706421413b415180657b31925d945264679e329e03983b0c8bc14e4379fbff",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    8,
+    11
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31460,
+   "gsis_id": "00-0040902",
+   "first": "Brandon",
+   "last": "Cleveland",
+   "position": "DT",
+   "college": "N.C. State",
+   "birth_month": 8,
+   "birth_day": 27,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/fbhacwssycfl9yo2dwjc",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Wed, 15 Jul 2026 21:43:28 GMT",
+   "source_bytes": 3967940,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "d22e2fde47c0ea9347b64d639907bddd2c162b88d33dcbac3f21524816b5b011",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    9,
+    11
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31461,
+   "gsis_id": "00-0040907",
+   "first": "Rayshaun",
+   "last": "Benny",
+   "position": "DT",
+   "college": "Michigan",
+   "birth_month": 5,
+   "birth_day": 8,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/ewfiiqrz7qysxydw5zwn",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Fri, 10 Jul 2026 03:42:35 GMT",
+   "source_bytes": 5121217,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "39b85d77ee7884e6037cc3ef6304c0161b052c6d8001c306248251fad678296d",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    10,
+    11
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31462,
+   "gsis_id": "00-0041097",
+   "first": "Anez",
+   "last": "Cooper",
+   "position": "G",
+   "college": "Miami",
+   "birth_month": 1,
+   "birth_day": 6,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/mrncqr5qh0aycjwwq0pu",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Sat, 10 Oct 2026 10:01:26 GMT",
+   "source_bytes": 4162071,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "83463f6e1bf5a2f05a8ace225b851878fe01bb2421225cc6930a79823ac1b9cc",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    11,
+    11
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31463,
+   "gsis_id": "00-0041230",
+   "first": "Mitchell",
+   "last": "Melton",
+   "position": "EDGE",
+   "college": "Virginia; Ohio State",
+   "birth_month": 3,
+   "birth_day": 17,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/v8mgfpfxnvoqqiz3cf9c",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Sun, 11 Oct 2026 09:17:05 GMT",
+   "source_bytes": 3446271,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "9db79fea0d595950ebc24c8ac350ea8128b98598173b2929b7ee295ea3cf463a",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    12,
+    11
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31464,
+   "gsis_id": "00-0041263",
+   "first": "Lake",
+   "last": "McRee",
+   "position": "TE",
+   "college": "USC",
+   "birth_month": 9,
+   "birth_day": 4,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/z44mxfva1mljsixo7c2l",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Thu, 16 Jul 2026 02:39:14 GMT",
+   "source_bytes": 4180795,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "1a79173cea596d5a199c20a0f2b53bccc49a5591c0a454aa8ae213e50ba27601",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    13,
+    11
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31465,
+   "gsis_id": "00-0041338",
+   "first": "Caden",
+   "last": "Fordham",
+   "position": "LB",
+   "college": "N.C. State",
+   "birth_month": 10,
+   "birth_day": 21,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/syo5se7gt7lavlfxp3fl",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Thu, 23 Jul 2026 19:53:29 GMT",
+   "source_bytes": 4160993,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "65d7f9a06d3256e3314d5ab00aee902a47a9d599d35335038d226eeaa64a098e",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    14,
+    11
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31466,
+   "gsis_id": "00-0041367",
+   "first": "Cam",
+   "last": "Robertson",
+   "position": "EDGE",
+   "college": "SMU; North Texas",
+   "birth_month": 2,
+   "birth_day": 26,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/uuczxjw4ass8y7h2sij8",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Thu, 23 Jul 2026 19:55:05 GMT",
+   "source_bytes": 5469565,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "7aeca6dcae57f337aa327eb4317a7e2e0c41458d1fa3f24de92b0eedeb316b97",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    15,
+    11
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31467,
+   "gsis_id": "00-0041369",
+   "first": "Damonic",
+   "last": "Williams",
+   "position": "DT",
+   "college": "Oklahoma; TCU",
+   "birth_month": 9,
+   "birth_day": 4,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/je6s5ezbps6ouanmle5p",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Mon, 13 Jul 2026 21:48:26 GMT",
+   "source_bytes": 5376536,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "851e60b237a6f0ab452ad274a96c4a4bd5d948a43f69a68ca0c482c6bcce69ce",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    0,
+    12
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31468,
+   "gsis_id": "00-0041372",
+   "first": "Lander",
+   "last": "Barton",
+   "position": "LB",
+   "college": "Utah",
+   "birth_month": 12,
+   "birth_day": 30,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/hqmemqmhk4bnpdaynlf3",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Fri, 17 Jul 2026 03:59:09 GMT",
+   "source_bytes": 4383012,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "30049ab4ad3404ffc716fba3c983661872ab6033fceffa0b0343211f1b9ecb64",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    1,
+    12
+   ],
+   "review": "ok"
+  },
+  {
+   "id": 31469,
+   "gsis_id": "00-0041434",
+   "first": "Yasir",
+   "last": "Holmes",
+   "position": "EDGE",
+   "college": "Tarleton State; Frostburg State",
+   "birth_month": 5,
+   "birth_day": 6,
+   "group": "roster_player",
+   "identity_match": "roster_2026_gsis_id",
+   "source_url": "https://static.www.nfl.com/image/upload/f_auto,q_auto/league/ixyolsbhodr71dqhnacb",
+   "source_list": "roster_2026",
+   "source_http_last_modified": "Sat, 18 Jul 2026 22:00:02 GMT",
+   "source_bytes": 4789701,
+   "source_size": [
+    3400,
+    2450
+   ],
+   "source_sha256": "e5c34f9b872e93cbf2b45e277e46022b6433295a033043e4a5e685efc507661b",
+   "cutout": "source_transparent",
+   "atlas": "faces_05.png",
+   "cell": [
+    2,
+    12
+   ],
+   "review": "ok"
   }
  ],
  "additions": [
@@ -40856,6 +41444,13 @@
    "rows": 38,
    "moved_from_wrong_faces": 0,
    "note": "38 men of the real rosters of 2026-12-24 who had no record: 12 of the 53-man lists, 22 of injured reserve, 4 more of the practice squads"
+  },
+  {
+   "job": "hf811-rosters",
+   "fetched": "2026-12-31",
+   "rows": 21,
+   "moved_from_wrong_faces": 0,
+   "note": "21 men of the real 53-man lists of 2026-12-31 who had no record (Daniel Ekuale keeps his own record and picture)"
   }
  ],
  "wrong_faces": [

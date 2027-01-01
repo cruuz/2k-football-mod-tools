@@ -37,12 +37,12 @@ the NFLPA, ESPN, 2K or any team. The tools and the pack contain no game data: yo
 
    If you already downloaded the source ZIP, see [If you downloaded the source ZIP](#if-you-downloaded-the-source-zip) below.
 
-3. **The SOFTDRINK 2K28 v0.10 game patch.** The Studio downloads it for you (about 2 GB for Full, 1.5 GB for LITE). You choose
+3. **The SOFTDRINK 2K28 v0.10.1 game patch.** The Studio downloads it for you (about 2 GB for Full, 1.5 GB for LITE). You choose
    one of two editions. **Full (128 MB, recommended)** is the complete game, for xemu at 128 MiB. It also
    starts in xbased with Console memory set to 128 MB (debug kit). **LITE (64 MB)**, the file with 64MB in its name, is for
    xbased at 64 MB, an original Xbox or an Android emulator. A franchise of the Full edition may show as
    Damaged at 64 MiB. Keep the save and open it on the Full edition. You can also download the `.2k5patch` file
-   yourself and give it to the Studio exactly as downloaded. [Full and LITE](https://github.com/cruuz/softdrink-2k28/releases/tag/v0.10)
+   yourself and give it to the Studio exactly as downloaded. [Full and LITE](https://github.com/cruuz/softdrink-2k28/releases/tag/v0.10.1)
 4. **xemu**, the original Xbox emulator, from [xemu.app](https://xemu.app). xemu needs its own BIOS files, which neither this project
    nor the Studio supplies. See [xemu's required-files guide](https://xemu.app/docs/required-files/).
 5. **Free disk space** for the new disc image. The finished SOFTDRINK disc is roughly 7 GB, so keep at least 10 GB free on
@@ -218,14 +218,14 @@ disc...** (marked experimental).
      the 20, with the original kickoff set-ups.
   **SOFTDRINK 2K28 (recommended)** loads the selected edition's roster, artwork, team playbooks and build settings; **Customize** alone
   loads no rosters. Give your edited disc
-  a new filename and play a game to check the changes you chose. To change players, use section 6 on the finished disc. [SOFTDRINK release sources and command-line examples](https://github.com/cruuz/softdrink-2k28/tree/v0.10)
+  a new filename and play a game to check the changes you chose. To change players, use section 6 on the finished disc. [SOFTDRINK release sources and command-line examples](https://github.com/cruuz/softdrink-2k28/tree/v0.10.1)
 - **Choose what a build changes.** In **Build & Share** choose a starting point, read the list of changes, then **Make my disc**.
   **SOFTDRINK 2K28 (recommended)** starts with everything in the release checked, and you can uncheck or change anything. Basic,
   Advanced and Experimental do not add the SOFTDRINK 2K28 rosters, uniforms and stadiums.
 - **Play clock.** **Accelerated clock** and **Minimum Play Clock Time** are in Gameplay, Game Fixes. The Full edition has the
   accelerated clock on with a 20 second minimum; LITE keeps it off. Its runoff stops at 2:00 in the second quarter, fourth quarter and overtime.
-- **Memory.** Match xemu to the edition you installed. **Full (128 MB)**, v0.10, is the complete game and the one we recommend.
-  **LITE (64 MB)**, also v0.10, is for xbased at 64 MB, an original Xbox or Android. It fits the 2026 teams into the original game’s
+- **Memory.** Match xemu to the edition you installed. **Full (128 MB)**, v0.10.1, is the complete game and the one we recommend.
+  **LITE (64 MB)**, also v0.10.1, is for xbased at 64 MB, an original Xbox or Android. It fits the 2026 teams into the original game’s
   roster space, has fewer free agents and leaves out the options that need more memory. The repaired draft, the real salary cap,
   trades through week 9 and the calendar for 128 seasons are in LITE too. Customize uses the selected pack’s edition. To convert a project, choose a different memory
   target under **Build for** before opening Customize. We have not tested LITE on a

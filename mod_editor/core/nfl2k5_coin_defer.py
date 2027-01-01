@@ -17,6 +17,11 @@ Revision 3 (beta 81) recognizes the opening toss before period 1 begins. A CPU
 deferral starts the loser's menu on Receive even when the loser's VIP prefers
 Kick. The loser can still move the cursor to Kick. Existing era-wrapped entry
 points retain their addresses.
+
+Beta 81.1 (hf811, option A of 12/30): the NFL rule stays (the deferring CPU receives after halftime, whatever the
+loser chose), and the notice now says so, because players who chose Kick took the second kickoff for a fault. Only the
+128-byte notice changes; code, hooks, data and their places stay. A disc with the beta 80 / beta 81 notice reads
+"previous" and apply() writes the new notice into the same bytes (with the code upgrade where that is due too).
 """
 from __future__ import annotations
 import sys
@@ -29,7 +34,10 @@ from .nfl2k5_cave_oracle import XbeImage
 OWNER = "nfl2k5_coin_defer"
 REQUESTS = ((OWNER, "code", 384, 16), (OWNER, "data", 4, 4), (OWNER, "read_only", 128, 4))
 DEFAULTS = {}
-NOTICE = "CPU deferred. Choose for the first half."
+NOTICE = "CPU deferred. They get the ball after halftime."
+#: the notice of beta 80 and beta 81 (v0.9, v0.10): recognized and replaced in place. At most 63 letters: the toss question
+#: and the ESPN coin toss card copy 63 (0x25E0F0, ``mov edx, 0x40``), and the room is 128 bytes.
+PREVIOUS_NOTICES = ("CPU deferred. Choose for the first half.",)
 RATE_NUMERATOR, RATE_DENOMINATOR = 15, 17
 RATE_SOURCE = "https://www.reddit.com/r/nfl/comments/198fkwh/2023_regular_season_coin_toss_data/"
 BUILD_CAPTION = "Coin toss: CPU defer (modern, experimental; CPU winners only)"
@@ -84,14 +92,28 @@ def neighbor_sites(payload):
     return [("toss_card", CARD_VA, CARD_BEFORE, card)]
 
 
+def _notice_bytes(text):
+    return (text + "\0").encode("utf-16le").ljust(128, b"\0")
+
+
 def encode_options():
-    return (NOTICE + "\0").encode("utf-16le").ljust(128, b"\0")
+    return _notice_bytes(NOTICE)
 
 
 def decode_options(content):
-    if content != encode_options():
+    if content != encode_options() and content not in [_notice_bytes(text) for text in PREVIOUS_NOTICES]:
         raise ValueError("Foreign CPU-defer notice")
     return {}
+
+
+def _previous_notice(payload):
+    """The installed notice's bytes when they are an earlier release's notice, else None (also when not installed)."""
+    try:
+        places = patch.allocations(payload, sys.modules[__name__])
+    except (ValueError, KeyError, IndexError, TypeError):
+        return None
+    content = XbeImage(payload).read(places["read_only"]["va"], places["read_only"]["size"])
+    return content if content != encode_options() and content in [_notice_bytes(t) for t in PREVIOUS_NOTICES] else None
 
 
 def code_for(places, source=assembly):
@@ -114,13 +136,23 @@ def previous(places):
 
 
 def status(payload):
-    return patch.status(payload, sys.modules[__name__])
+    state = patch.status(payload, sys.modules[__name__])
+    return "previous" if state == "applied" and _previous_notice(payload) is not None else state
 
 
 def verify(payload):
-    return dict(**patch.verify(payload, sys.modules[__name__]), human_defer=False,
-                cpu_defer_rate=[RATE_NUMERATOR, RATE_DENOMINATOR], source=RATE_SOURCE)
+    found = patch.verify(payload, sys.modules[__name__])
+    if found["status"] == "applied" and _previous_notice(payload) is not None:
+        found["status"] = "previous"
+    return dict(**found, human_defer=False, cpu_defer_rate=[RATE_NUMERATOR, RATE_DENOMINATOR], source=RATE_SOURCE)
 
 
 def apply(payload):
-    return patch.apply(payload, sys.modules[__name__])
+    old = _previous_notice(payload)
+    result, receipt = patch.apply(payload, sys.modules[__name__])
+    if old is None:
+        return result, receipt
+    from . import nfl2k5_xbe_space as space
+    result, _ = space.install_read_only(result, OWNER, encode_options(), previous=old)
+    return result, dict(receipt, **verify(result), notice_upgraded=True,
+                        changed_bytes=sum(a != b for a, b in zip(payload, result)) + len(result) - len(payload))

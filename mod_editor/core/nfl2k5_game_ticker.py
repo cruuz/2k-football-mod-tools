@@ -15,6 +15,10 @@ later than his had no result while he plays, so there was nothing to tell about 
 with the program's own routine. The list, and with it the saved schedule, stays as it is.
 
 Widescreen builds with 128 MB only; without it the game's own ticker stays.
+
+hf811 (beta 81.1): the week hook leaves the week alone while GameCast's page is open (the jump-in bug). The code that beta 81 /
+v0.10 shipped (nfl2k5_game_ticker_code_b81, same size of place, same entry points and call sites) reads "previous" and apply()
+upgrades it in place, so a v0.10 disc ends with exactly the bytes a fresh build gives.
 """
 from __future__ import annotations
 
@@ -22,6 +26,7 @@ import struct
 
 from . import nfl2k5_xbe_space as space
 from .nfl2k5_cave_oracle import XbeImage
+from . import nfl2k5_game_ticker_code_b81 as b81
 from .nfl2k5_game_ticker_code import BODY, CODE_WORDS, LABELS, STATE_SIZE, STATE_WORDS
 
 OWNER = "nfl2k5_game_ticker"
@@ -45,13 +50,20 @@ def _call(site, target):
     return b"\xe8" + struct.pack("<i", target - site - 5)
 
 
-def code_for(base: int, state: int) -> bytes:
-    out = bytearray(BODY)
-    for i, sign in CODE_WORDS:
+def code_for(base: int, state: int, source=None) -> bytes:
+    body, code_words, state_words = (BODY, CODE_WORDS, STATE_WORDS) if source is None else (source.BODY, source.CODE_WORDS, source.STATE_WORDS)
+    out = bytearray(body)
+    for i, sign in code_words:
         struct.pack_into("<I", out, i, (struct.unpack_from("<I", out, i)[0] + sign * base) & 0xFFFFFFFF)
-    for i in STATE_WORDS:
+    for i in state_words:
         struct.pack_into("<I", out, i, (struct.unpack_from("<I", out, i)[0] + state) & 0xFFFFFFFF)
     return bytes(out).ljust(REQUEST[2], b"\xcc")
+
+
+def previous_code_for(base: int, state: int) -> bytes:
+    """The beta 81 / v0.10 form of the code at the same place (its entry points are this revision's)."""
+    assert b81.LABELS == LABELS and b81.STATE_SIZE == STATE_SIZE
+    return code_for(base, state, b81)
 
 
 def _places(payload):
@@ -70,9 +82,12 @@ def status(payload: bytes) -> str:
     now = [image.read(site, size) for site, size in SITES.items()]
     if now == [old for _site, old, _new in program(0)]:
         return "retail"
-    if code and state and now == [new for _site, _old, new in program(code["va"])] \
-            and image.read(code["va"], code["size"]) == code_for(code["va"], state["va"]):
-        return "applied"
+    if code and state and now == [new for _site, _old, new in program(code["va"])]:
+        body = image.read(code["va"], code["size"])
+        if body == code_for(code["va"], state["va"]):
+            return "applied"
+        if body == previous_code_for(code["va"], state["va"]):
+            return "previous"
     return "foreign"
 
 
@@ -84,6 +99,13 @@ def apply(payload: bytes, *, enabled: bool = False, widescreen: bool = True, mem
     state = status(payload)
     if state == "applied":
         return payload
+    if state == "previous":                      # beta 81 / v0.10: only the code, in its own place; the call sites stay
+        code, words = _places(payload)
+        out = space.install_code(payload, OWNER, code_for(code["va"], words["va"]),
+                                 previous=previous_code_for(code["va"], words["va"]))[0]
+        if status(out) != "applied":
+            raise GameTickerError("the update did not read back as written")
+        return out
     if state != "retail":
         raise GameTickerError("this disc has other changes in the same place")
     if not space.is_scaleout(payload):

@@ -5654,6 +5654,7 @@ mod_editor/core/nfl2k5_gadget_play_code.py
 mod_editor/core/nfl2k5_gadget_play_code_b81_prewx.py
 mod_editor/core/nfl2k5_game_ticker.py
 mod_editor/core/nfl2k5_game_ticker_code.py
+mod_editor/core/nfl2k5_game_ticker_code_b81.py
 mod_editor/core/nfl2k5_gamecast_live.py
 mod_editor/core/nfl2k5_gameplay_lever.py
 mod_editor/core/nfl2k5_gillette_model.py
@@ -5860,6 +5861,7 @@ mod_editor/core/nfl2k5_open_catch.py
 mod_editor/core/nfl2k5_open_catch_code.py
 mod_editor/core/nfl2k5_option_defaults.py
 mod_editor/core/nfl2k5_overtime.py
+mod_editor/core/nfl2k5_overturn_log.py
 mod_editor/core/nfl2k5_own_uniforms.py
 mod_editor/core/nfl2k5_p8_texture_writer.py
 mod_editor/core/nfl2k5_pack_inputs.py

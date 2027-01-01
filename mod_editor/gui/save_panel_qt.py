@@ -61,6 +61,8 @@ from mod_editor.core.nfl2k5_save_writer import (
 ProgressSink = Callable[[str, int, int], None]
 
 SAVE_FILTER = "NFL 2K5 saves (SAVEGAME.DAT *.DAT);;All files (*)"
+# hf811: a save made in the xbased emulator carries xbased's signature; its copy is signed the same way
+XBASED_SAVE_LINE = "This save was made in xbased, so the copy is signed for xbased."
 XBE_FILTER = "Game disc or executable (*.iso *.xiso default.xbe *.xbe);;All files (*)"
 
 
@@ -622,24 +624,7 @@ class SavePanel(QWidget):
 
         def done(result: object) -> None:
             assert isinstance(result, dict)
-            changes = result.get("slider_changes") or []
-            year_change = result.get("franchise_year_change")
-            lines = [
-                f"Slider writes: {len(changes)} (mode: {mode})",
-            ]
-            for change in result.get("option_changes") or []:
-                if change["key"] == "owner_firing":
-                    lines.append("Owner Firing set to Off")
-                    continue
-                option = profile_defaults.BY_KEY[change["key"]]
-                lines.append(f"{option.label}: {option.show(change['before'])} -> {option.show(change['after'])}")
-            if year_change:
-                lines.append(
-                    "Franchise year: "
-                    f"{year_change['old_display_year']} -> "
-                    f"{year_change['new_display_year']}"
-                )
-            lines.append(f"EXTRA signature: {result['extra']['mac']}")
+            lines = result_lines(result, mode)
             self._set_status(f"Wrote edited save copy to {out_path.name}.")
             QMessageBox.information(
                 self,
@@ -652,4 +637,30 @@ class SavePanel(QWidget):
         self._run(write, done)
 
 
-__all__ = ["SavePanel"]
+def result_lines(result: dict[str, Any], mode: str) -> list[str]:
+    """The lines the "Edited save copy written" box shows for an ``edit_save_file`` result."""
+
+    changes = result.get("slider_changes") or []
+    year_change = result.get("franchise_year_change")
+    lines = [
+        f"Slider writes: {len(changes)} (mode: {mode})",
+    ]
+    for change in result.get("option_changes") or []:
+        if change["key"] == "owner_firing":
+            lines.append("Owner Firing set to Off")
+            continue
+        option = profile_defaults.BY_KEY[change["key"]]
+        lines.append(f"{option.label}: {option.show(change['before'])} -> {option.show(change['after'])}")
+    if year_change:
+        lines.append(
+            "Franchise year: "
+            f"{year_change['old_display_year']} -> "
+            f"{year_change['new_display_year']}"
+        )
+    lines.append(f"EXTRA signature: {result['extra']['mac']}")
+    if result.get("signed_for") == "xbased":
+        lines.append(XBASED_SAVE_LINE)
+    return lines
+
+
+__all__ = ["SavePanel", "result_lines"]

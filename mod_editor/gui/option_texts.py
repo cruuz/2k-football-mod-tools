@@ -80,9 +80,9 @@ _ROWS: dict[str, tuple[str, str, str, str]] = {
                         "The computer goes for it on fourth down and for two about as often as NFL teams do now. "
                         "Choose how bold it is beside the box.", ""),
     "accelerated_clock": ("", SEEN,
-                          "After the huddle the play clock jumps ahead to your minimum, so games have fewer plays and less waiting. "
-                          "It stays off in the last two minutes of a half.",
-                          ""),
+                          "After the huddle the play clock jumps ahead to your minimum, except in the last two minutes of a half. "
+                          "On in SOFTDRINK 2K28; turning it off needs a new disc from your original game file.",
+                          "Games have fewer plays and less waiting. A disc that already has SOFTDRINK 2K28 v0.10 on it keeps it on."),
     "coach_ai": ("", NOT_SEEN,
                  "Each computer team calls plays the way its 2026 head coach does. A coach you pick yourself in Coach Matchup comes first.", ""),
     "playbook_pair": ("", NOT_SEEN,
@@ -389,6 +389,9 @@ _ROWS: dict[str, tuple[str, str, str, str]] = {
                          "Prevents a crash at the end of a long playoff game and a rare one on loose balls.", ""),
     "edition_save_notes": ("", NOT_SEEN,
                            "The 64 MB game calls a save from the 128 MB game damaged. It now says that the save is fine, so nobody deletes it.", ""),
+    "overturn_log": ("", NOT_SEEN,
+                     "When a challenge or replay review overturns a call, the play counts for the team that ran it. "
+                     "Before, a reversed fourth-down stop or turnover could give its points to the other team.", ""),
     "coach_career_fix": ("", NOT_SEEN,
                          "Coaches' regular-season, playoff and Super Bowl records are counted apart. With Owner Firing off, you can't be fired by an old warning.", ""),
     "modern_numbers": ("", NOT_SEEN,
@@ -470,8 +473,10 @@ _ROWS: dict[str, tuple[str, str, str, str]] = {
     "super_bowl_patches": ("", SEEN,
                            "In a Super Bowl both teams wear that game's patch. Needs Hair styles.", ""),
     "player_star": ("", SEEN,
-                    "The star under a marked player has five white arrowheads with the team's color behind them.",
-                    "Replays show no star. Night games were not looked at yet."),
+                    "The star under a marked player has five white arrowheads with the team's color behind them. On in "
+                    "SOFTDRINK 2K28; turning it off needs a new disc from your original game file.",
+                    "Replays show no star. Night games were not looked at yet. A disc that already has SOFTDRINK 2K28 v0.10 on "
+                    "it keeps it on."),
     "modern_coaches": ("", SEEN, "Every head coach has his real face and wears his team's clothes of today.", ""),
     "modern_officials": ("", SEEN, "The officials wear today's NFL uniform.", ""),
     "modern_fans": ("", SEEN, "Fans in the crowd close-ups wear today's colors and logos.", ""),

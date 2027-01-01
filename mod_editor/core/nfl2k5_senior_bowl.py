@@ -280,7 +280,8 @@ def read_franchise(path, *, scheme="retail"):
     _require(size in career.CONTAINER_SIZES, "unsupported franchise save size")
     payload = _read_exact(source, size)
     signature = _read_exact(source.with_name("EXTRA"), 20)
-    _require(rr.verify_extra(payload, signature), "EXTRA does not match SAVEGAME.DAT")
+    # hf811: a save made in xbased carries its key, not the retail one (rr.SAVE_SIGNERS)
+    _require(rr.signing_key(payload, signature) is not None, "EXTRA does not match SAVEGAME.DAT")
     from . import nfl2k5_player_progression as progress
     block = career.read(payload) if career.has_block(payload) else None
     payload = payload[:career.native_size(payload)]

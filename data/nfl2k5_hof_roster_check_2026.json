@@ -4,10 +4,10 @@
  "rule": "A retiree is on the game roster when his name (case, accents, punctuation and Jr, Sr, II, III ignored) and his birth date both match a roster player. A name match where either side has no birth date cannot be told apart and counts as the same man (name_only). A name match with two different birth dates is a different man and stays (other_birth_date). Checked: every dataset row whose last season is 2021 or later and who is not a real Hall of Famer.",
  "roster": {
   "image": "release_roster_128.body",
-  "resource_sha256": "6f55fc8864c07b85872cb3e65b3f972e3cce31fbab5cd120e547a2c9b45cbaf4",
+  "resource_sha256": "ba307866adfcfc92ee111028c20045417423522e1a91ee9bfd208397a3e31f82",
   "resource_bytes": 827456,
   "players": 4164,
-  "players_with_birth_date": 3152,
+  "players_with_birth_date": 3173,
   "reference_year": 2026
  },
  "retirees_checked": 122,

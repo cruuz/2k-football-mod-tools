@@ -264,6 +264,43 @@ class SoftdrinkStartOrders(unittest.TestCase):
         self.open_disc()
         self.assert_is_the_recipe()
 
+    def test_customize_carries_the_install_pages_redskins_box(self):
+        """hf811 (12/31): the box works for a custom build and for the one-button build alike: Keep Washington Redskins
+        ticked on the Install page is ticked on the Build page, whatever comes first, and stays through the read."""
+        for order in ("disc, customize, start", "customize, start, disc", "customize, disc, start"):
+            with self.subTest(order=order):
+                self.new_window(page=False)
+                self.window.home_page.redskins_box.setChecked(True)
+                for step in order.split(", "):
+                    {"disc": self.open_disc, "customize": self.customize, "start": self.start}[step]()
+                    if step == "customize":     # at once, before SOFTDRINK 2K28 is loaded
+                        self.assertTrue(self.panel.keep_washington_redskins_check.isChecked(), order)
+                self.assertTrue(self.panel.keep_washington_redskins_check.isChecked())
+                self.assertTrue(self.panel._plan_for_build().keep_washington_redskins)
+                self.assertIn("keep_washington_redskins", self.panel._start_own_on)
+
+    def test_a_box_already_on_from_the_disc_is_kept_as_the_persons_choice(self):
+        """Astra: a disc that keeps Washington ticks and locks the box; the Install page's wish is recorded all the same."""
+        self.new_window(page=False)
+        self.window.home_page.redskins_box.setChecked(True)
+        self.open_disc()
+        self.customize()
+        self.start()
+        self.panel.keep_washington_redskins_check.setChecked(True)
+        self.window._carry_install_redskins()
+        self.assertIn("keep_washington_redskins", self.panel._start_own_on)
+        self.assertNotIn("keep_washington_redskins", self.panel._start_own_off)
+        self.panel.renew_start()
+        self.assertTrue(self.panel.keep_washington_redskins_check.isChecked())
+
+    def test_customize_without_the_box_leaves_washington_as_the_recipe_has_it(self):
+        self.new_window(page=False)
+        self.open_disc()
+        self.customize()
+        self.start()
+        self.assertFalse(self.panel.keep_washington_redskins_check.isChecked())
+        self.assert_is_the_recipe()
+
     def test_twice(self):
         self.open_disc()
         self.start()

@@ -13,6 +13,7 @@ from mod_editor.core import nfl2k5_abilities_runtime as abilities
 from mod_editor.core import nfl2k5_tap_burst as burst
 from mod_editor.core.nfl2k5_cave_oracle import RETAIL_SHA256
 from tools.b77 import sp1_repair as repair
+from tests import nfl2k5_human_ring as ring   # hf811 D3: a human non-star's ring
 try:
     from tests.nfl2k5_sprint_machine import SprintMachine
 except ImportError:
@@ -67,11 +68,12 @@ class SprintTests(unittest.TestCase):
         for carrier, context, star in itertools.product((False, True), (9, 10, 15, 16), (False, True)):
             m.setup(carrier=carrier, abilities=0x4100 if star else 0)
             m.context = context
-            decoded = [m.frame(True)[0] for _ in range(90)]
-            self.assertEqual(decoded, [0x16] + [0] * 89)
-            self.assertEqual(m.number(m.S + 0x44), 1 if star else 0)
-            if not star:
-                self.assertEqual(m.read(m.S + 0x90) & 3, 0)
+            frames = [m.frame(True) for _ in range(90)]
+            self.assertEqual([f[0] for f in frames], [0x16] + [0] * 89)
+            if star:
+                self.assertEqual(m.number(m.S + 0x44), 1)
+            else:                                                 # hf811 D3: the ring to the cap, never the full state 3
+                ring.assert_held(self, self.fixed, [f[2] for f in frames], m.read(m.S + 0x90) & 3)
             # Interception/fumble switches the same live DB into carrier
             # context. Neither position nor former defending role grants
             # special moves; every right-stick command is still filtered.

@@ -79,7 +79,8 @@ class Layout(unittest.TestCase):
         late = [o for o in space.LATE_OWNERS if o not in space.FIXED_PAGE_OWNERS]
         look = ("playcall_look", "nfl2k5_last_play_look", "pause_look", "nfl2k5_field_route_look", "nfl2k5_menu_look",      # the broadcast look, each piece a switch
                 "nfl2k5_gamecast_live", "nfl2k5_roster_table", "nfl2k5_mynfl_pages", "nfl2k5_create_pages", "nfl2k5_player_card", "nfl2k5_moments_look",
-                "nfl2k5_moments_look_state", "nfl2k5_game_ticker", "nfl2k5_loading_show", "nfl2k5_rest_pages", "nfl2k5_profile_pages", "nfl2k5_controller_assign", "nfl2k5_fantasy_leaders", "nfl2k5_team_select", "audible_look", "nfl2k5_new_league", "nfl2k5_new_league_state", "nfl2k5_open_catch", "nfl2k5_qb_break")      # b82: the menus, the new league settings always last
+                "nfl2k5_moments_look_state", "nfl2k5_game_ticker", "nfl2k5_loading_show", "nfl2k5_rest_pages", "nfl2k5_profile_pages", "nfl2k5_controller_assign", "nfl2k5_fantasy_leaders", "nfl2k5_team_select", "audible_look", "nfl2k5_new_league", "nfl2k5_new_league_state", "nfl2k5_open_catch", "nfl2k5_qb_break",
+                "nfl2k5_overturn_log")      # b82: the menus, the new league settings always last; hotfix 81.1: the overturn log last of all
         self.assertEqual(tuple(late[-len(later + look) - 1:]), (lp.OWNER, *later, *look))
         behind = pool[pool.index(space.LINE_PLAY_REQUEST) + 1:]
         self.assertEqual(tuple(dict.fromkeys(r[0] for r in behind)), later + look)

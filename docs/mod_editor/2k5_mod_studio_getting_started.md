@@ -1,4 +1,4 @@
-# 2K5 Mod Studio v1.0 RC116: Getting Started (beta 81)
+# 2K5 Mod Studio v1.0 RC117: Getting Started (beta 81.1)
 
 2K5 Mod Studio lets you modify your own legally dumped USA Xbox copy of
 **ESPN NFL 2K5** without using a hex editor. Think of the source XISO as the

@@ -93,7 +93,8 @@ def write_copy(container: rr.SaveContainer, payload: bytes, output: Path, before
         # A zip source normally makes SaveContainer.write choose zip output.
         # This command always exports a directory, preserving every member.
         folder = rr.SaveContainer("folder", container.path, container.members,
-                                  container.savegame_name, container.extra_name, container.verified)
+                                  container.savegame_name, container.extra_name, container.verified,
+                                  container.sign_key)
         receipt = folder.write(stage, payload)
         receipt["target"] = str(output)
         if before_publish is not None:
@@ -217,7 +218,7 @@ def plan_upgrade(source: Path, disc: Path, *, command: str = "upgrade",
                "input_savegame_sha256": upgrade.sha(container.savegame),
                "output_savegame_sha256": upgrade.sha(payload),
                "input_extra_sha256": upgrade.sha(container.members[container.extra_name]),
-               "output_extra_sha256": upgrade.sha(rr.sign_save(payload)),
+               "output_extra_sha256": upgrade.sha(rr.sign_save(payload, container.sign_key)),
                "changed_fields": sum(len(s["changes"]) for s in steps), "steps": steps,
                "validation": {"before": before_validation, "after": after_validation}}
     if disc_defaults is not None:

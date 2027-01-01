@@ -264,6 +264,7 @@ from mod_editor.core import nfl2k5_save_list_type_guard as _save_list_guard  # n
 from mod_editor.core import nfl2k5_show_block_guard as _show_block_guard  # noqa: E402  b81 ot-crash
 from mod_editor.core import nfl2k5_edition_save_notes as _edition_notes  # noqa: E402  beta 81 review M1
 from mod_editor.core import nfl2k5_coach_career_fix as _coach_career_fix  # noqa: E402  b780 c1 (wired at b780-int)
+from mod_editor.core import nfl2k5_overturn_log as _overturn_log  # noqa: E402  hotfix 81.1
 from mod_editor.core import nfl2k5_history_pool as _history_pool  # noqa: E402  b780 hist1
 from mod_editor.core import nfl2k5_modern_numbers as _modern_numbers  # noqa: E402  b81 modern numbers
 from mod_editor.core import nfl2k5_sim_cb_tackles as _sim_cb_tackles  # noqa: E402
@@ -361,6 +362,7 @@ BUILD_OPTIONS = (*r62_ui.OPTIONS, *ANNIVERSARY_OPTIONS,
                  ("show_block_guard", _show_block_guard.BUILD_CAPTION, _show_block_guard.HELP_TEXT),  # b81 ot-crash
                  ("edition_save_notes", _edition_notes.BUILD_CAPTION, _edition_notes.HELP_TEXT),  # beta 81 review M1
                  ("coach_career_fix", _coach_career_fix.BUILD_CAPTION, _coach_career_fix.HELP_TEXT),  # b780 c1
+                 ("overturn_log", _overturn_log.BUILD_CAPTION, _overturn_log.HELP_TEXT),  # hotfix 81.1
                  ("history_pool", _history_pool.BUILD_CAPTION, _history_pool.HELP_TEXT),  # b780 hist1
                  ("modern_numbers", _modern_numbers.BUILD_CAPTION, _modern_numbers.HELP_TEXT),  # b81 modern numbers
                  ("sim_cb_tackles", _sim_cb_tackles.BUILD_CAPTION, _sim_cb_tackles.HELP_TEXT),  # b778-cb1
@@ -403,6 +405,11 @@ PREVIOUS_UPGRADE_KEYS = {"punter_holder": "saved field-goal holders", "modern_in
                          "overtime": "modern overtime rules"}
 PREVIOUS_UPGRADE_KEYS["modern_numbers"] = "modern jersey numbers"  # b81: an earlier page revision is updated in place
 PREVIOUS_UPGRADE_KEYS["team_ratings"] = "modern team ratings"  # b81: beta 80 and older rate injured men as injured in Play Now
+# hf811 (beta 81.1): v0.10's SportsCenter trades card and score strip read "previous"; the build writes this release's code in place
+PREVIOUS_UPGRADE_KEYS["sportscenter_look"] = "SportsCenter in the broadcast look"
+PREVIOUS_UPGRADE_KEYS["league_scores_look"] = "scores around the league under the scorebar"
+# hotfix 81.1: an earlier build of ours (v0.10 and older) lacks the overturn routine; it reads "previous" and is added in place
+PREVIOUS_UPGRADE_KEYS["overturn_log"] = "overturned rulings for the right club"
 # b780 studio1: older revisions that read "legacy" and that the build upgrades in place (progression.apply and
 # franchise_economy.apply both accept "retail" or "legacy"). A v0.8 disc reads legacy for both; the boxes were greyed out
 # with no badge and no line in the disc summary, so retirement by age and the economy revision could not be added.
@@ -1290,10 +1297,11 @@ class BuildPanel(QWidget):
                  "makes his moves with the buttons, which everyone keeps. Needs the Player "
                  "abilities option and a rebuilt disc."),
                 ("abilities_charge_stars_only", "Charge-ups: stars only",
-                 "Only starred players can charge up (hold the sprint button to fill the control circle) while "
-                 "carrying the ball, and only if their access level includes charge-ups. Defenders and receivers "
-                 "keep the retail charge. Cannot be combined with the two move locks above. Needs the Player "
-                 "abilities option and a rebuilt disc."),
+                 "Only starred players get a charge-up (hold the sprint button to fill the control circle): the "
+                 "longer burst and the charged moves, and only if their access level includes charge-ups. A player "
+                 "you control without it still sees the circle fill while you hold the button, to three quarters, "
+                 "with no charge at the end; computer players without it do not charge. Cannot be combined with "
+                 "the two move locks above. Needs the Player abilities option and a rebuilt disc."),
                 ("abilities_button_moves_stars_only", "Button moves: stars only",
                  "Only starred players can spin, truck, stiff-arm or use the button jukes. Off in every preset: "
                  "button moves stay open to everyone by default. Needs the Player abilities option and a rebuilt disc.")):
@@ -1711,6 +1719,7 @@ class BuildPanel(QWidget):
                                                           "Linebackers group so its players remain selectable. New pooled saves can leave this off.",
                                                           needs_image=True)
         self.position_pools_check.toggled.connect(self._sync_keep_olb)
+        self._sync_keep_olb(False)    # hf811 S3: the retired row was shown until the first refresh, then went away (suirad7)
         self.depth_roles_check = self._option(r, "depth_roles", "X / Z / SLWR receivers and nickel / dime corners",
                                               "Changes who lines up in every playbook, not how they play.",
                                               badge=NOT_TESTED, needs_image=True,
@@ -6430,6 +6439,15 @@ class BuildPanel(QWidget):
             yield
         finally:
             self._note_own_click()
+
+    def keep_redskins_by_hand(self) -> None:
+        """hf811 (12/31): Keep Washington Redskins ticked on the Install page goes on here as the person's own click, so
+        it stays on when SOFTDRINK 2K28 is loaded again or a disc is read."""
+        with self.own_choice():
+            self.keep_washington_redskins_check.setChecked(True)
+        # already on (a disc that has it, or the recipe): it is the person's own choice all the same (Astra)
+        self._start_own_on.add("keep_washington_redskins")
+        self._start_own_off.discard("keep_washington_redskins")
 
     def _recommended_64_pressed(self, _checked: bool = False) -> None:
         with self.own_choice():

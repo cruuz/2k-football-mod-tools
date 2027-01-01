@@ -16,7 +16,7 @@ hashes, same pins -- and only gains an interpreter beside it.
 Layout produced inside the install directory::
 
     runtime\\python.exe          private CPython (python.org embeddable build)
-    runtime\\Lib\\site-packages  PyQt5, Pillow, NumPy, Capstone, Unicorn
+    runtime\\Lib\\site-packages  PyQt5, Pillow, NumPy, Capstone, Unicorn, certifi
     app\\...                     the staged release tree, unmodified
 
 ``runtime\\python312._pth`` puts ``..\\app`` on ``sys.path``, so ``mod_editor``
@@ -61,6 +61,8 @@ WHEELS = (
     "capstone==5.0.7",
     "numpy==1.26.4",
     "unicorn==2.1.4",
+    # hf811 S2: Mozilla's certificate list, added to the system's own for the SOFTDRINK download (softdrink_pack._context)
+    "certifi==2026.11.20",
 )
 WHEEL_SHA256 = {
     # Native sprite preview: verified against the official PyPI file pages.
@@ -81,6 +83,9 @@ WHEEL_SHA256 = {
         "9b689e02e400abd1ce0a30cd6eae8eceabcf1bbba0395cb5c86e64ba74351d68",
     "pillow-11.3.0-cp312-cp312-win_amd64.whl":
         "a6444696fce635783440b7f7a9fc24b3ad10a9ea3f0ab66c5905be1c19ccf17d",
+    # https://pypi.org/project/certifi/2026.11.20/#files (pure Python, the same file on every system)
+    "certifi-2026.11.20-py3-none-any.whl":
+        "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f",
 }
 
 PRODUCTS = {

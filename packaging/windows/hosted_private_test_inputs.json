@@ -217,6 +217,7 @@
     "test_franchise_colleges.py": {"CollegeTests": "usa_roster"},
     "test_franchise_economy_composition.py": {"CompositionTests": "usa_xbe"},
     "test_franchise_free_agents.py": {"FreeAgentTests": "usa_roster"},
+    "test_hf811_overturn_log.py": {"BookingTests": "usa_xbe"},
     "test_models_project_wiring.py": {"WiringTests": "usa_archive"},
     "test_nfl2k5_abilities_v2_manifest.py": {"ManifestTests": "usa_xbe"},
     "test_nfl2k5_accelerated_clock.py": {"AcceleratedClockNativeTests": "usa_xbe", "AcceleratedClockWriterTests": "usa_xbe", "RetailLifecycleTests": "usa_xbe"},

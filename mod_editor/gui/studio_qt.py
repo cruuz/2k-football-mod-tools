@@ -237,6 +237,25 @@ APPLE_DOUBLE_DROP_REFUSAL = (
 )
 
 
+class _ReleaseLabel(WrappedLabel):
+    """The sidebar's "NFL 2K5, Beta 81.1": it wraps in the room beside the mark, never inside the release name ("Beta 81.1"
+    stays together, so a narrow sidebar shows "NFL 2K5," over "Beta 81.1"). It draws a no-break space after the last
+    word break; ``text()`` still gives the name as written, with a plain space (hf811, Windows CI, 1/1)."""
+
+    def setText(self, text: str) -> None:  # type: ignore[override]
+        head, space, tail = text.rpartition(" ")
+        super().setText(f"{head}\u00a0{tail}" if space else text)
+
+    def text(self) -> str:  # type: ignore[override]
+        return super().text().replace("\u00a0", " ")
+
+    def _wrapped_height(self, width: int) -> int:
+        margins = self.contentsMargins()
+        available = max(1, width - margins.left() - margins.right() - max(0, self.indent()))
+        rect = self.fontMetrics().boundingRect(0, 0, available, 1_000_000, int(Qt.TextWordWrap), QLabel.text(self))
+        return rect.height() + margins.top() + margins.bottom()
+
+
 def _is_apple_double_path(path: Path) -> bool:
     return Path(path).name.startswith("._")
 
@@ -3061,15 +3080,20 @@ class StudioMainWindow(QMainWindow):
         release_candidate = __version__.rsplit("rc", 1)[-1]
         # b780-uxfix: people say "Beta 80" (the update check, the FAQ, the Discord); the RC stays in the tooltip.
         release_name = update_check.BUILD_RELEASE_TAG.replace("-", " ").title()
-        brand_subtitle = WrappedLabel(f"NFL 2K5, {release_name}")
+        brand_subtitle = _ReleaseLabel()
+        brand_subtitle.setText(f"NFL 2K5, {release_name}")
         brand_subtitle.setToolTip(f"2K5 Mod Studio v1.0 RC{release_candidate} ({update_check.BUILD_RELEASE_TAG})")
         brand_subtitle.setAccessibleName(f"{release_name}, version 1.0 RC{release_candidate}")
         brand_subtitle.setObjectName("mutedLabel")
+        # hf811 (1/1, Windows CI): "Beta 81.1" made this one-line label set the sidebar's width, and with large text every
+        # page lost 30 px (the Build tab scrolled sideways, a Home button was clipped). It now wraps in the room beside the
+        # mark, after "NFL 2K5," (_ReleaseLabel), and never widens the sidebar; the brand column takes that room instead of
+        # a stretch.
+        brand_subtitle.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Minimum)
         brand.addWidget(brand_title)
         brand.addWidget(brand_subtitle)
         brand_row.addWidget(mark)
-        brand_row.addLayout(brand)
-        brand_row.addStretch(1)
+        brand_row.addLayout(brand, 1)
         side_layout.addLayout(brand_row)
 
         self.navigation = QListWidget()
@@ -3211,6 +3235,19 @@ class StudioMainWindow(QMainWindow):
     def _open_customize(self, _checked: bool = False) -> None:
         self._show_all_pages(True)
         self._go_to_build_share()
+        self._carry_install_redskins()
+
+    def _carry_install_redskins(self) -> None:
+        """hf811 (12/31): Keep Washington Redskins ticked on the Install page is ticked on the Build page too, so
+        Customize makes the Redskins as the main button does. Never taken off here: the person may have ticked it there."""
+        setup = getattr(self, "softdrink_setup", None)
+        if setup is None or not setup.redskins_wanted:
+            return
+        if self._build_panel is None:
+            self._install_redskins_pending = True       # the Build page is made a moment later
+            return
+        self._install_redskins_pending = False
+        self._build_panel.keep_redskins_by_hand()
 
     def _frame_for_page(self, row: int) -> None:
         """Home is one page and one button: the project buttons above and below belong to the other pages."""
@@ -3716,6 +3753,7 @@ class StudioMainWindow(QMainWindow):
         except (ValueError, OSError) as exc:
             panel.show_softdrink_status(f"SOFTDRINK 2K28 could not be opened: {exc}")
             return
+        self._carry_install_redskins()      # loading the recipe forgets the earlier clicks
         panel.show_softdrink_status(START_LOADED)
 
     def _load_softdrink_recipe(self, recipe: dict) -> None:
@@ -9852,10 +9890,13 @@ class StudioMainWindow(QMainWindow):
         self._share_panel.install_hook = self._install_softdrink_from_start
         self._build_panel.softdrink_requested.connect(self.softdrink_setup.customize)
         self._build_panel.softdrink_cancelled.connect(self.softdrink_setup.cancel)
+        if getattr(self, "_install_redskins_pending", False):
+            self._carry_install_redskins()
 
         def customize_softdrink(recipe):
             try:
                 self._load_softdrink_recipe(recipe)
+                self._carry_install_redskins()
                 tabs.setCurrentWidget(self._build_panel)
             except (ValueError, OSError) as exc:
                 self._share_panel._apply_failed(str(exc))

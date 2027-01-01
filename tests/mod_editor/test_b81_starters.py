@@ -42,11 +42,12 @@ class ClubPageTests(unittest.TestCase):
 STAGED = Path(os.environ.get("NFL2K5_B81_STARTERS_ROSTER", "") or "missing")
 # (club, the quarterbacks in the order the depth chart holds them)
 QUARTERBACKS = {
-    "CLE": ["Shedeur Sanders"], "MIA": ["Malik Willis", "Kyle McCord"],
-    "ATL": ["Daniel Jones", "Andy Dalton", "Jack Strand"], "NO": ["Tyler Shough", "Spencer Rattler"],
-    # Rudolph is out for the rest of the regular season (hamstring, 12/22 and 12/23), so Howard opens
-    "PIT": ["Will Howard", "Mason Rudolph", "Drew Allar"], "JAX": ["Trevor Lawrence", "Quinn Ewers"],
-    "ARI": ["Carson Beck"], "MIN": ["Kirk Cousins", "Kyler Murray"],
+    "CLE": ["Shedeur Sanders"], "MIA": ["Kyle McCord", "Brady Cook"],                 # 12/31: Malik Willis on injured reserve
+    "ATL": ["Daniel Jones", "Andy Dalton", "Jack Strand"], "NO": ["Spencer Rattler", "Zach Wilson"],   # Shough on IR 12/30
+    # 12/31: Drew Allar named the week 17 starter after Will Howard was benched; Rudolph is out (hamstring)
+    "PIT": ["Drew Allar", "Will Howard"], "JAX": ["Trevor Lawrence", "Quinn Ewers"],
+    "ARI": ["Carson Beck"], "MIN": ["Kirk Cousins", "Kyler Murray"],                  # Carson Wentz waived 12/31
+    "BAL": ["Jacoby Brissett"],                                                        # Lamar Jackson on IR (thumb surgery)
 }
 
 
@@ -133,10 +134,10 @@ class StagedRosterTests(unittest.TestCase):
 
     def test_todays_injuries(self):
         by_name = {f"{r['first']} {r['last']}": r for r in self.plan["players"]}
-        for name, weeks in (("Tyler Shough", 2), ("Michael Penix", 4), ("Deshaun Watson", 18), ("Jalen Hurts", 12)):
+        for name, weeks in (("Tyler Shough", 8), ("Michael Penix", 2), ("Deshaun Watson", 18), ("Jalen Hurts", 12)):
             self.assertEqual(by_name[name]["injury_now"]["weeks"], weeks, name)
-        self.assertEqual(by_name["Michael Penix"]["status"], "RES")
-        self.assertIn(by_name["Tyler Shough"]["status"], ("ACT", "INA"))
+        self.assertEqual(by_name["Tyler Shough"]["status"], "RES")                     # 12/31: on injured reserve since 12/30
+        self.assertIn(by_name["Michael Penix"]["status"], ("ACT", "INA"))              # back from it, hurt under four weeks
         self.assertNotIn("injury_now", by_name["Derwin James"])
         for row in self.plan["players"]:
             now = row.get("injury_now")

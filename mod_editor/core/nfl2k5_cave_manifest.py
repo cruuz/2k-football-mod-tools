@@ -655,6 +655,10 @@ class Recorder:
         if qb_break.status(final) == "applied":
             for name, start, before, _after in qb_break.sites():
                 self.reserve(start, len(before), qb_break.OWNER, "quarterback's broken tackle: " + name)
+        from . import nfl2k5_overturn_log as overturn_log  # hotfix 81.1: the overturn's one booking call
+        if overturn_log.status(final) == "applied":
+            for name, start, before, _after in overturn_log.sites():
+                self.reserve(start, len(before), overturn_log.OWNER, "overturned ruling booked to the reviewed play: " + name)
         # b82 7c: the venue's own light rig, its three 5-byte selector hooks (its page is the allocator's row above)
         from . import nfl2k5_majestic13_rig as majestic13_rig
         if majestic13_rig.status(final) == "applied":
@@ -1104,6 +1108,8 @@ def build_manifest(retail: bytes, xiso: Path, *, work_dir: Path, progress=None, 
     from . import nfl2k5_qb_break as qb_break  # b81: the very last late owner
     modules[open_catch.__name__] = open_catch
     modules[qb_break.__name__] = qb_break
+    from . import nfl2k5_overturn_log as overturn_log  # hotfix 81.1: behind it, the last late owner
+    modules[overturn_log.__name__] = overturn_log
     from . import nfl2k5_play_calling as play_calling  # b81-playbooks: rides with the CPU coaches (fixed page)
     modules[play_calling.__name__] = play_calling
     from . import nfl2k5_coach_pick as coach_pick  # b81-playbooks: Coach's Pick, after the page (two pool requests)
@@ -1470,7 +1476,9 @@ def build_manifest(retail: bytes, xiso: Path, *, work_dir: Path, progress=None, 
             from . import nfl2k5_open_catch as open_catch
             final, _ = open_catch.apply(final)   # b81: behind the new league
             from . import nfl2k5_qb_break as qb_break
-            final, _ = qb_break.apply(final)   # b81: the last owner of all
+            final, _ = qb_break.apply(final)   # b81: the last owner of beta 81
+            from . import nfl2k5_overturn_log as overturn_log
+            final, _ = overturn_log.apply(final)   # hotfix 81.1: the last owner of all
             # b776-ai2: the CPU AI late owners (off in every preset). This complete union already holds the
             # allocator's 95-request ceiling, so they are observed on a disposable copy of the allocation base with
             # only their own three requests (like Career Home below): both options of the CPU QB reads owner (its

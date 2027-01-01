@@ -10,13 +10,17 @@ while its commentary panel was still listing the speech banks of a disc.
 
 ``bound(owner, callback)`` returns a closure to connect in the callback's
 place.  It delivers exactly as before while ``owner`` lives and becomes a
-no-op the moment Qt reports the owner destroyed (``QObject.destroyed`` fires
-synchronously inside the destructor, before any later event delivery), with
-``sip.isdeleted`` as a second check.  It is deliberately still a closure, not
+no-op once the owner's C++ object is gone (``sip.isdeleted``, for an owner
+created in Python, which ``bound`` requires: sip marks the
+wrapper in the destructor of its own subclass, before Qt's ``QObject``
+destructor runs and before any later event delivery).  hf811 (12/31): it used
+to listen to ``QObject.destroyed`` with a Python closure too; PyQt crashed in
+that closure (a segmentation fault) when such an owner was destroyed during
+event processing, as in test_build_share_readability.py followed by
+test_disc_check_help_qt.py in one process.  It is deliberately still a closure, not
 a QObject: PyQt ties a connected closure's lifetime to the signal's own
 object, so a finished task and everything its callbacks captured are
-collected exactly as they were.  One liveness flag is shared by every
-callback of an owner, so nothing accumulates per task.
+collected exactly as they were; nothing accumulates per task.
 """
 from __future__ import annotations
 
@@ -27,23 +31,6 @@ import weakref
 from PyQt5 import sip
 from PyQt5.QtCore import QObject
 
-_FLAG = "_task_delivery_alive"
-
-
-def _liveness(owner: QObject) -> list[bool]:
-    """The owner's shared ``[alive]`` flag, created on first use and cleared by ``destroyed``."""
-    flag = owner.__dict__.get(_FLAG)
-    if flag is None:
-        flag = [True]
-        owner.__dict__[_FLAG] = flag
-
-        def gone(*_args: object) -> None:
-            flag[0] = False
-
-        owner.destroyed.connect(gone)
-    return flag
-
-
 def bound(owner: QObject, callback: Callable[..., object]) -> Callable[..., None]:
     """``callback``, delivered only while ``owner`` exists.
 
@@ -53,12 +40,14 @@ def bound(owner: QObject, callback: Callable[..., object]) -> Callable[..., None
 
     While the owner lives the callback is invoked with the signal's arguments
     exactly as before; after the owner's C++ object is destroyed the delivery
-    is dropped instead of touching a dead widget.
+    is dropped instead of touching a dead widget. ``owner`` must be created in Python (every panel is): only for those does
+    sip learn of the destruction, also when a C++ parent deletes it.
     """
-    alive = _liveness(owner)
+    if not sip.ispycreated(owner):
+        raise TypeError("bound() needs an owner created in Python; Qt's own objects are not tracked by sip")
 
     def deliver(*payload: object) -> None:
-        if alive[0] and not sip.isdeleted(owner):
+        if not sip.isdeleted(owner):
             callback(*payload)
 
     return deliver

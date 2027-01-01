@@ -604,6 +604,7 @@ mod_editor/core/nfl2k5_kick_rules.py
 mod_editor/core/nfl2k5_kickoff_returns.py
 mod_editor/core/nfl2k5_modern_positions.py
 mod_editor/core/nfl2k5_overtime.py
+mod_editor/core/nfl2k5_overturn_log.py
 mod_editor/core/nfl2k5_playoffs14.py
 mod_editor/core/nfl2k5_position_pools.py
 # Beta 76 sd2 (ig): the finite CPU lineup iterator and the final disc-extent gate load with the Build plan
@@ -886,6 +887,7 @@ data/nfl2k5_sportscenter_studio/trophy1_stand_top.png
 mod_editor/core/nfl2k5_create_pages.py
 mod_editor/core/nfl2k5_game_ticker.py
 mod_editor/core/nfl2k5_game_ticker_code.py
+mod_editor/core/nfl2k5_game_ticker_code_b81.py
 mod_editor/core/nfl2k5_gamecast_live.py
 mod_editor/core/nfl2k5_loading_show.py
 mod_editor/core/nfl2k5_main_menu_film.py

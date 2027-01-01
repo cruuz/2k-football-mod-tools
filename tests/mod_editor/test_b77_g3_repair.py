@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -16,6 +17,15 @@ from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
 
 XBE = Path(os.environ.get('B771_G3_XBE', '/nonexistent/v06_default.xbe'))
 STACKS = [Path(p) for p in os.environ.get('B771_G3_STACK_XBES', '').split(os.pathsep) if p]
+_CODE_FOR = abilities.code_for
+
+
+def _v10_code_for(code_va, *args, _legacy_g2=False, _superstar_charge=False, _v10_charge=False, **kwargs):
+    """The abilities owner as beta 77.1's g3 tool knew it. hf811 D3 (beta 81.1) made the human ring the current form; this
+    historical tool stays pinned to the v0.10 star-charge form it was written for (today's recogniser names it
+    "star-charge-v10", the form test_hf811_human_charge_meter builds as its v10 payload)."""
+    return _CODE_FOR(code_va, *args, _legacy_g2=_legacy_g2, _superstar_charge=_superstar_charge,
+                     _v10_charge=_v10_charge or not (_legacy_g2 or _superstar_charge), **kwargs)
 
 
 def reseal(buf):
@@ -35,6 +45,9 @@ def reseal(buf):
 class RepairTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.v10_form = mock.patch.object(abilities, 'code_for', _v10_code_for)     # hf811 D3: the form g3 was written for
+        cls.v10_form.start()
+        cls.addClassCleanup(cls.v10_form.stop)
         cls.before = XBE.read_bytes()
         cls.approved = (repair.sha(cls.before),)
         cls.after, cls.receipt = repair.repair_xbe(cls.before, approved=cls.approved)
@@ -131,3 +144,21 @@ class RepairTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+@unittest.skipUnless(XBE.is_file(), 'B771_G3_XBE required')
+class CurrentRevisionTests(unittest.TestCase):
+    """hf811 D3: the tool's own output is the v0.10 star-charge form, and its scope guard refuses today's human ring form."""
+
+    def test_the_tool_repairs_to_the_v10_star_charge_form(self):
+        before = XBE.read_bytes()
+        with mock.patch.object(abilities, 'code_for', _v10_code_for):
+            after, receipt = repair.repair_xbe(before, approved=(repair.sha(before),))
+        self.assertEqual(receipt['status'], 'repaired')
+        self.assertEqual(abilities.revision(after), 'star-charge-v10')
+
+    def test_the_scope_guard_refuses_the_current_human_ring_form(self):
+        before = XBE.read_bytes()
+        self.assertEqual(abilities.revision(abilities.repair_sprint(before)[0]), 'universal-sprint')
+        with self.assertRaisesRegex(ValueError, 'change outside declared scope'):
+            repair.repair_xbe(before, approved=(repair.sha(before),))

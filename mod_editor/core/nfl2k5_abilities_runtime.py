@@ -25,6 +25,13 @@ flicks, the click hurdle), ``charge_stars_only`` (the charge-up meter of all liv
 keeps retail move access. CPU players follow the same rules as human ones.
 The partial star-access table and the five tier bonuses are unchanged.
 
+Beta 81.1 (hf811 D3, 12/31: the indicator comes back for now, so people can see it): with
+``charge_stars_only`` the ring under a HUMAN-controlled player without the charge-up grant fills again while A is held
+(the 2004 charge-up indicator; every tap shows its short blip), up to ``HUMAN_METER_CAP`` and never full, so there is no
+full-charge rumble and no charged payoff: the use of a charge (the native getter 0x2D4740, the consume hook) keeps the
+star test and clears a non-star's meter, and letting go of A empties the ring as in 2004. Stars and every computer
+player keep the v0.10 rules exactly. The v0.10 policy reads revision "star-charge-v10" and upgrades in place.
+
 Reserve REQUESTS together with every other owner before installing any owner.
 The optional off-week is a ZERO-BASED regular-season row (0..17); None means
 no off-week. Rebuild from a supported base to change installed configuration.
@@ -94,6 +101,12 @@ STICK_GRANTS = {0x1A: GRANT_STICK | GRANT_HURDLE,
                 **{c: GRANT_STICK | GRANT_STOP for c in (0x24, 0x26, 0x28, 0x2A)},
                 **{c: GRANT_STICK for c in (0x25, 0x27, 0x29, 0x2B)}}
 TABLE_FIRST_COMMAND, TABLE_ENTRIES = 0x18, 20     # move_masks holds one word per command 0x18..0x2B
+#: hf811: a human non-star's ring fills while A is held up to HUMAN_METER_CAP, then stays (the game's full charge is 1.0;
+#: one frame's fill is far below 0.25, so the meter never reaches the full state 3, its rumble 0xA20F0 or a charge).
+#: The test reads the meter's float bits >> 22 (exponent and first mantissa bit): 0xFD is [0.75, 1.0), 0xFE from 1.0.
+HUMAN_METER_CAP = 0.75
+CAP_STEP = struct.unpack("<I", struct.pack("<f", HUMAN_METER_CAP))[0] >> 22 & 0xFF
+assert CAP_STEP == 0xFD and struct.unpack("<I", struct.pack("<f", 1.0))[0] >> 22 & 0xFF == CAP_STEP + 1
 # Effective-attribute table indices differ from on-disc byte order.
 EFFECTS = {
     "juke": (1, JUKE, "Agility"),
@@ -210,7 +223,7 @@ def _relocate(blob, code_va, relocations=None):
         struct.pack_into("<I", blob, offset, target & 0xFFFFFFFF)
 
 
-def _star_classes(blob, stars, *, legacy=False):
+def _star_classes(blob, stars, *, legacy=False, v10_charge=False):
     """Install the star rules into a relocated template: the 20 command words, the seven descriptor-family masks
     the initializer falls back to, the 0x5C/0x5D juke immediate, the tier grant table and (charge rule) the charge
     gate."""
@@ -243,7 +256,7 @@ def _star_classes(blob, stars, *, legacy=False):
     blob[at:at + 4] = bytes(ACCESS_LEVELS[name] | GRANT_BUTTON for name in stars["star_access"])
     if stars["charge_stars_only"]:
         if not legacy:
-            _star_charge(blob)
+            _star_charge(blob, human_meter=not v10_charge)
             return
         # The retail charge policy is replaced, for live ball carriers only, by "the carrier's access level holds
         # the charge-up grant". Four one-byte/one-immediate edits in maintain(); consume() keeps retail behaviour.
@@ -264,7 +277,7 @@ def _star_classes(blob, stars, *, legacy=False):
         blob[at] = 0xEB
 
 
-def _star_charge(blob, *, superstar=False):
+def _star_charge(blob, *, superstar=False, human_meter=False):
     """Replace maintain's policy in its existing slot; keep every hook/label.
 
     carrier() validates the entity/state/steer pointers even for a defender.
@@ -272,10 +285,23 @@ def _star_charge(blob, *, superstar=False):
     or CPU. Never write sprint, throttle, the burst multiplier or burst timer.
     ``superstar`` is the released v0.7 movement gate, kept only to recognise and
     upgrade that owner; Studio installs the star gate alone.
+
+    ``human_meter`` (beta 81.1, the current form; without it the v0.10 form): two entries share the star test.
+    ``maintain`` (the generator 0x2D43F0 and the command filter call it) lets a human non-star's meter fill while A
+    is held, below HUMAN_METER_CAP (at the cap that frame's fill is skipped, so the game never reaches its full state
+    3, its rumble 0xA20F0 or a usable charge; a full meter is cleared as before); the second entry (start + 4) serves
+    the use of a charge (consume) and the instant fill 0x2D46D0 (ai_ready) and keeps the v0.10 rule for everybody.
+    carrier() gives a steer only with a valid state, so the steer test covers both.
     """
     labels = assembly.LABELS
     start, end = labels["maintain"], labels["maintain_yes"]
     code = bytearray()
+    strict = start
+    if human_meter:
+        _require(not superstar, "the human meter is not part of the v0.7 movement gate")
+        code.extend(bytes.fromhex("31ed eb03"))      # maintain: xor ebp,ebp (generation); jmp over the consume entry
+        strict = start + len(code)
+        code.extend(bytes.fromhex("83cdff"))         # consume entry: or ebp,-1 (a use of the charge)
 
     def call(label):
         code.extend(b"\xe8" + struct.pack("<i", labels[label] - (start + len(code) + 5)))
@@ -286,8 +312,9 @@ def _star_charge(blob, *, superstar=False):
         code.extend(bytes((opcode, delta & 255)))
 
     call("carrier")
-    code.extend(b"\x85\xf6")                    # test esi,esi (validated state)
-    branch(0x74, "maintain_yes")
+    if not human_meter:
+        code.extend(b"\x85\xf6")                # test esi,esi (validated state)
+        branch(0x74, "maintain_yes")
     code.extend(b"\x85\xd2")                    # test edx,edx (validated steer)
     branch(0x74, "maintain_yes")
     code.extend(bytes.fromhex("833db802e6000e")) # cmp [phase],14
@@ -306,15 +333,36 @@ def _star_charge(blob, *, superstar=False):
     call("effective")
     code.extend(bytes((0xA8, GRANT_CHARGE)))     # test al,charge grant
     branch(0x75, "maintain_yes")
-    branch(0xEB, "maintain_clear")
+    if human_meter:
+        code.extend(b"\x85\xed")                # test ebp,ebp: a use of the charge
+        branch(0x75, "maintain_clear")
+        code.extend(bytes.fromhex("833a03"))     # cmp dword [edx],3: the steer's pad, -1 for the computer
+        branch(0x77, "maintain_clear")
+        # the meter's float bits >> 22: below CAP_STEP under the cap, CAP_STEP from the cap to 1.0, above it full
+        code.extend(bytes.fromhex("8b4644 c1e816 3c") + bytes((CAP_STEP,)))   # mov eax,[esi+0x44]; shr eax,22; cmp al
+        branch(0x77, "maintain_clear")           # full: a charge a non-star must not hold (cleared as in v0.10)
+        code.extend(bytes.fromhex("f6421804"))   # test byte [edx+0x18],4: A held (the charge request)
+        branch(0x74, "maintain_yes")             # let go: the game empties the ring itself
+        code.extend(bytes.fromhex("3c") + bytes((CAP_STEP,)))
+        branch(0x72, "maintain_yes")             # below the cap: the game fills the ring
+        code.extend(bytes.fromhex("f8c3"))       # clc; ret: at the cap no fill this frame, nothing cleared
+    else:
+        branch(0xEB, "maintain_clear")
     _require(len(code) <= end - start, "star charge policy exceeds owner slot")
     blob[start:end] = code + b"\x90" * (end - start - len(code))
     # Direct consumption can arrive before the next generate/filter pass.
     # Validate/clear a stale meter there too. A denied charge then has zero
     # meter even if a legacy known-move path reaches retail consumption.
     at = labels["consume"] + 4
-    blob[at:at + 5] = b"\xe8" + struct.pack("<i", start - (at + 5))
+    blob[at:at + 5] = b"\xe8" + struct.pack("<i", strict - (at + 5))
     blob[at + 5] = 0x72                         # jc consume_allowed
+    if human_meter:
+        # 0x2D46D0 fills a charge at once (state 3, meter 1.0): for a human non-star that is a full charge, so it
+        # keeps the v0.10 rule (pushfd, pushad, mov ebx,ecx, then this call)
+        at = labels["ai_ready"] + 4
+        _require(blob[at] == 0xE8 and struct.unpack_from("<i", blob, at + 1)[0] == start - (at + 5),
+                 "abilities ai_ready call differs from the template")
+        blob[at + 1:at + 5] = struct.pack("<i", strict - (at + 5))
 
 
 def _read_stars(content):
@@ -328,7 +376,9 @@ def _read_stars(content):
     except (KeyError, struct.error):
         return None
     return {"right_stick_stars_only": bool(words[0x1A - TABLE_FIRST_COMMAND] & GRANT_STICK),
-            "charge_stars_only": content[labels["maintain_head"] + 5] in (0x90, 0x85),
+            # g2 and v0.10 forms: the maintain head; beta 81.1: the star charge's consume gate (jc consume_allowed)
+            "charge_stars_only": content[labels["maintain_head"] + 5] in (0x90, 0x85)
+                                 or content[labels["consume"] + 9] == 0x72,
             "button_moves_stars_only": bool(words[0x1B - TABLE_FIRST_COMMAND] & GRANT_BUTTON),
             "star_access": names}
 
@@ -336,7 +386,7 @@ def _read_stars(content):
 def code_for(code_va, abilities_off_week=None, *, lock_right_stick=False,
              lock_special_moves=False, lock_speedster=True, right_stick_stars_only=False,
              charge_stars_only=False, button_moves_stars_only=False, star_access=DEFAULT_STAR_ACCESS,
-             _legacy_g2=False, _superstar_charge=False):
+             _legacy_g2=False, _superstar_charge=False, _v10_charge=False):
     _week(abilities_off_week)
     locks = _locks(lock_right_stick=lock_right_stick,
                    lock_special_moves=lock_special_moves, lock_speedster=lock_speedster)
@@ -353,7 +403,7 @@ def code_for(code_va, abilities_off_week=None, *, lock_right_stick=False,
                      -1 if abilities_off_week is None else abilities_off_week)
     struct.pack_into("<I", blob, assembly.LABELS["unlocked_mask"],
                      sum(LOCK_MASKS[key] for key, locked in locks.items() if not locked))
-    _star_classes(blob, stars, legacy=_legacy_g2)
+    _star_classes(blob, stars, legacy=_legacy_g2, v10_charge=_v10_charge)
     if _superstar_charge and charge_stars_only:
         _star_charge(blob, superstar=True)
     blob.extend(b"\xcc" * (CODE_SIZE - len(blob)))
@@ -479,6 +529,10 @@ def _inspect_revision(payload):
             elif stars is not None and content == code_for(a["va"], **{**settings, **stars}, _legacy_g2=True)[0]:
                 settings.update(stars)
                 revision = "star-gate"
+            elif stars is not None and stars["charge_stars_only"] and \
+                    content == code_for(a["va"], **{**settings, **stars}, _v10_charge=True)[0]:
+                settings.update(stars)
+                revision = "star-charge-v10"            # beta 80 / 81 (v0.9, v0.10): no human meter
             else:
                 # The beta 76.5 template predates star rules and g3's speed fix.
                 legacy, labels = legacy_code_for(a["va"], **{k: v for k, v in settings.items() if k not in DEFAULT_STARS})
@@ -497,7 +551,7 @@ def _inspect(payload):
 
 
 def revision(payload):
-    """retail | universal-sprint | superstar-charge | star-gate | beta-76.5 | foreign."""
+    """retail | universal-sprint | star-charge-v10 | superstar-charge | star-gate | beta-76.5 | foreign."""
     try:
         return _inspect_revision(payload)[2]
     except (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError):
@@ -650,7 +704,7 @@ def apply_shared(payload, **settings):
     native, receipt = apply(payload, **settings)
     wanted = _inspect(native)[1]
     edits = list(receipt.get("edits", []))
-    if wanted["charge_stars_only"] and revision(native) == "superstar-charge":
+    if wanted["charge_stars_only"] and revision(native) in ("superstar-charge", "star-charge-v10"):
         a = allocation(native)
         content, _ = code_for(a["va"], **wanted)
         buf = bytearray(native)

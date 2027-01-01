@@ -181,8 +181,9 @@ class ReleaseLabel(unittest.TestCase):
         final release's entry (and this list)."""
         from mod_editor.core import nfl2k5_disc_check as check
         self.assertEqual(sorted(entry["name"] for entry in check.load_releases()),
-                         ["SOFTDRINK 2K28 v0.10", "SOFTDRINK 2K28 v0.10 LITE", "SOFTDRINK 2K28 v0.8", "SOFTDRINK 2K28 v0.9",
-                          "SOFTDRINK 2K28 v0.9 (64 MB experimental)"])
+                         ["SOFTDRINK 2K28 v0.10", "SOFTDRINK 2K28 v0.10 LITE", "SOFTDRINK 2K28 v0.10.1",
+                          "SOFTDRINK 2K28 v0.10.1 LITE", "SOFTDRINK 2K28 v0.10.1 Redskins", "SOFTDRINK 2K28 v0.10.1 Redskins LITE",
+                          "SOFTDRINK 2K28 v0.8", "SOFTDRINK 2K28 v0.9", "SOFTDRINK 2K28 v0.9 (64 MB experimental)"])
 
 
 class _PanelCase(unittest.TestCase):

@@ -174,6 +174,24 @@ def verify_extra(sig_key: bytes, savegame: bytes, extra: bytes) -> bool:
     return len(extra) == 20 and sign_save(sig_key, savegame) == extra
 
 
+# hf811: the xbased emulator has no console keys; its kernel signs every save under a zero title key, so a save made
+# there carries HMAC-SHA1(16 zero bytes, SAVEGAME.DAT) (nfl2k5_roster_records.XBASED_SIG_KEY, the same value).
+XBASED_SIG_KEY = bytes(16)
+
+
+def stored_sig_key(sig_key: bytes, savegame: bytes, extra: bytes) -> bytes | None:
+    """The key a stored EXTRA was made with: the game's (``sig_key``), else xbased's, else None (neither)."""
+
+    for key in (sig_key, XBASED_SIG_KEY):
+        if verify_extra(key, savegame, extra):
+            return key
+    return None
+
+
+def signer_name(sig_key: bytes) -> str:
+    return "xbased" if sig_key == XBASED_SIG_KEY else "game"
+
+
 # ---------------------------------------------------------------------------
 # A1: sliders
 # ---------------------------------------------------------------------------
@@ -708,10 +726,21 @@ def edit_save_file(
              "no edits were requested")
 
     sig_key = derive_sig_key(xbe.read_bytes())
+    stored = set()
     if selected.name.casefold() == "savegame.dat" or source.name.casefold() == "savegame.dat":
         for companion in companions:
-            _require(companion.is_file() and verify_extra(sig_key, original, companion.read_bytes()),
-                     "The source SAVEGAME.DAT and EXTRA signature do not match the selected game.")
+            key = stored_sig_key(sig_key, original, companion.read_bytes()) if companion.is_file() else None
+            _require(key is not None, "The source SAVEGAME.DAT and EXTRA signature do not match the selected game.")
+            stored.add(key)
+    else:
+        # a renamed copy (Franchise1.DAT) is not checked, as before; an EXTRA beside it that verifies still names its key
+        for companion in companions:
+            key = stored_sig_key(sig_key, original, companion.read_bytes()) if companion.is_file() else None
+            if key is not None:
+                stored.add(key)
+    # hf811: a save made in xbased is signed back for xbased, as it came
+    _require(len(stored) <= 1, "The source save has two EXTRA files signed with different keys.")
+    sig_key = stored.pop() if stored else sig_key
     edited = bytes(payload)
     extra = sign_save(sig_key, edited)
     _publish_save_pair({target: edited, extra_target: extra}, previous)
@@ -728,6 +757,7 @@ def edit_save_file(
         "franchise_year_change": year_change,
         "option_changes": option_changes,
         "signature": "HMAC-SHA1(SigKey16, SAVEGAME.DAT), title-static (A4)",
+        "signed_for": signer_name(sig_key),
     }
 
 
@@ -918,11 +948,13 @@ def write_back_to_hdd(
         assert extra_entry is not None
         savegame = source_volume.read_file(save_entry)
         stored_extra = source_volume.read_file(extra_entry)
+        stored_key = stored_sig_key(sig_key, savegame, stored_extra)
         _require(
-            verify_extra(sig_key, savegame, stored_extra),
+            stored_key is not None,
             "stored EXTRA does not verify against this save; refusing to "
             "edit a save we cannot honestly re-sign",
         )
+        sig_key = stored_key            # hf811: an xbased save is signed back for xbased
         payload = bytearray(savegame)
         kind = save_kind(bytes(payload))
         slider_changes = apply_slider_edits(
@@ -986,6 +1018,7 @@ def write_back_to_hdd(
         "save_sha256_before": _digest(savegame),
         "save_sha256_after": _digest(bytes(payload)),
         "extra_mac": new_extra.hex(),
+        "signed_for": signer_name(sig_key),
         "slider_mode": slider_mode,
         "slider_changes": slider_changes,
         "franchise_year_change": year_change,

@@ -125,6 +125,13 @@ class V09UpdateCatchUp(unittest.TestCase):
     def test_opening_toss_deferral_rides_every_update(self):
         self.owner_rides_every_update("nfl2k5_coin_defer", "coin_defer", "previous")
 
+    def test_the_overturn_log_rides_every_update_last(self):
+        """hf811 score fix: an overturned ruling counts for the club that ran the play on an updated v0.9 disc too. Its owner
+        appends an allocation behind every other one, so it is the last catch-up row (Astra review of the fix, note 4)."""
+        self.assertEqual(mod_build._V09_CATCH_UP[-1], ("overturn_log", "nfl2k5_overturn_log", "previous", "apply"))
+        self.assertIn(("overturn_log", "every", ("overturn_log",)), [row[:3] for row in mod_build.V09_UPDATE_TRUTH])
+        self.owner_rides_every_update("nfl2k5_overturn_log", "overturn_log", "previous")
+
     def test_led_clock_digits_ride_every_update(self):
         self.owner_rides_every_update("nfl2k5_clock_led", "modern_clock_led", "legacy")
 

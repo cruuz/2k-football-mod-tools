@@ -1570,7 +1570,8 @@ def load_target(path: Path, *, label: str | None = None,
     facts = {"save": str(save), "signature": "absent"}
     if extra.is_file():
         from mod_editor.core import nfl2k5_roster_records as rr
-        facts["signature"] = "verified" if rr.verify_extra(payload, extra.read_bytes()) else "BAD"
+        key = rr.signing_key(payload, extra.read_bytes())       # hf811: the retail key or xbased's
+        facts["signature"] = "BAD" if key is None else ("verified" if key == rr.SIG_KEY else "verified (xbased)")
     import hashlib
     facts["save_sha256"] = hashlib.sha256(payload).hexdigest()
     view = view_from_save(payload, label=label or str(path), deadline_week=deadline_week)

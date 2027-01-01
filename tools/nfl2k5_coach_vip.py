@@ -37,7 +37,7 @@ def package_exports(source: Path, xbe: bytes, output: Path, teams=None):
     vip.require(folders, "No coach export folders")
     built = []
     for folder in folders:
-        save = vip.load_signed(folder, xbe)
+        save, key = vip.load_signed_with_key(folder, xbe)      # hf811: an xbased profile is packaged for xbased
         receipt_path = source / (folder.name + ".json")
         receipt = json.loads(receipt_path.read_text())
         digest = hashlib.sha256(save.payload).hexdigest()
@@ -50,13 +50,13 @@ def package_exports(source: Path, xbe: bytes, output: Path, teams=None):
         row = dict(team=folder.name, name=save.name, container_id=container,
                    path=f"UDATA/53450030/{container}", save_sha256=digest,
                    receipt_sha256=hashlib.sha256(receipt_path.read_bytes()).hexdigest())
-        built.append((save, row))
-    vip.require(len({r["container_id"] for _, r in built}) == len(built), "Save-name container collision")
+        built.append((save, row, key))
+    vip.require(len({r["container_id"] for _, r, _ in built}) == len(built), "Save-name container collision")
     title = output / "UDATA" / "53450030"
     title.mkdir(parents=True)
-    for save, row in built:
-        vip.write_signed(title / row["container_id"], save, xbe)
-    result = dict(schema="nfl2k5_vip_transfer/v1", title_id="53450030", profiles=[r for _, r in built],
+    for save, row, key in built:
+        vip.write_signed(title / row["container_id"], save, xbe, key=key)
+    result = dict(schema="nfl2k5_vip_transfer/v1", title_id="53450030", profiles=[r for _, r, _ in built],
                   scope="Copy the 12-hex containers into the existing title directory; retain its metadata/icons. No HDD was edited.")
     dump(output / "manifest.json", result)
     return result
@@ -146,7 +146,7 @@ def main():
         ap.error("Duplicate team tendency files")
     xbe = _xbe_bytes(args.xbe or args.image)
     compatibility = vip.executable_compatibility(xbe)
-    template = vip.load_signed(args.template, xbe)
+    template, template_key = vip.load_signed_with_key(args.template, xbe)   # hf811: an xbased template's profiles go back for xbased
     # Validate/build everything in memory before creating any output directory.
     built = []
     with OuterImage(args.image) as archive:
@@ -160,7 +160,7 @@ def main():
         ap.error("Generated profile identity collision; choose distinct names")
     args.out.mkdir(parents=True)
     for team, result, receipt in built:
-        vip.write_signed(args.out / team, result, xbe)
+        vip.write_signed(args.out / team, result, xbe, key=template_key)
         dump(args.out / (team + ".json"), receipt)
         print(team, receipt["changed_bytes"], "changed bytes; signed; native replay pending", flush=True)
 

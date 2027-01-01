@@ -114,6 +114,7 @@ FEATURE_KEYS += ("save_list_type_guard",)  # b780 mc1: boot save list with a NUL
 FEATURE_KEYS += ("show_block_guard",)  # b81 ot-crash: the show and the replay share one block, in-place sites
 FEATURE_KEYS += ("edition_save_notes",)  # beta 81 review M1: 64 MB save messages for a 128 MB save, in-place text
 FEATURE_KEYS += ("coach_career_fix",)  # b780 c1 (wired at b780-int): coach Super Bowl trip counter fix, in-place site
+FEATURE_KEYS += ("overturn_log",)  # hotfix 81.1: an overturned ruling is booked to the reviewed play, a late executable owner
 FEATURE_KEYS += ("history_pool",)  # b780 hist1: career history pool (no wrapped totals, chunked collection), in-place sites
 FEATURE_KEYS += ("sim_cb_tackles",)  # b778-cb1: cornerback tackle credit, late executable owner
 FEATURE_KEYS += ("sim_rb_injuries",)  # b779-sim2: weekly RB injury roll and simulated-game carry guard

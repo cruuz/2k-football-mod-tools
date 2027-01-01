@@ -156,6 +156,17 @@ U game_after(void) {                               // stands in for the call of 
 // Is his the first of the list, it stays as it was: the page before a game clears the week's best men then. The last number
 // of the week waits too (weeks 1 and 12: the Wednesday opener), because the program closes the week with it (0x73921).
 #define NUMBER V(0xe576bc)
+// The same routine runs when the person jumps into his game from GameCast (0xEBC2F): his game is then under way in the
+// program's one simulation, which the playing of another game would overwrite, and the game he is put into would be that
+// other one (hotfix 81.1: "loads you into a random game"). Then the week stays as the program leaves it. The menu passed in
+// is the list of open pages (+0x100 how many, page k at +8k, at most 32); GameCast's page (0x51C460) is in it then, and
+// never when the week's own Play starts a game (0x135B8A).
+#define GAMECAST_PAGE 0x51c460
+static U gamecast(U menu) {
+  const U *list = (const U *)menu;
+  for (U k = 1; k <= list[0x40] && k <= 32; k++) if (list[2 * k] == GAMECAST_PAGE) return 1;
+  return 0;
+}
 typedef U (FAST *Game_of)(U, U);
 static U kickoff(U w, U g) {                       // date and minute; the league writes 1:00, 8:20 and 9:30 without am and pm
   const unsigned char *d = GAME(w, g);
@@ -163,7 +174,8 @@ static U kickoff(U w, U g) {                       // date and minute; the leagu
 }
 __attribute__((used)) void FAST same_minute(U menu) {
   U w = TODAY, his = NUMBER;
-  if (V(0xe576a0) != 2 || STAGE != 8 || w >= LAST || !his || his > 16 || played(w, his) || !((Game_of)0xc6d10)(w, his)) return;
+  if (V(0xe576a0) != 2 || STAGE != 8 || w >= LAST || !his || his > 16 || played(w, his) || !((Game_of)0xc6d10)(w, his)
+      || gamecast(menu)) return;
   U last = ((One)0xc4f20)(w) - 1;
   for (U g = his + 1; g < last; g++) {
     if (GAME(w, g)[0] || kickoff(w, g) > kickoff(w, his)) continue;

@@ -572,6 +572,29 @@ class Running(unittest.TestCase):
             self.put(0xE576A4, stage)
             self.assertEqual(self.week(self.WEEK), ([20, 9], [2]))
 
+    def test_jumping_into_his_game_from_gamecast_leaves_the_week_as_the_program_does(self):
+        """Hotfix 81.1 (adon 12/29, allanaustin5475 12/30): the jump into his game from GameCast (0xEBC2F) runs the same 0xC84A0.
+        His game is under way in the program's one simulation then; another game played there would be the one he is put into."""
+        menus = 0x3017000                                                 # the list of open pages: +0x100 how many, page k at +8k
+        def pages(*descriptors):
+            self.uc.mem_write(menus, bytes(0x108))
+            for k, page in enumerate(descriptors, 1):
+                self.put(menus + 8 * k, page)
+            self.put(menus + 0x100, len(descriptors))
+        try:
+            for under in ((0x51C460,), (0x51A000, 0x51C460), (0x51C460, 0x4F6410)):     # GameCast's page on top or below a question
+                pages(*under)
+                self.assertEqual(self.week(self.WEEK), ([20, 9], [2]))   # only what the program itself plays before his game
+            for week_page in ((0x51A000,), (0x51A000, 0x51B908), ()):       # the week's own Play: the games of his minute go first
+                pages(*week_page)
+                self.assertEqual(self.week(self.WEEK), ([20, 9, 4, 6, 16], [2]))
+            pages(0x51A000)
+            self.put(menus + 0x100, 0xFFFFFFFF)                           # a count the game never keeps (at most 32): read no further
+            self.uc.mem_write(menus + 0x108, struct.pack("<I", 0x51C460))
+            self.assertEqual(self.week(self.WEEK)[0], [20, 9, 4, 6, 16])
+        finally:
+            self.uc.mem_write(menus, bytes(0x108))
+
     def test_a_morning_game_is_over_when_the_early_games_begin(self):
         self.uc.mem_write(self.cell(self.TODAY, 5) + 3, bytes([10, 4, 26, 1, 0]))
         self.uc.mem_write(self.cell(self.TODAY, 1) + 3, bytes([10, 4, 26, 9, 30]))

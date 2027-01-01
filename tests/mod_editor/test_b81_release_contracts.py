@@ -221,8 +221,8 @@ XBE = Path(os.environ.get("NFL2K5_V09_XBE", "") or "missing")   # for the game's
 # The import now runs on the lane's edited documents (b81 stream-roster-logic F4: a rebased receipt fails the retail
 # fit's check_after_fit, which re-runs the import), so the pin is the hash of the staged document with its receipt
 # stripped, not the 11/25 pre-contract document. release_contracts.strip gives that document back exactly.
-DOCUMENT_BEFORE = {128: "341d4a99391241bfdcd6631228e2f835c5d1197f6d5a0a726d1659e58732932f",
-                   64: "b80653dc848d94194c1d218110392c1f2780bdf8260f8aaab2c8d2016da1fb0b"}
+DOCUMENT_BEFORE = {128: "48809f233e4cac98737608ae84ae9d2b93c8508f1d3fc6d829fe00be0c615f47",
+                   64: "63466262683099611b7fdf81f8157c01ba6b7d565654ae343d237a1aed10c07b"}
 # for the record, the b81-roster-portraits pre-contract documents the first import ran on (11/25):
 #   128 0d9eef743abea8af9beee6524ae95e7220a078d67091316ca7d10779894c5673
 #    64 011960e50cc2fba976f769f71a2ef1251f65137e3f5f94c6142558e2eec80dcf

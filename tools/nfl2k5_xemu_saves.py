@@ -356,7 +356,7 @@ def verify_extra(savegame: bytes, extra: bytes) -> bool | None:
     module = _title_key()
     if module is None:
         return None
-    return module.verify_extra(savegame, extra)
+    return module.signing_key(savegame, extra) is not None      # hf811: the retail key or xbased's
 
 
 def arena_present(payload: bytes) -> bool:

@@ -17,7 +17,7 @@ from PyQt5.QtWidgets import QFileDialog, QMessageBox
 
 from mod_editor.core import modpack, platform_compat, softdrink_pack as sp
 from mod_editor.core import nfl2k5_console_memory as console_memory
-from mod_editor.gui.home_qt import HomePage
+from mod_editor.gui.home_qt import REDSKINS_HELP, HomePage
 from mod_editor.gui.share_panel_qt import IMAGE_FILTER, PACK_FILTER, SharePanel, _Task
 from mod_editor.gui.task_delivery import bound, roomy_pool, writing
 
@@ -34,6 +34,11 @@ def downloads_folder() -> Path:
 
 def edition_of(pack: modpack.Pack) -> str:
     return sp.LITE if console_memory.of(pack.manifest.recipe) == 64 else sp.FULL
+
+
+def redskins_of(pack: modpack.Pack) -> bool:
+    """hf811: whether a pack was made with Keep Washington Redskins (its recipe; no recipe: the normal pack)."""
+    return bool(sp.recipe_redskins(pack.manifest.raw.get("recipe")))
 
 
 class Pace:
@@ -87,6 +92,8 @@ class SoftdrinkSetup(QObject):
         self._find = find
         self.source, self.target, self._target_by_hand = "", "", False
         self.edition = sp.FULL
+        # hf811: Keep Washington Redskins, the box under the editions: as the person set it, and as the file in use has it
+        self.redskins_wanted = self.redskins = False
         self.pack: modpack.Pack | None = None      # a file the person chose himself
         self.release: sp.Release | None = None
         self._asking = False
@@ -100,6 +107,8 @@ class SoftdrinkSetup(QObject):
         page.change_source_requested.connect(self.choose_source)
         page.change_target_requested.connect(self.choose_target)
         page.edition_changed.connect(self._edition_changed)
+        page.redskins_changed.connect(self._redskins_changed)
+        self.busy_changed.connect(self._busy_changed)
         page.back_requested.connect(lambda: page.show_face("start"))
         page.start_requested.connect(self.start)
         page.cancel_requested.connect(self.cancel)
@@ -111,6 +120,7 @@ class SoftdrinkSetup(QObject):
             self.page.show_face("working")
             return
         self.pack = None
+        self.redskins = self.redskins_wanted        # a file chosen by hand before showed its own
         self._target_by_hand = False
         if not self._known_source() and not self.choose_source():
             return
@@ -173,6 +183,7 @@ class SoftdrinkSetup(QObject):
             return
         self.pack = pack
         self.edition = edition_of(pack)
+        self.redskins = redskins_of(pack)          # any current pack is taken by hand; the page shows which one it is
         self._show_choices()
 
     def _again(self, title: str, text: str, details: str) -> bool:
@@ -192,6 +203,7 @@ class SoftdrinkSetup(QObject):
     # ------------------------------------------------------------------ the choose face
     def _show_choices(self) -> None:
         self.page.edition_buttons[self.edition].setChecked(True)
+        self._sync_redskins_box()
         self._problem("")
         self._refresh()
         self.page.show_face("choose")
@@ -199,9 +211,44 @@ class SoftdrinkSetup(QObject):
             self._ask_release()
 
     def _edition_changed(self, key: str) -> None:
-        if key != self.edition and not self.busy:
+        if self.busy:                       # Astra: the page never shows an edition the install would not use
+            button = self.page.edition_buttons[self.edition]
+            button.blockSignals(True)
+            button.setChecked(True)
+            button.blockSignals(False)
+            return
+        if key != self.edition:
             self.edition = key
             self._refresh()
+
+    def _redskins_changed(self, on: bool) -> None:
+        if self.busy or self.pack is not None:
+            self._sync_redskins_box()       # the box shows what the install uses, never a click it ignores
+            return
+        if on != self.redskins:
+            self.redskins = self.redskins_wanted = on
+            self._refresh()
+
+    def _busy_changed(self, busy: bool) -> None:
+        """hf811 (Astra): while a download or an install runs, the choices can't be changed, so none can seem to be."""
+        self._sync_redskins_box()
+        if busy:
+            for button in self.page.edition_buttons.values():
+                button.setEnabled(False)
+            self.page.start_button.setEnabled(False)
+        elif self.source:
+            self._refresh()
+
+    def _sync_redskins_box(self) -> None:
+        box = self.page.redskins_box
+        box.blockSignals(True)
+        box.setChecked(self.redskins)
+        box.blockSignals(False)
+        box.setEnabled(self.pack is None and not self.busy)
+
+    def _key(self) -> str:
+        """The file the automatic install fetches: the edition, with or without the Washington Redskins."""
+        return sp.pack_key(self.edition, self.redskins)
 
     def _suggested(self) -> str:
         """Beside the game file, with a name that is still free. A game file in C:\\, on a FAT32 or read-only drive or in a
@@ -216,19 +263,21 @@ class SoftdrinkSetup(QObject):
         return str(path)
 
     def _asset(self) -> sp.Asset | None:
-        return self.release.assets.get(self.edition) if self.release else None
+        return self.release.assets.get(self._key()) if self.release else None
 
     def _on_disk(self) -> Path | None:
         asset = self._asset()
-        found = sp.existing_files(self.edition, [self.folder], asset.size if asset else 0)
-        return found[0] if found else None
+        # hotfix 81.1: never an older game pack by itself, not even renamed; the same rule obtain() follows (Astra delta 1, 2)
+        return sp.local_pack(self._key(), [self.folder], asset.size if asset else 0)
 
     def _download_bytes(self) -> int:
         if self.pack is not None or self._on_disk():
             return 0
         asset = self._asset()
-        size = asset.size if asset and asset.size else sp.EDITIONS[self.edition].download_bytes
-        part = sp.part_path(self.folder, asset.name if asset else sp.EDITIONS[self.edition].file_name)
+        if asset is not None and asset.size and sp.existing_files(self._key(), [self.folder], asset.size):
+            return 0        # Astra: a copy of the listed size is checked against the release page first; no room asked for it
+        size = asset.size if asset and asset.size else sp.file_of(self._key()).download_bytes
+        part = sp.part_path(self.folder, asset.name if asset else sp.file_of(self._key()).file_name)
         try:
             return max(0, size - part.stat().st_size)
         except OSError:
@@ -271,12 +320,19 @@ class SoftdrinkSetup(QObject):
             label.setText(f"{path.name}\n{path.parent}" if value else "")
         waiting = self.pack is None and self.release is None and self._asking
         for key, edition in sp.EDITIONS.items():
-            missing = self.pack is None and self.release is not None and not self.release.available(key)
-            page.edition_buttons[key].setEnabled(not missing and (self.pack is None or key == self.edition))
-            asset = self.release.assets.get(key) if self.release else None
-            size = sp.gigabytes(asset.size) if asset and asset.size else sp.about(key)
+            wanted = sp.pack_key(key, self.redskins)
+            unlisted = self.pack is None and self.release is not None and not self.release.available(wanted)
+            # hf811 (Astra delta 2): an edition the list lacks is still offered when its file is here and obtain() takes it
+            local = unlisted and sp.local_pack(wanted, [self.folder]) is not None
+            missing = unlisted and not local
+            page.edition_buttons[key].setEnabled(not self.busy and not missing and (self.pack is None or key == self.edition))
+            asset = self.release.assets.get(wanted) if self.release else None
+            size = sp.gigabytes(asset.size) if asset and asset.size else sp.about(wanted)
             page.edition_notes[key].setText(edition.description + (
-                " Not available yet." if missing else "" if self.pack is not None else f" Download: {size}."))
+                " Not available yet." if missing else "" if self.pack is not None else " Already downloaded." if local
+                else f" Download: {size}."))
+        self._sync_redskins_box()
+        page.redskins_help.setText(REDSKINS_HELP[self.edition])
         link = f'<a href="{sp.RELEASE_PAGE}">github.com/{sp.REPOSITORY}</a>'
         have = self._on_disk()
         if self.pack is not None:
@@ -291,16 +347,26 @@ class SoftdrinkSetup(QObject):
         problem = self.folder_problem() or self.space_problem()
         free = sp.free_bytes(Path(self.target).parent)
         page.space_value.setText(problem or f"Needs about {sp.gigabytes(needed)}. {sp.gigabytes(free or 0)} are free.")
-        unavailable = self.pack is None and self.release is not None and not self.release.available(self.edition) and not have
+        unavailable = self.pack is None and self.release is not None and not self.release.available(self._key()) and not have
         if unavailable:
-            self._problem(f"SOFTDRINK 2K28 {sp.RELEASE} is not on the release page yet. Look at {sp.ALL_RELEASES_PAGE}, or "
-                          "use a file you already have.")
+            self._unavailable_words = (f"SOFTDRINK 2K28 {sp.PACK_RELEASE} {sp.file_of(self._key()).label} is not on the "
+                                       f"release page yet. Look at {sp.ALL_RELEASES_PAGE}, or use a file you already have.")
+            self._problem(self._unavailable_words)
+        elif getattr(self, "_unavailable_words", "") and page.choose_problem.text() == self._unavailable_words:
+            self._problem("")               # another edition or the other box is there: the warning goes with it
         page.start_button.setText("Install" if self.pack is not None or have else "Download and install")
-        page.start_button.setEnabled(not problem and not unavailable and not waiting)
+        page.start_button.setEnabled(not self.busy and not problem and not unavailable and not waiting)
 
     def _problem(self, text: str) -> None:
         self.page.choose_problem.setText(text)
         self.page.choose_problem.setVisible(bool(text))
+        # hf811 S2: after a certificate problem the way on is a file downloaded in the browser, so its button is a button then
+        button = self.page.choose_file_button
+        wanted = "" if text.startswith(sp.CERTIFICATE_PROBLEM) else "linkButton"
+        if button.objectName() != wanted:
+            button.setObjectName(wanted)
+            button.style().unpolish(button)
+            button.style().polish(button)
 
     def _ask_release(self) -> None:
         """After the click: which files the release has and how large they are."""
@@ -333,7 +399,10 @@ class SoftdrinkSetup(QObject):
         if any(platform_compat.paths_alias(target, path) for path in inputs):
             self._problem("The new disc needs its own file name. Choose another one beside New disc.")
             return
-        replacing = target.stat() if target.exists() else None     # exactly this file; another one that comes meanwhile stays
+        try:
+            replacing = target.stat() if target.exists() else None     # exactly this file; another one that comes meanwhile stays
+        except FileNotFoundError:
+            replacing = None                                           # gone between the two looks
         overwrite = replacing is not None
         if overwrite and not self._confirm("Replace the file?", f"{self.target}\n\nalready exists. Replace it with the new disc?"):
             return
@@ -341,7 +410,12 @@ class SoftdrinkSetup(QObject):
         problem = self.folder_problem() or self.space_problem()
         if overwrite and not problem:
             from mod_editor.core.image_use import replace_problem
-            problem = replace_problem(target)
+            try:
+                problem = replace_problem(target)
+            except FileNotFoundError:       # Astra: gone meanwhile, so nothing is in its way
+                problem, overwrite, replacing = "", False, None
+            except OSError as exc:          # any other trouble with it is said before anything is downloaded
+                problem = f"{target.name} can't be checked: {exc.strerror or exc}."
             if problem:
                 problem += " You can also choose another name with Change… beside New disc."
         if problem:
@@ -349,6 +423,7 @@ class SoftdrinkSetup(QObject):
             return
         self._problem("")
         edition, own, release, page = self.edition, self.pack, self.release, self.page
+        key, redskins = self._key(), self.redskins
         page.set_step(1 if own is not None else 0)
         page.bar.setValue(0)
         page.progress_text.setText("Starting…")
@@ -358,17 +433,23 @@ class SoftdrinkSetup(QObject):
         def operation(cancelled, progress):
             from mod_editor.core import nfl2k5_marks_store
             path, checked = (own.path, None) if own is not None else sp.obtain(
-                edition, self.folder, release=release, find=self._find, cancelled=cancelled, progress=progress)
+                key, self.folder, release=release, find=self._find, cancelled=cancelled, progress=progress)
             progress("Reading the download", 0, 0)
             pack = modpack.load(path)
             if pack.manifest.raw.get("format") != 3 or edition_of(pack) != edition:
                 raise modpack.ModpackError(f"{path.name} is not the {sp.EDITIONS[edition].label} edition.")
+            if own is None and redskins_of(pack) != redskins:     # hf811: a normal pack never stands in for a Redskins one
+                raise modpack.ModpackError(f"{path.name} is not SOFTDRINK 2K28 {sp.file_of(key).label}.")
+            older = (sp.older_disc_sums() or {}).get(str(pack.manifest.raw.get("result", {}).get("sha256", "")).lower())
+            if own is None and older:       # Astra: the disc it makes, checked once more on the file that is used
+                raise modpack.ModpackError(f"{path.name} makes the disc of {older}, not of {sp.PACK_RELEASE}.")
             progress(MAKING, 0, 0)
             receipt = modpack.apply(pack, source, target, overwrite=overwrite, replacing=replacing, progress=lambda stage, done,
                                     total: progress(MAKING + stage, done, total))
             receipt = nfl2k5_marks_store.after_install(pack, receipt)
             receipt["pack_checked_online"] = checked
             receipt["pack_path"] = str(path)
+            receipt["pack_edition"], receipt["pack_redskins"] = edition, redskins_of(pack)
             return receipt
         self._run(operation, "The new disc", self._installed, self._install_failed, self._install_progress)
 
@@ -388,6 +469,9 @@ class SoftdrinkSetup(QObject):
         self.page.set_ready(disc, self.edition, "\n".join(self._receipt_lines(receipt)))
         if receipt.get("wanted_path"):          # the disc has another name than the person chose: not only under Details
             self.page.ready_path.setText(f"{self.page.ready_path.text()}\n{self._receipt_lines(receipt)[0]}")
+        if receipt.get("pack_redskins"):        # hf811: which of the packs made it, beside the disc
+            self.page.ready_path.setText(f"{self.page.ready_path.text()}\nWith the Washington Redskins "
+                                         "(Keep Washington Redskins).")
         self._target_by_hand = False
         self.disc_ready.emit(receipt)
 
@@ -400,7 +484,7 @@ class SoftdrinkSetup(QObject):
         lines += ["Every game file on the new disc was checked." if target.get("matches_author_result") is not True else
                  "The new disc is byte for byte the published SOFTDRINK 2K28 disc."]
         if receipt.get("pack_checked_online") is False:
-            lines.append("There was no connection, so the download was not compared with the release page. "
+            lines.append("The download was not compared with the release page (no connection, or the page does not list it). "
                          "Every file inside it was checked while the disc was made.")
         if receipt.get("source_metadata_changed"):
             lines.append("Your game file's dates changed while this ran. A synced folder or a virus scanner often does that. "
@@ -409,6 +493,10 @@ class SoftdrinkSetup(QObject):
             lines.append("The SOFTDRINK logos are saved for discs you build yourself.")
         if receipt.get("official_marks_error"):
             lines.append(receipt["official_marks_error"])
+        if receipt.get("pack_path") and receipt.get("pack_edition") in sp.EDITIONS:
+            label = sp.file_of(sp.pack_key(receipt["pack_edition"], bool(receipt.get("pack_redskins")))).label
+            lines.append(f"Made from {Path(receipt['pack_path']).name}: SOFTDRINK 2K28 {label}"
+                         + ("." if receipt.get("pack_redskins") else ", with today's Washington Commanders."))
         if receipt.get("pack_path"):
             lines.append(f"You may delete the download now: {receipt['pack_path']}")
         return lines
@@ -421,9 +509,8 @@ class SoftdrinkSetup(QObject):
 
     # ------------------------------------------------------------------ customize
     def sources_ready(self) -> Path | None:
-        """The editable files already on this computer, or None."""
-        found = sp.existing_files(sp.SOURCES, [self.folder])
-        return found[0] if found else None
+        """The editable files already on this computer that Customize takes (SOURCES_RELEASE or later), or None."""
+        return sp.local_pack(sp.SOURCES, [self.folder])
 
     def customize(self, _checked: bool = False) -> None:
         """The Build page's first starting point: SOFTDRINK 2K28 with every option as released."""
@@ -465,6 +552,10 @@ class SoftdrinkSetup(QObject):
             # against its own list while it is unpacked.
             expected = {"size": path.stat().st_size, "sha256": modpack.hash_file(
                 path, progress=lambda _stage, done, total: progress("Checking the download", done, total))}
+            older = sp.OLDER_SOURCES.get(expected["sha256"])
+            if own is None and older:       # hf811 (Astra): v0.10's editable files under the new name, never by itself
+                raise sp.PackError(f"{path.name} holds the editable files of SOFTDRINK 2K28 {older}, not of {sp.SOURCES_RELEASE}. "
+                                   f"Download them again from {sp.SOURCES_PAGE}, or choose a file yourself.")
             stem = path.stem.split(" (")[0].removesuffix("-optional")
             for number in range(1, 30):
                 folder = self.folder / (stem if number == 1 else f"{stem}-{number}")

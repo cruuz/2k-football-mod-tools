@@ -253,6 +253,7 @@ STEP_LABELS: dict[str, str] = {
     "player_progress": "the Player Progress screen",
     "contract_college_guard": "the Player Contracts college guard",
     "coach_career_fix": "the coach career counter fix",
+    "overturn_log": "overturned rulings booked to the reviewed play",
     "history_pool": "the career history pool fix",
     "sim_cb_tackles": "Cornerback tackle credit",
     "sim_stats": "franchise sim pace and Games Played",

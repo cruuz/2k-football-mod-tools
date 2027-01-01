@@ -725,7 +725,12 @@ def _rebuild_both(package, parts, sheet, big_sleeve, widths, shifts, wet, muds):
     sources = far_sources(now)
     if sources_sha(sources) != row["sources"]: return new, dict(info, kept=[*info["kept"], "splayer"])
     if cap is not None: x, y, w, h, px, py = cap; cap = px, py, sheet[y:y + h, x:x + w]
-    out, made = rebuild_far(now, sources, cap); kf.require(sha_rgba(made) == row["after"], "splayer: the bench picture did not come out as pinned")
+    out, made = rebuild_far(now, sources, cap)
+    if sha_rgba(made) != row["after"]:
+        # hf811 S1: its own picture and the kit's finished pictures are the pinned ones, so only this computer's arithmetic
+        # made it differently (kf._luma); a release build still stops, a Build page build keeps it and says so
+        kf.require(not build_steps.strict(), "splayer: the bench picture did not come out as pinned")
+        return out, dict(info, written=[*info["written"], "splayer"], bench_unpinned=True)
     return out, dict(info, written=[*info["written"], "splayer"])
 
 
@@ -981,7 +986,10 @@ def apply_to_image(image, *, path=None, folder=None, big_sleeve=True, keep_washi
             except ValueError as e: raise ValueError(f"{kit}: {e}") from e
             if new is not None: _write_spans(image, places[kit], hashlib.sha256(old).hexdigest(), new); written.add(kit); relief.append(kit)
     with open(image, "r+b", buffering=0) as f: os.fsync(f.fileno())
+    unpinned = sorted(k for k, r in rows.items() if r.get("bench_unpinned"))       # hf811 S1
+    if unpinned: progress(f"Finished uniforms: the bench picture of {', '.join(unpinned)} was made on this computer and differs a little from the release's", 0, 0)
     other = {k: r["kept"] for k, r in rows.items() if r.get("kept")}
     kf.require(not (other and build_steps.strict()), "these pictures are not the ones the finished art was made for: "
                + "; ".join(f"{k}: {', '.join(v)}" for k, v in other.items()))
-    return dict(state="applied", kits=rows, packages_written=len(written), pictures_written=sum(len(r.get("written", ())) for r in rows.values()), other_art=other, small_c=small_c, relief=relief)
+    return dict(state="applied", kits=rows, packages_written=len(written), pictures_written=sum(len(r.get("written", ())) for r in rows.values()), other_art=other, small_c=small_c, relief=relief,
+                **({"bench_unpinned": unpinned} if unpinned else {}))

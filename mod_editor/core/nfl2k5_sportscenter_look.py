@@ -851,6 +851,10 @@ def _program():
 
 #: The game's own trades card as every build has it before this step: nfl2k5_b81_text_fit names the pick's year there, as trades.c does.
 BENEATH_PROGRAM = {"code 0x21b702": "3d5c6ad777a88b7d2774888d3d9029c551189635e11a0c966e250e9375a01d14"}
+#: hf811 (beta 81.1): the two pieces beta 81 / v0.10 shipped before the trades card named the club that gets (fill() and
+#: clubs(), same size and place). They read "previous" and the build writes this revision over them in place.
+PREVIOUS_PROGRAM = {"code 0x264234": "82c1c30acd841bd82d073b875e64ad74ad1417ffe2d7bc7e3bff234863ff9d3b",
+                    "code 0x2ce8b0": "1ff72341bdcac97ed5d8498fb57ddc4caff24082a5c42bcd67a9f2772187d77a"}
 
 #: nfl2k5_espn_cards: flag 0x40? then the scale 1, 1, room / width; the two far calls between them left out
 CARDS_RULE = bytes.fromhex("f64374407505e9 680000803f680000803fd94358d874242451d91c24b83028aa00e8 31c0c3")
@@ -904,7 +908,9 @@ class _Program:
         found = {}
         for name, (_at, retail, new) in self.edits.items():
             now = self.bytes_of(name)
-            found[name] = "foreign" if not good[id(self.parts[name][0])] else "applied" if now == new else "retail" if sha(now) in (retail, BENEATH_PROGRAM.get(name)) else "foreign"
+            found[name] = ("foreign" if not good[id(self.parts[name][0])] else "applied" if now == new
+                           else "retail" if sha(now) in (retail, BENEATH_PROGRAM.get(name))
+                           else "previous" if sha(now) == PREVIOUS_PROGRAM.get(name) else "foreign")
         return found
 
     def write(self, name, data):
@@ -1065,12 +1071,17 @@ def _toss(*paths):
 
 
 def image_status(path):
-    """retail / applied / mixed / foreign over the scenes and the program."""
+    """retail / applied / previous / mixed / foreign over the scenes and the program. "previous": everything this look's, but
+    pieces of the program as beta 81 / v0.10 shipped them (apply_to_image writes this revision over them in place)."""
     with _image(path) as archive:
         states = _state(_states(archive))
     with open(path, "rb") as stream:
         states |= set(_Program(stream).states().values())
-    return "foreign" if "foreign" in states else states.pop() if len(states) == 1 else "mixed"
+    if "foreign" in states:
+        return "foreign"
+    if states == {"applied", "previous"} or states == {"previous"}:
+        return "previous"
+    return states.pop() if len(states) == 1 else "mixed"
 
 
 def _change(path, wanted, new_scene, new_program):
@@ -1106,10 +1117,10 @@ def _change(path, wanted, new_scene, new_program):
 
 
 def apply_to_image(target, *, source=None, widescreen=True):
-    """Build only: ``target`` is the caller's own output copy, ``source`` a disc with the original coin toss scene."""
-    toss = _toss(target, source)
-
+    """Build only: ``target`` is the caller's own output copy, ``source`` a disc with the original coin toss scene (needed only
+    when the cards are still to be made: a v0.10 disc, whose cards are this look's already, updates without it)."""
     def cards_of(before):
+        toss = _toss(target, source)
         for path in (None, target, source):
             if path is not None:
                 with _image(path) as archive:

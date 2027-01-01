@@ -1,7 +1,7 @@
 """The published SOFTDRINK 2K28 packs: which release, which files, how large, and how to get one safely.
 
-This is the only place that names the release.  To move the Studio to another SOFTDRINK 2K28 release, change
-``RELEASE``, the file names and the sizes in ``EDITIONS`` and ``SOURCES``; the pages, links and messages follow.
+This is the only place that names the release.  To move the Studio to another SOFTDRINK 2K28 release or repair, change
+``PACK_RELEASE`` (and the sizes in ``EDITIONS`` and ``SOURCES``); ``RELEASE``, the file names, the pages, links and messages follow.
 
 How a file is fetched:
 
@@ -37,9 +37,17 @@ from . import platform_compat
 from .image_use import publish_new
 
 REPOSITORY = "cruuz/softdrink-2k28"
-#: The release this Studio installs. A repair of it (v0.10.1, v0.10.2) is taken by itself; another release is not.
-RELEASE = "v0.10"
-RELEASE_PAGE = f"https://github.com/{REPOSITORY}/releases/tag/{RELEASE}"
+#: The newest published release or repair whose packs this Studio installs, the ONE constant to change (hotfix 81.1: when
+#: GitHub's list could not be read, the Studio fell back to v0.10's own packs and quietly made a v0.10 disc).
+PACK_RELEASE = "v0.10.1"
+#: The release this Studio installs, read from PACK_RELEASE. A repair of it (v0.10.1, v0.10.2) is taken by itself from GitHub's
+#: list; another release is not.
+RELEASE = re.fullmatch(r"(v\d+\.\d+)(?:\.\d{1,3})?", PACK_RELEASE).group(1)
+#: The release whose page carries the editable files: a repair without new ones keeps the release's own. hf811 (12/31): the
+#: roster update of 81.1 brings its own (Customize builds what the main button installs), under SOURCES_PREFIX.
+SOURCES_RELEASE = PACK_RELEASE
+RELEASE_PAGE = f"https://github.com/{REPOSITORY}/releases/tag/{PACK_RELEASE}"
+SOURCES_PAGE = f"https://github.com/{REPOSITORY}/releases/tag/{SOURCES_RELEASE}"
 ALL_RELEASES_PAGE = f"https://github.com/{REPOSITORY}/releases"
 RELEASES_API = f"https://api.github.com/repos/{REPOSITORY}/releases?per_page=30"
 DOWNLOAD_BASE = f"https://github.com/{REPOSITORY}/releases/download/"
@@ -59,16 +67,54 @@ class Edition:
 
 
 EDITIONS = {
-    FULL: Edition(FULL, "Full", 128, f"SOFTDRINK-2K28-{RELEASE}.2k5patch", 2_000_000_000, 7_800_000_000,
+    FULL: Edition(FULL, "Full", 128, f"SOFTDRINK-2K28-{PACK_RELEASE}.2k5patch", 2_000_000_000, 7_800_000_000,
                   "The complete game, for xemu on a computer or Steam Deck."),
-    LITE: Edition(LITE, "LITE", 64, f"SOFTDRINK-2K28-{RELEASE}-LITE-64MB.2k5patch", 1_500_000_000, 7_000_000_000,
+    LITE: Edition(LITE, "LITE", 64, f"SOFTDRINK-2K28-{PACK_RELEASE}-LITE-64MB.2k5patch", 1_500_000_000, 7_000_000_000,
                   "For machines with 64 MB: xbased at 64 MB, an original Xbox or an Android emulator. Experimental, and "
                   "it leaves out what needs more memory."),
 }
+#: hf811 (12/31): the same two editions made with Keep Washington Redskins, picked with the Install page's box. Their
+#: names start with REDSKINS_PREFIX, never with "SOFTDRINK-2K28-v0.10", so a Studio of v0.10 (RC116) and the normal choice of
+#: this one never take them for the normal packs, and no normal pack is ever taken for them.
+FULL_REDSKINS, LITE_REDSKINS = "full-redskins", "lite-redskins"
+REDSKINS_PREFIX = "SOFTDRINK-2K28-Redskins-"
+REDSKINS_OF = {FULL: FULL_REDSKINS, LITE: LITE_REDSKINS}
+#: hf811 (12/31): the editable files of v0.10.1 start so, never with "SOFTDRINK-2K28-v0.10": RC116 keeps the v0.10 ones it can
+#: build with, and this Studio takes only these (SOURCES_RELEASE or later), never the v0.10 ones.
+SOURCES_PREFIX = "SOFTDRINK-2K28-Sources-"
+#: The editable files of older releases (sha256: release), from their packs' sources_bundle: Customize never starts from them by
+#: itself, whatever their name (Astra, fourth review). A file the person chooses by hand is not limited.
+OLDER_SOURCES = {"817272221211911912caf03a0f540fb9151f4112a32fdc965e792a1a07302f42": "v0.10"}
+REDSKINS_EDITIONS = {
+    FULL_REDSKINS: Edition(FULL_REDSKINS, "Full with the Washington Redskins", 128,
+                           f"{REDSKINS_PREFIX}{PACK_RELEASE}.2k5patch", 2_000_000_000, 7_800_000_000,
+                           EDITIONS[FULL].description),
+    LITE_REDSKINS: Edition(LITE_REDSKINS, "LITE with the Washington Redskins", 64,
+                           f"{REDSKINS_PREFIX}{PACK_RELEASE}-LITE-64MB.2k5patch", 1_500_000_000, 7_000_000_000,
+                           EDITIONS[LITE].description),
+}
+#: The plan option the Redskins packs are made with (the Build page's Keep Washington Redskins).
+REDSKINS_OPTION = "keep_washington_redskins"
+
+
+def pack_key(edition: str, redskins: bool) -> str:
+    """The file the automatic install fetches for an edition (full or lite) with or without the Redskins."""
+    return REDSKINS_OF[edition] if redskins else edition
+
+
+def is_redskins(key: str) -> bool:
+    return key in REDSKINS_EDITIONS
+
+
+def file_of(key: str) -> Edition:
+    """The file of a key: either edition, a Redskins pack or the editable files."""
+    return _FILES[key]
+
+
 #: What Customize starts from: every edit of SOFTDRINK 2K28 as files the Build page can change.
-SOURCES_FILE = Edition(SOURCES, "Editable files", 128, f"SOFTDRINK-2K28-{RELEASE}-editable-sources-optional.2k5sources",
+SOURCES_FILE = Edition(SOURCES, "Editable files", 128, f"{SOURCES_PREFIX}{SOURCES_RELEASE}-editable-optional.2k5sources",
                        410_000_000, 0, "SOFTDRINK 2K28 as editable files, for Customize.")
-_FILES = {**EDITIONS, SOURCES: SOURCES_FILE}
+_FILES = {**EDITIONS, **REDSKINS_EDITIONS, SOURCES: SOURCES_FILE}
 
 #: What xemu must be told once: (setting, value, where).
 XEMU_SETTINGS = {
@@ -160,12 +206,35 @@ class _HttpsOnly(urllib.request.HTTPRedirectHandler):
         return new
 
 
+def _certifi_bundle() -> str | None:
+    """Mozilla's list of certificate authorities as the Studio brings it (the certifi package), or None without it."""
+    try:
+        import certifi
+    except ImportError:
+        return None
+    path = certifi.where()
+    return path if Path(path).is_file() else None
+
+
 def _context() -> ssl.SSLContext:
     context = ssl.create_default_context()
     if sys.platform == "darwin" and not context.get_ca_certs() and Path("/etc/ssl/cert.pem").is_file():
         # Python from python.org brings no certificates until its own installer script is run; macOS has them here.
         context.load_verify_locations("/etc/ssl/cert.pem")
+    # hf811 S2: Windows fetches a missing root certificate only for its own programs, never for Python, so a computer
+    # whose list lacks the root that GitHub's certificate goes back to refused every download. Mozilla's list is added
+    # to the system's own; the system's list stays, with a root that a program filtering web traffic put there.
+    bundle = _certifi_bundle()
+    if bundle is not None:
+        try:
+            context.load_verify_locations(cafile=bundle)
+        except (OSError, ValueError):       # a damaged list never makes it worse than the system's own (ssl.SSLError too)
+            pass
     return context
+
+
+#: The start of the words for a certificate problem; the page shows its "I already have the file" button as a button then.
+CERTIFICATE_PROBLEM = "The secure connection to GitHub could not be checked"
 
 
 def open_url(url: str, start: int = 0, timeout: float = READ_TIMEOUT):
@@ -180,7 +249,7 @@ def _plain(exc: BaseException, name: str) -> str:
     """Why the network said no, in words."""
     if isinstance(exc, urllib.error.HTTPError):
         if exc.code == 404:
-            return f"{name} is not on the release page (yet). Look at {RELEASE_PAGE}."
+            return f"{name} is not on the release page (yet). Look at {_page_of(name)}."
         if exc.code in (403, 429):
             return "GitHub is limiting downloads from your network right now. Try again in a while."
         if exc.code >= 500:
@@ -188,10 +257,16 @@ def _plain(exc: BaseException, name: str) -> str:
         return f"GitHub answered with error {exc.code} for {name}."
     reason = getattr(exc, "reason", exc)
     if isinstance(reason, ssl.SSLError):
-        return ("The secure connection to GitHub could not be checked. Look at your computer's clock, or a program that "
-                f"filters web traffic. You can also open {RELEASE_PAGE} in your browser, download the file there and use it "
-                "here with the button that says you already have it.")
+        wanted = name if name.startswith("SOFTDRINK-2K28-") else "the .2k5patch file of your edition"
+        return (f"{CERTIFICATE_PROBLEM}, so nothing was downloaded. Look at your computer's clock, or a program that filters "
+                f"web traffic. Or download it yourself: open {_page_of(name)} in your browser, download {wanted} there, "
+                "then press \"I already have the file…\" and choose it.")
     return "No connection to GitHub. Check your internet connection."
+
+
+def _page_of(name: str) -> str:
+    """The release page that carries ``name``: the editable files' page for them, the packs' page for anything else."""
+    return SOURCES_PAGE if file_key(name) == SOURCES else RELEASE_PAGE
 
 
 def _text(url: str, opener) -> str:
@@ -208,28 +283,237 @@ def _version(tag: str) -> tuple[int, ...] | None:
     return (int(match.group(1) or 0),) if match else None
 
 
+def _prefix(name: str) -> str:
+    """The start of our file names this name has: the Redskins packs', the editable files' or the others'."""
+    for prefix in (f"{REDSKINS_PREFIX}{RELEASE}", f"{SOURCES_PREFIX}{RELEASE}"):
+        if name.startswith(prefix):
+            return prefix
+    return f"SOFTDRINK-2K28-{RELEASE}"
+
+
 def file_key(name: str) -> str | None:
-    """Which of our files a file name is: full, lite, sources or None."""
-    prefix = f"SOFTDRINK-2K28-{RELEASE}"
+    """Which of our files a file name is: full, lite, full-redskins, lite-redskins, sources or None."""
+    prefix = _prefix(name)
     if not name.startswith(prefix):
         return None
+    redskins, sources = prefix.startswith(REDSKINS_PREFIX), prefix.startswith(SOURCES_PREFIX)
     rest = re.sub(r"^\.\d{1,3}(?![0-9A-Za-z])", "", name[len(prefix):]).lower()    # a repair: v0.10.1
     if rest[:1].isdigit():
         return None                             # v0.100 is another release
     lite = "64mb" in rest
     if rest.endswith(".2k5sources"):
-        return None if lite else SOURCES
-    if rest.endswith(".2k5patch"):
-        return LITE if lite else FULL
+        # the editable files of a repair only under SOURCES_PREFIX (v0.10's own name has none: SOFTDRINK-2K28-v0.10-...)
+        return None if lite or redskins or (not sources and rest != name[len(prefix):].lower()) else SOURCES
+    if rest.endswith(".2k5patch") and not sources:
+        return pack_key(LITE if lite else FULL, redskins)
+    return None
+
+
+def pack_repair(name: str) -> tuple[int, ...] | None:
+    """The repair a file name of ours names: ``SOFTDRINK-2K28-v0.10.2k5patch`` gives (0,), ``...-v0.10.1...`` gives (1,);
+    a name of another release gives None."""
+    prefix = _prefix(name)
+    if not name.startswith(prefix):
+        return None
+    match = re.match(r"\.(\d{1,3})(?![0-9A-Za-z])", name[len(prefix):])
+    return (int(match.group(1)) if match else 0,)
+
+
+def current_enough(key: str, name: str) -> bool:
+    """Whether the automatic install may take this file: a game pack must be ``PACK_RELEASE`` or a later repair (hotfix 81.1:
+    an older pack, listed or already downloaded, is never taken by itself), the editable files ``SOURCES_RELEASE`` or later
+    (12/31: never the v0.10 ones beside the v0.10.1 packs). A file the person chooses by hand is not limited."""
+    repair = pack_repair(name)
+    return repair is not None and repair >= _version(SOURCES_RELEASE if key == SOURCES else PACK_RELEASE)
+
+
+def _release_number(name: str) -> tuple[int, ...] | None:
+    """``SOFTDRINK 2K28 v0.10 LITE`` gives (0, 10, 0), ``v0.10.1`` gives (0, 10, 1); a name without a version gives None."""
+    match = re.search(r"\bv(\d+)\.(\d+)(?:\.(\d+))?(?![\d.])", name)
+    return tuple(int(group or 0) for group in match.groups()) if match else None
+
+
+#: The record of every released disc (Check my SOFTDRINK disc); the automatic install reads which discs are older releases.
+RELEASED_DISCS = Path(__file__).resolve().parents[2] / "data" / "nfl2k5_released_discs.json"
+
+
+#: The records (Check my SOFTDRINK disc) of the four discs this Studio's packs make, by pack key.
+CURRENT_DISC_NAMES = {FULL: f"SOFTDRINK 2K28 {PACK_RELEASE}", LITE: f"SOFTDRINK 2K28 {PACK_RELEASE} LITE",
+                      FULL_REDSKINS: f"SOFTDRINK 2K28 {PACK_RELEASE} Redskins",
+                      LITE_REDSKINS: f"SOFTDRINK 2K28 {PACK_RELEASE} Redskins LITE"}
+
+
+def _disc_records() -> list[tuple[str, str]] | None:
+    """(name, image SHA-256) of every released disc; None when the record cannot be read."""
+    try:
+        discs = json.loads(RELEASED_DISCS.read_text(encoding="utf-8")).get("discs")
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not isinstance(discs, list) or not discs:
+        return None
+    return [(str(disc.get("name", "")), disc["image_sha256"].lower()) for disc in discs
+            if isinstance(disc, dict) and isinstance(disc.get("image_sha256"), str)
+            and re.fullmatch(r"[0-9a-fA-F]{64}", disc["image_sha256"])]
+
+
+def older_disc_sums() -> dict[str, str] | None:
+    """{image SHA-256: release name} of every released disc older than ``PACK_RELEASE``; None when the record cannot be read
+    (then no game pack is taken by itself: which release it is cannot be told)."""
+    records, now = _disc_records(), _release_number(PACK_RELEASE)
+    if records is None:
+        return None
+    return {digest: name for name, digest in records if (_release_number(name) or now) < now}
+
+
+def current_disc_sums() -> dict[str, str]:
+    """{pack key: image SHA-256} of the discs this Studio's own packs make, from their records (CURRENT_DISC_NAMES). Astra:
+    a pack found on the computer is taken by itself only when it makes exactly one of these; an older pack whose disc is in
+    no record (v0.7, say) is then never taken under a new name."""
+    by_name = dict(_disc_records() or ())
+    return {key: by_name[name] for key, name in CURRENT_DISC_NAMES.items() if name in by_name}
+
+
+@dataclass(frozen=True)
+class PackFacts:
+    """What the automatic install reads of a pack file, from its manifest alone (the payload is never read)."""
+    result_sha256: str          # the disc it makes
+    redskins: bool              # made with Keep Washington Redskins
+    memory: int                 # 128 (Full) or 64 (LITE)
+
+
+_FACTS: dict[tuple[str, int, int], PackFacts] = {}
+
+
+def pack_facts(path: Path) -> PackFacts | None:
+    """The manifest facts of a pack file, or None when it cannot be read as a SOFTDRINK pack (format 3). Kept per file, size
+    and time, only when read (the Install page asks on every refresh; a file that failed is read again next time)."""
+    try:
+        info = Path(path).stat()
+    except OSError:
+        return None
+    key = (str(path), info.st_size, info.st_mtime_ns)
+    if key not in _FACTS:
+        facts = _read_facts(Path(path))
+        if facts is None:
+            return None
+        if len(_FACTS) >= 64:
+            _FACTS.clear()
+        _FACTS[key] = facts
+    return _FACTS[key]
+
+
+def _read_facts(path: Path) -> PackFacts | None:
+    """Astra (third review): read as the installer reads it, with modpack.load (the manifest fully, the ZIP's members and the
+    format's own rules; the payload itself is not read), so a copy the installer would refuse is never a candidate."""
+    from . import modpack
+    from . import nfl2k5_console_memory as memory
+    try:
+        pack = modpack.load(path)
+        document = pack.manifest.raw
+        recipe = pack.manifest.recipe
+    except Exception:  # noqa: BLE001 -- any file that can't be read this way is no candidate; the installer says why
+        return None
+    if not isinstance(document, Mapping) or document.get("format") != 3:
+        return None
+    result = document.get("result")
+    digest = result.get("sha256") if isinstance(result, Mapping) else None
+    if not (isinstance(digest, str) and re.fullmatch(r"[0-9a-fA-F]{64}", digest)):
+        return None
+    return PackFacts(digest.lower(), recipe_redskins(document.get("recipe")), memory.of(recipe))      # as edition_of reads it
+
+
+_RESULTS: dict[tuple[str, int, int], str] = {}
+
+
+def pack_result_sha256(path: Path) -> str | None:
+    """The disc a pack file makes (its manifest's result.sha256, the manifest alone), or None. This alone tells an older
+    release under a new name; a candidate the install takes by itself is also read in full (pack_facts)."""
+    import zipfile
+    from . import modpack
+    try:
+        info = Path(path).stat()
+    except OSError:
+        return None
+    key = (str(path), info.st_size, info.st_mtime_ns)
+    if key not in _RESULTS:
+        try:
+            modpack._zip_directory_guard(Path(path))
+            with zipfile.ZipFile(path) as archive:
+                member = archive.getinfo(modpack.MANIFEST_MEMBER)
+                if member.flag_bits & 1 or member.file_size > modpack.MAX_MANIFEST_BYTES:
+                    return None
+                document = json.loads(archive.read(member).decode("utf-8"))
+        except Exception:  # noqa: BLE001 -- unreadable: no answer
+            return None
+        result = document.get("result") if isinstance(document, dict) else None
+        digest = result.get("sha256") if isinstance(result, dict) else None
+        if not (isinstance(digest, str) and re.fullmatch(r"[0-9a-fA-F]{64}", digest)):
+            return None
+        if len(_RESULTS) >= 64:
+            _RESULTS.clear()
+        _RESULTS[key] = digest.lower()
+    return _RESULTS[key]
+
+
+def pack_redskins(path: Path) -> bool | None:
+    """Whether a pack file was made with Keep Washington Redskins, or None when it cannot be read as a pack."""
+    facts = pack_facts(path)
+    return facts.redskins if facts else None
+
+
+def recipe_redskins(recipe: object) -> bool:
+    """Keep Washington Redskins in a pack's recipe, read as the build reads it: from its overrides (absent: off)."""
+    overrides = recipe.get("overrides") if isinstance(recipe, Mapping) else None
+    return isinstance(overrides, Mapping) and overrides.get(REDSKINS_OPTION) is True
+
+
+def older_release_in(path: Path) -> str | None:
+    """hf811 (Astra delta review, finding 1): the older release a pack file really is, whatever its name says (its manifest's
+    result is the disc of an older release), or None."""
+    digest, older = pack_result_sha256(path), older_disc_sums()
+    return (older or {}).get(digest) if digest else None
+
+
+def wrong_variant(key: str, path: Path) -> bool:
+    """A game pack whose manifest says the other choice of Keep Washington Redskins than its key (hf811): a normal pack never
+    stands in for a Redskins one, nor the other way round."""
+    made = pack_redskins(path)
+    return key != SOURCES and made is not None and made != is_redskins(key)
+
+
+def takes_by_itself(key: str, path: Path, older: Mapping[str, str], current: Mapping[str, str]) -> bool:
+    """Whether the automatic install may take this file for ``key`` without the release page: its name is ``PACK_RELEASE``
+    or a later repair, and its manifest can be read and says it makes exactly the released disc of the key (its record), no
+    older release, the edition (64 or 128 MB) and the Redskins choice of the key."""
+    if key == SOURCES:
+        return current_enough(key, path.name)
+    facts = pack_facts(path)
+    lite = key in (LITE, LITE_REDSKINS)
+    return (facts is not None and current_enough(key, path.name) and facts.result_sha256 == current.get(key)
+            and facts.result_sha256 not in older and facts.redskins == is_redskins(key) and (facts.memory == 64) == lite)
+
+
+def local_pack(key: str, folders: Iterable[Path], size: int = 0) -> Path | None:
+    """The file of this kind already on the computer that the automatic install may take (takes_by_itself), the newest
+    first. The Install page's "Already downloaded" and obtain() use this one rule, so they always name the same file. When
+    the record of released discs can't be read, no game pack qualifies. A file the person chooses by hand is not limited."""
+    older, current = ({}, {}) if key == SOURCES else (older_disc_sums(), current_disc_sums())
+    if older is None or (key != SOURCES and key not in current):
+        return None
+    for path in existing_files(key, folders, size):
+        if takes_by_itself(key, path, older, current):
+            return path
     return None
 
 
 def expected_release(base: str = DOWNLOAD_BASE) -> Release:
-    """The release as this Studio expects it, used when GitHub's list cannot be read."""
+    """The release as this Studio expects it, used when GitHub's list cannot be read: the packs of ``PACK_RELEASE`` and the
+    editable files of ``SOURCES_RELEASE``, under the names find_release picks from the published list."""
     assets = {}
     for key, item in _FILES.items():
-        url = f"{base}{RELEASE}/{item.file_name}"
-        assets[key] = Asset(key, RELEASE, item.file_name, url, 0, "", url + ".sha256")
+        tag = SOURCES_RELEASE if key == SOURCES else PACK_RELEASE
+        url = f"{base}{tag}/{item.file_name}"
+        assets[key] = Asset(key, tag, item.file_name, url, 0, "", url + ".sha256")
     return Release(assets, listed=False, sources=(assets[SOURCES],))
 
 
@@ -253,7 +537,7 @@ def find_release(*, api: str = RELEASES_API, base: str = DOWNLOAD_BASE, opener=o
         for name, row in rows.items():
             key, url, size = file_key(name), row.get("browser_download_url"), row.get("size")
             if key is None or not isinstance(url, str) or not url.startswith(base) or not isinstance(size, int) \
-                    or not 0 < size <= MAX_BYTES:
+                    or not 0 < size <= MAX_BYTES or not current_enough(key, name):
                 continue
             digest = re.fullmatch(r"sha256:([0-9a-f]{64})", str(row.get("digest") or ""))
             sidecar = rows.get(name + ".sha256", {}).get("browser_download_url")
@@ -375,10 +659,14 @@ def download(asset: Asset, folder: Path, *, progress: ProgressSink | None = None
     progress, cancelled, folder = progress or (lambda *_a: None), cancelled or threading.Event(), Path(folder)
     wanted = published_sha256(asset, opener=opener)
     target = folder / asset.name
-    if target.is_file():
-        if (not asset.size or target.stat().st_size == asset.size) and \
+    try:
+        there = target.is_file()
+        if there and (not asset.size or target.stat().st_size == asset.size) and \
                 _hash(target, cancelled, progress, "Checking the file you already have").hexdigest() == wanted:
             return target
+    except OSError:
+        there = True                            # Astra: a copy that can't be read (in use, no access) stays; a new one comes
+    if there:
         target = _unused(folder, asset.name)    # somebody's other file of that name stays as it is
     part = part_path(folder, asset.name)
     state = part.with_name(part.name + ".json")
@@ -524,14 +812,28 @@ def check_file(path: Path, asset: Asset, *, progress: ProgressSink | None = None
                  ).hexdigest() == wanted
 
 
+def _not_older(key: str, bundle: Mapping | None, path: Path, asset: Asset) -> Path:
+    """hf811 (Astra delta review, finding 1): the published file of the list, refused if it makes an older release's disc
+    or the other Redskins choice."""
+    older = None if bundle or key == SOURCES else older_release_in(path)
+    if older:
+        raise PackError(f"{asset.name} on the release page makes the disc of {older}, not of {PACK_RELEASE}. Nothing was "
+                        "installed. Please tell us on the Discord.")
+    if not bundle and wrong_variant(key, path):
+        raise PackError(f"{asset.name} on the release page makes a disc {'without' if is_redskins(key) else 'with'} the "
+                        "Washington Redskins. Nothing was installed. Please tell us on the Discord.")
+    return path
+
+
 def obtain(key: str, folder: Path, *, folders: Iterable[Path] = (), release: Release | None = None,
            bundle: Mapping | None = None, progress: ProgressSink | None = None, cancelled: threading.Event | None = None,
            find=find_release, opener=open_url, waits=RETRY_WAITS) -> tuple[Path, bool]:
     """The file for ``key`` and whether it was checked against the release page.
 
-    A file already in ``folders`` is used when it is the published one.  Without a connection such a file is used too
-    (unchecked: the installer still checks every file inside the pack).  ``bundle`` names the exact editable files a
-    pack belongs to.
+    A file already in ``folders`` is used when it is the published one.  Without a connection, or when the list lacks this
+    edition, the file local_pack() names is used (unchecked: the installer still checks every file inside the pack); never a
+    game pack older than ``PACK_RELEASE``, by name or by the disc it makes: then the error of the lookup is shown.
+    ``bundle`` names the exact editable files a pack belongs to.
     """
     progress, cancelled = progress or (lambda *_a: None), cancelled or threading.Event()
     places = [Path(folder), *folders]
@@ -540,15 +842,27 @@ def obtain(key: str, folder: Path, *, folders: Iterable[Path] = (), release: Rel
         release = release or find(opener=opener)
         asset = release.sources_for(bundle) if bundle else release.assets.get(key)
         if asset is None:
-            raise PackError(f"{_FILES[key].label} is not available yet on the release page: {RELEASE_PAGE}")
+            local = None if bundle or key == SOURCES else local_pack(key, places)
+            if local is not None:       # hf811 (Astra delta 2): the list lacks this edition; the page offers this file too
+                return local, False
+            raise PackError(f"{_FILES[key].label} is not available yet on the release page: {SOURCES_PAGE if bundle or key == SOURCES else RELEASE_PAGE}")
         for path in existing_files(key, places, asset.size):
-            if check_file(path, asset, progress=progress, cancelled=cancelled, opener=opener):
-                return path, True
-        return download(asset, Path(folder), progress=progress, cancelled=cancelled, opener=opener, waits=waits), True
+            try:
+                same = check_file(path, asset, progress=progress, cancelled=cancelled, opener=opener)
+            except OSError:
+                continue                    # Astra: a copy that can't be read (in use, no access) is no candidate
+            if same:
+                return _not_older(key, bundle, path, asset), True
+        path = download(asset, Path(folder), progress=progress, cancelled=cancelled, opener=opener, waits=waits)
+        return _not_older(key, bundle, path, asset), True
     except PackCancelled:
         raise
     except PackError:
         size = bundle.get("size", 0) if bundle else 0
-        for path in existing_files(key, places, size) if release is None else ():
-            return path, False
+        if release is None:
+            # never an older game pack (hotfix 81.1), not even renamed (Astra delta review, finding 1): else the real error
+            local = (next((p for p in existing_files(key, places, size) if current_enough(key, p.name)), None) if bundle
+                     else local_pack(key, places, size))
+            if local is not None:
+                return local, False
         raise

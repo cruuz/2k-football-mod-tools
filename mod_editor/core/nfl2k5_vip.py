@@ -21,7 +21,7 @@ from . import nfl2k5_playbook_lint as lint
 from . import nfl2k5_play_library as library
 from . import nfl2k5_play_codec as codec
 from . import nfl2k5_coach_diversity as diversity
-from .nfl2k5_save_writer import derive_sig_key, sign_save, verify_extra
+from .nfl2k5_save_writer import derive_sig_key, sign_save, stored_sig_key
 
 SIZE, PRIMARY_SIZE, CONTEXT = 0x50F0, 0x1278, 0x2F1C
 OFFENSE, POOLS, POOL_SIZE, RECORD_SIZE = 0x3C, 20, 0x80, 14
@@ -1021,11 +1021,23 @@ def build_coach(template: VipSave, resource: bytes, tendency: dict, name: str, b
     return result, receipt
 
 
-def load_signed(folder: Path, xbe: bytes) -> VipSave:
+def load_signed_with_key(folder: Path, xbe: bytes) -> tuple[VipSave, bytes]:
+    """The profile and the key its EXTRA was made with: the game's, or xbased's (hf811), from one read of each file;
+    refuses when neither verifies."""
     require((folder / "TYPE").read_bytes() == b"U\0S\0R\0\0\0", "Save TYPE is not USR")
     payload, extra = (folder / "SAVEGAME.DAT").read_bytes(), (folder / "EXTRA").read_bytes()
-    require(verify_extra(derive_sig_key(xbe), payload, extra), "USR EXTRA signature does not verify")
-    return VipSave.decode(payload)
+    key = stored_sig_key(derive_sig_key(xbe), payload, extra)
+    require(key is not None, "USR EXTRA signature does not verify")
+    return VipSave.decode(payload), key
+
+
+def stored_key(folder: Path, xbe: bytes) -> bytes:
+    """The key a USR folder's EXTRA was made with (``load_signed_with_key``)."""
+    return load_signed_with_key(folder, xbe)[1]
+
+
+def load_signed(folder: Path, xbe: bytes) -> VipSave:
+    return load_signed_with_key(folder, xbe)[0]
 
 
 def executable_compatibility(xbe: bytes) -> dict:
@@ -1041,14 +1053,16 @@ def executable_compatibility(xbe: bytes) -> dict:
                 playbook_pair=pairing, requirement="Same offense/defense book; paired sides bypass VIP playback")
 
 
-def write_signed(folder: Path, value: VipSave, xbe: bytes) -> None:
-    """Fresh directory only. Caller supplies template and executable locally."""
+def write_signed(folder: Path, value: VipSave, xbe: bytes, *, key: bytes | None = None) -> None:
+    """Fresh directory only. Caller supplies template and executable locally. ``key``: the template's (``stored_key``),
+    so a profile made from an xbased template is signed for xbased; the game's key when None."""
     folder.mkdir(parents=False, exist_ok=False)
-    key = derive_sig_key(xbe)
+    key = derive_sig_key(xbe) if key is None else key
     extra = sign_save(key, value.payload)
     files = {"SAVEGAME.DAT": value.payload, "EXTRA": extra, "TYPE": b"U\0S\0R\0\0\0",
              "SaveMeta.xbx": b"\xff\xfe" + ("Name=" + value.name + "\r\n").encode("utf-16le")}
     for name, content in files.items():
         with (folder / name).open("xb") as handle:
             handle.write(content)
-    require(load_signed(folder, xbe).payload == value.payload, "Written USR did not verify")
+    written, written_key = load_signed_with_key(folder, xbe)
+    require(written.payload == value.payload and written_key == key, "Written USR did not verify")

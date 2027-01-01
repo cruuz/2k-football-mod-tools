@@ -91,56 +91,17 @@ STANDARD_SOURCES = Path(os.environ.get("NFL2K5_B81_STANDARD_SOURCES", "") or "mi
 # young-QB growth values. Round 2 (12/03 N3 + the college audit) regenerated them once more: the reviewed halfback
 # consistency map is now applied to the 40 best club halfbacks, and eight college labels wider than the 20-character
 # retail ceiling take their short form (University of British Columbia -> British Columbia, ...).
-RELEASE_ROSTERS = {128: ("roster-edits-b81-refresh-20261226.json",
-                         "392f8bb873a387c9f1d60a3846afa515f982d4fb560577f09d01cc8365aaeced"),
-                   64: ("roster-edits-b81-refresh-20261224-retail-capacity-64mb.json",
-                        "226130102d0a9863cc0ea5d0d8613839a43ec882882cdc88eb824cbc5187d5d9")}
-# The Lite version has the rosters of December 24. Its document is made from this 128 MB document and from no later one.
-LITE_FULL = ("roster-edits-b81-refresh-20261224.json",
-             "e681f6eeff6cab1095ab3e61f0a82f2e9a08ab07c97e99007bbdf553e1f08b8a")
+RELEASE_ROSTERS = {128: ("roster-edits-b81-refresh-20261231.json",
+                         "5d8f9ef47a4fc628302dc6c7c7cae969c533d090ddd3a8ede18330568d3aeb82"),
+                   64: ("roster-edits-b81-refresh-20261231-retail-capacity-64mb.json",
+                        "ba73c3af1468a5c31ff65eaf0ed5dc9cc2461548211dd91899d54532eac438dc")}
+# The Lite version has the rosters of December 31 (hotfix 81.1). Its document is made from the 128 MB document of that day as it
+# was before the bonus shares (the 64 MB contract import refuses shares of men the fit leaves out; Lite never had them), with
+# the same ratings; that file is not staged: NFL2K5_B81_LITE_FULL names it.
+LITE_FULL = ("roster-edits-b81-refresh-20261231-before-bonus.json",
+             "0cd37250934804631d88f9c3b561cdd01efb8485d541d6eae4f91557811be59b")
 # (club, name) of every man who joined a club of the 128 MB version after that day: Lite does not have him.
-ONLY_IN_FULL = (
-    ("ARI", "Trey Benson"),
-    ("BAL", "David Olajiga"),
-    ("BAL", "Kaimon Rucker"),
-    ("BAL", "Michael Jordan"),
-    ("BUF", "Shaq Thompson"),
-    ("BUF", "Tre'Davious White"),
-    ("CAR", "Brady Christensen"),
-    ("CAR", "Chris Brazzell"),
-    ("CLE", "KT Leveston"),
-    ("CLE", "Kalia Davis"),
-    ("DET", "Avonte Maddox"),
-    ("GB", "Luke Musgrave"),
-    ("GB", "Mazi Smith"),
-    ("HOU", "Dylan Horton"),
-    ("HOU", "Jayden Higgins"),
-    ("IND", "Micheal Clemons"),
-    ("IND", "Zion Logue"),
-    ("JAX", "Geron Christian"),
-    ("LV", "Keyron Crawford"),
-    ("MIA", "Alan Herron"),
-    ("MIA", "Ronnie Harrison"),
-    ("MIN", "Jamal Adams"),
-    ("NE", "Jack Westover"),
-    ("NE", "Julian Hill"),
-    ("NO", "Dillon Radunz"),
-    ("NO", "Mason Tipton"),
-    ("NYG", "Calvin Austin"),
-    ("NYG", "Korie Black"),
-    ("NYJ", "Sterling Shepard"),
-    ("PHI", "Keyshawn James-Newby"),
-    ("PHI", "Zion Wilson"),
-    ("SEA", "Bud Clark"),
-    ("SEA", "Nick Mullens"),
-    ("SEA", "Terrion Arnold"),
-    ("SF", "De'Zhaun Stribling"),
-    ("SF", "Jake Tonges"),
-    ("SF", "Ricky Pearsall"),
-    ("SF", "Sam Okuayinonu"),
-    ("TB", "Craig Reynolds"),
-    ("TEN", "Jaylen Harrell"),
-)
+ONLY_IN_FULL = ()
 
 
 @unittest.skipUnless((STANDARD_SOURCES / "recipe.json").is_file(), "private release sources absent: NFL2K5_B81_STANDARD_SOURCES")
@@ -155,13 +116,13 @@ class ReleaseSourcesRosterTests(unittest.TestCase):
                 for document in ("recipe.json", "assets/documents/frozen-recipe.json"):
                     overrides = json.loads((root / document).read_text(encoding="utf-8"))["overrides"]
                     self.assertTrue(overrides["roster_edits"].endswith("_" + name), document)
-                    self.assertIn({128: "Roster frozen December 26, 2026.", 64: "Roster frozen December 24, 2026."}[memory], overrides["notes"])
+                    self.assertIn("Roster frozen December 31, 2026.", overrides["notes"])
                 built = json.loads((root / "SOFTDRINK-build-recipe.json").read_text(encoding="utf-8"))["overrides"]
                 path = Path(built["roster_edits"])
                 self.assertEqual(path.parent, root / "assets/files")
                 self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), digest)
                 plan = json.loads(path.read_text(encoding="utf-8"))["roster_refresh"]
-                self.assertEqual(plan["as_of"], {128: "2026-12-26", 64: "2026-12-24"}[memory])
+                self.assertEqual(plan["as_of"], {128: "2026-12-31", 64: "2026-12-31"}[memory])
                 cousins = next(r for r in plan["players"] if r.get("gsis_id") == "00-0029604")
                 self.assertEqual((cousins["team"], cousins["status"]), ("MIN", "ACT"))
                 minnesota = next(t for t in plan["teams"] if t["team"] == "MIN")
@@ -292,7 +253,7 @@ class ReleaseRosterCapacityTests(unittest.TestCase):
         self.assertEqual(receipt["injured_reserve"]["to_free_agents"], 0)
         # b81 wam-guards (12/06): 162 + Mike Onwenu (NE, IR since before the 11/03 pull; no record until then);
         # b81 ir-players (12/06): + the 24 injured-reserve starters the capacity allows
-        self.assertEqual(receipt["injured_reserve"]["rejoined"], 245)   # the 12/24 injuries
+        self.assertEqual(receipt["injured_reserve"]["rejoined"], 267)   # the 12/31 injuries
         # RO2: replay is byte-for-byte idempotent (0 pbp_id or field drift on pass 2)
         self.assertEqual(refresh.apply_body(out, document["roster_refresh"])[0], out)
         # RO3: all 170 long-tail free agents and every listed real portrait resolve cleanly

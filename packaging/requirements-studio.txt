@@ -8,3 +8,4 @@ numpy==1.26.4; python_version < "3.13"
 numpy==2.3.5; python_version >= "3.13"
 capstone==5.0.7
 unicorn==2.1.4
+certifi==2026.11.20

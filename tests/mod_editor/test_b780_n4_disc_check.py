@@ -155,6 +155,11 @@ class DiscCheckTests(unittest.TestCase):
             # step added the final release's entry (--make-entry on the release disc)
             "SOFTDRINK 2K28 v0.10",
             "SOFTDRINK 2K28 v0.10 LITE",
+            # hotfix 81.1: the v0.10.1 release step added its four records
+            "SOFTDRINK 2K28 v0.10.1",
+            "SOFTDRINK 2K28 v0.10.1 LITE",
+            "SOFTDRINK 2K28 v0.10.1 Redskins",
+            "SOFTDRINK 2K28 v0.10.1 Redskins LITE",
         ]
         by_name = {record["name"]: record for record in catalog}
         self.assertEqual(len({by_name[name]["image_sha256"] for name in editions}), len(editions))

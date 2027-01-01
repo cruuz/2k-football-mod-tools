@@ -71,14 +71,14 @@ V09_SOURCES_64 = STANDARD_SOURCES.parent / "v09-sources-64"
 # the three 128 MB documents, nothing else changed; regenerate the pins with the folder, never by hand).
 STAGED_SHA256 = {
     128: {
-        "recipe.json": "ffa9fa615cb6746fc673d326c6b109817f93840dd4222b2da936ca1d93b1c8d6",
-        "assets/documents/frozen-recipe.json": "cadc5cf138bf24b0e2c2d190552f0a58fdf3708540b28fc50c733c64506127e2",
-        "SOFTDRINK-build-recipe.json": "1ee9a314d783b2deeb846f1c732ac36b17c0670f5e3cc2caa06ef6f8e8d5063f",
+        "recipe.json": "a780d67493edf6bcf05d7f75f558910d3efe319a824f3782f11f23e191180130",
+        "assets/documents/frozen-recipe.json": "5f0b168fdbd8fd2380b3c6bee55e4c9cac43584cb85845b912952300bee00e49",
+        "SOFTDRINK-build-recipe.json": "029cdb91680de2f4e4fc31568a8df259ca2a7f1920eb0b92f72e06fd5f4dd43d",
     },
-    64: {   # unchanged by #43 (ruling 1): the v0.10 64 MB documents as staged
-        "recipe.json": "9bb478d9ce6cb333374b2fe251897a2091ed8b0011b4e70c54f7167373522db0",
-        "assets/documents/frozen-recipe.json": "b1a5749b5469daf40b4b0c8df1a9baf4ddf0b7cd101764c0b7a21f35cbd8a2e8",
-        "SOFTDRINK-build-recipe.json": "b2bf694a94412e4c54dd65e546364d8280aa29d24556895643f5357baf157152",
+    64: {   # hotfix 81.1: the roster document of 12/31
+        "recipe.json": "3d55516e76468254971190a51962c1816849c18ea4081234c30470e64a56af61",
+        "assets/documents/frozen-recipe.json": "5281d73e04dcd672573a96bd770d14ebfd4fa8296b5b80946539288863957b46",
+        "SOFTDRINK-build-recipe.json": "48bc33620a31c4a7bfbec51a04d9dd5a6d1a6d60aa472852af9f0e040cd2069b",
     },
 }
 

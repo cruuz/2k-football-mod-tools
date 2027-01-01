@@ -47,8 +47,8 @@ class SprintTests(unittest.TestCase):
                     outputs[name] = (m.rating, m.normal_speed(), *m.enter_burst(), m.sprint_rate())
                     self.assertGreater(outputs[name][2], 1)
                     self.assertGreater(outputs[name][4], 0)
-                    if name in ('fresh', 'repaired'):
-                        self.assertEqual(meter, 0)
+                    if name in ('fresh', 'repaired'):  # hf811: a tap shows the human ring's short blip
+                        self.assertTrue(0 < meter < abilities.HUMAN_METER_CAP)
             self.assertTrue(all(v == outputs['retail'] for v in outputs.values()), outputs)
 
     def test_cpu_sprint_both_teams_and_roles_is_retail(self):
@@ -69,6 +69,10 @@ class SprintTests(unittest.TestCase):
                     decoded = [m.frame(True)[0] for _ in range(90)]
                     self.assertEqual(decoded, [0x16] + [0] * 89)
                     allowed = name == 'retail' or star or (name == 'shipped' and not carrier)
+                    if name == 'fresh' and not allowed:  # hf811: the human ring fills up to its cap, never full
+                        self.assertTrue(abilities.HUMAN_METER_CAP <= m.number(m.S + 0x44) < 1)
+                        self.assertEqual(m.read(m.S + 0x90) & 3, 2)
+                        continue
                     self.assertEqual(m.number(m.S + 0x44), 1 if allowed else 0)
                     self.assertEqual(m.read(m.S + 0x90) & 3, 3 if allowed else 0)
 

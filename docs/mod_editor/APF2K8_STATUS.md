@@ -1,6 +1,10 @@
 # APF 2K8 Mod Studio: Status
 
-> **Product identity (source/UI): `0.1.0-alpha.112`.** Historical sealed packages below retain prior alpha numbers.
+> **Product identity (source/UI): `0.1.0-alpha.113`.** Historical sealed packages below retain prior alpha numbers.
+
+## 0.1.0-alpha.113: beta 81.1 (2026-12-31)
+
+No changes of its own; released with 2K5 Mod Studio RC117 (hotfix beta 81.1).
 
 ## 0.1.0-alpha.112: beta 81 (2026-12-28)
 

@@ -466,6 +466,31 @@ class Site:
         return len(self.patched)
 
 
+# hf811 sign cap (reported 12/31: after a release the roster still counted as full). FUN_002B8310, the
+# main game's Roster Management move/sign, checks the team's room at 0x2B8338 and then takes the player from his old
+# team or the free-agent list before it appends him through 0xC3EE0, whose answer it ignores. Retail checks
+# active + 1 <= 54; v0.10 made that a flat 53, which outside a league (a Full club's list still holds its injured reserve
+# men, 55 to 65) and in a league's off-season (IR men back, rookies in) refused every sign, also after a release. The
+# check now asks the owner's own ps_room (the rule ps_append enforces: 53 in a league's regular season, stage 8 on, else
+# the physical room of 65 slots less the practice-squad reserves), so it refuses exactly what the append would refuse and
+# in-season franchise signing stays as it was. The Fantasy Draft's limits (0x36ED17, 0x36F844, 0x36F9AC, 0x36FC15,
+# 0x36FC39, 0x36FD53) stay at 53: a fantasy draft still fills a club to 53.
+MOVE_ROOM_VA = 0x2B8338
+MOVE_ROOM_RETAIL = bytes.fromhex('0fb6961c010000' '42' '83fa36' '7e26')   # movzx edx,[esi+0x11c] / inc edx / cmp edx,54 / jle
+MOVE_ROOM_V010 = bytes.fromhex('0fb6961c010000' '42' '83fa35' '7e26')     # the same with 53 (v0.10 and its previews)
+MOVE_ROOM_OK = 0x2B836B
+
+
+def _move_room_code() -> bytes:
+    at = MOVE_ROOM_VA
+    code = bytes.fromhex('8bce')                                                          # mov ecx, esi (the team)
+    code += b'\xe8' + struct.pack('<i', SYMBOLS['ps_room'] - (at + len(code) + 5))       # call ps_room
+    code += bytes.fromhex('85c0')                                                         # test eax, eax
+    code += b'\x75' + struct.pack('<b', MOVE_ROOM_OK - (at + len(code) + 2))             # jne the move
+    code += b'\x90' * (len(MOVE_ROOM_RETAIL) - len(code))                                 # the refusal follows
+    return code
+
+
 def _branch(va: int, target: str, retail: str, *, call: bool = False) -> Site:
     pin = bytes.fromhex(retail)
     code = bytes((0xE8 if call else 0xE9,)) + struct.pack('<i', SYMBOLS[target] - va - 5)
@@ -506,7 +531,7 @@ def sites() -> tuple[Site, ...]:
         Site('season_limit_message', 0xE892B6, '53'.encode('utf-16-le'), '54'.encode('utf-16-le')),
         Site('phase_season_limit', 0x247AFE, bytes.fromhex('83e1f4'), bytes.fromhex('83e1f5')),
         Site('human_auto_cut_limit', 0x2BFD8C, bytes.fromhex('ba35000000'), bytes.fromhex('ba36000000')),
-        Site('move_team_limit', 0x2B8340, bytes.fromhex('83fa35'), bytes.fromhex('83fa36')),
+        Site('move_team_room', MOVE_ROOM_VA, _move_room_code(), MOVE_ROOM_RETAIL),
         Site('sign_limit_a', 0x36F844, bytes.fromhex('80bf1c01000035'), bytes.fromhex('80bf1c01000036')),
         Site('sign_limit_b', 0x36F9AC, bytes.fromhex('80bf1c01000035'), bytes.fromhex('80bf1c01000036')),
         Site('sign_limit_c', 0x36FC15, bytes.fromhex('80b81c01000035'), bytes.fromhex('80b81c01000036')),
@@ -541,6 +566,11 @@ def _state(payload: bytes, site: Site, sections) -> str:
     return 'retail' if hashlib.sha256(got).hexdigest() == site.digest else 'foreign'
 
 
+def _move_room_is_v010(xbe: bytes, sections) -> bool:
+    off = _offset(xbe, MOVE_ROOM_VA, sections)
+    return xbe[off:off + len(MOVE_ROOM_V010)] == MOVE_ROOM_V010
+
+
 def _standalone_status(xbe: bytes) -> str:
     """retail/applied/foreign; partial patches and malformed images fail closed."""
     try:
@@ -551,7 +581,9 @@ def _standalone_status(xbe: bytes) -> str:
         # detour on an otherwise retail executable is still a partial patch.
         cut = next(site for site in sites() if site.va == 0x2BFA6E)
         cut_state = _state(xbe, cut, sections)
-        states = {_state(xbe, site, sections) for site in sites() if site.va != cut.va}
+        # hf811: a v0.10 executable's flat 53 move check is the applied owner of before the room check (apply upgrades it)
+        states = {'applied' if site.va == MOVE_ROOM_VA and _move_room_is_v010(xbe, sections) else
+                  _state(xbe, site, sections) for site in sites() if site.va != cut.va}
         if len(states) != 1 or cut_state == 'foreign':
             return 'foreign'
         state = states.pop()
@@ -601,19 +633,26 @@ def apply(xbe: bytes) -> tuple[bytes, dict[str, object]]:
         'changed_bytes': 0, 'sections_repinned': []}
     if state == 'applied':
         cut = next(site for site in sites() if site.va == 0x2BFA6E)
+        move = next(site for site in sites() if site.va == MOVE_ROOM_VA)
         sections = _sections(xbe)
-        off = _offset(xbe, cut.va, sections)
-        if xbe[off:off + cut.size] == cut.retail:
-            return bytes(xbe), receipt
         out = bytearray(xbe)
-        out[off:off + cut.size] = cut.retail
-        section = _section_for_offset(sections, off)
-        at = section.header_offset + 36
-        out[at:at + 20] = section_digest(out, section)
+        touched = []
+        # a hash-pinned v0.4 retirement image keeps its bytes but for the cut (its hash is what recognizes it)
+        normalize = ((cut, cut.retail),) if is_v04_retirement(xbe) else ((cut, cut.retail), (move, move.patched))
+        for site, wanted in normalize:
+            off = _offset(xbe, site.va, sections)
+            if xbe[off:off + site.size] != wanted:
+                out[off:off + site.size] = wanted
+                touched.append(_section_for_offset(sections, off))
+        if not touched:
+            return bytes(xbe), receipt
+        for section in {section.index: section for section in touched}.values():
+            at = section.header_offset + 36
+            out[at:at + 20] = section_digest(out, section)
         result = bytes(out)
         _require(retirement_status(result) == 'applied', 'reserve compatibility postcondition failed')
         receipt['changed_bytes'] = sum(a != b for a, b in zip(xbe, result))
-        receipt['sections_repinned'] = [section.index] if result != xbe else []
+        receipt['sections_repinned'] = sorted({section.index for section in touched})
         return result, receipt
     from . import nfl2k5_roster_fill_composition as composition
     shared = composition.installation_edits(xbe, "squad")

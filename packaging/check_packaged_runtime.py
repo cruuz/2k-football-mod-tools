@@ -25,9 +25,9 @@ except ImportError:
 
 # Required even when an optional callback's import is not reached by the scan.
 # Include QtWidgets to load Qt's binary DLLs, rather than its namespace shim.
-RUNTIME_IMPORTS = ('PyQt5.QtWidgets', 'PIL.Image', 'numpy', 'capstone', 'unicorn')
+RUNTIME_IMPORTS = ('PyQt5.QtWidgets', 'PIL.Image', 'numpy', 'capstone', 'unicorn', 'certifi')   # hf811 S2: certifi
 REQUIREMENT_IMPORTS = {'pyqt5': 'PyQt5.QtWidgets', 'pillow': 'PIL.Image',
-                       'numpy': 'numpy', 'capstone': 'capstone', 'unicorn': 'unicorn'}
+                       'numpy': 'numpy', 'capstone': 'capstone', 'unicorn': 'unicorn', 'certifi': 'certifi'}
 
 
 def declared_imports(app: Path) -> set[str]:

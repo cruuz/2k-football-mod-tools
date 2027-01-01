@@ -22,7 +22,7 @@ from PyQt5.QtWidgets import QApplication, QFileDialog, QScrollArea  # noqa: E402
 from mod_editor.core import modpack, softdrink_pack as sp  # noqa: E402
 from mod_editor.gui import home_qt, softdrink_setup_qt as setup_qt  # noqa: E402
 from test_b81_player_pack_split import SplitFixture  # noqa: E402
-from test_softdrink_pack import FakeRelease  # noqa: E402
+from test_softdrink_pack import REPAIR_DISC as REPAIR, V010_DISC, V010_LITE_DISC, FakeRelease, pack_making  # noqa: E402
 
 APP = QApplication.instance() or QApplication([])
 
@@ -48,6 +48,11 @@ class SetupCase(SplitFixture, unittest.TestCase):
         self.base = self.pack.parent / "base.iso"
         self.page = home_qt.HomePage()
         self.setup = setup_qt.SoftdrinkSetup(self.page, folder=self.downloads, find=self.release.find)
+        # the fixture's packs all make built.iso: it stands for the four v0.10.1 records here
+        made = modpack.load(self.player).manifest.raw["result"]["sha256"]
+        current = mock.patch.object(sp, "current_disc_sums", return_value={key: made for key in sp.CURRENT_DISC_NAMES})
+        current.start()
+        self.addCleanup(current.stop)
         self.addCleanup(APP.processEvents)
         self.addCleanup(self.page.deleteLater)
         # the made-up base image is no NFL 2K5 disc; what the check of a chosen file says is tested with the Share page
@@ -138,6 +143,24 @@ class Install(SetupCase):
         self.begin()
         wait(lambda: not self.setup._asking)
         self.assertIn("No connection", self.page.choose_problem.text())
+
+    def test_without_a_connection_an_older_pack_is_not_offered(self):
+        """hf811 (Astra review of the pack floor, note 3): the page's "Already downloaded" follows the install's own floor. With
+        only the v0.10 pack in the folder it offers nothing and shows the lookup error; since the delta fixes a file is judged by
+        what is inside it, so bytes under the v0.10.1 name that are no pack of this release are not offered either (a real
+        v0.10.1 pack is: test_the_variant_counts_in_already_downloaded)."""
+        self.assertNotEqual(sp.PACK_RELEASE, sp.RELEASE, "this case needs PACK_RELEASE to be a repair")
+
+        def offline(**_options):
+            raise sp.PackError("No connection to GitHub. Check your internet connection.")
+        self.setup._find = offline
+        (self.downloads / f"SOFTDRINK-2K28-{sp.RELEASE}.2k5patch").write_bytes(b"an older pack")
+        self.begin()
+        wait(lambda: not self.setup._asking)
+        self.assertIsNone(self.setup._on_disk())
+        self.assertIn("No connection", self.page.choose_problem.text())
+        (self.downloads / sp.EDITIONS[sp.FULL].file_name).write_bytes(b"no pack")
+        self.assertIsNone(self.setup._on_disk())
 
     def test_a_damaged_download_makes_no_disc_and_can_be_tried_again(self):
         self.publish()
@@ -245,6 +268,274 @@ class Install(SetupCase):
         self.assertIn("its own file name", self.page.choose_problem.text())
 
 
+
+def player_with(case, name, **overrides):
+    """The fixture's player pack made again with other options in its recipe (console_memory=64 for LITE,
+    keep_washington_redskins=True for the Redskins): a real pack the installer applies."""
+    from mod_editor.core import modpack_files as files
+    folder = case.pack.parent
+    out = folder / name
+    files.export(folder / "base.iso", folder / "built.iso", out, name="SOFTDRINK 2K28", source_assets=case.kept,
+                 recipe={**case.recipe, "overrides": {**(case.recipe.get("overrides") or {}), **overrides}},
+                 require_retail=False)
+    return out
+
+
+class LocalPackAgrees(SetupCase):
+    """hf811 (Astra delta review, findings 1 and 2): what the page says is already downloaded is what the install takes; a
+    renamed older pack is never offered, and an edition the list lacks is offered when its correct file is here."""
+    OLD_LITE = f"SOFTDRINK-2K28-{sp.RELEASE}-LITE-64MB.2k5patch"
+    LITE_NAME = sp.EDITIONS[sp.LITE].file_name
+
+    def list_only_the_old_lite(self):
+        self.publish()
+        self.release.add(sp.RELEASE, self.OLD_LITE, pack_making(V010_LITE_DISC, memory=64))
+
+    def test_lite_missing_from_the_list_installs_from_the_correct_local_file(self):
+        self.list_only_the_old_lite()
+        (self.downloads / self.LITE_NAME).write_bytes(player_with(self, "lite.2k5patch", console_memory=64).read_bytes())
+        self.setup.edition = sp.LITE            # chosen while the list was still being read
+        self.begin()
+        wait(lambda: self.setup.release)
+        self.assertFalse(self.setup.release.available(sp.LITE))
+        self.assertTrue(self.page.edition_buttons[sp.LITE].isEnabled())
+        self.assertIn("Already downloaded", self.page.edition_notes[sp.LITE].text())
+        self.assertIn(f"Already downloaded: {self.LITE_NAME}", self.page.download_value.text())
+        self.assertEqual(self.page.start_button.text(), "Install")
+        self.assertTrue(self.page.start_button.isEnabled())
+        done = []
+        self.setup.disc_ready.connect(done.append)
+        self.page.start_button.click()
+        wait(lambda: not self.setup.busy)
+        self.assertEqual(self.face(), "ready", self.page.choose_problem.text())
+        self.assertEqual(done[0]["pack_path"], str(self.downloads / self.LITE_NAME))
+        self.assertEqual(self.release.downloads(), [])
+
+    def test_a_renamed_old_lite_is_not_offered(self):
+        self.list_only_the_old_lite()
+        (self.downloads / self.LITE_NAME).write_bytes(pack_making(V010_LITE_DISC, memory=64))
+        self.setup.edition = sp.LITE
+        self.begin()
+        wait(lambda: self.setup.release)
+        self.assertNotIn("Already downloaded", self.page.download_value.text())
+        self.assertFalse(self.page.edition_buttons[sp.LITE].isEnabled())
+        self.assertIn("Not available yet", self.page.edition_notes[sp.LITE].text())
+        self.assertFalse(self.page.start_button.isEnabled())
+        self.assertIn("not on the release page yet", self.page.choose_problem.text())
+
+    def test_offline_a_renamed_old_full_is_not_offered(self):
+        def offline(**_options):
+            raise sp.PackError("No connection to GitHub. Check your internet connection.")
+        self.setup._find = offline
+        (self.downloads / sp.EDITIONS[sp.FULL].file_name).write_bytes(pack_making(V010_DISC))
+        self.begin()
+        wait(lambda: not self.setup._asking)
+        self.assertIsNone(self.setup._on_disk())
+        self.assertNotIn("Already downloaded", self.page.download_value.text())
+        self.assertEqual(self.page.start_button.text(), "Download and install")
+
+
+
+class RedskinsBox(SetupCase):
+    """hf811 (12/31): with Keep Washington Redskins ticked, the main button makes the Redskins disc. The box under the editions picks the Redskins pack of the edition; off, nothing changes."""
+    FULL_R = sp.file_of(sp.FULL_REDSKINS).file_name
+    LITE_R = sp.file_of(sp.LITE_REDSKINS).file_name
+
+    def setUp(self):
+        super().setUp()
+        self.redskins_player = player_with(self, "redskins-pack.2k5patch", keep_washington_redskins=True)
+
+    def publish_all(self):
+        self.publish()                                          # the normal Full, as the other tests
+        self.release.add(sp.RELEASE, self.FULL_R, self.redskins_player.read_bytes())
+        self.release.add(sp.RELEASE, sp.EDITIONS[sp.LITE].file_name, pack_making(REPAIR, b"normal lite", memory=64))
+        self.release.add(sp.RELEASE, self.LITE_R, pack_making(REPAIR, b"redskins lite", redskins=True, memory=64))
+
+    def test_the_box_is_off_and_sits_under_the_editions(self):
+        self.publish_all()
+        self.begin()
+        wait(lambda: self.setup.release)
+        box = self.page.redskins_box
+        self.assertFalse(box.isChecked())
+        self.assertTrue(box.isEnabled())
+        self.assertIs(box.parentWidget(), self.page.edition_buttons[sp.LITE].parentWidget())
+        self.assertIn("Redskins name and logo", self.page.redskins_help.text())
+        self.assertEqual(self.setup._asset().name, sp.EDITIONS[sp.FULL].file_name)       # off: the normal pack, as before
+        self.assertNotIn("Redskins", self.page.download_value.text())
+
+    def test_the_box_picks_the_redskins_pack_of_each_edition(self):
+        self.publish_all()
+        self.begin()
+        wait(lambda: self.setup.release)
+        self.page.redskins_box.setChecked(True)
+        self.assertEqual(self.setup._asset().name, self.FULL_R)
+        self.page.edition_buttons[sp.LITE].setChecked(True)
+        self.assertEqual(self.setup._asset().name, self.LITE_R)
+        self.assertIn("original game", self.page.redskins_help.text())
+        self.page.redskins_box.setChecked(False)
+        self.assertEqual(self.setup._asset().name, sp.EDITIONS[sp.LITE].file_name)
+        self.page.edition_buttons[sp.FULL].setChecked(True)
+        self.assertEqual(self.setup._asset().name, sp.EDITIONS[sp.FULL].file_name)
+
+    def test_the_main_button_makes_the_redskins_and_the_page_says_so(self):
+        self.publish_all()
+        self.begin()
+        wait(lambda: self.setup.release)
+        self.page.redskins_box.setChecked(True)
+        done = []
+        self.setup.disc_ready.connect(done.append)
+        self.page.start_button.click()
+        wait(lambda: not self.setup.busy)
+        self.assertEqual(self.face(), "ready", self.page.choose_problem.text())
+        self.assertEqual(Path(done[0]["pack_path"]).name, self.FULL_R)
+        self.assertTrue(done[0]["pack_redskins"])
+        self.assertIn("With the Washington Redskins", self.page.ready_path.text())
+        self.assertIn(f"Made from {self.FULL_R}: SOFTDRINK 2K28 Full with the Washington Redskins.",
+                      self.page.ready_details_text.text())
+        self.assertEqual([row[0] for row in self.release.downloads()], [f"/dl/{sp.RELEASE}/{self.FULL_R}"])
+
+    def test_unticked_the_main_button_makes_the_normal_disc(self):
+        self.publish_all()
+        self.begin()
+        wait(lambda: self.setup.release)
+        done = []
+        self.setup.disc_ready.connect(done.append)
+        self.page.start_button.click()
+        wait(lambda: not self.setup.busy)
+        self.assertEqual(self.face(), "ready", self.page.choose_problem.text())
+        self.assertEqual(Path(done[0]["pack_path"]).name, sp.EDITIONS[sp.FULL].file_name)
+        self.assertFalse(done[0]["pack_redskins"])
+        self.assertNotIn("Redskins", self.page.ready_path.text())
+        self.assertIn("with today's Washington Commanders", self.page.ready_details_text.text())
+
+    def test_the_variant_counts_in_already_downloaded(self):
+        self.publish_all()
+        (self.downloads / sp.EDITIONS[sp.FULL].file_name).write_bytes(self.player.read_bytes())
+        self.begin()
+        wait(lambda: self.setup.release)
+        self.assertIn("Already downloaded", self.page.download_value.text())
+        self.page.redskins_box.setChecked(True)
+        self.assertNotIn("Already downloaded", self.page.download_value.text())       # the normal file is not the Redskins one
+        self.assertEqual(self.page.start_button.text(), "Download and install")
+        (self.downloads / self.FULL_R).write_bytes(self.redskins_player.read_bytes())
+        self.setup._refresh()
+        self.assertIn(f"Already downloaded: {self.FULL_R}", self.page.download_value.text())
+        self.page.redskins_box.setChecked(False)
+        self.assertIn(f"Already downloaded: {sp.EDITIONS[sp.FULL].file_name}", self.page.download_value.text())
+
+    def test_a_normal_pack_saved_under_the_redskins_name_is_not_offered(self):
+        def offline(**_options):          # no list, so no size to compare: only the manifest tells the variant
+            raise sp.PackError("No connection to GitHub. Check your internet connection.")
+        self.setup._find = offline
+        (self.downloads / self.FULL_R).write_bytes(self.player.read_bytes())
+        (self.downloads / sp.EDITIONS[sp.FULL].file_name).write_bytes(self.redskins_player.read_bytes())
+        self.begin()
+        wait(lambda: not self.setup._asking)
+        self.page.redskins_box.setChecked(True)
+        self.assertNotIn("Already downloaded", self.page.download_value.text())
+        self.page.redskins_box.setChecked(False)
+        self.assertNotIn("Already downloaded", self.page.download_value.text())
+        self.page.start_button.click()
+        wait(lambda: not self.setup.busy)
+        self.assertIn("No connection", self.page.choose_problem.text())         # the lookup's own error, no disc
+
+    def test_the_install_refuses_a_file_of_the_other_variant_whatever_hands_it_over(self):
+        self.publish_all()
+        self.begin()
+        wait(lambda: self.setup.release)
+        self.page.redskins_box.setChecked(True)
+        with mock.patch.object(setup_qt.sp, "obtain", return_value=(self.player, True)):
+            self.page.start_button.click()
+            wait(lambda: not self.setup.busy)
+        self.assertEqual(self.face(), "choose")
+        self.assertIn("is not SOFTDRINK 2K28 Full with the Washington Redskins", self.page.choose_problem.text())
+        self.assertFalse(Path(self.setup.target).exists())
+
+    def test_a_copy_of_the_listed_size_asks_no_room_for_a_download(self):
+        """Astra (third review): without the records the copy is not offered as downloaded, but it is checked against the
+        release page before any download, so the page does not ask room for one."""
+        self.publish_all()
+        (self.downloads / sp.EDITIONS[sp.FULL].file_name).write_bytes(self.player.read_bytes())
+        with mock.patch.object(setup_qt.sp, "current_disc_sums", return_value={}), \
+                mock.patch.object(sp, "free_bytes", return_value=self.setup._disc_bytes() + 300_000_000):
+            self.begin()
+            wait(lambda: self.setup.release)
+            self.assertIsNone(self.setup._on_disk())
+            self.assertEqual(self.setup._download_bytes(), 0)
+            self.assertTrue(self.page.start_button.isEnabled(), self.page.space_value.text())
+            done = []
+            self.setup.disc_ready.connect(done.append)
+            self.page.start_button.click()
+            wait(lambda: not self.setup.busy)
+        self.assertEqual(self.face(), "ready", self.page.choose_problem.text())
+        self.assertEqual(self.release.downloads(), [])          # the copy was the published file
+
+    def test_the_install_refuses_a_pack_whose_disc_is_an_older_release(self):
+        self.publish()
+        self.begin()
+        wait(lambda: self.setup.release)
+        made = modpack.load(self.player).manifest.raw["result"]["sha256"]
+        with mock.patch.object(setup_qt.sp, "obtain", return_value=(self.player, True)), \
+                mock.patch.object(setup_qt.sp, "older_disc_sums", return_value={made: "SOFTDRINK 2K28 v0.10"}):
+            self.page.start_button.click()
+            wait(lambda: not self.setup.busy)
+        self.assertEqual(self.face(), "choose")
+        self.assertIn("makes the disc of SOFTDRINK 2K28 v0.10", self.page.choose_problem.text())
+
+    def test_while_busy_the_box_and_the_editions_can_not_change(self):
+        self.publish_all()
+        self.begin()
+        wait(lambda: self.setup.release)
+        self.setup.busy = True
+        self.setup.busy_changed.emit(True)              # as when the editable files download for Customize
+        self.assertFalse(self.page.redskins_box.isEnabled())
+        self.assertFalse(self.page.edition_buttons[sp.LITE].isEnabled())
+        self.assertFalse(self.page.start_button.isEnabled())
+        self.page.redskins_box.setChecked(True)         # what a click could still do: it is put back
+        self.assertFalse(self.page.redskins_box.isChecked())
+        self.assertFalse(self.setup.redskins)
+        self.setup._refresh()                           # Astra: a refresh while busy (another output folder) keeps the lock
+        self.assertFalse(self.page.edition_buttons[sp.LITE].isEnabled())
+        self.assertFalse(self.page.start_button.isEnabled())
+        self.page.edition_buttons[sp.LITE].setChecked(True)     # what a click could still do: it is put back
+        self.assertTrue(self.page.edition_buttons[sp.FULL].isChecked())
+        self.assertEqual(self.setup.edition, sp.FULL)
+        self.setup.busy = False
+        self.setup.busy_changed.emit(False)
+        self.assertTrue(self.page.redskins_box.isEnabled())
+        self.assertTrue(self.page.start_button.isEnabled())
+
+    def test_the_not_listed_warning_goes_when_the_other_choice_is_listed(self):
+        self.publish()                                  # the normal Full only
+        self.begin()
+        wait(lambda: self.setup.release)
+        self.page.redskins_box.setChecked(True)
+        self.assertIn("with the Washington Redskins is not on the release page yet", self.page.choose_problem.text())
+        self.assertFalse(self.page.start_button.isEnabled())
+        self.page.redskins_box.setChecked(False)
+        self.assertFalse(self.page.choose_problem.isVisible() and self.page.choose_problem.text())
+        self.assertTrue(self.page.start_button.isEnabled())
+
+    def test_a_redskins_pack_chosen_by_hand_sets_the_box_and_is_named(self):
+        with mock.patch.object(QFileDialog, "getOpenFileName",
+                               side_effect=[(str(self.redskins_player), ""), (str(self.base), "")]):
+            self.page.have_file_button.click()
+        self.assertTrue(self.page.redskins_box.isChecked())
+        self.assertFalse(self.page.redskins_box.isEnabled())
+        done = []
+        self.setup.disc_ready.connect(done.append)
+        self.page.start_button.click()
+        wait(lambda: not self.setup.busy)
+        self.assertEqual(self.face(), "ready", self.page.choose_problem.text())
+        self.assertTrue(done[0]["pack_redskins"])
+        self.assertIn("With the Washington Redskins", self.page.ready_path.text())
+        self.assertEqual(self.release.requests, [])
+        self.page.again_button.click()                  # the next install starts from the person's own choice again
+        self.assertFalse(self.page.redskins_box.isChecked())
+        self.assertTrue(self.page.redskins_box.isEnabled())
+        self.assertFalse(self.setup.redskins)
+
+
 class WrongGameFile(unittest.TestCase):
     """Said when the file is chosen: a disc SOFTDRINK 2K28 can't be made from was refused after the 2 GB download (beta 81)."""
 
@@ -298,6 +589,23 @@ class Customize(SetupCase):
         self.assertEqual(failed, [])
         self.assertNotEqual(Path(third[0]["project"]).parent, project.parent)
         self.assertTrue(project.read_text().endswith("\n\n") or project.is_file())
+
+    def test_v010s_editable_files_under_the_new_name_are_never_taken_by_themselves(self):
+        """Astra (fourth review): offline, a renamed copy of v0.10's editable files; Customize refuses it, a hand choice not."""
+        import hashlib as _h
+        (self.downloads / sp.SOURCES_FILE.file_name).write_bytes(self.bundle.read_bytes())
+        made = _h.sha256(self.bundle.read_bytes()).hexdigest()
+
+        def offline(**_options):
+            raise sp.PackError("No connection to GitHub.")
+        self.setup._find = offline
+        with mock.patch.dict(sp.OLDER_SOURCES, {made: "v0.10"}):
+            got, failed = self.load()
+            self.assertEqual(got, [])
+            self.assertIn("holds the editable files of SOFTDRINK 2K28 v0.10, not of v0.10.1", failed[0])
+            got, failed = self.load(own=self.downloads / sp.SOURCES_FILE.file_name)       # chosen by hand: as it is
+            self.assertEqual(failed, [])
+            self.assertTrue(got)
 
     def test_the_same_recipe_as_the_share_page(self):
         from mod_editor.core import modpack_sources

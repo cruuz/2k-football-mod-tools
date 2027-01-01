@@ -17,6 +17,7 @@ from mod_editor.core import nfl2k5_tap_burst as sp1
 from mod_editor.core import nfl2k5_xbe_space as space
 from mod_editor.core.nfl2k5_cave_oracle import XbeImage, RETAIL_SHA256
 from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
+from tests import nfl2k5_human_ring as ring   # hf811 D3: a human non-star's ring
 try:
     from tests.nfl2k5_sprint_machine import SprintMachine
     from unicorn import x86_const as x86
@@ -75,8 +76,10 @@ class HumanBurstTests(unittest.TestCase):
                 for layout, role, condition in itertools.product(range(3), (0,.17,1), (.8,1)):
                     m.setup(speed=speed, abilities=0x14, layout=layout)
                     m.f32(m.S+0x190,role);m.f32(m.COND+4,condition)
-                    m.frame(True);m.frame(False)
-                    self.assertEqual(m.frame(True), (22,22,0))
+                    first=m.frame(True)[2];m.frame(False)
+                    again=m.frame(True)
+                    self.assertEqual(again[:2],(22,22))
+                    ring.assert_one_step(self,raw,first,again[2])   # hf811 D3: the ring shows one fill step, below the cap
                     multiplier, expiry = m.enter_burst()
                     self.assertAlmostEqual(multiplier,1+bonus*condition,places=6)
                     self.assertAlmostEqual(expiry,duration,places=6)
@@ -140,17 +143,22 @@ class HumanBurstTests(unittest.TestCase):
             old=abilities.apply_rating_rules(self.retail,lock_speedster=locked,charge_stars_only=True)[0]
             pair=[SprintMachine(p) for p in (old,raw)]
             for speed,flags in itertools.product((70,93,100,127),(0,0x20,0x100,0x120)):
-                outcomes=[]
+                outcomes=[];held=[]
                 for m in pair:
                     m.setup(speed=speed,abilities=flags)
                     rating=m.rating;pace=m.normal_speed()
-                    commands=[m.frame(True)[0] for _ in range(90)]
+                    frames=[m.frame(True) for _ in range(90)]
+                    commands=[f[0] for f in frames]
                     outcomes.append((rating,pace,commands,m.number(m.S+0x44)))
+                    held.append(([f[2] for f in frames],m.read(m.S+0x90)&3))
                     m.u32(m.T+0x1c,22);m.enter_burst()
                     self.assertEqual(m.number(m.S+0x1b4),rating)
                 self.assertEqual(*outcomes)
                 self.assertEqual(outcomes[1][2],[22]+[0]*89)
-                self.assertEqual(outcomes[1][3],1 if flags&0x100 else 0)
+                if flags&0x100:
+                    self.assertEqual(outcomes[1][3],1)
+                else:                                           # hf811 D3: a human non-star's ring, to the cap
+                    ring.assert_held(self,raw,*held[1])
 
     def test_repair_write_replay_scope_studio_and_unknown_refusal(self):
         from tools.b77 import sp2_repair as repair

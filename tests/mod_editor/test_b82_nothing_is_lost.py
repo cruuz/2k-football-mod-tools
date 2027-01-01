@@ -193,7 +193,7 @@ class Discs(unittest.TestCase):
 class Downloads(PackCase):
     def setUp(self):
         super().setUp()
-        self.page.add(sp.RELEASE, FULL_NAME)
+        self.page.add(sp.PACK_RELEASE, FULL_NAME)      # hf811: the Full pack lives on the page of the release that names it
 
     def test_files_of_a_browser_stay(self):
         theirs = [self.folder / (FULL_NAME + ending) for ending in (".part", ".part.json", ".part.lock", ".crdownload")]

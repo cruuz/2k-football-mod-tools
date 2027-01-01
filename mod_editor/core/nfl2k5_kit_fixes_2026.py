@@ -1891,6 +1891,20 @@ SIDELINE_PANTS_MAKER = (401, 41, 420, 48)
 SIDELINE_LUMA = np.array([0.299, 0.587, 0.114], np.float32)
 
 
+def _luma(rgb):
+    """The brightness of RGB (0..1, ... x 3) by SIDELINE_LUMA, the same on every computer (hf811 S1). ``rgb @ SIDELINE_LUMA``
+    went through the BLAS library for a single colour, and BLAS picks its routine by the processor: float products summed
+    in double on the Haswell and Zen kernels the pins were made with, summed in float on others. On such a computer the
+    bench picture of 10H0 (Green Bay home) came out other than pinned and custom builds stopped after an hour (a
+    player's diagnostic). Here a single colour is the products in float, summed in double in order, rounded to float (what the
+    pins hold), and a plane is (r + g) + b in float, which numpy's own loop computes for ``plane @ SIDELINE_LUMA``."""
+    rgb = np.asarray(rgb, np.float32)
+    if rgb.ndim == 1:
+        p = rgb * SIDELINE_LUMA
+        return np.float32((float(p[0]) + float(p[1])) + float(p[2]))
+    return (rgb[..., 0] * SIDELINE_LUMA[0] + rgb[..., 1] * SIDELINE_LUMA[1]) + rgb[..., 2] * SIDELINE_LUMA[2]
+
+
 def sideline():
     """The pinned 2026 alternate sideline-atlas list (b779-vk1)."""
     path = DATA_SIDELINE
@@ -1960,8 +1974,8 @@ def _sideline_recolour(rgba, region, source, target, tolerance=0.18):
     rgb = rgba[..., :3].astype(np.float32) / 255.0
     src = np.asarray(source, np.float32) / 255.0
     dst = np.asarray(target, np.float32) / 255.0
-    luma = rgb @ SIDELINE_LUMA
-    k = np.clip(luma / max(float(src @ SIDELINE_LUMA), 1e-3), 0.0, 2.5)
+    luma = _luma(rgb)
+    k = np.clip(luma / max(float(_luma(src)), 1e-3), 0.0, 2.5)
     distance = np.linalg.norm(rgb - src[None, None, :] * k[..., None], axis=2)
     mask = _sideline_smooth(np.clip(1.0 - distance / tolerance, 0.0, 1.0)) * region
     if float(dst.mean()) > 0.8:
@@ -2084,7 +2098,7 @@ def _sideline_membership(rgb, luma, source, tolerance, narrow=False):
     """How much each texel is a shade of ``source`` (0..1), and its brightness relative to the source. ``narrow``
     keeps only the near shades (0.6..1.6) of a saturated colour too."""
     src = np.asarray(source, np.float32) / 255.0
-    src_luma = float(src @ SIDELINE_LUMA)
+    src_luma = float(_luma(src))
     if src_luma < 0.1:
         # a near-black source has no usable brightness ratio: plain distance, shading from the luma offset
         distance = np.linalg.norm(rgb - src[None, None, :], axis=2)
@@ -2105,7 +2119,7 @@ def _sideline_inpaint(rgba, box, keep, tolerance=0.18):
     filled from the fabric around it, ring by ring, then smoothed, so the painted folds continue across it."""
     x0, y0, x1, y1 = box
     sub = rgba[y0:y1, x0:x1, :3].astype(np.float32) / 255.0
-    member, _k = _sideline_membership(sub, sub @ SIDELINE_LUMA, keep, tolerance, narrow=True)
+    member, _k = _sideline_membership(sub, _luma(sub), keep, tolerance, narrow=True)
     known = member > 0.5
     hole = ~known
     if not hole.any() or not known.any():
@@ -2153,7 +2167,7 @@ def _sideline_apply_rules(rgba, region, rules):
     rule takes the target as it is, without the source's shading (a narrow retail collar band whose dark
     anti-aliased edges would otherwise stay as a dark outline in the new colour)."""
     rgb = rgba[..., :3].astype(np.float32) / 255.0
-    luma = rgb @ SIDELINE_LUMA
+    luma = _luma(rgb)
     best = np.zeros(rgb.shape[:2], np.float32)
     acc = np.zeros(rgb.shape, np.float32)
     for rule in rules:
@@ -2220,9 +2234,9 @@ def _sideline_fold_source(atlas, box):
     x0, y0, x1, y1 = box
     fabric = _sideline_mode(atlas, _sideline_box(atlas.shape[:2], box))
     sub = atlas[y0:y1, x0:x1, :3].astype(np.float32) / 255.0
-    member, _k = _sideline_membership(sub, sub @ SIDELINE_LUMA, [int(v) for v in fabric], 0.18, narrow=True)
+    member, _k = _sideline_membership(sub, _luma(sub), [int(v) for v in fabric], 0.18, narrow=True)
     plain = float((member > 0.5).mean())
-    light = float(np.asarray(fabric, np.float32) @ SIDELINE_LUMA) / 255.0
+    light = float(_luma(np.asarray(fabric, np.float32))) / 255.0
     if plain < SIDELINE_FOLDS_PLAIN:
         return False, "not plain (%.2f of the island is its fabric)" % plain
     if light < SIDELINE_FOLDS_LIGHT:
@@ -2248,7 +2262,7 @@ def _sideline_folds(rgba, box, tolerance=0.18, strength=1.0):
     x0, y0, x1, y1 = box
     fabric = _sideline_mode(rgba, _sideline_box(rgba.shape[:2], box))
     sub = rgba[y0:y1, x0:x1, :3].astype(np.float32) / 255.0
-    luma = sub @ SIDELINE_LUMA
+    luma = _luma(sub)
     member, _k = _sideline_membership(sub, luma, [int(v) for v in fabric], tolerance, narrow=True)
     known = member > 0.5
     core = known.copy()           # one texel in from any logo or panel, so its soft outline is not read as a fold
@@ -2262,7 +2276,7 @@ def _sideline_folds(rgba, box, tolerance=0.18, strength=1.0):
     if known.any():
         ratio[known] = luma[known] / float(np.median(luma[known]))
     # a near-black island's folds are mostly palette noise: they are kept faint
-    strength *= float(np.clip((float(np.asarray(fabric, np.float32) @ SIDELINE_LUMA) / 255.0) / 0.25, 0.25, 1.0))
+    strength *= float(np.clip((float(_luma(np.asarray(fabric, np.float32))) / 255.0) / 0.25, 0.25, 1.0))
     ratio = 1.0 + (_sideline_blur(ratio) - 1.0) * strength
     for _ in range(3):
         ratio = np.clip(ratio / float(np.median(ratio)), 0.75, 1.2)
@@ -2322,7 +2336,7 @@ def _sideline_shell_repaint(rgba, texture, shell, op):
         # around it, so the new shell runs under it without a seam
         island = rgba[y0:y1, x0:x1, :3].astype(np.float32) / 255.0
         fabric = _sideline_mode(rgba, _sideline_box(rgba.shape[:2], (x0, y0, x1, y1)))
-        member, _k = _sideline_membership(island, island @ SIDELINE_LUMA, [int(v) for v in fabric], 0.18, narrow=True)
+        member, _k = _sideline_membership(island, _luma(island), [int(v) for v in fabric], 0.18, narrow=True)
         mark = member < 0.5
         for kx0, ky0, kx1, ky1 in op["keep"]:
             box = np.zeros(mark.shape, bool)

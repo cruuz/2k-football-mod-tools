@@ -111,6 +111,10 @@ class TradePickYearTests(unittest.TestCase):
                    (SIDES, struct.pack('<I', club) + side[4:]), (club, bytes(0x400)),
                    (club + 0x104, struct.pack('<I', club + 0x300)), (club + 0x300, 'Jets'.encode('utf-16-le') + b'\0\0'),
                    (club + 0x100, struct.pack('<I', club + 0x300)), (club + 0x138, struct.pack('<I', club + 0x300))]
+            # hf811: a half shows what its club gave under the club that gets it, so the trade needs its second club
+            other = club + 0x1000
+            put += [(SIDES + SIDE, struct.pack('<I', other) + bytes(SIDE - 4)), (other, bytes(0x400)),
+                    (other + 0x104, struct.pack('<I', other + 0x300)), (other + 0x300, 'Bills'.encode('utf-16-le') + b'\0\0')]
             with self.subTest(draft=draft, seasons=seasons, what=what):
                 self.assertIn(f'{2027 + seasons + draft} round {what} pick', pages.CodeTests.draw('trades', put))
 

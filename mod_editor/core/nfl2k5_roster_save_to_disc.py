@@ -167,7 +167,8 @@ def compare(disc: rr.RosterDocument, save: rr.RosterDocument, *,
         raise SaveToDiscError("Source face art requires a complete roster replacement export.")
     if sum(Path(k).name.casefold() == "savegame.dat" for k in save.container.members) != 1:
         raise SaveToDiscError("Choose a container holding exactly one Xbox SAVEGAME.DAT.")
-    if not rr.verify_extra(save.container.savegame, save.container.members[save.container.extra_name]):
+    if not rr.verify_extra(save.container.savegame, save.container.members[save.container.extra_name],
+                           save.container.sign_key):
         raise SaveToDiscError("The source save signature no longer verifies.")
     if disc.version not in (17, 18) or disc.container is not None:
         raise SaveToDiscError("The comparison target must be the current disc ROST resource (version 17 or 18).")

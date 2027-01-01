@@ -229,10 +229,13 @@ class NativeTests(unittest.TestCase):
                 m.u32(0xE5FF80, 0)
                 m.f32(0xB71D0C, .2)
                 with self.subTest(controller=controller, player=label):
+                    # hf811: a human's ring fills without the grant too (never to full); the computer as before
+                    ring = has or controller >= 0
                     m.run(0x2D43F0)
-                    self.assertEqual(m.read(m.S + 0x90) & 3, 2 if has else 0)
-                    self.assertEqual(m.number(m.S + 0x44) > 0, has)
-                    m.run(0x2D46D0)
+                    self.assertEqual(m.read(m.S + 0x90) & 3, 2 if ring else 0)
+                    self.assertEqual(m.number(m.S + 0x44) > 0, ring)
+                    self.assertLess(m.number(m.S + 0x44), 1)
+                    m.run(0x2D46D0)                     # the instant fill keeps the grant rule for everybody
                     self.assertEqual(m.read(m.S + 0x90) & 3, 3 if has else 0)
                     self.assertEqual(m.number(m.S + 0x44), 1 if has else 0)
 
@@ -251,7 +254,7 @@ class NativeTests(unittest.TestCase):
                               star_access=("charge", "flicks", "none", "full"))[0]
         m = Machine(payload)
         for tier, charge, flick in ((0, True, False), (1, False, True), (2, False, False), (3, True, True)):
-            m.player(abilities=word(0, True, tier))
+            m.player(controller=-1, abilities=word(0, True, tier))   # hf811: a human's ring fills without the grant
             m.u32(m.S + 0x28, 0)
             m.f32(0xB71D0C, .2)
             m.run(0x2D43F0)
@@ -262,12 +265,14 @@ class NativeTests(unittest.TestCase):
 
     def test_nonstar_defenders_cannot_charge_or_consume_a_stale_charge(self):
         m = Machine(self.gated)
-        m.player(abilities=word(0))
-        m.u32(m.BALL, m.P + 0x8000)             # someone else holds the ball: not a carrier
-        m.u32(m.S + 0x28, 0)
-        m.f32(0xB71D0C, .2)
-        m.run(0x2D43F0)
-        self.assertEqual(m.read(m.S + 0x90) & 3, 0)
+        for controller in (-1, 0):
+            m.player(controller=controller, abilities=word(0))
+            m.u32(m.BALL, m.P + 0x8000)         # someone else holds the ball: not a carrier
+            m.u32(m.S + 0x28, 0)
+            m.f32(0xB71D0C, .2)
+            m.run(0x2D43F0)
+            # hf811: a human defender's ring fills (the 2004 indicator), a computer one stays empty
+            self.assertEqual(m.read(m.S + 0x90) & 3, 2 if controller >= 0 else 0)
         m.f32(m.S + 0x44, 1)
         m.u32(m.S + 0x90, 3)
         m.run(0x2D4740, stop=0x2DC808, return_address=0x2DC808)

@@ -1,5 +1,33 @@
 # 2K5 Mod Studio: Product Changelog
 
+## v1.0 RC117, beta 81.1: SOFTDRINK 2K28 v0.10.1 (APF alpha.113, 2026-12-31)
+
+Prepared by Claude.
+
+A hotfix for beta 81: 2K5 Mod Studio **v1.0 RC117** with **SOFTDRINK 2K28 v0.10.1**, as Full (128 MB) and LITE (64 MB), each also as a Keep Washington Redskins download. APF 2K8 Mod
+Studio **0.1.0-alpha.113** comes with it and has no changes of its own. To get it, update the Studio (**Update now**, or download the Setup or the archive), then press **Install SOFTDRINK 2K28** again with your own untouched USA disc image, not your v0.10 disc; tick **Keep Washington Redskins** for the Redskins version. Franchises, MyNFL leagues and MyCareer saves from v0.10 keep working with the rosters they were started with; a new franchise gets the December 31 rosters.
+
+### Game fixes (SOFTDRINK 2K28 v0.10.1)
+
+- New rosters of December 31, 2026: today's rosters, depth charts and injuries, and every club starts a new league at 53 or fewer active players (Full and LITE).
+- Ratings closer to WAM's method: receivers, running backs and tight ends are rated again from this season's play, and every regular starter at every position has at least WAM's baseline for his position; no player on a club goes down (Full and LITE).
+- Challenges and replay reviews: an overturned ruling counts for the club that ran the play, so the score, the stats and the saved MyNFL and MyCareer result agree (Full and LITE; also on a v0.9 disc updated on the Build page).
+- Coin toss: when the computer defers, the notice says that they get the ball after halftime (Full).
+- SportsCenter TRADES card: each team is shown with the players it got (Full).
+- The sprint ring under the player you control fills again for everyone; without the star ability to three quarters and without a charged burst (Full and LITE).
+- GameCast and GameCenter Jump In put you into your own game, and its result and stats stay yours (Full).
+- Signing a player after a release works again outside a league's regular season (Roster Management and a league's preseason); the regular season keeps its limit of 53 (Full and LITE).
+
+### Studio fixes (RC117)
+
+- Install page: a **Keep Washington Redskins** box. Tick it and **Download and install** gets the Redskins version of the game, Full or LITE, as fast as the normal one.
+- The save editor opens saves made in xbased and signs its copy with the same key, so the copy keeps working there.
+- Customize starts from the December 31 rosters: the editable files are new for v0.10.1.
+- A Build page build no longer stops at the uniforms when a bench picture comes out different: it keeps that picture, says so and goes on.
+- Windows: the Setup brings its own certificates for the download; after a certificate problem **I already have the SOFTDRINK download** is a button.
+- Install SOFTDRINK 2K28 never takes an older download by itself. It goes by what is inside the file, and when GitHub's list cannot be read it falls back to the v0.10.1 files, not the v0.10 ones.
+- Help texts: an internal drive for the install, today's Commanders in the download, the two switches that need a fresh build, and Charge-ups: stars only. Check my project reads the release build as built, and a v0.10 disc reads as an earlier version, not "not recognized".
+
 ## v1.0 RC116, beta 81: SOFTDRINK 2K28 v0.10 (APF alpha.112, 2026-12-28)
 
 **Start a new franchise for beta 81.** Rosters, injuries, faces, hair, gear and league history are set up when a franchise begins, so a franchise started in an older beta will not have all of it and may not work correctly. If you want to keep an old franchise, copy the save first. Then load it and turn **Auto Save** off in Coach's Desk, Options, Franchise Options before you play or simulate: each save carries its own Auto Save setting, so loading it can turn Auto Save back on. Leave about 25 free blocks on the drive or memory unit you save to, because an older franchise takes more room when the Full edition saves it. If there is too little room, the game says so and keeps your old save.

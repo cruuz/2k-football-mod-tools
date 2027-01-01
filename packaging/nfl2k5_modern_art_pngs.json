@@ -54,7 +54,7 @@
     "data/nfl2k5_captain_patch/geometry.json": "11330d1647d54711ce7772cc215537f010b65ba9bfd01ad06f05438680c5c753",
     "data/nfl2k5_captain_patch/patch_layers.json": "cc1e80a7230a31f677558ac7f920da3435c0d18e20480a2dd57efbf9bd47b493",
     "data/nfl2k5_captain_patch/pointer_fields.json": "0814f551c297779209f9c5219befc43320de9b0827ff7335e240b2923e780f9c",
-    "data/nfl2k5_cave_reservations.json": "1af72ebf74d6c293af871238ef8481013056eec234173a957b93141b7d79b22b",
+    "data/nfl2k5_cave_reservations.json": "50b22b9e930090a948ed6ca50953d679a84fd86b7df19347a9cc81cc565acd9c",
     "data/nfl2k5_champion_props/manifest.json": "427d01ea3c97276d50c014c77d8cd721f6028a597f2dc17580903a3d3c4253e3",
     "data/nfl2k5_champion_props/retail_pins.json": "dc579955cb26cd9fd9a3207f63755b87ccef0a80b962a7571d8c76981b0d18ca",
     "data/nfl2k5_champions_2026.json": null,
@@ -206,7 +206,7 @@
     "data/nfl2k5_modern_goalposts_pins.json": null,
     "data/nfl2k5_modern_helmets/geometry.json": null,
     "data/nfl2k5_modern_helmets/pins.json": null,
-    "data/nfl2k5_modern_helmets/reused_masks.json": "570bc24ce66c863e1f27b3d6d26cf33da1ebccde50e3477e93c45a6602020ead",
+    "data/nfl2k5_modern_helmets/reused_masks.json": "c08c65c9ba9916f62be98b04ad3b1f7d51a24429c410ebc773341b8a08e15e68",
     "data/nfl2k5_modern_metlife/pins.json": null,
     "data/nfl2k5_modern_metlife/rules.json": null,
     "data/nfl2k5_modern_naming_2k.json": null,
@@ -7711,14 +7711,14 @@
     },
     "data/nfl2k5_real_portraits/faces_05.png": {
       "height": 2048,
-      "sha256": "093876ffa8acdcb496bf82a3cd1fc2c77293808294c32c9e265ef8136cdb4162",
-      "size": 938810,
+      "sha256": "806414d0c0bda9d44b3e3dfb80a074881cae83b331ba1cfab59dd069b4f18098",
+      "size": 1120296,
       "width": 2048
     },
     "data/nfl2k5_real_portraits/faces_05_pal.png": {
       "height": 256,
-      "sha256": "70e997865d320fb3c75b59cf6e459bbc99f63a128251e0c0177399209d0355e8",
-      "size": 93620,
+      "sha256": "c28dd7a1bd6dfe826091de105174c526bd5e20c7086fb8bf7858c30e531d344a",
+      "size": 111991,
       "width": 256
     },
     "data/nfl2k5_real_portraits/faces_06.png": {

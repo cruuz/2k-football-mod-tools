@@ -24,7 +24,8 @@ LEAST = {0: 2, 3: 5, 4: 4, 5: 2, 6: 2, 7: 2, 9: 2, 11: 3, 12: 1, 13: 3, 14: 3, 1
 # names people look for on their club: they take the place of an unknown deep backup, whatever their rating
 WELL_KNOWN = frozenset((
     "Alvin Kamara", "Austin Ekeler", "Chris Godwin", "James Conner", "Christian Kirk", "Tank Dell", "Ikem Ekwonu",
-    "Jeremiah Owusu-Koramoah", "Coby Bryant", "Nate Hobbs"))
+    "Jeremiah Owusu-Koramoah", "Coby Bryant", "Nate Hobbs",
+    "Isiah Pacheco"))   # hotfix 81.1: named on 12/28 as a proven veteran who belongs on his club (the 12/31 fit left him out of the LITE)
 
 
 def first_line(plan):

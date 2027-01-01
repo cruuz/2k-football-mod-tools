@@ -57,7 +57,10 @@ class SharePanelTests(unittest.TestCase):
         # Beta 81: Home downloads the pack itself, so only this tab still links the release page.
         hint = self.panel.install_hint
         self.assertTrue(hint.openExternalLinks())
-        self.assertIn('releases/tag/v0.10">v0.10 Full (128 MB)</a>', hint.text())
+        # hf811: the link goes to the page that carries the packs (softdrink_pack.PACK_RELEASE, v0.10.1), the words name the release
+        from mod_editor.core import softdrink_pack as sp
+        self.assertIn(f'releases/tag/{sp.PACK_RELEASE}">{sp.RELEASE} Full (128 MB)</a>', hint.text())
+        self.assertEqual((sp.PACK_RELEASE, sp.RELEASE), ("v0.10.1", "v0.10"))
         self.assertIn('softdrink-2k28/releases">newest LITE pack (64 MB)</a>', hint.text())
         self.assertNotIn('v0.10-64MB', hint.text())
 

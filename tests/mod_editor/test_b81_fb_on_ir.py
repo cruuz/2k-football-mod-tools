@@ -355,7 +355,7 @@ class FullClubFullback(unittest.TestCase):
 
 # the staged v10-sources-128 recipe's roster edits (assets/files/63ff847e040a84ad6aa9_roster-edits-b81-refresh-20261125.json)
 ROSTER_EDITS = os.environ.get("NFL2K5_B81_ROSTER_EDITS", "")
-ROSTER_EDITS_SHA = "392f8bb873a387c9f1d60a3846afa515f982d4fb560577f09d01cc8365aaeced"   # the staged v10-sources-128 recipe's
+ROSTER_EDITS_SHA = "5d8f9ef47a4fc628302dc6c7c7cae969c533d090ddd3a8ede18330568d3aeb82"   # the staged v10-sources-128 recipe's
 
 
 class OpeningDayFullbacks(unittest.TestCase):

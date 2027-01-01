@@ -3539,6 +3539,9 @@ class RosterEditorPanel(QWidget):
         ps2_save = getattr(container, "platform", "") == "ps2"
         label = (f"{Path(path).name}: {container.directory} (PS2, checksum OK)" if ps2_save
                  else f"{Path(path).name} (signature verified)")
+        if getattr(container, "signer", "retail") == "xbased":
+            # hf811: one plain line; the copy is signed with the key the save came with
+            label = f"{Path(path).name} (made in xbased: signature verified, written back for xbased)"
         self.load_document(document, label=label, source=Path(path), kind="save",
                            detection=self.detect_scheme(document))
         self._show_franchise(self._franchise_summary(container.savegame))

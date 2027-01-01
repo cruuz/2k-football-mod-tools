@@ -75,7 +75,10 @@ carries at file 0x247A88 of ``enf2k5editor.exe``; it is byte-identical to what t
 tests when the retail extraction is present), so the two lanes agree and neither needs the other.
 ``SaveContainer`` reads a zip, a directory or a loose ``SAVEGAME.DAT``, **verifies the stored EXTRA
 on load** and refuses a save it cannot re-sign honestly; on write it rewrites ``SAVEGAME.DAT`` and
-``EXTRA`` and copies every other member byte for byte.
+``EXTRA`` and copies every other member byte for byte.  hf811: a save made in the xbased emulator is
+signed under its kernel's zero title key (``XBASED_SIG_KEY``); the container remembers which key the
+stored EXTRA verifies with (``sign_key``) and signs its copy with the same one, so the copy goes back to
+the emulator it came from.
 
 Nothing here writes to the source.  The image writer edits a disc-image COPY through
 ``OuterImage`` the way ``nfl2k5_player_tags`` does, and the save writer always writes beside the
@@ -202,6 +205,14 @@ FRANCHISE_BLOCK_OFFSET = 0x2E0          # earlier guess for a franchise save; ke
 # more hex digits that Copy(s,1,32) throws away).  Title-static and public by construction: the
 # studio's nfl2k5_save_writer derives the identical key from the retail XBE certificate.
 SIG_KEY = bytes.fromhex("722E7565FB841B09E938DA756393FF80")
+# hf811 (12/31): the xbased emulator replaces the Xbox kernel and has no console keys. Its
+# XboxSignatureKey stays zero (its native/kernel/ex.c; "xbased's kernel signs as a console whose title keys are
+# zero", native/app/ui/xemu_import.c), and the game's XCalculateSignatureBegin (0x1FC47) keys the HMAC with that
+# export as it is, so a save made there carries EXTRA = HMAC-SHA1(16 zero bytes, SAVEGAME.DAT). xbased accepts a
+# retail-signed save only for a game its own import has noted, so its saves are written back under its key.
+XBASED_SIG_KEY = bytes(16)
+#: (name, key) of every signature a save may carry, the retail one first
+SAVE_SIGNERS = (("retail", SIG_KEY), ("xbased", XBASED_SIG_KEY))
 SAVEGAME_NAME = "SAVEGAME.DAT"
 EXTRA_NAME = "EXTRA"
 EXTRA_SIZE = 20
@@ -3624,13 +3635,22 @@ class SaveContainer:
     """
 
     def __init__(self, kind: str, path: Path, members: dict[str, bytes], savegame_name: str,
-                 extra_name: str, verified: bool) -> None:
+                 extra_name: str, verified: bool, sign_key: bytes = SIG_KEY) -> None:
         self.kind = kind
         self.path = path
         self.members = members
         self.savegame_name = savegame_name
         self.extra_name = extra_name
         self.verified = verified
+        # hf811: the key the stored EXTRA verified with (retail, or xbased's); every copy is signed with it
+        _require(any(sign_key == key for _name, key in SAVE_SIGNERS), "unknown save signing key")
+        self.sign_key = bytes(sign_key)
+
+    @property
+    def signer(self) -> str:
+        """``retail`` or ``xbased``: whose key this container's copies are signed with."""
+
+        return signer_name(self.sign_key)
 
     # ------------------------------------------------------------------ construction
     @classmethod
@@ -3656,15 +3676,21 @@ class SaveContainer:
         savegame_name = _member_named(members, SAVEGAME_NAME)
         _require(savegame_name is not None, f"no {SAVEGAME_NAME} in {source}")
         assert savegame_name is not None
-        extra_name = _member_named(members, EXTRA_NAME) or _sibling_extra(savegame_name)
+        # hf811 (review): the EXTRA in the chosen SAVEGAME.DAT's own folder; another folder's only when the container
+        # holds this one save (as before), so a second copy's signature never stands in for a missing one
+        sibling = _sibling_extra(savegame_name)
+        single = sum(name.rsplit("/", 1)[-1].upper() == SAVEGAME_NAME.upper() for name in members) == 1
+        extra_name = (next((name for name in members if name.upper() == sibling.upper()), None)
+                      or (_member_named(members, EXTRA_NAME) if single else None) or sibling)
         stored = members.get(extra_name)
-        verified = stored is not None and verify_extra(members[savegame_name], stored)
+        key = signing_key(members[savegame_name], stored) if stored is not None else None
+        verified = key is not None
         if require_signature:
             _require(stored is not None, f"no {EXTRA_NAME} beside {savegame_name}; refusing to edit a save "
                                          "whose signature we cannot check")
             _require(verified, "the stored EXTRA does not match SAVEGAME.DAT; this save is already "
                                "damaged and re-signing it would hide that")
-        return cls(kind, source, members, savegame_name, extra_name, verified)
+        return cls(kind, source, members, savegame_name, extra_name, verified, key or SIG_KEY)
 
     # ------------------------------------------------------------------ content
     @property
@@ -3681,7 +3707,7 @@ class SaveContainer:
     def with_savegame(self, payload: bytes) -> dict[str, bytes]:
         members = dict(self.members)
         members[self.savegame_name] = payload
-        members[self.extra_name] = sign_save(payload)
+        members[self.extra_name] = sign_save(payload, self.sign_key)
         return members
 
     def write(self, target: Path | str, payload: bytes, *, overwrite: bool = False) -> dict[str, Any]:
@@ -3705,7 +3731,8 @@ class SaveContainer:
             _require(not inside, "Choose an output folder outside the source save. A copy inside it would mix "
                                  "the two saves.")
         members = self.with_savegame(payload)
-        _require(members[self.savegame_name] == payload and verify_extra(payload, members[self.extra_name]),
+        _require(members[self.savegame_name] == payload
+                 and verify_extra(payload, members[self.extra_name], self.sign_key),
                  "the re-signed copy does not verify")
         if self.kind == "zip" or destination.suffix.lower() == ".zip":
             buffer = io.BytesIO()
@@ -3744,7 +3771,8 @@ class SaveContainer:
         untouched = [name for name in self.members if name not in (self.savegame_name, self.extra_name)]
         return {"target": written, "kind": self.kind, "savegame": self.savegame_name,
                 "extra": self.extra_name, "extra_sha1": members[self.extra_name].hex(),
-                "members_copied_byte_for_byte": untouched, "signed": True, "readback_verified": True}
+                "members_copied_byte_for_byte": untouched, "signed": True, "signed_for": self.signer,
+                "readback_verified": True}
 
 
 def _member_named(members: Mapping[str, bytes], leaf: str) -> str | None:
@@ -3759,14 +3787,30 @@ def _sibling_extra(savegame_name: str) -> str:
     return f"{head[0]}/{EXTRA_NAME}" if len(head) == 2 else EXTRA_NAME
 
 
-def sign_save(savegame: bytes) -> bytes:
-    """``EXTRA`` for a SAVEGAME.DAT: HMAC-SHA1(SigKey16, the whole file)."""
+def sign_save(savegame: bytes, key: bytes = SIG_KEY) -> bytes:
+    """``EXTRA`` for a SAVEGAME.DAT: HMAC-SHA1(SigKey16, the whole file); ``key`` = the retail key or xbased's."""
 
-    return hmac.new(SIG_KEY, savegame, hashlib.sha1).digest()
+    return hmac.new(key, savegame, hashlib.sha1).digest()
 
 
-def verify_extra(savegame: bytes, extra: bytes) -> bool:
-    return len(extra) == EXTRA_SIZE and hmac.compare_digest(sign_save(savegame), bytes(extra))
+def verify_extra(savegame: bytes, extra: bytes, key: bytes = SIG_KEY) -> bool:
+    return len(extra) == EXTRA_SIZE and hmac.compare_digest(sign_save(savegame, key), bytes(extra))
+
+
+def signing_key(savegame: bytes, extra: bytes) -> bytes | None:
+    """The key the stored EXTRA was made with (retail first, then xbased's), or None when neither verifies."""
+
+    for _name, key in SAVE_SIGNERS:
+        if verify_extra(savegame, extra, key):
+            return key
+    return None
+
+
+def signer_name(key: bytes) -> str:
+    for name, known in SAVE_SIGNERS:
+        if key == known:
+            return name
+    raise RosterRecordError("unknown save signing key")
 
 
 def load_save(path: Path | str, *, require_signature: bool = True, scheme: str = "retail",
@@ -6950,7 +6994,7 @@ __all__ = [
     "RATING_BYTE_ORDER", "RATING_LABELS", "RATING_MAX", "RATING_MAX_LARGE", "RATING_UI_ORDER",
     "RETAIL_BODY_SHA256", "SCRAMBLE_AGILITY_THRESHOLD", "SCRAMBLE_PRESETS", "STYLE_RATINGS",
     "THROW_STYLES", "VIRTUAL_FIELDS", "WHERE_OPERATORS",
-    "SHOES", "SIG_KEY", "SLEEVES", "TURTLENECKS", "WRISTS", "YES_NO", "Allocation", "Field",
+    "SHOES", "SIG_KEY", "XBASED_SIG_KEY", "SAVE_SIGNERS", "signing_key", "signer_name", "SLEEVES", "TURTLENECKS", "WRISTS", "YES_NO", "Allocation", "Field",
     "Player", "PlayerRecord", "RosterDocument", "RosterPoolFull", "RosterRecordError",
     "SaveContainer", "StringPool", "TeamRecord", "MembershipRefused", "TEAM_MIN_PLAYERS",
     "TEAM_MAX_PLAYERS", "TEAM_SLOTS", "CLUB_TEAM_COUNT", "FLAG_PROSPECT", "FLAG_NFL_PLAYER", "finn_ir_marker",

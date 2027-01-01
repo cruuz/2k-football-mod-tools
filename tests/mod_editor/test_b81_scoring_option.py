@@ -225,6 +225,10 @@ class InPlaceRoutes(unittest.TestCase):
         from mod_editor.core import mod_build, nfl2k5_kick_rules as kick_rules, nfl2k5_sim_qb_injuries as qb
         from mod_editor.core import nfl2k5_pass_protection as pressure
         source = mod_build._xbe_bytes(Path(disc))
+        if hashlib.sha256(source).hexdigest() != "98dd732945fb665a8d7fe771650d61c1098015cda4917ac83037059db477008e":
+            # hf811: the same pin as SimulatorOption.standard(); the variable can name a finished release disc, which already has
+            # the current pass protection and CPU aim, so it is not the reviewed standard disc this route starts from
+            self.skipTest("the reviewed standard test disc differs from the pinned executable")
         self.assertEqual(pressure.status(source), "legacy")
         self.assertEqual((kick_rules.status(source), aim.status(source)), ("applied", "retail"))
         repaired, receipt = mod_build._cpu_kick_aim_with_kicking(source)

@@ -225,7 +225,7 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [805, 10, 9, 10, 9, 10]      # b81: + 2, the quarterback's broken tackle and its generated code; + 2, the open receiver's catch and its generated code; b82: + 1, the small y of MyNFL; + 1, the room for an older league; b81: + 1, the trade story at 64 MB; + 1, the stadium places; b82: + 38 of the menus, the field messages and the career history; b81 as below
+            [807, 10, 9, 10, 9, 10]      # hf811: + 1, the overturn routine (nfl2k5_overturn_log); + 1, the v0.10 score strip code (upgraded in place); b81: + 2, the quarterback's broken tackle and its generated code; + 2, the open receiver's catch and its generated code; b82: + 1, the small y of MyNFL; + 1, the room for an older league; b81: + 1, the trade story at 64 MB; + 1, the stadium places; b82: + 38 of the menus, the field messages and the career history; b81 as below
             # b81 APF textures: one more in each of the four APF color providers, apf_room (a picture that needs more room moves).
             # b81 the hall's gear: 751 = 747 + shield_everywhere and the three modules it loads (title_shield,
             # uniform_art_2026, uniform_far_2026).
@@ -603,7 +603,7 @@ class ProviderIntegrityTests(unittest.TestCase):
                 "data/nfl2k5_era_kits_pins.json": "de18bdf5f1b32067b286c72c275641a6e3498791f852b6bbe48ea2c80ad0db90",
                 "data/nfl2k5_moment_kits.json": "5fe6779f61798a5de9d5bdcffd308d4012505671259b8e562495e859f91a4a2f",
                 "data/nfl2k5_moment_kits_pins.json": "1534bb71b95b0eb6f3cbb71f3594d7893e20409fbdfe3aa0f49d78748d1da561",
-                "data/nfl2k5_release_gates.json": "0549acdd1111bcfe177ca27c5a2da7fa1d4428f5ed6e09d718f3be95d9352f48",
+                "data/nfl2k5_release_gates.json": "48d91242b0ace9a3bfad14bdc188124405edbf23a35f512fc61c387b553af808",
                 "data/nfl2k5_unc_bowl_uniforms_pins.json": "84dc131eebe5188fbfc18eee5187abc8ac5aba572b3796a35d2cd905a2769fe0",
                 "data/nfl2k5_nyg_numbers_pins.json": "e1d34f4a340820f6569f362a91e7a1a5f5f96fd74c3a46644d656500a392f2da",
                 "data/nfl2k5_kit_fixes_2026.json": "d33818434feb3f30e5d2515eaae1b186f97bfc6344bd477298550885bce96156",
@@ -1193,7 +1193,7 @@ class ProviderIntegrityTests(unittest.TestCase):
                 "data/nfl2k5_helmet_types/geometry.json": "8a06eb0735e6fc47e4b0cc1656e55f666663c5f01845d176aa07b720b5d24cd7",
                 "data/nfl2k5_super_bowl_patch/geometry.json": "c831d59412734ec9456c4af9e18bb69520cf6eb50ab736d201ce38eea4f5f457",
                 "data/nfl2k5_super_bowl_patch/logos.json": "bd92372671cd38ad24688cbe1d0b09ff59070c23ce48189dbbd8d7485f6237cc",
-                "data/nfl2k5_modern_helmets/reused_masks.json": "570bc24ce66c863e1f27b3d6d26cf33da1ebccde50e3477e93c45a6602020ead",
+                "data/nfl2k5_modern_helmets/reused_masks.json": "c08c65c9ba9916f62be98b04ad3b1f7d51a24429c410ebc773341b8a08e15e68",
                 "data/nfl2k5_player_parts/census.json": "16228739ac713f32759b902ea2fe45621b4661b193df14e93bca20c2abaf28d4",
                 "data/nfl2k5_presentation_standalone.json": "69e6589ffbdda17fc3a5f3b9201ffc206bd0c347e54596b38a88cfeb1d454f36",
                 "data/nfl2k5_official_marks_catalog.json": "f9c06282de3b882a6c3047ad4f388dfb2171ef6a4ea32c89063ad40891364619",

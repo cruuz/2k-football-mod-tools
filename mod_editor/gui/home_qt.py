@@ -17,7 +17,7 @@ from pathlib import Path
 from PyQt5.QtCore import QEvent, QSize, Qt, QUrl, pyqtSignal
 from PyQt5.QtGui import QDesktopServices, QPainter, QPixmap
 from PyQt5.QtWidgets import (
-    QButtonGroup, QFrame, QGridLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton, QRadioButton, QSizePolicy,
+    QButtonGroup, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton, QRadioButton, QSizePolicy,
     QStackedWidget, QVBoxLayout, QWidget,
 )
 
@@ -95,6 +95,13 @@ class GamePicture(QWidget):
         painter.drawPixmap(0, 0, shown)
 
 
+#: Under the Install page's Keep Washington Redskins box, for the edition chosen (the Build page's help, shorter).
+REDSKINS_HELP = {
+    sp.FULL: "Washington keeps the Redskins name and logo, in today's uniforms with new field art.",
+    sp.LITE: "Washington stays exactly as in the original game, 2004 uniforms and field included.",
+}
+
+
 class HomePage(QWidget):
     """Install SOFTDRINK 2K28 with one button; everything else is behind Customize."""
 
@@ -106,6 +113,7 @@ class HomePage(QWidget):
     change_source_requested = pyqtSignal()
     change_target_requested = pyqtSignal()
     edition_changed = pyqtSignal(str)
+    redskins_changed = pyqtSignal(bool)     # hf811: Keep Washington Redskins on the Install page
     customize_requested = pyqtSignal()
     continue_requested = pyqtSignal()
     open_folder_requested = pyqtSignal()
@@ -259,6 +267,15 @@ class HomePage(QWidget):
             self.edition_buttons[edition.key], self.edition_notes[edition.key] = button, note
             editions.addWidget(button)
             editions.addWidget(note)
+        # hf811 (12/31): the main button can make the Redskins too; the box picks that pack of the edition
+        self.redskins_box = QCheckBox("Keep Washington Redskins")
+        self.redskins_box.setAccessibleDescription("Install the edition made with Keep Washington Redskins.")
+        self.redskins_box.toggled.connect(self.redskins_changed)
+        self.redskins_help = _label(REDSKINS_HELP[sp.FULL], "mutedLabel")
+        self.redskins_help.setContentsMargins(28, 0, 0, 0)
+        editions.addSpacing(4)
+        editions.addWidget(self.redskins_box)
+        editions.addWidget(self.redskins_help)
         holder = QWidget()
         editions.setContentsMargins(0, 0, 0, 0)
         holder.setLayout(editions)
@@ -275,6 +292,10 @@ class HomePage(QWidget):
         self.space_value = _label()
         self._row(grid, 4, "Space", self.space_value)
         box.addLayout(grid)
+        # hf811 S4: a disc on a USB flash drive took people hours and looked stuck at "100%"
+        self.drive_note = _label("Keep the game file and the new disc on an internal drive of this computer. On a USB flash "
+                                 "drive the install is far slower and can take hours.", "mutedLabel")
+        box.addWidget(self.drive_note)
         self.choose_problem = _label("", "warningNote")
         self.choose_problem.hide()
         box.addWidget(self.choose_problem)

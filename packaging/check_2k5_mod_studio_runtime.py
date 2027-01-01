@@ -99,7 +99,7 @@ RC29_AUDIO_ANNOTATION_RUNTIME_PINS = {
     "mod_editor/gui/audio_panel_qt.py":
         "04c914710f15c02980c762de610d95d35d881d4f7590ea7adb794b7225a5d136",
     "mod_editor/gui/studio_qt.py":
-        "9b0bf75a59f26d2d0734bbe6ab2c1a6a3004bfd1cca2e1efce1e8b106ed3af1d",
+        "417cba5e86cd5647833e28278698577fd17d37fd283b85f3bc0519c28d57cec5",
     "mod_editor/studio/audio_annotations.py":
         "c45c94b011d703a24d063138f82477814495705c3b0055a9a867dbab453ba923",
     "mod_editor/studio/audio_replacement_pack.py":
@@ -115,13 +115,13 @@ RC29_AUDIO_ANNOTATION_RUNTIME_PINS = {
 B69_GAME_RUNTIME_PINS = {
     "mod_editor/core/nfl2k5_weather.py": "ec3d253e348ff0cf7fb1951b5dad2983d8aebc0802d5c6fca32c74dc80a6985b",
     "mod_editor/core/nfl2k5_weather_haze.py": "e1ce0f6f8b8013d6d273aada77514ef3c698c97601538903999b05c932e2be5c",
-    "mod_editor/gui/build_panel_qt.py": "a200fe8bd5c4f7b89862e76beb0889d55baab814b53cf4cf6b7fa82b5d8539be",
+    "mod_editor/gui/build_panel_qt.py": "6f8ee2ebb9e3984c6993a034c344dce0aa7baeaab3916b9dd2f134ec921261ab",
     "mod_editor/gui/gameplay_patches_panel_qt.py": "ad1249d4256d972b2c53ffb7ae2a99754bc11c070bedfd3c818db3c62f6676da",
     "mod_editor/gui/my_career_panel_qt.py": "629cb729c81f75934573888e88d1580a6ab4024e87dd8dce2654e25d9a9d0041",
     "mod_editor/gui/gameplay_project_ui.py": "63ed0bd532a84c228f08f34576b80661a386eae43431dc0649cf6993705fb4cf",
     "mod_editor/gui/beta62_options.py": "a0bdad6eb9e414ef81c7b1e1fe4cebcc5a755b068bcf3a4c49797c5d7a1dc856",
     "tools/nfl2k5_weather_editor.py": "39a2847b873bbdc567712ca87657d700fa95e226c3408983acce4d714b1031de",
-    "mod_editor/gui/build_panel_qt.py": "a200fe8bd5c4f7b89862e76beb0889d55baab814b53cf4cf6b7fa82b5d8539be",
+    "mod_editor/gui/build_panel_qt.py": "6f8ee2ebb9e3984c6993a034c344dce0aa7baeaab3916b9dd2f134ec921261ab",
     "mod_editor/gui/gameplay_patches_panel_qt.py": "ad1249d4256d972b2c53ffb7ae2a99754bc11c070bedfd3c818db3c62f6676da",
     "mod_editor/gui/my_career_panel_qt.py": "629cb729c81f75934573888e88d1580a6ab4024e87dd8dce2654e25d9a9d0041",
     "mod_editor/gui/gameplay_project_ui.py": "63ed0bd532a84c228f08f34576b80661a386eae43431dc0649cf6993705fb4cf",
@@ -1782,6 +1782,7 @@ def main() -> int:
         "mod_editor.core.nfl2k5_create_pages",
         "mod_editor.core.nfl2k5_game_ticker",
         "mod_editor.core.nfl2k5_game_ticker_code",
+        "mod_editor.core.nfl2k5_game_ticker_code_b81",
         "mod_editor.core.nfl2k5_gamecast_live",
         "mod_editor.core.nfl2k5_loading_show",
         "mod_editor.core.nfl2k5_main_menu_film",
@@ -2188,6 +2189,7 @@ def main() -> int:
         "mod_editor.core.nfl2k5_show_block_guard",                # b81 ot-crash
         "mod_editor.core.nfl2k5_play_clips",                      # the show block guard's step installs it
         "mod_editor.core.nfl2k5_coach_career_fix",                # b780 c1 (wired at b780-int)
+        "mod_editor.core.nfl2k5_overturn_log",                    # hotfix 81.1
         "mod_editor.core.nfl2k5_sim_cb_tackles",                  # b778-cb1
         "mod_editor.core.nfl2k5_sim_rb_injuries",                 # b779-sim2
         "mod_editor.core.nfl2k5_injured_reserve",                 # b780 IR1

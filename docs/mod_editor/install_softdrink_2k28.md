@@ -1,6 +1,6 @@
 # Install SOFTDRINK 2K28 in 5 steps
 
-1. Download and open **2K5 Mod Studio beta 81**. It downloads the SOFTDRINK patch for you in step 4. On a Mac, on Linux and on the Steam Deck you need Python 3.11, 3.12 or 3.13 first. [Studio downloads](https://github.com/cruuz/2k-football-mod-tools/releases/tag/beta-81)
+1. Download and open **2K5 Mod Studio beta 81.1**. It downloads the SOFTDRINK patch for you in step 4. On a Mac, on Linux and on the Steam Deck you need Python 3.11, 3.12 or 3.13 first. [Studio downloads](https://github.com/cruuz/2k-football-mod-tools/releases/tag/beta-81)
 2. On **Home**, press **Install SOFTDRINK 2K28** and choose your **unmodified ESPN NFL 2K5 USA Xbox disc image**. Use the original image for each update.
 3. Leave **Full** selected (128 MB, recommended), or choose **LITE** (64 MB). The page shows the size, the address, the folder and the free space it needs.
 4. Press **Download and install** and wait for **Your disc is ready**. The Studio downloads the patch, checks it and makes the **new image**. After a break or **Cancel**, press the button again and the download goes on where it stopped.

@@ -134,8 +134,10 @@ class ImageTests(unittest.TestCase):
         self.assertEqual((passer.status(both), catch.status(both)), ("applied", "applied"))
 
     def test_it_stands_behind_the_menus_and_moves_nobody(self):
-        self.assertEqual(space.LATE_OWNERS[-2:], (catch.OWNER, qb_break.OWNER))
-        union = space.dormant_union()
+        # hotfix 81.1: the overturn routines are appended behind the quarterback's broken tackle
+        from mod_editor.core import nfl2k5_overturn_log as overturn_log
+        self.assertEqual(space.LATE_OWNERS[-3:], (catch.OWNER, qb_break.OWNER, overturn_log.OWNER))
+        union = space.dormant_union()[:-len(overturn_log.REQUESTS)]
         self.assertEqual(union[-3:], catch.REQUESTS + qb_break.REQUESTS)
         union = union[:-2]
         key = lambda a: (a["owner"], a["kind"], a["va"] if a["owner"] == space.DIRECTORY_OWNER else a.get("owner_offset", 0))

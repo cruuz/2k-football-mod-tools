@@ -1167,7 +1167,11 @@ PROFILE_64_TRIM = ("scorebug", "scorebug_runtime", "hair_styles", "kick_meter_20
 # beta 81 review M1: the save messages that keep a player from deleting a franchise saved by the 128 MB edition
 # (nfl2k5_edition_save_notes: two strings in place). Only this profile turns it on; the presets leave it off.
 # b81 ot-crash: the show block guard (five in-place sites, a retail crash path after an overtime score; no allocation).
-PROFILE_64_ON = ("history_pool", "load_user_team_guard", "save_list_type_guard", "edition_save_notes", "show_block_guard")
+# hotfix 81.1: overturned rulings booked to the reviewed play (nfl2k5_overturn_log), a 2004 bug that changed saved results. The
+# build adds it only to an executable that already has the scale-out sections (112 code bytes and 16 of state, first fit in their space: the
+# v0.10 LITE took no new page), so the model charges nothing for it.
+PROFILE_64_ON = ("history_pool", "load_user_team_guard", "save_list_type_guard", "edition_save_notes", "show_block_guard",
+                 "overturn_log")
 PSEUDO_FIELDS = frozenset(("roster_capacity", "roster_draft_pick_ownership", "roster_hback_roles",
                            "cpu_money_downs_modern2", "sim_outcomes_page"))
 PROFILE_64_ROSTER = ("roster edits at retail capacity without the draft_pick_ownership and hback_roles sections: "

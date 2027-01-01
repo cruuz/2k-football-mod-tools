@@ -95,6 +95,50 @@ class BoundReceiverTests(unittest.TestCase):
                 if destroy != "C++ parent":
                     sip.delete(parent)
 
+    def test_nothing_listens_to_the_owners_destroyed_signal(self) -> None:
+        """hf811 (12/31): a Python slot on ``destroyed`` crashed PyQt (segmentation fault) when the owner was destroyed during
+        event processing; ``sip.isdeleted`` alone tells a destroyed owner."""
+        for owner in (QWidget(), QObject()):
+            with self.subTest(owner=type(owner).__name__):
+                before = owner.receivers(owner.destroyed)
+                for _ in range(3):
+                    bound(owner, lambda: None)
+                self.assertEqual(owner.receivers(owner.destroyed), before)
+                sip.delete(owner)
+
+    def test_an_owner_qt_made_is_refused(self) -> None:
+        """sip learns of a destruction only for objects made in Python; Qt's own (a scroll area's bar) is refused at once."""
+        from PyQt5.QtWidgets import QScrollArea
+        area = QScrollArea()
+        with self.assertRaises(TypeError):
+            bound(area.verticalScrollBar(), lambda: None)
+        bound(area, lambda: None)           # made in Python: fine
+        sip.delete(area)
+
+    def test_two_studio_windows_one_after_another_in_one_process(self) -> None:
+        """The crash as it was found (12/31): these two files in one process ended in a segmentation fault inside the slot
+        on ``destroyed`` while the second one waited for its disc check; each file alone passed."""
+        import subprocess
+        root = Path(__file__).resolve().parents[2]
+        files = [str(root / "tests/mod_editor" / name) for name in ("test_build_share_readability.py", "test_disc_check_help_qt.py")]
+        env = dict(os.environ, QT_QPA_PLATFORM="offscreen", MOD_STUDIO_NO_UPDATE_CHECK="1")
+        # pytest as the crash was found; where it is missing (the Setup's own Python under Wine, local_windows_ci.py, 1/1)
+        # unittest runs the two files in one process instead
+        import importlib.util
+        both = ("import importlib.util, pathlib, sys, unittest\n"
+                "suite = unittest.TestSuite()\n"
+                "for name in sys.argv[1:]:\n"
+                "    spec = importlib.util.spec_from_file_location(pathlib.Path(name).stem, name)\n"
+                "    module = importlib.util.module_from_spec(spec); sys.modules[spec.name] = module; spec.loader.exec_module(module)\n"
+                "    suite.addTests(unittest.defaultTestLoader.loadTestsFromModule(module))\n"
+                "sys.exit(0 if unittest.TextTestRunner(verbosity=1).run(suite).wasSuccessful() else 1)\n")
+        runner = (["-m", "pytest", "-q", "-p", "no:cacheprovider"] if importlib.util.find_spec("pytest") else ["-c", both])
+        run = subprocess.run([sys.executable, "-X", "faulthandler", *runner, *files],
+                             cwd=root, env=env, capture_output=True, text=True, timeout=1500)
+        tail = (run.stdout + run.stderr)[-3000:]
+        self.assertNotIn("Fatal Python error", run.stdout + run.stderr, tail)
+        self.assertEqual(run.returncode, 0, tail)
+
     def test_a_finished_task_and_everything_its_callbacks_captured_are_collected(self) -> None:
         """No per-task retention: a callback that captures its own task is freed with the task."""
 

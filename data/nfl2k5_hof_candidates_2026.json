@@ -12,7 +12,7 @@
  "policy": "Real retirees whose last season is 2021 or later: the real committee has not judged them (its Class of 2026 is the last one in the sources). Retirees up to 2020 who were not elected stay out: the real committee passed on them, and the rule would only reproduce its false positives. A seeded player must not also exist on the game roster: anyone whose name and birth date match a roster player (data/nfl2k5_hof_roster_check_2026.json, read from the game roster it names) is left out and listed under removed_by_roster_check, and so is anyone the sources show on a 2026 roster (ACT, RES, DEV or EXE). A retirement whose last season is 2025 is INFERRED, not confirmed: it is marked retirement_confirmed false and named in inferred_retirements.",
  "roster_check": {
   "image": "release_roster_128.body",
-  "resource_sha256": "6f55fc8864c07b85872cb3e65b3f972e3cce31fbab5cd120e547a2c9b45cbaf4",
+  "resource_sha256": "ba307866adfcfc92ee111028c20045417423522e1a91ee9bfd208397a3e31f82",
   "players": 4164,
   "counts": {
    "on_roster": 37,

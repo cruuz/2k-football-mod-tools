@@ -246,21 +246,23 @@ class RosterPlayersRst2(unittest.TestCase):
         cls.rows = [r for r in cls.doc["portraits"] if r["group"] in ("roster_player", rp.CLASSIC_GROUP)]
 
     def test_ids_follow_b9_in_a_wider_window_and_fill_a_fifth_atlas(self):
-        self.assertEqual([r["id"] for r in self.rows], [*range(30995, 31411), *range(31500, 31505), *range(31411, 31449)])
+        self.assertEqual([r["id"] for r in self.rows], [*range(30995, 31411), *range(31500, 31505), *range(31411, 31449),
+                                                        *range(31449, 31470)])
         # b780 rst2's 121 (ids 30995..31115), b81 roster-1125's 47 (31116..31162), the 9 named free agents
         # (31163..31171), 28 round-2 long-tail free agents (31172..31199), and 142 RO3/RO8 long-tail free agents
         # (31200..31341) in the expanded 30000..31999 window; then the 69 cards of the 12/22 rosters (31342..31410) and
-        # b81 #64's five Seamen photographs (31500..31504), and the 38 men of the 12/24 lists (31411..31448)
-        self.assertEqual(len(self.rows), 121 + 47 + 9 + 28 + 142 + 69 + 5 + 38)
+        # b81 #64's five Seamen photographs (31500..31504), the 38 men of the 12/24 lists (31411..31448) and the 21 men of the
+        # 12/31 lists (31449..31469)
+        self.assertEqual(len(self.rows), 121 + 47 + 9 + 28 + 142 + 69 + 5 + 38 + 21)
         self.assertLess(max(r["id"] for r in self.rows), rp.ID_LIMIT)
         self.assertEqual(rp.ID_LIMIT, 32000)
         self.assertEqual({r["atlas"] for r in self.rows}, {"faces_03.png", "faces_04.png", "faces_05.png", "faces_06.png"})
         self.assertIn("faces_04.png", {a["file"] for a in self.doc["atlases"]})
         self.assertIn("faces_05.png", {a["file"] for a in self.doc["atlases"]})
-        self.assertEqual([a["job"] for a in self.doc["additions"]][-9:],
+        self.assertEqual([a["job"] for a in self.doc["additions"]][-10:],
                          ["b780-rst2", "b81-roster-1125", "b81-roster-1125-named", "b81-roster-1125-long",
                           "b81-roster-portraits-long", "b81-rosters", "b81-rosters-fa", "b81-seamen-photos",
-                          "b82-roster-v7"])
+                          "b82-roster-v7", "hf811-rosters"])
         every = [(r["first"], r["last"], r["birth_month"], r["birth_day"]) for r in self.doc["portraits"]]
         self.assertEqual(len(every), len(set(every)))
 
@@ -393,10 +395,18 @@ class RosterPlayersRst2(unittest.TestCase):
 
     def test_the_12_24_lists_men_without_a_record_have_a_picture(self):
         """b82: 12 men of the 53-man lists, 22 of injured reserve and 4 of the practice squads who get a record with the next roster."""
-        added = [r for r in self.rows if 31411 <= r["id"] < 31500]
+        added = [r for r in self.rows if 31411 <= r["id"] < 31449]
         self.assertEqual([r["id"] for r in added], list(range(31411, 31449)))
         names = {(r["first"], r["last"]) for r in added}
         self.assertLessEqual({("Mazi", "Smith"), ("Nick", "Mullens"), ("Ricky", "Pearsall"), ("Jayden", "Higgins")}, names)
+
+    def test_the_12_31_lists_men_without_a_record_have_a_picture(self):
+        """hotfix 81.1: the 21 men of the 53-man lists of 12/31 who get a new record (Daniel Ekuale keeps his own record and picture)."""
+        added = [r for r in self.rows if 31449 <= r["id"] < 31500]
+        self.assertEqual([r["id"] for r in added], list(range(31449, 31470)))
+        names = {(r["first"], r["last"]) for r in added}
+        self.assertLessEqual({("Emmanuel", "Henderson"), ("Junior", "Colson"), ("Will", "Putnam"), ("Lake", "McRee")}, names)
+        self.assertNotIn(("Daniel", "Ekuale"), names)
 
     def test_every_source_is_an_official_headshot(self):
         for r in self.rows:

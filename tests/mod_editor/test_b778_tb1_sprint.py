@@ -14,6 +14,7 @@ from mod_editor.core import nfl2k5_abilities_runtime as abilities
 from mod_editor.core import nfl2k5_human_tap_burst as burst
 from mod_editor.core import nfl2k5_xbe_space as space
 from mod_editor.core.nfl2k5_cave_oracle import XbeImage, RETAIL_SHA256
+from tests import nfl2k5_human_ring as ring   # hf811 D3: a human non-star's ring
 try:
     from tests.nfl2k5_sprint_machine import SprintMachine
     from unicorn import x86_const as x86
@@ -119,11 +120,11 @@ class SharedSprintTests(unittest.TestCase):
             with self.subTest(speed=speed, agility=agility):
                 self.assertEqual(m.number(m.S + 0x44), 1)
                 self.assertEqual(m.read(m.S + 0x90) & 3, 3)
+        # hf811 D3: a human without the star ability now sees the ring fill to the cap, never full and without a charged burst
         m.setup(carrier=True, controller=0, abilities=1 << 14, speed=99)
         m.uc.mem_write(m.R + 0x37, b'\x63')
-        for _ in range(90):
-            m.frame(True)
-        self.assertEqual(m.number(m.S + 0x44), 0)
+        meters = [m.frame(True)[2] for _ in range(90)]
+        ring.assert_held(self, self.target, meters, m.read(m.S + 0x90) & 3)
 
     def test_native_grants_and_off_week_still_deny_star_charge(self):
         for access, off_week in (('none', None), ('flicks', None), ('full', 7)):
