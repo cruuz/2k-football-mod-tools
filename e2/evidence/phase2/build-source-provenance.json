@@ -3,7 +3,7 @@
   "base": "b309fcf6a9e5d9af210240684ae29376b29cada8",
   "build_code_commit": "4ef666dde377c2545f420a9f5b36bd28c7e38f7f",
   "frozen_files": 370,
-  "frozen_manifest_sha256": "83f18f2efa7e28ca3b6cc91134cb98b4a9a36f1ec1625ee14c4ded0966a9c935",
+  "frozen_manifest_sha256": "391e62a060e321c1e72294dc824e8f8c397535aa106016bdf67e0604c318ec67",
   "all_frozen_files_match_code_commit": true,
   "shared_git_receipt_head": "b309fcf6a9e5",
   "explanation": "Shared Git metadata is read-only. The builder reports the shared base HEAD; all frozen code and data match the private implementation commit."

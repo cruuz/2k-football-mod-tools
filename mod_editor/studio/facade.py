@@ -47,7 +47,7 @@ from mod_editor.core.nfl2k5_build_service import (
     Nfl2k5BuildService,
 )
 from mod_editor.core.nfl2k5_source_cache import Nfl2k5SourceCache, SourceCache
-from mod_editor.core.sources import index_healing
+from mod_editor.core.sources import index_healing, refused_disc
 from mod_editor.core.nfl2k5_universal_asset_index import (
     Nfl2k5UniversalAssetIndex,
     UniversalAssetRecord,
@@ -1382,6 +1382,12 @@ class Nfl2k5StudioFacade:
             # A scorebug preview drawn before the retail disc was ever indexed leaves a folder that would make
             # index() refuse the retail disc; for that disc it is set aside and its files put back afterwards.
             cache = index_healing(self.source_cache, source_xiso, progress)
+        except ValidationError as exc:
+            # hotfix 81.2: "does not contain the USA retail NFL 2K5 Xbox game" has many reasons; say which one it is
+            problem = refused_disc(source_xiso, original=True) if "does not contain the USA retail" in str(exc) else None
+            if problem is None:
+                raise
+            raise ValidationError(problem[0] + " Nothing was changed.") from exc
         except OSError as exc:
             if _is_disk_full(exc):
                 raise ValidationError(_disk_full_message(

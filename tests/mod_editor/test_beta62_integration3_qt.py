@@ -105,11 +105,11 @@ class IntegrationQtTests(unittest.TestCase):
                     with self.subTest(option=key, preset=name):
                         self.assertIs(preset[key], False)
                 if key == 'coin_defer':
-                    self.assertIn('CPU winners only', caption)
-                    self.assertIn('press A on Receive', help)
-                    self.assertIn('choose Kick', help)
-                    self.assertIn('deferring CPU receives after halftime', help)
-                    self.assertIn('Human winners and overtime keep the original Kick and Receive choices', help)
+                    # hotfix 81.2: nobody is asked Kick or Receive after the computer deferred, and nobody kicks off both halves
+                    self.assertIn('the computer can defer', caption)
+                    self.assertIn('You then get the ball first and the computer gets it after halftime', help)
+                    self.assertIn('Whoever kicks off the game never kicks off the second half', help)
+                    self.assertNotIn('Kick and Receive', help)
                     self.assertNotIn('UNWITNESSED', help)
                 else:
                     self.assertIn('Off in every preset', help)

@@ -200,7 +200,7 @@ class Placement(unittest.TestCase):
             *dict.fromkeys(r[0] for area in areas.AREAS if area.program for r in area.module.REQUESTS),   # b82: the areas of the menus
             "audible_look",                                                 # b82: the broadcast look's last piece, behind the areas
             "nfl2k5_new_league", "nfl2k5_new_league_state", "nfl2k5_open_catch", "nfl2k5_qb_break",
-            "nfl2k5_overturn_log"))                                         # hotfix 81.1: the score fix, last of all
+            "nfl2k5_overturn_log", "nfl2k5_suggested_call", "nfl2k5_career_starter", "nfl2k5_fantasy_pool"))                 # hotfix 81.1: the score fix; 81.2: the suggested call, the career starter, last of all
 
     def test_the_audible_panel_moves_only_the_new_league(self):
         union = list(space.dormant_union())
@@ -210,7 +210,7 @@ class Placement(unittest.TestCase):
         whole, without = place(union), place([r for r in union if r[0] != "audible_look"])
         self.assertEqual({key[0] for key in whole if key not in without}, {"audible_look"})
         self.assertLessEqual({key[0] for key, va in without.items() if whole[key] != va}, {"nfl2k5_new_league", "nfl2k5_new_league_state", "nfl2k5_open_catch", "nfl2k5_qb_break",
-                                                                                                  "nfl2k5_overturn_log"})
+                                                                                                  "nfl2k5_overturn_log", "nfl2k5_suggested_call", "nfl2k5_career_starter", "nfl2k5_fantasy_pool"})
 
 
 if __name__ == "__main__":

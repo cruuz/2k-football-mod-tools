@@ -10,9 +10,11 @@ import hashlib
 import struct
 
 from . import nfl2k5_my_career as legacy
+from . import build_choices
 from . import nfl2k5_my_career_mode_code as assembly
 from . import nfl2k5_my_career_mode_code_b779 as assembly_b779
 from . import nfl2k5_my_career_mode_code_b780 as assembly_b780
+from . import nfl2k5_my_career_mode_code_b81 as assembly_b81
 from . import nfl2k5_xbe_space as space
 from . import nfl2k5_rdata_sites as rdata
 from .nfl2k5_cave_oracle import XbeImage
@@ -84,6 +86,22 @@ PREVIOUS_POOL2_END = 2700
 PREVIOUS_ABSENT_HOOKS = frozenset(("mode_camera_dir",))
 #: b81 hooks no released revision (beta 79, beta 80 = v0.9) carries: I26's save-label hook
 B81_HOOKS = frozenset(("mode_save_label",))
+# b81.2 careercam: v0.10 and v0.10.1 ("beta-81") carry this release's menus, pools and hooks with the older program and without
+# the turn hook. Every label that another owner links to (Career Home, the franchise footer's host) keeps its address, so
+# apply() brings such a disc up to this release in place; beta 79 and beta 80 stay a rebuild.
+RELEASED_81 = "beta-81"
+B812_HOOKS = frozenset(("mode_camera_turn",))
+RELEASED_JUMPS = frozenset(("mode_camera_pick",))      # every release before this one: a jump there and back, now a call
+#: the builders accept "previous" (nfl2k5_throw_tuning); apply() itself refuses the older two
+UPGRADES_PREVIOUS = build_choices.CAREER_CAMERA
+
+
+def _form(previous):
+    """The revision to write or compare. With build_choices.CAREER_CAMERA off this release writes v0.10.1's own program and
+    hooks, so a v0.10.1 disc reads "applied" and nothing is brought up to date."""
+    return previous or (False if build_choices.CAREER_CAMERA else RELEASED_81)
+
+
 # b780-int: beta-79's own second pool (n2 later pooled the ticker's wait line, which beta-79 kept in RX)
 PREVIOUS_POOLED2 = frozenset(("m3_prep_note", "m3_prospect_error", "m3_sign_cut_text", "m3_unavailable_text",
                               "m3_confirm_text", "m3_drafted_format"))
@@ -127,8 +145,10 @@ MODE_HOOKS = (
     ("mode_skip_tick", 0x64D27, "e814520200", 0xE8),
     ("mode_skip_buttons", 0x13856, "e8b5d10500", 0xE8),
     ("mode_skip_buttons", 0x112DD9, "e832dcf5ff", 0xE8),
-    ("mode_camera_pick", 0x8970B, "a150fce50085c0", 0xE9),
+    ("mode_camera_pick", 0x8970B, "a150fce50085c0", 0xE8),
     ("mode_camera_dir", 0x883FF, "d9056017b600", 0xE9),
+    ("mode_camera_turn", 0x88480, "e91bd60100", 0xE9),
+    ("mode_camera_turn", 0x88505, "e996d50100", 0xE9),
     ("mode_art_input", 0x1212A5, "e876f7ffff", 0xE8),
     ("mode_result", 0xC5D60, "e80beef9ff", 0xE8),
     ("mode_result", 0xC5D69, "e802eef9ff", 0xE8),
@@ -207,6 +227,11 @@ GUARDS = (
     (0x896e9, 0x8d, "33f20f68556e2ebb244f5e45ccb4cb5d7f62cd629a9547327a77dda4c15adf29"),
     # b780 n1: the camera facing getter (states 5..27 -> B61760, else 1.0); mode_camera_dir replaces its read.
     (0x883f0, 0x1d, "5dffaa7b82c48d43bf371875e5ad786405884149e2f4bf6a25bd06a8aad61f96"),
+    # b81.2: the offense's field direction. 88410 (the turnover itself) and 88490 (every frame) keep B61760; mode_camera_turn
+    # replaces their jumps to A5AA0, the camera's swing.
+    (0x88410, 0x77, "23191aec1b6e02b1428cc8dffe63ee8a0b0b971afd0a5ae6b28e7c600cc5996b"),
+    (0x88490, 0x7c, "fc598464a82f698898d777f8a73fd29b38230a56912addb1f87365e8e11ad2ce"),
+    (0xa5aa0, 0x2f, "024b70b794b454b21fcb3515b77f6f197e255143ad5ebef29f16c17ab5b659e3"),
     (0xa4650, 0x17a, "637ec6cc6060f3e6873bc773a648918cdc66e3007b75d41b8e5e5de7d16726f3"),
     (0x6bc30, 0x23d, "f7ee67e89a1f031057d6ff3d7ee46ac59a76558bf0269862aaf0ecef4a53ee7e"),
     (0x46920, 0x90, "eb1885e56619b0b7e653fa72af949e5ada2e8452bf19b1867dcc8591b267e7d7"),
@@ -227,7 +252,7 @@ GUARDS = (
     (0x4f03f8, 0xe8, "414cd90aad9ac27f35fac2eb5b0b45f03e622550d7599f9d07075e30b2ebf6e1"),
     (0x247D40, 0x1C, "bf2327b23418946929186e588ffb7fd28b68712d3e92fe29a7a4f154bbb9013f"),
     (0x2480B0, 0x1C, "f0fa650aa4f5631ef3b4cf8168809000b1ab2c320621fad9d2647b00b9c1104d"),
-    (0xC79F0, 0x29, "8ab13e288a240ce89a92c4d2a2408dfaf3d71f22b47aeb332c24d70fc98fb91c"),
+    (0xC79F0, 0x30, "25618da8e8095b83651e33f72e6c4432c559109c15ff59332db6b079e2afe074"),
     (0xC73B0, 0x12B, "07fef36f39b8423857ac0c5cc693363c00752cd7bf06fe92dfefd490e8b83b86"),
     (0xC74E0, 0x43, "bb1906f9f029ea81788d579b295586805684d2a185ca8402e8d31483e27f6cc2"),
     (0xC5D60, 0x49, "57f2d784b1dd7419bab67951363f82a169fa5cb2d9f06529fdf56ea864f03941"),
@@ -359,7 +384,7 @@ def code_for(code_va, data_va, *, letter_grades=False, grade_bands=None, home=No
     try:
         return _code_for(code_va, data_va, _encode_menu, home=home, previous=previous)
     except CodeRoom:
-        if previous:
+        if previous and previous != RELEASED_81:
             raise
         return _code_for(code_va, data_va, lambda menu: _encode_menu_shortest(bytes(menu)), home=home, previous=previous)
 
@@ -370,8 +395,10 @@ def _code_for(code_va, data_va, pack, *, home, previous):
     # previous (b780 n6): the beta-79 runtime and string pools, exactly as beta-79 built them.
     from . import nfl2k5_franchise_autosave_code as autosave_code
     from . import nfl2k5_my_career_progression as progression
+    previous = _form(previous)
     beta79 = previous is True or previous == "beta-79"
-    runtime = assembly_b779 if beta79 else assembly_b780 if previous else assembly
+    runtime = assembly_b779 if beta79 else assembly_b81 if previous == RELEASED_81 else assembly_b780 if previous else assembly
+    previous = previous if previous != RELEASED_81 else False      # everything but the program is this release's
     pool2_start = 2160 if previous else POOL2_START
     pool2_end = PREVIOUS_POOL2_END if beta79 else POOL2_END
     out = bytearray(runtime.CODE)
@@ -697,11 +724,15 @@ def penalty_card_sites(data_va):
 
 
 def sites(code_va, data_va, *, season_birth_dates=False, previous=False):
+    previous = _form(previous)
     labels = code_for(code_va, data_va, previous=previous)[1]
     hooks = [(name, va, pin, handler, op) for name, va, pin, handler, op in legacy.HOOKS if name in COMMON]
-    hooks += [(name, va, pin, name, op) for name, va, pin, op in (*SAVE_HOOKS, *MODE_HOOKS)
+    hooks += [(name, va, pin, name, 0xE9 if previous and name in RELEASED_JUMPS else op)
+              for name, va, pin, op in (*SAVE_HOOKS, *MODE_HOOKS)
               if not ((previous is True or previous == "beta-79") and name in PREVIOUS_ABSENT_HOOKS)
-              and not (previous and name in B81_HOOKS)]
+              and not (previous and previous != RELEASED_81 and name in B81_HOOKS)
+              and not (previous and name in B812_HOOKS)]
+    previous = previous if previous != RELEASED_81 else False
     edits = [(name, va, bytes.fromhex(pin), legacy.branch(va, labels["mode_camera_focus" if handler == "camera_focus" else handler], len(bytes.fromhex(pin)), op))
              for name, va, pin, handler, op in hooks]
     for name, va, before, after in (("entry_kind", 0x501494, 0, 9),
@@ -823,6 +854,12 @@ def check_context(payload, edits, *, installed=False, real=None):
     from . import nfl2k5_draft_ai as draft_ai
     legacy.require(draft_ai.status(companions) in ("retail", "applied", "legacy"), "foreign draft AI owner")  # b780 b1-draft: beta-78/79 head
     camera_edits = [(s.label, s.va, s.retail, s.patched) for s in _season_birth_date_sites(payload)]
+    # hotfix 81.2 (N23): MyCareer's game takes its kickoff hour and weather from the schedule (the end of 0xC79F0, which
+    # mode_play calls). Accept that owner's exact bytes, or the ones before them on a disc it has not updated yet.
+    # (The bytes stand here and not through an import: nfl2k5_coach_career_fix owns them, test_b812_scheduled_weather compares.)
+    camera_edits.append(("scheduled weather", 0xC7A02,
+                         bytes.fromhex("6a00890db476e5008915bc76e500e89bf9ffff5bc2040090909090909090"),
+                         bytes.fromhex("a1a076e5004850890db476e5008915bc76e500e896f9ffff5bc204009090")))
     # PROVED OFFLINE: the economy changes only the initial cap immediate in
     # this native franchise initializer. Accept its exact instruction only
     # after the complete economy owner validates, then normalize the hash view.
@@ -1060,11 +1097,11 @@ def check_context(payload, edits, *, installed=False, real=None):
                              player_card._call(card_va, player_card.installed_labels(companions)["card_way"])))
     # b82: the ESPN pop-ups read a player's sack yards with their sign (0x24EFE8, movzx becomes movsx, inside the pinned
     # 0x24DF60 of the live numbers). Accept that exact instruction only after the pop-ups' complete program reads applied,
-    # then restore the retail one in this hash view. The club's (0xC9471) lies in no MyCareer span.
+    # then restore the retail one in this hash view ("previous": v0.10 and v0.10.1). The club's (0xC9471) lies in no MyCareer span.
     from . import nfl2k5_espn_cards as espn_cards
     if image.read(espn_cards.SACK_YARDS_VA, 4) != espn_cards.SACK_YARDS_RETAIL:
         from . import nfl2k5_espn_panels as espn_panels
-        legacy.require(espn_panels.program_status(companions) == "applied", "foreign sack yards companion")
+        legacy.require(espn_panels.program_status(companions) in ("applied", "previous"), "foreign sack yards companion")
         camera_edits.append(("sack_yards", espn_cards.SACK_YARDS_VA, espn_cards.SACK_YARDS_RETAIL, espn_cards.SACK_YARDS_SIGNED))
     for va, size, digest in GUARDS:
         raw = bytearray(image.read(va, size))
@@ -1184,7 +1221,7 @@ def previous_revision(payload):
             return False
         code, data = legacy.allocations(payload)
         blob = XbeImage(payload).read(code["va"], CODE_SIZE)
-        for revision in ("beta-80", "beta-79"):
+        for revision in (*((RELEASED_81,) if build_choices.CAREER_CAMERA else ()), "beta-80", "beta-79"):
             if blob == _previous_blob(code["va"], data["va"], space.has_home_section(payload), revision):
                 return revision
         return False
@@ -1193,7 +1230,8 @@ def previous_revision(payload):
 
 
 def installed_previous(payload) -> bool:
-    return bool(previous_revision(payload))
+    """A revision no companion of this release may chain to (beta 79, beta 80); v0.10 and v0.10.1 keep every shared address."""
+    return previous_revision(payload) not in (False, RELEASED_81)
 
 
 def installed_labels(payload):
@@ -1266,15 +1304,39 @@ def status(payload, context=True):
         return "foreign"
 
 
+def _upgrade(payload, common):
+    """v0.10 or v0.10.1 to this release in place: the program's own allocation and the hooks that lead to a moved place."""
+    code, data = legacy.allocations(payload)
+    home = _home_fields(payload, code, data)
+    blob, labels = code_for(code["va"], data["va"], home=home)
+    dates = bool(_season_birth_date_sites(payload))
+    was = {(name, va): after for name, va, _before, after in
+           sites(code["va"], data["va"], season_birth_dates=dates, previous=RELEASED_81)}
+    edits = [(name, va, was.get((name, va), before), after)
+             for name, va, before, after in sites(code["va"], data["va"], season_birth_dates=dates)]
+    result, install = space.install_code(payload, OWNER, blob, previous=_previous_blob(
+        code["va"], data["va"], space.has_home_section(payload), RELEASED_81))
+    result, receipt = rdata.apply(result, [edit for edit in edits if edit[2] != edit[3]], OWNER)
+    legacy.require(status(result) == "applied", "generic MyCareer upgrade postcondition failed")
+    return result, {**common, **receipt, "already_applied": False, "status": "upgraded", "upgraded_from": RELEASED_81,
+                    "code_install": install, "code_bytes": labels["content_end"] - code["va"],
+                    "code_spare_bytes": TAG_OFFSET - (labels["content_end"] - code["va"]),
+                    "changed_bytes": sum(a != b for a, b in zip(payload, result)), "file_growth": 0,
+                    "before_sha256": hashlib.sha256(payload).hexdigest(),
+                    "after_sha256": hashlib.sha256(result).hexdigest()}
+
+
 def apply(payload):
     state = status(payload)
     legacy.require(state != "foreign", "foreign/mixed generic MyCareer; rebuild from original")
-    legacy.require(state != "previous", PREVIOUS_REFUSAL)
+    legacy.require(state != "previous" or previous_revision(payload) == RELEASED_81, PREVIOUS_REFUSAL)
     common = {"owner": OWNER, "experimental": True, "runtime_witnessed": False,
               "in_game_mode": True, "inline_save_version": 1, "save_growth": 128,
               "machine_code_bytes": len(assembly.CODE), "code_capacity": CODE_SIZE, "data_capacity": DATA_SIZE + 4096,
               "state_requests": REQUESTS[1:],
               "executable_seed_bytes": 0, "journal_files": 0}
+    if state == "previous":
+        return _upgrade(payload, common)
     original = payload
     if space.status(payload) == "retail":
         payload, _ = space.apply(payload, REQUESTS, scaleout=True)

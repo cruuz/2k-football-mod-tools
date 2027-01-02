@@ -2770,8 +2770,12 @@ class RosterDocument:
                 if conflicts:
                     if inherited is None:
                         inherited = self._inherited_lock_conflicts(inherited_from)
-                    conflicts = [c for c in conflicts if (team.index, c["role"], c["position"], c["row"],
-                                                          tuple(sorted(c["players"]))) not in inherited]
+                    # hf812: an edit can also take a man out of such a conflict (a release clears his locks). What is left
+                    # of it was there before; it was taken for a new one, and nothing could be exported after releasing
+                    # Chris Brooks from Green Bay ("NFL NFL: conflicting depth locks")
+                    conflicts = [c for c in conflicts if not any(
+                        known[:4] == (team.index, c["role"], c["position"], c["row"]) and set(c["players"]) <= set(known[4])
+                        for known in inherited)]
             _require(not conflicts,
                      f"{team.display}: conflicting depth locks; unlock or assign distinct rows before saving")
         return skipped
@@ -2890,18 +2894,36 @@ class RosterDocument:
         slots = self.teams[team_index].slots if slots is None else slots
         return len(slots) - self.projected_ir_count(team_index, slots)
 
-    def active_limit(self, team_index: int, maximum: int = TEAM_MAX_PLAYERS) -> int:
-        if self.modern_ir and self.version in (17, 18) and self.teams[team_index].is_club:
-            return min(maximum, 53)
-        return min(maximum, self.membership_limit(team_index))
+    def season_limit(self, team_index: int) -> int:
+        """The most players this club may hold at this time of the year (hf812: it was 54 for every roster, and a club of
+        the 2026 rosters with 59 men could sign nobody).
 
-    def _check_sign_room(self, team: TeamRecord, player: Player, maximum: int) -> None:
-        limit = self.active_limit(team.index, maximum)
-        if self.active_count(team.index, [*team.slots, player.offset]) > limit:
-            raise MembershipRefused(f"{MSG_SIGN_MAX_PLAYERS} {team.display} has {self.active_count(team.index)} "
-                                    f"active players (the cap is {limit}).")
-        if len(team.slots) >= self.membership_limit(team.index):
-            raise MembershipRefused(f"{team.display} has no free pointer slot for another player or reserve")
+        The game's own count: 53 from the first week of a franchise's regular season on, and before it the club's 65 places
+        less its practice squad. A roster whose clubs all keep to Finn's 54 keeps that number."""
+        limit = self.membership_limit(team_index)
+        if self.overflow is not None or any(self.reserves.values()) or any(
+                team.is_club and len(team.slots) > TEAM_MAX_PLAYERS for team in self.teams):
+            return limit
+        return min(limit, TEAM_MAX_PLAYERS)
+
+    def active_limit(self, team_index: int, maximum: int | None = None) -> int:
+        limit = self.season_limit(team_index)
+        if self.modern_ir and self.version in (17, 18) and self.teams[team_index].is_club:
+            limit = 53
+        return limit if maximum is None else min(maximum, limit)
+
+    def _check_sign_room(self, team: TeamRecord, player: Player, maximum: int | None) -> None:
+        limit, places = self.active_limit(team.index, maximum), self.membership_limit(team.index)
+        after = self.active_count(team.index, [*team.slots, player.offset])
+        if after > limit:
+            raise MembershipRefused(f"{MSG_SIGN_MAX_PLAYERS} {team.display} has {self.active_count(team.index)} active players, and "
+                                    f"the limit {'in the regular season' if limit == 53 else 'now'} is {limit}. "
+                                    f"Release {after - limit} of them first.")
+        if len(team.slots) >= places:
+            held = len(self.reserves.get(team.index, ()))
+            raise MembershipRefused(f"{MSG_SIGN_MAX_PLAYERS} {team.display} has {len(team.slots)} players"
+                                    + (f" and {held} on the practice squad" if held else "")
+                                    + f", and every place is taken. Release {len(team.slots) + 1 - places} of them first.")
 
     def _team_for_membership(self, team_index: int) -> TeamRecord:
         _require(0 <= team_index < len(self.teams), f"no team {team_index}")
@@ -2979,7 +3001,7 @@ class RosterDocument:
                 "free_agents": len(self.free_agents), "group": player.group}
 
     def sign(self, player: Player, team_index: int, *, slot: int | None = None,
-             maximum: int = TEAM_MAX_PLAYERS) -> dict[str, Any]:
+             maximum: int | None = None) -> dict[str, Any]:
         """Sign a free agent to a team: take him off the free-agent list, add him to the team's
         pointer list (at the bottom, or at ``slot``), bump the count, and rank him at the end of
         his position's chain.  A player already on another club has to be moved, not signed."""
@@ -3010,7 +3032,7 @@ class RosterDocument:
 
     def transfer(self, player: Player, to_team: int, *, from_team: int | None = None,
                  slot: int | None = None, minimum: int = TEAM_MIN_PLAYERS,
-                 maximum: int = TEAM_MAX_PLAYERS) -> dict[str, Any]:
+                 maximum: int | None = None) -> dict[str, Any]:
         """Move a player from one team's list to another's (a trade without a counterpart)."""
 
         self.check_operation(player, "transfer")

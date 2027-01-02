@@ -94,8 +94,10 @@ class Cpu:
 
 class SiteTests(unittest.TestCase):
     def test_all_installed_sites(self):
-        self.assertEqual(fix.REVISION, 3)
-        self.assertEqual([va for _l, va, _b, _a in fix.SITES], [0x247CD6, 0x135260, 0x148A40, 0x2BA67B])
+        # b81.2: revision 4, the weather of MyCareer's games, has a switch (build_choices.CAREER_WEATHER)
+        self.assertEqual(fix.REVISION, 4 if fix.WEATHER else 3)
+        self.assertEqual([va for _l, va, _b, _a in fix.SITES],
+                         [0x247CD6, 0x135260, 0x148A40, 0x2BA67B] + [0xC7A02] * fix.WEATHER)
         for label, va, before, after in fix.SITES:
             self.assertEqual(len(before), len(after), label)
         self.assertLess(len(fix.BUILD_CAPTION), 61)
@@ -147,7 +149,7 @@ class UpgradeTests(unittest.TestCase):
     def test_retail_applies_all_sites_and_the_digest_only(self):
         self.assertEqual(fix.status(self.retail), "retail")
         patched, receipt = fix.apply(self.retail)
-        self.assertEqual((fix.status(patched), receipt["revision"]), ("applied", 3))
+        self.assertEqual((fix.status(patched), receipt["revision"]), ("applied", fix.REVISION))
         spans = self._spans(self.retail)
         changed = [i for i, (a, b) in enumerate(zip(self.retail, patched)) if a != b]
         outside = [i for i in changed if not any(a <= i < a + n for a, n in spans.items())]
@@ -163,7 +165,7 @@ class UpgradeTests(unittest.TestCase):
 
     def test_a_foreign_byte_in_any_new_site_refuses(self):
         patched = fix.apply(self.retail)[0]
-        for _label, va, before, _after in fix.SITES_V2 + fix.SITES_V3:
+        for _label, va, before, _after in fix.SITES[1:]:
             for delta in (0, len(before) - 1):
                 broken = bytearray(patched)
                 broken[rdata.offset_of(patched, va) + delta] ^= 0x41

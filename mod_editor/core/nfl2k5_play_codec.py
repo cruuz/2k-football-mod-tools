@@ -997,6 +997,22 @@ class FormationRecord:
             for column, spot in enumerate(spots[s], 1):
                 slot.x[column], slot.z[column] = spot or (slot.x[0], slot.z[0])
 
+    def set_shift_spots(self, position_codes: Sequence[int]) -> None:
+        """Columns 1 and 2 of every linebacker: where the user's shift before the snap (left trigger and right stick) puts him.
+
+        The engine calls a defender a linebacker for that shift when one of the two lies a yard or more from where he stands
+        (0x1917D0), and moves nobody else. With three equal columns the shift does nothing."""
+        if not 4 <= self.type_code <= 7:
+            return
+        spots = shift_spots([(s.x[0], s.z[0]) for s in self.slots], position_codes)
+        for s, slot in enumerate(self.slots):
+            for column, (x, z) in enumerate(spots[s] or (), 1):
+                slot.x[column], slot.z[column] = x, z
+
+    def shifts(self) -> bool:
+        """Whether the engine's linebacker shift moves anybody in this formation."""
+        return any((s.x[c] - s.x[0]) ** 2 + (s.z[c] - s.z[0]) ** 2 > SHIFT_LEAST_CM ** 2 for s in self.slots for c in (1, 2))
+
     def recompute_mirrors(self, position_codes: Sequence[int] | None = None) -> None:
         """Keep defensive role partners; pair offensive geometry by position.
 
@@ -1083,6 +1099,40 @@ def motion_spots(positions: Sequence[tuple[int, int]], position_codes: Sequence[
             continue
         wide = [1150, 1050, 950, 850, 1370, 1500, 700, 627, 451]
         out[s] = tuple(lane(s, side, wide) if abs(x) < 60 or side * x > 0 else None for side in (1, -1))
+    return out
+
+
+SHIFT_LEAST_CM = 91.44          # the engine's own test (0x50A3F4 holds the square)
+
+
+def shift_spots(positions: Sequence[tuple[int, int]], position_codes: Sequence[int]) -> list[tuple | None]:
+    """(spot for the shift away from the ball, spot for the shift toward it) per slot, None for everyone but a linebacker.
+
+    The rules of the 2004 fronts (232 of its 233 defensive formations have such spots). Outside linebacker: out and up to the
+    line, next to the end (4-3: 402/365 to 596/0), or in and a step deeper (283/409). Inside linebacker: out past the tackle
+    (Nickel: 244/457 to 592/322) or in toward the ball (52/448); only two yards out where a teammate already stands outside
+    him (3-4). The one in the middle of an odd number: two yards to either side (the engine takes the distance, so he has
+    one spot), 235 cm when he is alone."""
+    kinds = [int(c) & 0x1F for c in position_codes]
+    backers = sorted((s for s, k in enumerate(kinds) if k in (14, 15)), key=lambda s: positions[s][0])
+    line = [s for s, k in enumerate(kinds) if k in (12, 13)]
+    out: list[tuple | None] = [None] * len(positions)
+    for rank, s in enumerate(backers):
+        x, z = positions[s]
+        if len(backers) % 2 and rank == len(backers) // 2:
+            out[s] = ((x - (204 if len(backers) > 1 else 235), z), (x, z))
+            continue
+        side = -1 if rank < len(backers) // 2 else 1
+        wide = side * x
+        edge = max([side * positions[t][0] for t in line] or [0])
+        outside = any(side * positions[t][0] > wide + 150 and positions[t][1] < 300 for t in (*backers, *line) if positions[t][1] > 50)
+        if wide >= 350 or 150 <= z < 350:
+            away = (max(wide + 100, edge + 230), 0)
+            near = (min(wide - 122, 343), 448 if z < 300 else min(z + 44, 457))
+        else:
+            away = (wide + 184, z) if outside else (min(wide + 348, 620), 330)
+            near = (max(wide - (90 if outside else 192), 50), max(z, 457) if z < 150 else z)
+        out[s] = tuple((side * a, b) for a, b in (away, near))
     return out
 
 

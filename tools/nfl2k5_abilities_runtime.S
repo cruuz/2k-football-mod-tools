@@ -507,6 +507,8 @@ consumers:
     .long 0x2dc808,0x2dc7f0, 0x2dcf98,0x2dcf70, 0x306dfc,0x306de0
     .long 0x308517,0, 0x30d2c7,0x30d2a0, 0x30edac,0, 0x317942,0
 families:
+    /* 0x51cb08 is also the state of the game's own hop over a man on the ground, and only that hop reaches this entry
+     * (the click hurdle carries its command 0x1a). The Studio writes 0 here, never refused (_star_classes, hf812). */
     .long 0x530148,0x1000, 0x51cb08,0x840, 0x5300f8,0x280
     .long 0x531064,0x400, 0x530f5c,0xc0, 0x530134,0x80
     .long 0x530120,0x280

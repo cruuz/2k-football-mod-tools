@@ -97,7 +97,7 @@ def job(packages, retail_disc, folder, kits):
         if done.is_file(): new = done.read_bytes()          # built by an earlier run from the same pictures
         elif kit not in d['kits']: new = raw; done.parent.mkdir(exist_ok=True); done.write_bytes(raw)      # this release changes only its fabric
         else:
-            new, note = U.rebuild_kit(raw, d['kits'][kit], U.load_sheet(kit, d['sheets'].get(kit)), True, d.get('widths', {}).get(kit), d.get('digit_shift', {}).get(kit)); U.kf.require(new is not None and not note['kept'], f'{kit}: {note}')
+            new, note = U.rebuild_kit(raw, d['kits'][kit], U.load_sheet(kit, d['sheets'].get(kit)), True, d.get('widths', {}).get(kit), None); U.kf.require(new is not None and not note['kept'], f'{kit}: {note}')
             done.parent.mkdir(exist_ok=True); part = done.with_suffix('.part'); part.write_bytes(new); part.replace(done)
         maps = fabric(raw, new, kit, cloth, retail); drawn = {p: U.sha_rgba(a) for p, a in maps.items()}; (folder / 'cache' / f'{kit}_fabric.json').write_text(json.dumps(drawn)); m = material_files(new, folder / 'art' / kit, maps)
         items += [K.item(m, 'new', view, folder / 'layers' / f'{kit}_{view}.png', folder / 'cache') for view in K.CAMERA_INPUTS]

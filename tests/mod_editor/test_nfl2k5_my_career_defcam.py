@@ -52,9 +52,9 @@ class DefensiveCameraStaticTests(unittest.TestCase):
         code = [line.split('/*')[0].strip() for line in body.splitlines()]
         code = [line for line in code if line and not line.startswith('*')]
         self.assertEqual(code, [
-            'mode_camera_dir:', 'fld DWORD PTR [0xb61760]', 'call enabled', 'jz 1f',
-            'mov eax,DWORD PTR [state+2568]', 'test eax,eax', 'jz 1f', 'mov eax,DWORD PTR [eax+0x38]',
-            'cmp eax,DWORD PTR [0xe60284]', 'jne 1f', 'fchs', '1: ret'])
+            'mode_camera_dir:', 'fld DWORD PTR [0xb61760]', 'call mode_camera_me', 'jz 1f',
+            'mov eax,DWORD PTR [eax+0x38]', 'cmp eax,DWORD PTR [0xe60284]', 'jne 1f', 'fchs', '1: ret',
+            '.fill 133-(.-camera_begin),1,0xcc'])
 
 
 @unittest.skipUnless(HAVE_UC and XBE.is_file(), 'pinned USA XBE and Unicorn required')

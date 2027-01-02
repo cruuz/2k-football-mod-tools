@@ -251,9 +251,10 @@ class PackExtentResolverTests(unittest.TestCase):
             mock.patch.multiple(mod_build, _apply_moments_name_in_place=mock.DEFAULT, _apply_import_places=mock.DEFAULT, _apply_small_y=mock.DEFAULT),
             # b81: the rebuilt stadiums are looked up in pack 0's real outer archive too
             mock.patch("mod_editor.core.nfl2k5_model_fan_art.track", return_value={}),
-            mock.patch("mod_editor.core.nfl2k5_mynfl_captains.apply",
-                       side_effect=lambda payload: (payload, {"status": "synthetic", "already_applied": True})),
-            mock.patch("mod_editor.core.nfl2k5_mynfl_captains.status", return_value="applied"),
+            mock.patch.multiple("mod_editor.core.nfl2k5_mynfl_captains", status=lambda _payload: "applied",
+                                apply=lambda payload: (payload, {"status": "synthetic", "already_applied": True})),
+            # b82: the straight number decals go into the player models in pack 0's real outer archive
+            mock.patch("mod_editor.core.nfl2k5_player_scenes.apply_to_image", return_value={"status": "synthetic"}),
             # b775-int1: sb1's franchise Super Bowl hosts step (season_2026 on a disc image) reads the real ROST; this
             # fixture has random pack bytes, so stub it like the other late image steps.
             mock.patch("mod_editor.core.nfl2k5_super_bowl_hosts.apply_to_image",

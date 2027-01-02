@@ -17,8 +17,9 @@ SOURCE = ROOT / "tools/nfl2k5_cpu_clock2.S"
 TARGET = ROOT / "mod_editor/core/nfl2k5_cpu_clock2_code.py"
 
 
-_OLD = ["--defsym", "EARLY120=1"]
-REVISIONS = {"": [], "_EARLY120": _OLD, "_B81": [*_OLD, "--defsym", "B81_SIXTEEN=1"], "_BETA80": [*_OLD, "--defsym", "BETA80=1"]}
+_HF811 = ["--defsym", "HF811=1"]
+_OLD = [*_HF811, "--defsym", "EARLY120=1"]
+REVISIONS = {"": [], "_LEAD811": ["--defsym", "LEAD811=1"], "_HF811": _HF811, "_EARLY120": _OLD, "_B81": [*_OLD, "--defsym", "B81_SIXTEEN=1"], "_BETA80": [*_OLD, "--defsym", "BETA80=1"]}
 
 
 def _template(suffix: str) -> str:

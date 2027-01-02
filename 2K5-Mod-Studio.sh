@@ -22,6 +22,7 @@ fi
 release_root=$(CDPATH= cd -- "$(dirname -- "$script_path")" && pwd -P)
 launcher="$release_root/tools/launch_2k5_mod_studio.sh"
 requirements="$release_root/packaging/requirements-studio.txt"
+libraries="$release_root/packaging/linux_libraries.py"
 
 if [[ "${1:-}" == "--setup" ]]; then
     if [[ ! -f "$requirements" ]]; then
@@ -81,6 +82,12 @@ if [[ "${1:-}" == "--setup" ]]; then
         printf '%s\n' "Creating a private Python runtime in $venv_dir ..."
         if ! "$base_python" -m venv "$venv_dir"; then
             rm -rf -- "$venv_dir"
+            # hotfix 81.2: everything this computer needs in one line, the window's libraries too, so nobody comes back twice
+            needed=$("$base_python" -I "$libraries" --venv 2>/dev/null || true)
+            if [[ "$needed" == *python3-venv* ]]; then
+                printf '\n%s\n\n%s\n' "$needed" "Then run  ./2K5-Mod-Studio.sh --setup  again." >&2
+                exit 1
+            fi
             printf '%s\n' \
                 "Could not create the runtime. On Linux Mint / Ubuntu / Debian install the venv module first:" \
                 "    sudo apt install python3-venv" \
@@ -102,8 +109,19 @@ if [[ "${1:-}" == "--setup" ]]; then
         exit 1
     fi
     if ! "$venv_dir/bin/python3" -c 'from PyQt5 import QtWidgets; import PIL, numpy, capstone, unicorn' >/dev/null 2>&1; then
+        needed=$("$venv_dir/bin/python3" -I "$libraries" 2>/dev/null || true)
+        if [[ -n "$needed" ]]; then
+            printf '\n%s\n\n%s\n' "$needed" "Then run  ./2K5-Mod-Studio.sh --setup  again." >&2
+            exit 1
+        fi
         printf '%s\n' "The packages installed but one of them does not load. Run the setup again; if it repeats, share the messages above on the Discord (https://discord.gg/FkNSKRAKch)." >&2
         exit 1
+    fi
+    needed=$("$venv_dir/bin/python3" -I "$libraries" 2>/dev/null || true)
+    if [[ "$needed" == *"paste this line"* ]]; then
+        printf '\n%s\n\n%s\n\n%s\n' "The setup is done. One step is left." "$needed" \
+            "Then start 2K5 Mod Studio with:  ./2K5-Mod-Studio.sh"
+        exit 0
     fi
     printf '%s\n' "Setup finished. Start 2K5 Mod Studio with:  ./2K5-Mod-Studio.sh"
     exit 0

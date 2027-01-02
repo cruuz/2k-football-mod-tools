@@ -749,8 +749,8 @@
     "base"
    ],
    "new_links": [],
-   "donor": 8,
-   "donor_name": "Key Zone",
+   "donor": 26,
+   "donor_name": "2 Man",
    "source": {
     "book": "WAS",
     "play": 24,
@@ -758,7 +758,7 @@
    },
    "rushers": 4,
    "spy_slots": [],
-   "authored_nodes": 14
+   "authored_nodes": 6
   },
   {
    "play": 13,
@@ -1940,11 +1940,11 @@
   "offense_pack": "data/playbooks/softdrink_det_modern.2k5book",
   "offense_pack_sha256": "14ec23d85a3257e1da0c187cc6bda19ac59c26c27455ebb9984537baa3916d6d",
   "source_fingerprint": "4c9d1b1dcb1ea189ddf18913161bc8856bad5f6cfc3109ad854b0b6056d6e977",
-  "replacement_sha256": "7b6552bc890a001d8953b53298e1492cbbec4b7207f479e2515d4151364a1b72",
-  "semantic_sha256": "4052a0d4e597ca748e71fb190acf1be49d78127f7317c6e055d8deb58f6be2ee",
+  "replacement_sha256": "4589d219d87bd619f732f838d5f519cbfdd27c5050dc31fff1f74e0ab62feb19",
+  "semantic_sha256": "2a5d566e283b98f78b811cb58713c9b8b3347da13694e34796c5b90e1509e2bb",
   "plays": 64,
   "formations": 4,
-  "nodes": 2630,
+  "nodes": 2622,
   "node_capacity": 3500,
   "formation_count": 50,
   "play_count": 270,
@@ -1956,6 +1956,6 @@
   "name_pool_capacity": 5088,
   "name_mode": 0,
   "pack": "data/playbooks/softdrink_det_defense.2k5book",
-  "pack_sha256": "89fe550cbd69737ac939c07e7dc36e56569e763d1c12494439561476f7984d3d"
+  "pack_sha256": "92e1d6367f3651facf2d44a9c1551b824fcd5802a151fca087e592dd60dbb77e"
  }
 }

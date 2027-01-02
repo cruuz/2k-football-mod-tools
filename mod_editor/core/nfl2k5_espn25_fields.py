@@ -7,7 +7,7 @@ Only the fixed SITU weather/time variant is required by a moment. Rebuilding
 an edited SITU creates the matching variant again.
 """
 from __future__ import annotations
-import hashlib,json,struct
+import hashlib,json,re,struct
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -381,10 +381,33 @@ def _field(template,row,wordmarks=None,old_shield=None,marks=None):
     return span,detail
 
 
+def _whole_end_zones(out,rec):
+    """A Super Bowl host's field is a copy of a club's home, and some homes keep both ends in one picture (one end in its
+    upper half, the other in its lower half). In a Super Bowl the game fills the end zones with the two clubs' whole
+    pictures, so a panel that shows only one half gets the full height back. Returns the changed (offset, size) pairs."""
+    from . import nfl2k5_scne_builder as sb
+    shapes={s['index']:s for s in rec['shapes']};ranges=[]
+    for sm in rec['submeshes']:
+        if not re.fullmatch(r'endzone_[NS]_[LMR]',sm.get('material_name') or ''):continue
+        shape=shapes[sm['shape_index']];stream=next(v for v in shape['vertex_streams'] if v['stream_index']==1)
+        words=bytes(out[sm['command_offset']:sm['command_offset']+4*sm['primary_command_word_count']])
+        quad=sorted({i for _mode,ix in sb.decode_words(words) for i in ix})
+        _su,sv,_ou,ov=struct.unpack_from('<4f',out,shape['record_offset']+0x30)
+        at=[stream['offset']+stream['stride']*i+6 for i in quad]
+        v=[struct.unpack_from('<h',out,a)[0]/32767*sv+ov for a in at]
+        if not v or max(v)-min(v)>.75:continue
+        middle=(max(v)+min(v))/2
+        for a,now in zip(at,v):
+            whole=float(now>middle);q=max(-32767,min(32767,round((whole-ov)/sv*32767)))
+            require(abs(q/32767*sv+ov-whole)<1/512,'an end-zone panel cannot show a whole picture')
+            struct.pack_into('<h',out,a,q);ranges.append((a,2))
+    return ranges
+
+
 def _seal_field(template,chunk,rec,decoded,out,textures,extra_ranges=()):
     from . import nfl2k5_modern_metlife as mm
     from . import nfl2k5_modern_venues_2026 as mv
-    tx,_,_,HEADER,_=mm._tools();rows=mv.p8_rows(rec)
+    tx,_,_,HEADER,_=mm._tools();rows=mv.p8_rows(rec);extra_ranges=list(extra_ranges)+_whole_end_zones(out,rec)
     # New separate resources may grow. All SCNE offsets remain native because
     # decoded geometry and descriptors stay exactly the field template's size.
     stream,_=tx.compress_vc_lz(bytes(out));stored=(len(stream)+15)&~15;stream+=bytes(stored-len(stream))

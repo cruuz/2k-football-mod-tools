@@ -269,7 +269,8 @@ class HostBudgetTests(unittest.TestCase):
                 # I27c: the Upgrades screen reads 25 cap masks (m3_draw_upgrade).
                 # b81 career fixes: B without the ball is no command for MyPlayer; the call for the ball hook.
                 # b82: First Person Football works in a career, through MyPlayer's own eyes (335bbb31f).
-                'a8695f94792d2c96ad59af8bfb9365d5538ee83207b618d39090dc31910c5d80',
+                # b81.2 careercam: the camera block (subject, turn, direction) and the room for it.
+                '0ba43c41d04042b896526d1dd65fbd6f57a4c3eb5556a91792e51489804b854c',
             'mod_editor/core/nfl2k5_my_career_mode.py':
                 # Integrated era/context and CP companion validation. CP2 only
                 # refreshes this host pin. v1h also repairs the reviewed native C
@@ -289,7 +290,8 @@ class HostBudgetTests(unittest.TestCase):
                 # b82: MyPlayer sees the kick meter (38 bytes at 0xBA90B).
                 # b82: the save list's TYPE says MyCareer (80 bytes at 0x16B1C0).
                 # b81: both menus in their shortest packing where the block would not fit (12/28).
-                'd22c276c5f4a82bc4bd6fc7ab08c8059578eddf48b1d25e27c9fd458e8540598',
+                # b81.2 careercam: the turn hook, and v0.10 / v0.10.1 updated in place.
+                '58ab4553ad73c6d2d5574c35fd37156a583133e14df0bc76d072f61faeeb3bbf',
             'mod_editor/core/nfl2k5_my_career_code.py':
                 '0ce8c85ca30bbc188356e612ca1d95e01e94ceb7dfe2cabcea222672f07e3c2b',
             'mod_editor/core/nfl2k5_my_career_progression.py':

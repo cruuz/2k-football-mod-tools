@@ -113,6 +113,17 @@ def declared_owner_sites() -> list[tuple[str, int, int, str]]:
     rows += [("nfl2k5_play_calling", va, len(retail), name) for name, va, retail, _ in calling.sites()]
     rows += [("nfl2k5_coach_pick", va, len(retail), name) for name, va, retail, _ in pick.sites(0)]
     rows += [("nfl2k5_throw_tuning", tt.FORWARD_PASS_RULING_VA, len(tt.FORWARD_PASS_RULING_BEFORE), "forward pass ruling")]
+    # hotfix 81.2: the coin toss says what each answer gives; written inside the 2004 game's own toss code, in place
+    from . import nfl2k5_coin_toss as coin_toss
+    rows += [(coin_toss.OWNER, va, len(retail), name) for name, va, retail, _ in coin_toss.sites()]
+    # hotfix 81.2: the sprint ring of a tapped sprint. The Studio installs the shared sprint (apply_shared), the observed
+    # probe the older form of 77.1, which has no ring: the same owner, one place more
+    from . import nfl2k5_human_tap_burst as human_tap
+    rows.append((human_tap.ABILITIES_OWNER, human_tap.RING_HOOK[1], len(human_tap.RING_HOOK[2]), "sprint ring of a tapped sprint"))
+    # the page for the season before his own: two places the rest pages write only on a disc with MyCareer, which joins the
+    # observed build after them. Missing since 81; found when every byte of the finished programs was held against the table
+    from . import nfl2k5_rest_pages as rest_pages
+    rows += [(rest_pages.OWNER, va, len(retail), name) for va, retail, name in (rest_pages.CAREER_LOOK, rest_pages.MENU_PICTURE)]
     # two repairs in place that the observed build never runs, because a larger owner does the same work on its own page:
     # SportsCenter's trade story (every 64 MB disc; else SportsCenter news) and the room for a saved league (a build
     # without franchise history; else its footer). Only their filler: the places in the game's own code are the larger
@@ -450,7 +461,11 @@ class Recorder:
                 self.reserve(va, len(retail), owner, "full owner site: " + name)
         if owner == "nfl2k5_roster_refusals":  # b81: its whole sites, the 64 MB ones too
             from . import nfl2k5_roster_refusals as refusals
-            for name, va, retail, _ in refusals.offer_sites() + refusals.trade_sites():
+            for name, va, retail, _ in refusals.offer_sites() + refusals.trade_sites() + refusals.chart_sites():
+                self.reserve(va, len(retail), owner, "full owner site: " + name)
+        if owner == "nfl2k5_playing_hurt":  # hf812: its two whole routines
+            from . import nfl2k5_playing_hurt as hurt
+            for name, va, retail, _ in hurt.sites():
                 self.reserve(va, len(retail), owner, "full owner site: " + name)
         if owner == "nfl2k5_trade_slots":  # b82: the whole run of unused getters it replaces
             from . import nfl2k5_trade_slots as slots
@@ -659,6 +674,18 @@ class Recorder:
         if overturn_log.status(final) == "applied":
             for name, start, before, _after in overturn_log.sites():
                 self.reserve(start, len(before), overturn_log.OWNER, "overturned ruling booked to the reviewed play: " + name)
+        from . import nfl2k5_suggested_call as suggested_call  # hotfix 81.2: three calls of the defense's call screen
+        if suggested_call.status(final) == "applied":
+            for name, start, before, _after in suggested_call.sites():
+                self.reserve(start, len(before), suggested_call.OWNER, "the coach's suggested defense on its own page: " + name)
+        from . import nfl2k5_career_starter as career_starter  # hotfix 81.2: the playbook loader's call
+        if career_starter.status(final) == "applied":
+            for name, start, before, _after in career_starter.sites():
+                self.reserve(start, len(before), career_starter.OWNER, "a healthy first MyPlayer starts: " + name)
+        from . import nfl2k5_fantasy_pool as fantasy_pool  # hotfix 81.2: the fantasy draft's start, its two fillers and its end
+        if fantasy_pool.status(final) == "applied":
+            for name, start, before, _after in fantasy_pool.sites():
+                self.reserve(start, len(before), fantasy_pool.OWNER, "a fantasy draft keeps every man of the league: " + name)
         # b82 7c: the venue's own light rig, its three 5-byte selector hooks (its page is the allocator's row above)
         from . import nfl2k5_majestic13_rig as majestic13_rig
         if majestic13_rig.status(final) == "applied":
@@ -1110,6 +1137,12 @@ def build_manifest(retail: bytes, xiso: Path, *, work_dir: Path, progress=None, 
     modules[qb_break.__name__] = qb_break
     from . import nfl2k5_overturn_log as overturn_log  # hotfix 81.1: behind it, the last late owner
     modules[overturn_log.__name__] = overturn_log
+    from . import nfl2k5_suggested_call as suggested_call  # hotfix 81.2: behind that, the last late owner
+    modules[suggested_call.__name__] = suggested_call
+    from . import nfl2k5_career_starter as career_starter  # hotfix 81.2: behind every other owner
+    modules[career_starter.__name__] = career_starter
+    from . import nfl2k5_fantasy_pool as fantasy_pool  # hotfix 81.2: behind that, the last late owner
+    modules[fantasy_pool.__name__] = fantasy_pool
     from . import nfl2k5_play_calling as play_calling  # b81-playbooks: rides with the CPU coaches (fixed page)
     modules[play_calling.__name__] = play_calling
     from . import nfl2k5_coach_pick as coach_pick  # b81-playbooks: Coach's Pick, after the page (two pool requests)
@@ -1139,6 +1172,8 @@ def build_manifest(retail: bytes, xiso: Path, *, work_dir: Path, progress=None, 
     modules[title_any_button.__name__] = title_any_button
     from . import nfl2k5_roster_refusals as refusals  # b81: rides with the practice squad
     modules[refusals.__name__] = refusals
+    from . import nfl2k5_playing_hurt as hurt  # hf812: rides with the injured reserve repair
+    modules[hurt.__name__] = hurt
     from . import nfl2k5_trade_value as value  # b81: rides with the franchise economy
     modules[value.__name__] = value
     from . import nfl2k5_trade_slots as trade_slots  # b82: in place, own option
@@ -1478,7 +1513,13 @@ def build_manifest(retail: bytes, xiso: Path, *, work_dir: Path, progress=None, 
             from . import nfl2k5_qb_break as qb_break
             final, _ = qb_break.apply(final)   # b81: the last owner of beta 81
             from . import nfl2k5_overturn_log as overturn_log
-            final, _ = overturn_log.apply(final)   # hotfix 81.1: the last owner of all
+            final, _ = overturn_log.apply(final)   # hotfix 81.1: behind it
+            from . import nfl2k5_suggested_call as suggested_call
+            final, _ = suggested_call.apply(final)   # hotfix 81.2: the last owner of all
+            from . import nfl2k5_career_starter as career_starter
+            final, _ = career_starter.apply(final)   # hotfix 81.2: with MyCareer, behind every other owner
+            from . import nfl2k5_fantasy_pool as fantasy_pool
+            final, _ = fantasy_pool.apply(final)   # hotfix 81.2: the last owner of all
             # b776-ai2: the CPU AI late owners (off in every preset). This complete union already holds the
             # allocator's 95-request ceiling, so they are observed on a disposable copy of the allocation base with
             # only their own three requests (like Career Home below): both options of the CPU QB reads owner (its

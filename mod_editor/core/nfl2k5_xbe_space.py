@@ -1325,6 +1325,15 @@ LATE_OWNERS += ("nfl2k5_qb_break",)
 # hotfix 81.1 (12/31): an overturned ruling is booked to the play that was reviewed (nfl2k5_overturn_log, 112 code bytes and 16 of state), at
 # 64 MB too. Behind the quarterback's broken tackle: a v0.10 executable gets it appended in place, so it moves nobody.
 LATE_OWNERS += ("nfl2k5_overturn_log",)
+# hotfix 81.2 (1/2): the coach's suggested defense on its own page, an empty page stays empty (nfl2k5_suggested_call, 128 code bytes),
+# at 64 MB too. Behind the overturned ruling: a v0.10 or v0.10.1 executable gets it appended in place, so it moves nobody.
+LATE_OWNERS += ("nfl2k5_suggested_call",)
+# hotfix 81.2 (1/2): a healthy MyPlayer who is first on the chart starts (nfl2k5_career_starter, 160 code bytes), only together with
+# MyCareer. Behind every other owner, so it moves nobody.
+LATE_OWNERS += ("nfl2k5_career_starter",)
+# hotfix 81.2 (1/2): a fantasy draft keeps every man of the league (nfl2k5_fantasy_pool, 288 code bytes and 528 of state), at 64 MB
+# too. Behind every other owner: a v0.10 or v0.10.1 executable gets it appended in place, so it moves nobody.
+LATE_OWNERS += ("nfl2k5_fantasy_pool",)
 
 # b81 integration task 1 (SportsCenter review S2): the fixed pages above the quarterback span in one table, by address.
 # Each lane added its page with its own one-shot step-over; to_pool now places a page owner on its page and steps every
@@ -1441,6 +1450,9 @@ def dormant_union():
     from . import nfl2k5_open_catch as open_catch  # b81: behind the new league
     from . import nfl2k5_qb_break as qb_break  # b81: the last late owner of beta 81
     from . import nfl2k5_overturn_log as overturn_log  # hotfix 81.1: behind it
+    from . import nfl2k5_suggested_call as suggested_call  # hotfix 81.2: behind that
+    from . import nfl2k5_career_starter as career_starter  # hotfix 81.2: behind every other owner, with MyCareer
+    from . import nfl2k5_fantasy_pool as fantasy_pool  # hotfix 81.2: behind every other owner
     from . import nfl2k5_seven_on_seven as seven
     from . import nfl2k5_cpu_passer_rules as passer_rules, nfl2k5_carrier_burst as carrier_burst, nfl2k5_person_runs as person_runs  # b81: late owners
     # keep this in step with tests/nfl2k5_allocator_stack.REQUESTS and the manifest builder's all_requests
@@ -1513,7 +1525,10 @@ def dormant_union():
             + new_league.REQUESTS   # b82: the new league settings
             + open_catch.REQUESTS   # b81: the open receiver's catch roll
             + qb_break.REQUESTS   # b81: the quarterback's broken tackle
-            + overturn_log.REQUESTS)  # hotfix 81.1: an overturned ruling booked to the reviewed play, the last one
+            + overturn_log.REQUESTS   # hotfix 81.1: an overturned ruling booked to the reviewed play
+            + suggested_call.REQUESTS   # hotfix 81.2: the coach's suggested defense on its own page
+            + career_starter.REQUESTS   # hotfix 81.2: a healthy first MyPlayer starts
+            + fantasy_pool.REQUESTS)   # hotfix 81.2: a fantasy draft keeps every man of the league, the last one
 
 
 def is_scaleout(payload):

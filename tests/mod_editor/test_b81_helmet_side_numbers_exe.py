@@ -277,7 +277,16 @@ class BaseExecutableTests(unittest.TestCase):
         self.assertEqual(hsn.status(self.applied), "applied")
         for owner in (hs, ns, nk):                                               # each keeps its own state
             self.assertEqual(owner.status(self.applied), owner.status(self.base), owner.__name__)
-        self.assertEqual((ns.status(self.applied), nk.status(self.applied)), ("applied", "applied"))
+        # the base is a build from before b82: its number-size cave reads "previous" and is upgraded in place beside the helmet side numbers,
+        # in either order, with the same table and without moving or changing them
+        self.assertEqual((ns.status(self.applied), nk.status(self.applied)), ("previous", "applied"))
+        scales = ns.read_settings(self.base)["scales"]
+        upgraded, receipt = ns.apply(self.applied, scales)
+        self.assertTrue(receipt["upgraded_from_previous"])
+        self.assertEqual((ns.status(upgraded), nk.status(upgraded), hsn.status(upgraded)), ("applied", "applied", "applied"))
+        self.assertEqual(ns.read_settings(upgraded)["scales"], scales)
+        self.assertEqual(space.layout(upgraded)["allocations"], space.layout(self.applied)["allocations"])
+        self.assertEqual(hsn.apply(ns.apply(self.base, scales)[0])[0], upgraded)
         before = [a for a in space.layout(self.base)["allocations"] if a["owner"] != space.DIRECTORY_OWNER]
         after = [a for a in space.layout(self.applied)["allocations"] if a["owner"] != space.DIRECTORY_OWNER]
         self.assertTrue(all(a in after for a in before))                         # every existing owner stays put

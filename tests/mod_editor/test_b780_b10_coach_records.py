@@ -162,6 +162,30 @@ class StepTests(unittest.TestCase):
         self.assertTrue(step["outside_declared_fields_identical"])
         self.assertEqual(step["changed_bytes"], len(differing(self.saved, out)))
 
+    def test_a_league_started_on_beta_81_gets_the_2026_hurry_up_number(self):
+        """Hotfix 81.2: the discs of beta 81 and 81.1 gave 15 coaches another number than the v0.8 baseline. A league started there has
+        it, so it counts as the disc's own; a number the player set himself stays."""
+        at = up.COACH_TENDENCY_GROUPS["no_huddle"][0]
+        quinn, monken, vrabel = ("Dan", "Quinn"), ("Todd", "Monken"), ("Mike", "Vrabel")
+        people = [quinn, monken, vrabel]
+
+        def values(numbers):
+            rows = []
+            for number in numbers:
+                ratings, groups, generic = old(1)
+                rows.append((ratings, dict(groups, no_huddle=[number]), generic))
+            return rows
+
+        older = up.parse_coach_record_baseline(up.coach_record_baseline_from_rost(disc_with(people, values((0, 0, 0)))), "synthetic")
+        disc = disc_with(people, values((2, 0, 0)))                    # Cleveland's and New England's are the baseline's 0 again
+        for numbers, want in (((23, 1, 1), (2, 0, 0)), ((0, 0, 0), (2, 0, 0)), ((40, 9, 1), (40, 9, 0)), ((2, 0, 0), (2, 0, 0))):
+            with self.subTest(numbers=numbers):
+                saved = save_with(people, values(numbers))
+                out, _step = up.sync_coach_records(saved, disc, older)
+                start = coach_table(saved)
+                self.assertEqual(tuple(out[start + i * STRIDE + at] for i in range(3)), want)
+                self.assertEqual(up.sync_coach_records(out, disc, older)[0], out)
+
     def test_the_counts_follow_what_the_disc_really_changes(self):
         _out, step = up.sync_coach_records(self.saved, self.disc, self.baseline)
         ratings = sum(1 for seed in (1, 2) for a, b in zip(old_ratings(seed), new_ratings(seed)) if a != b)

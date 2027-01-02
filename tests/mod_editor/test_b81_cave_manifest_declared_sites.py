@@ -36,6 +36,10 @@ REVIEW_RUNS = {
     "nfl2k5_play_clips": ((0x11D116, 227), (0x11D23B, 91), (0x11D2A8, 80), (0x11D47D, 46), (0x11D501, 79), (0xBB4A0C, 4)),
     # the second sound badge: a filler and one byte of a jump
     "nfl2k5_broadcast_look": ((0x2604C2, 6), (0x2604DF, 1)),
+    # hotfix 81.2: the sprint ring of a tapped sprint, which the observed probe's older sprint form does not write
+    "nfl2k5_abilities_runtime": ((0xF91C0, 9),),
+    # the rest pages on a disc with MyCareer
+    "nfl2k5_rest_pages": ((0x14D315, 7), (0x6E6E0, 6)),
 }
 
 

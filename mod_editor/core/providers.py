@@ -541,11 +541,11 @@ class Nfl2k5UnifiedVisualProvider:
         "--source-xiso <retail.xiso.iso> --output-xiso <new.xiso.iso> "
         "--manifest <manifest.json> --artifact-dir <artifact-dir>"
     )
-    backend_module_sha256 = "5cb97e331d1d1c2f5d00b4bcf0cd82e5e694f84cf2b4f979f74f81837d05bf03"
+    backend_module_sha256 = "e151e17768ec1f683097a91cc9813ec733598a6f6953e332736dc655ed86fcb2"
     module_pins: Mapping[str, str] = {
         "mod_editor/core/nfl2k5_defense_lint.py": "11863cffaf5250b3c150432b1f74d9f6115e6603fcc6d7a3e6127b9ebb6e2756",
         "mod_editor/core/nfl2k5_field_line_stripes.py": "ae030b79f83fb9674418b7a3b79d0c2951e5e7ba08456c2118510d8bf041057e",
-        "mod_editor/core/nfl2k5_espn25_fields.py": "07f9735c6053c11e6c7f4d432c5ceafaba83cf84139975051d824bb92958da0f",
+        "mod_editor/core/nfl2k5_espn25_fields.py": "f836437dac7d5da79310e072fc4387deab7f51f5c8202f9a28dd8d2f1fb7357a",
         "mod_editor/core/nfl2k5_super_bowl_walls.py": "636c6b4c8a2eb11ca06f45e405085e2fdd1c3776c8e80860f3aa225b8d5cb750",
         "mod_editor/core/nfl2k5_super_bowl_fields.py": "aad9b09b50838e8645e6b4941ae3aade6aa30beeeea13dea64800b09c7b481a8",
         "mod_editor/core/nfl2k5_super_bowl_hosts.py": "ffbfc243f0bbd8de943b83cb0ebcbd2d5629a5d60e0649060c8ec9d9f1408796",
@@ -613,13 +613,17 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_project_fit.py": "a0184fba0e2b544861fb127ee50f7492c29f9d0667963a492d5cda60fa8ea5fc",
         "mod_editor/core/nfl2k5_my_career_prospects.py": "d7da36f2375720792c29960553f6d51d0e585edee28f87bfa04f1cd8a8e9d989",
         "mod_editor/core/nfl2k5_rules_patch.py": "07589de43b12b8110ccf8895d9500c3abd4d5b5c14acde7b30f4469c2cc8db6b",
-        "mod_editor/core/nfl2k5_coin_defer.py": "b8d7bc56727c2209a9a56312b3952c944e945a6785c2121a5339d29e44bb910f",
+        "mod_editor/core/nfl2k5_coin_defer.py": "3b3d5284bf120d7609fd7356566a04fc3934e70838c89e08b33d86f223fb48e4",
         "mod_editor/core/nfl2k5_inbox_standings.py": "4f8d3d31e878a1584d8a0c21a9860a2dd746fdf0f50db383f4bf7ce53b28b19e",
-        "mod_editor/core/nfl2k5_coin_defer_code.py": "7b7110e944011df70b67e8b7e7f937da044304a530ee1b0c4dc471ee83585195",
+        "mod_editor/core/nfl2k5_coin_defer_code.py": "f6278123d8eef6d73931c651677a3bc9bd21fa7244de45d431ca0400c5e4333d",
         "mod_editor/core/nfl2k5_coin_defer_code_b779.py": "fbbd7deef5b1d357a3a82d20c3685530b11585f9fa7e66c8c2a336ef4ac41821",  # b780 modes2: frozen beta-69 .. v0.9 RC revision
-        "mod_editor/core/nfl2k5_decided_clock.py": "5b1e2f3aeed879fb05d8f141064a90ced9d16a0489af1d3984f4a741151b5c80",
-        "mod_editor/core/nfl2k5_decided_clock_code.py": "26d142750b0a14c479bf63ae9a17144b91debb561b8827618785392d70e667a8",
+        "mod_editor/core/nfl2k5_coin_defer_code_b81.py": "ed79e4d547b3929f1e742c600629c4e262dfc4d1469ab902089acf6141785102",  # hotfix 81.2: frozen v0.10 and v0.10.1 revision
+        "mod_editor/core/nfl2k5_coin_toss.py": "905285595b64631b189e6f765e695367376a5ee745968d897dd122ed79197c56",  # hotfix 81.2: the toss says what each answer gives
+        "mod_editor/core/nfl2k5_coin_toss_code.py": "eec67d015c522b73b18c1623d5ecf64a4c2c394340980df8baa227956805c376",  # hotfix 81.2: its generated code
+        "mod_editor/core/nfl2k5_decided_clock.py": "434c35b292636ecba72d2ca709558767ac42e5f699e43c5f0bcb5c9f023f122b",
+        "mod_editor/core/nfl2k5_decided_clock_code.py": "8ff2ee4cb852f54709b535a1dfe9b6dfe0976b1104f7b25d41af03984830eb1f",
         "mod_editor/core/nfl2k5_decided_clock_code_b779.py": "519d35265dadabde1345dfcb876a0b3d81ab0b9bddc564bc48514e6ff65cb361",  # b780 modes2: frozen beta-69 .. v0.9 RC revision
+        "mod_editor/core/nfl2k5_decided_clock_code_b811.py": "77db10e4a973b912f7b96538135dd030603931f79be606acf7f031bf059819e8",  # hf812: the frozen v0.9 to beta 81.1 revision, upgraded in place
         "mod_editor/core/nfl2k5_cpu_scrambles.py": "87142f365712ec721147a62ffef6cfd8dceb2f5f9ae4a34541485198cbcfbc4c",
         "mod_editor/core/nfl2k5_cpu_scrambles_code.py": "9ec8869027a0005c7ad9985da9f826ecc2bf35bb86473adc2c31be3863b7fef8",
         "mod_editor/core/audio_conform.py": "b71528aa23b6dca49bbe023477920661da77cd7c34610dc8f6962be3a0cc9156",
@@ -632,23 +636,26 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/image_use.py": "041e4a510954403979c5d9126e81c4728412cb2f7d1a4e22628219c879fd5237",
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "fd84adbad4d14516e15a15096101343c5bf5ea547e6df7d87e057dddc1059486",
-        "mod_editor/core/build_steps.py": "c38975610f54ceccd399f91024c9c77b49ef0a15642a71eae1059ce68742b792",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "4e28408d80a80bc681110f7384247b90e1db692ef7fd174764740ddee6a00d80",
+        "mod_editor/core/build_steps.py": "9ed4594b6f9822ecab9b468110e7a1b69a5e26a15c470b95728ae96123269d0b",  # b791-h3: step context and optional steps
+        "mod_editor/core/mod_build.py": "eefb482af4ca1d2d64411d66b7fcad05eedd83a02c0f9f254583ef761970aa64",
+        "mod_editor/core/build_choices.py": "393b8fd00542966c3ed633633a9f725fc6f5630a7da1a03573839c45972835d8",  # hotfix 81.2: what can still be taken out
         "mod_editor/core/nfl2k5_console_memory.py": "e22995092cb57b17ef9e644b7eb7b2e362a7d6c92ac882ca66a5d34025f82a90",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
-        "mod_editor/core/softdrink_pack.py": "978f1089b5265b91459336fab0235b53c8a643eea8d8974d66df45b522f61474",  # b81: the release names the 64 MB texts point to
+        "mod_editor/core/web_access.py": "057b09841ad39ee1e34e8c1ad6eccbc1e9f76a46ec04172945e5858d80c85dee",  # hf812: softdrink_pack downloads through it
+        "mod_editor/core/softdrink_pack.py": "181cace816301492bf2e7b2a862ec895a208fe6eaa68214f76288af5ae928710",  # b81: the release names the 64 MB texts point to
         "mod_editor/core/studio_inspection.py": "40849734a38f10606b011cae170b70a3f48c8b34e611f97e55a32922cbc1df82",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "ba746bb1041fc669082620fb6706c3f3ceecf346bcc6af0f386b383a1fa695d0",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
         "mod_editor/core/model.py": "292f0c5444e32f5cea000fd3cabd6963d7d805a5434dcbc364a36ca2c0f0d228",
         "mod_editor/core/modpack.py": "af3582f40ad15adb436362911ba7f5f9925746556a732a50feaef1bd1f9be029",
-        "mod_editor/core/modpack_files.py": "713aebe9e28ed6da1c058815fd4c2892692e0ef31310e24f3bec23740d4d2f2b",
+        "mod_editor/core/modpack_files.py": "75d456b8c05da1863516c9eb49ce6c28920bcc52a032b9115804c073e3b32570",
         "mod_editor/core/modpack_ops.py": "a9d0528670ed13904f040a7408f43355d100be7a41939f3c4fdde6e63db48f0e",
-        "mod_editor/core/nfl2k5_abilities_runtime.py": "fe5dc139ca153b0606db4da8b75762e5620c7040ede7fbfd815c55410295fcf1",
+        "mod_editor/core/nfl2k5_abilities_runtime.py": "2da3fafb3346bf30f93e848e391caafeef415a02d0ec1d0da81d328f6f97d6c9",
         "mod_editor/core/nfl2k5_tap_burst.py": "7dcbe2bcf02e19cdf18c2f58ec8974829c2b71333f94059171c5781fcc4e40b6",
-        "mod_editor/core/nfl2k5_human_tap_burst.py": "b327e461bba86bab8443aa8a6502e1ae60c65af82978049f1a8616b87879ab67",
+        "mod_editor/core/nfl2k5_human_tap_burst.py": "2fd8388f5b120665c044cc2f7a4b6a4271fa95b0b5eff9aa8853cb2fbafc3136",
         "mod_editor/core/nfl2k5_abilities_runtime_code.py": "efb55d5e000379eea7ab1e48f5810256a18d0534125de20f9884c723aa4f554b",
         "mod_editor/core/nfl2k5_accel_ramp.py": "95014c753d46faed2e75e545d992794bb62965a9bbe6407057d3626395c6e862",
-        "mod_editor/core/nfl2k5_accelerated_clock.py": "079ce771155f78b33591000e3f622671dd947a5357e14df165f245331c3bbdb1",
-        "mod_editor/core/nfl2k5_accelerated_clock_code.py": "fc301bece04715466d2ee6d23b7b401bb146261f40b00f113a49a669297ed956",
+        "mod_editor/core/nfl2k5_accelerated_clock.py": "7197fd2a79554f5b81d59a2d8da873758b9d5108039bb5f15b390feff224a97b",
+        "mod_editor/core/nfl2k5_accelerated_clock_code.py": "a6b6d9fd3f27c330ba9fb30a6bf561d559261e15d0c4844d11e684396143bd85",
+        "mod_editor/core/nfl2k5_accelerated_clock_code_b811.py": "5e281430d352af103c747d7a6d7e4d7a375fe398ab469f03d8207bb036bcb534",  # hf812: the frozen beta 65 to 81.1 revision, upgraded in place
         "mod_editor/core/nfl2k5_animation.py": "2ae98a97fb78b06050a5bfc9ab8a838b30ea36d7a9514132893debe4441b44b6",
         "mod_editor/core/nfl2k5_animation_bones.py": "b82275d45fd4f0b34aaa4613e0ea266724f14270c9069650b5aded3a3f929eb8",
         "mod_editor/core/nfl2k5_animation_import.py": "6eea321d56d694235a7f1fc5ab1bee052592e1db39e9ab83cf7e4762cb850bff",
@@ -669,7 +676,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_ausb_fixed_slots.py": "56a39ad842d3552dd26e2089d3c859cba8b59fd61701e63f2f9265db20422d4a",
         "mod_editor/core/nfl2k5_boot_logo.py": "9ee25b1fb49859951ba4780ec2b4a3d71773f7199d5a308338acf51f84bdb257",
         "mod_editor/core/nfl2k5_build_service.py": "8c6aac7b5c492a3bf6e99e21af32aecbae66f741dce42b5080193dd670aa7e19",
-        "mod_editor/core/nfl2k5_build_settings.py": "abc2a70666648babe72f270680766328d95fb78d6a6e43e8ec763c04961c49a4",
+        "mod_editor/core/nfl2k5_build_settings.py": "71be52eb0fa4a9c11233cef5441a51709df564ca914ac90b7f547ce826045a5b",
         "mod_editor/core/nfl2k5_build_service.py": "8c6aac7b5c492a3bf6e99e21af32aecbae66f741dce42b5080193dd670aa7e19",
         "mod_editor/core/nfl2k5_midfield_art.py": "0081cac8d61dfdb5b37fd2122a5b20909038bc14edeb02ea0780b9729667be3b",
         "mod_editor/core/nfl2k5_split_endzone_art.py": "01e9cd8b4331fa2cda6acfcb781dd72958105b8bc141657bd767a9144c948aad",
@@ -827,7 +834,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_k128.py": "ff371a3f68477497ffce9ed0f508e813a5784b8c53380e806f9a88b383949e7f",
         "mod_editor/core/nfl2k5_kick_laces.py": "a495864f35b60f335855b17f8a12ec304f78ecf3c363a597bb0e519e64790754",
         "mod_editor/core/nfl2k5_punter_holder.py": "1b2a19862b6996f8fc9b60f90f9d968d263ad3d5f96d12a8770d1c5af4341dfa",
-        "mod_editor/core/nfl2k5_kick_rules.py": "312a7887b94b7174084c1d34e6f797ef1a6ba1e680a0e9fdf8dfa98a71a1c0a1",
+        "mod_editor/core/nfl2k5_kick_rules.py": "9a9bdad52a238e575baee0ec6211f8b20add236831b250411c47185152d2e93d",
         "mod_editor/core/nfl2k5_kickoff_blocking.py": "bf999c2b293c71926c1b6ae1ba824d0c5cd6d2962f5e27743e391080361c21c7",
         "mod_editor/core/nfl2k5_kickoff_returns.py": "abe4ff4119caa3d8beab384c0e9935fd8c166feb9fcb97725a7389a03a7d7987",
         "mod_editor/core/nfl2k5_letter_grades.py": "13accd1afcbf9d8527bea82db057528fb9348e9ed7615cf2c3e8ddad83ee19bf",
@@ -858,17 +865,17 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_snow_ground_code.py": "512c9328d5cd6a2503cef881e5510495a066eeb3c34bdf6e03e34a111efc2f70",
         "mod_editor/core/nfl2k5_hair_styles.py": "92ee25338e8737872aa5bdfae01ba7365b873ef060e02622f0cf3ceb33b2ab23",
         "mod_editor/core/nfl2k5_captain_patch.py": "95299fd43ffa60cfc718f53db1549b52bf77ffac3a1f60ed51918757b2dd23e6",  # b81 stream-art W2: imported by nfl2k5_hair_styles.collection_status for outer-3 commutation
-        "mod_editor/core/nfl2k5_player_parts.py": "9d4baa1feb32c61c0057019f3984033ed5333ec32a9276a074dd335af6cec353",  # b81 helmets: the shared way to add pieces to the player models
-        "mod_editor/core/nfl2k5_player_scenes.py": "b651bd40eab3adaa2539db3c4e327a394c1788a652e21d85751aaf869fc155dd",  # b81 helmets: mod_build loads it by name (one disc write for all player model parts)
+        "mod_editor/core/nfl2k5_player_parts.py": "6c27dce3ec54d6a4329d21d89a96d85b9df1a49d65310016d18f223693ff6e9e",  # b81 helmets: the shared way to add pieces to the player models
+        "mod_editor/core/nfl2k5_player_scenes.py": "3b7c382fde5eee17e2ae90b594bb1a513a15a6e4b9f61444d9794d7c61b51cd3",  # b81 helmets: mod_build loads it by name (one disc write for all player model parts)
         "mod_editor/core/nfl2k5_guardian_cap_nxt.py": "035cb57032e51b48259dbb1aedadbe55550849235158e02fa7ef61b01a003c04",  # b81 helmets: loaded by name through nfl2k5_player_scenes
         "mod_editor/core/nfl2k5_equipment_pieces.py": "8a039cfbd10235d53f7c0a2c746ed53e75b52c7a4840812e6c4a1c337e4ad7f9",  # b81 equipment: loaded by name through nfl2k5_player_scenes
         "mod_editor/core/nfl2k5_helmet_types.py": "8ca63273ecee2ac43009ef79d71de46a405aea29b77bce7a2bcc629ac46d5235",  # b81 helmets: loaded by name through nfl2k5_player_scenes
         "mod_editor/core/nfl2k5_player_gear.py": "162b8a86631a96392bcc6f54aa8ed2e906b5c47c20b104e85125a9410c98e98d",  # b81 equipment: the 2026 gear step of the build
         "mod_editor/core/nfl2k5_hair_pieces.py": "115b41bf0528eb2372d1b9dfad9da0a947111877cb5942f5dfd82ab0a83a47df",  # b81: the new hair models
-        "mod_editor/core/nfl2k5_play_calling.py": "f4a54c72352a17b46e07308c215b0b6482c77a1026652856bd5fd3aa40376687",  # b81-playbooks: the pistol handoff
+        "mod_editor/core/nfl2k5_play_calling.py": "7655a8485dbc16278ea394e4c1ba055290264ed062d8374eadf311f55aeea8a9",  # hf812: receivers in motion
         "mod_editor/core/nfl2k5_play_calling_code.py": "f6c418ac7d640149ecce769654b87a25057781ec52cc2f9e9253d7a23a6a71e7",  # b81-playbooks: the pistol handoff
         "mod_editor/core/nfl2k5_play_art_routes.py": "d9c07ff23d205bd37cdb794836f17ceba1e092d9012a0bc0be0f7ad1faccca54",
-        "mod_editor/core/nfl2k5_team_number_scale.py": "1be5d406dfa34e809488f9c5efbcbdc23e012c697c118fa7ac665c8a4cc49269",
+        "mod_editor/core/nfl2k5_team_number_scale.py": "f1a17fc2f01402f5191d047fa286260649d614e2b1eeee67a6f18e754ea31804",
         "mod_editor/core/nfl2k5_run_blocking.py": "cf2ab646e18309fbd90569b500427fb7a162b55374b8be2181ddac677d7fd9e2",
         "mod_editor/core/nfl2k5_run_blocking_code.py": "622c8683badbb73ad0997e96d68a9d116317c5916d92a70be2758b05914e244b",
         "mod_editor/core/nfl2k5_pass_protection.py": "6c2240bfab3ad0f69feb6f48d60a5e976d08b98063d7a2fa33082f11acf0ccf8",
@@ -892,10 +899,10 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_menu_helmet_fixes.py": "94ed880a658646f964562280ae1e6fb0ff325f77ff2c2b7334830c173265c5a5",  # b81 winner's scenes: the helmet card's bar
         "mod_editor/core/nfl2k5_cpu_passer_rules.py": "8a428751bece5a470bcd8a311498f72dd27b90e645af56d34ff6371affb0ad6a",  # b81
         "mod_editor/core/nfl2k5_cpu_passer_rules_code.py": "7ce69da27d2b5a0d953c55ee20e30f52957f1d644bd3a16c251c4c064a11aee6",  # b81
-        "mod_editor/core/nfl2k5_cpu_clock2.py": "81191b554edc7b73d4e587f302273bcd1aa005b40c68ae0bbb990e4e04f85d14",  # b780 b-clock
+        "mod_editor/core/nfl2k5_cpu_clock2.py": "b3a8242ccefd7e7ac58d2d0db49e5efddf12ca3f39e48bc37cafd508d37133cf",  # b780 b-clock
         "mod_editor/core/nfl2k5_backfield_cards.py": "6eba11828f0bc8f3681e28c1d4ca3113173766ea4e006eb81451f11413abf4a5",
         "mod_editor/core/nfl2k5_offset_toss.py": "eda42210555d6925b1a9ee85d3e98016b9be5e9592cd97a580eda4be6904985f",
-        "mod_editor/core/nfl2k5_cpu_clock2_code.py": "dfc84a9338937a84e189239d65ffa0fe0d14df9edee2e9f00b4def5aecf53acf",  # b780 b-clock
+        "mod_editor/core/nfl2k5_cpu_clock2_code.py": "3754ac647e1526f75ecb3c932ffea9a40906ad125e5ce8dded908e4eb5df8491",  # b780 b-clock
         "mod_editor/core/nfl2k5_protection_calls.py": "242ea8e5391d91fe02a1fc9b000197b65b88e91c2961531981581aa438830032",  # b780 p1-slide
         "mod_editor/core/nfl2k5_protection_calls_code.py": "d3cd88273b38db13a2ba8cd1b508ca72febb8ca4a3b33255cca8f2ab530dd558",  # b780 p1-slide
         "mod_editor/core/nfl2k5_lineman_rating.py": "9f77d9e99d2d61738178dbd52ec64fc2eb1f28b37f348effdc8fd573d57ba2b1",
@@ -926,22 +933,26 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_my_career_advisory.py": "893e01173254d112593d5c8ad3cd3aaad5dd9edb3f6482357f2ad1bc534c21ac",
         "mod_editor/core/nfl2k5_my_career_code.py": "0ce8c85ca30bbc188356e612ca1d95e01e94ceb7dfe2cabcea222672f07e3c2b",
         "mod_editor/core/nfl2k5_my_career_events.py": "050d464c70805c3e883096f2c58af742fb97a1c2a160474749fe24b3767dcab5",
-        "mod_editor/core/nfl2k5_my_career_mode.py": "d22c276c5f4a82bc4bd6fc7ab08c8059578eddf48b1d25e27c9fd458e8540598",
+        "mod_editor/core/nfl2k5_my_career_mode.py": "58ab4553ad73c6d2d5574c35fd37156a583133e14df0bc76d072f61faeeb3bbf",
         "mod_editor/core/nfl2k5_rookie_faces.py": "2e6082e7046dfd2739432c8941853b96a4b2db60db95b7ab036c29744c569ce1",  # b780-int (gen1mc): MyCareer's draft-signing context reads its draft-number byte
-        "mod_editor/core/nfl2k5_my_career_mode_code.py": "19d1352c115a6456990bb5b511caf1392c90039d0038fd25b42dcb76927978d3",
+        "mod_editor/core/nfl2k5_my_career_mode_code.py": "bb1d14d8e95f3201330925ff26b5a1f8e7e1c929e255356fb328e08d3394a83f",
         "mod_editor/core/nfl2k5_my_career_home.py": "1a61097e34f9d65d27a98a15f8d8da57d42de4ce2e5fb5db647f546f167c7077",
         "mod_editor/core/nfl2k5_my_career_mode_code_b779.py": "9774a72e254da1609e82a53d2d5b74701e1d2acec484b6588256fc9b256c0355",  # b780 n6: frozen beta-79 revision
         "mod_editor/core/nfl2k5_my_career_mode_code_b780.py": "e29173a94e1dd4cea73149f9f0ebfe945c7fb6ebef386e2f3ddf89ec77932ee6",
+        "mod_editor/core/nfl2k5_my_career_mode_code_b81.py": "ed0a5685dd0177135d8be28f3a8b0707c0d5e982285327e8d3bfc21eb5c239eb",  # b81.2: the v0.10 and v0.10.1 runtime, updated in place
         "mod_editor/core/nfl2k5_my_career_home_code_b780.py": "deaad16c966cf0ed53a7e7a3675a8526fe0a8c925c9c184ee982c55334031c43",  # b81: the released Career Home, upgraded in place
         "mod_editor/core/nfl2k5_my_career_home_code.py": "ae24578f26987eeb2e4224cada183e7df950ec1ede610748049ec9eebd995262",
         "mod_editor/core/nfl2k5_my_career_creator.py": "64b5b3ab9e5c3da63feba0efd704f42fc3a9ba6b1bbf88f5184246f69a35b6e7",
         "mod_editor/core/nfl2k5_my_career_progression.py": "77ee4d665dccc60862e162195e85d3cb3d39e6ad04ce9eee9cc87a99754d9cf5",
         "mod_editor/core/nfl2k5_my_career_save.py": "2f8b4c9e7fe6114539f20f069ae0c428bac63d2004b6f620909aed5b6f412361",
         "mod_editor/core/nfl2k5_overtime.py": "0d16aa1619618448e85130daec95498c4de0ce4ae36410366a9a26d77054f8ca",
+        "mod_editor/core/nfl2k5_career_starter.py": "2fd496ed32903c2f5b9537a40d46989c3bc78d51c3ed287b8fc3b75bf6307d8d",  # hotfix 81.2: a healthy MyPlayer who is first on the chart starts
+        "mod_editor/core/nfl2k5_fantasy_pool.py": "b29c50b70a86bfe67a6492cab43dcf5ced3e4c4e4b24f0491f27771f4f07f7b1",  # hotfix 81.2: a fantasy draft keeps every man of the league
         "mod_editor/core/nfl2k5_overturn_log.py": "c3002fbde333a3c55b5cbc8b32d5e32a016135d505ab03563ee3855360ab4bc9",  # hotfix 81.1: an overturned ruling booked to the reviewed play
+        "mod_editor/core/nfl2k5_suggested_call.py": "b3846d6ff9e767066e1fcfdb2fa0ad1bacb2e374de0ee3170010d4e32b785723",  # hotfix 81.2: the coach's suggested defense on its own page
         "mod_editor/core/nfl2k5_p8_texture_writer.py": "4a519adf657eeb5ecbf8be6a8cba99411cbd0e5843bf55d7bd7e142723498485",
         "mod_editor/core/nfl2k5_penalties.py": "9c33b9c781ec00e1d0bacf814306a3c64bb502dd0ff448295e25f05a4f97ee63",
-        "mod_editor/core/nfl2k5_play_codec.py": "39623a3dda3ee8f9bbd6910509e9e1b73dbfc3b91c42802e2ff3f48389e6b544",
+        "mod_editor/core/nfl2k5_play_codec.py": "b39f44735a630f32da8242f50f81ce6ca4461b7589abbe1fc33fc4f2b9a4e8c3",
         "mod_editor/core/nfl2k5_presentation_standalone.py": "c420f31fca02c60c0176eb36f571794d91e9de0ce57ac2cc009a9aa756701ca6",
         "mod_editor/core/nfl2k5_play_intents.py": "4d4f08fdeece4f45e8b23aaa5cccda971463b8cc8cfd10e52e8fcaa03508f64d",
         "mod_editor/core/nfl2k5_play_library.py": "f6e8113f4ecdcd8ab2cd1da8266bbf5dcddd84ec73f6af67316af21c1a94c0a9",
@@ -953,18 +964,18 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_screen_authored_pins.py": "e7e31ff271875cd322ba6b9c143a344000f7c4fde584ccdd9fdf266faca7325e",
         "mod_editor/core/nfl2k5_playbook_inspector.py": "a7a3d2ab9e6ebb7f50bbd41ae656f8bef7f9ad92d383210c773cd87145e33748",
         "mod_editor/core/nfl2k5_playbook_pack.py": "fc8ec823fe14a5a7acaea1a6bf646ffe016ed9678fd4745f7891507da864dbc2",
-        "mod_editor/core/nfl2k5_coach_ai.py": "217eff36526cc621a16bc6bf42b7fde67d54bafc67a5684cdcb4cde111ff8140",
+        "mod_editor/core/nfl2k5_coach_ai.py": "5092a7dedb79f01db620b82bc6d642bd5f8c0d4215ec2adf71dc158161f3f3f0",
         "mod_editor/core/nfl2k5_coach_ai_code.py": "2b284172bc2cae180eea7ef3ae11ce69fff3363399bc305a4504cef4fbf7cfdc",
         "mod_editor/core/nfl2k5_coach_staff.py": "4ddd9bf4541b5a68276168d8eae634ad493c189e7eb9069224696172a5d2f15a",
         "mod_editor/core/nfl2k5_vip.py": "fe7613da7a48eab7d8b87303d2ed805410a9f6b99a14d47f9629810f5e97cfaa",
-        "mod_editor/core/nfl2k5_run_lane.py": "1732009df382eb70453f305b53bf879bae1a485dad75121451286e6dfbc3ddc0",  # b81-playbooks: the CPU's reading of outside runs, pistol tosses
+        "mod_editor/core/nfl2k5_run_lane.py": "65dc1474857009518181f69929d3bab32468b312fc1326a903b7d402b2906b61",  # hf812: receivers in motion
         "mod_editor/core/nfl2k5_coach_diversity.py": "a56f23767967090df58f4da16ebc9d5d66d713f12628da5da241a1f36104aa53",
         "mod_editor/core/nfl2k5_defense_calls.py": "24101801896efc6667c7be3b787fa1fe9044a0679dda85a5f1d72ae6b56e9302",
         "mod_editor/core/nfl2k5_defense_rings.py": "07f33943226aa848a299c47a9284ece043d768787b5234aadb82fc6c4394ce0d",
         "mod_editor/core/nfl2k5_playbook_pair.py": "4965a39ce7e651b05896d76567c1cf9662ef8ef8f9ced30d0c41e3f0b930888d",
         "mod_editor/core/nfl2k5_playbook_pair_code.py": "78e97a0ce01e49af9a22c59d540ea8121097ae26c31f6650983baa7a945969ae",
         "mod_editor/core/nfl2k5_playbook_route_writer.py": "87ac9ab729e15c665774223c406a248931b77a05ca2fa258b04e1f0cd06674c5",
-        "mod_editor/core/nfl2k5_player_star.py": "b5ebbb52f5a32089fd257f28e83f6d8ef179b78ffe2e7d6578a13a3104afab44",
+        "mod_editor/core/nfl2k5_player_star.py": "9b1c94ae900f1afd102b1cfe7f5408c632af466739915386ef2d2f8273bd42e3",
         "mod_editor/core/nfl2k5_player_tags.py": "2711b487651f15d1033cdadee1433c768478333bc3ed21aa5684561d45958e1b",
         "mod_editor/core/nfl2k5_playoff_picture.py": "0acffdf6ed57e4cebca1523c7bda086648705d34c12c9c3b0b49644cb77ecf8c",
         "mod_editor/core/nfl2k5_playoffs14.py": "de5d9d90f944c65061145b88e5a78003e32111d8157d02554ecd557bdd8b2fbb",
@@ -974,21 +985,22 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_bump_texture_writer.py": "a6044fe22a734e44f9e4e997e7f8032806efdf0aea28bae12ca525768755efb9",
         "mod_editor/core/nfl2k5_era_kits.py": "c109a20e2647b86cb39e5ad1d621b472eb55fb05a14894fd5680cafa0def650c",
         "mod_editor/core/nfl2k5_moment_kits.py": "36df37216096fc6b63dbe9e7db0a250b4c53e81cd3695191ae8245274fa6a80c",
-        "mod_editor/core/nfl2k5_project_check.py": "78ceb45dcb91a4c1d54209af8f1a951497a1bdd743bc5efcf08062cf242bb7b4",
+        "mod_editor/core/nfl2k5_project_check.py": "4565ab53970fb6211ef6a455b4e3f06285e9c1408faaba8a2ecde7dc62d98e73",
         "mod_editor/core/nfl2k5_stadium_dry_run.py": "08eb05fb07ffba8b0e96a0514b9e49427f51af3e2a041073718f13e2a8318a3c",
         "mod_editor/core/nfl2k5_edit_survival.py": "9c5896d74896b78b305e42ff7853bdcce53c78b6e9b0d12a8bf8cab3227ff79c",
         "mod_editor/core/nfl2k5_late_page.py": "3e2a66d7ae08594080035fb879ee22011c52cae05b839055fa745ee38b3bbef7",  # b81: one late owner's page and its calls (club lock, two-minute drill)
         "mod_editor/core/nfl2k5_practice_club_lock.py": "3c2d20e4103f552d7ec8fcac9e29fed07d3067a57baedeac64fd9286dd772c38",  # b81: MyNFL practice is your club against your club
         "mod_editor/core/nfl2k5_two_minute_drill.py": "9d1d2a1d226ce4a79b90c71f942ce0d6a77f2cf23b554f52e601d0750c79fda5",  # b81: the 2-Minute Drill of Game Modes
         "mod_editor/core/nfl2k5_practice_hall.py": "7e4288f820b881d22db00169aef17742ff01b27241a14e7c7e24ab88c85fceff",  # b81: the indoor practice hall (scene, disc step)
-        "mod_editor/core/nfl2k5_uniform_art_2026.py": "166ec6c21cd7dbc76ce76cb1bc733d5487d068386bb0fcc774a4ac120aff0113",  # shield_everywhere
+        "mod_editor/core/nfl2k5_uniform_art_2026.py": "ff3ba320a7e01874714f7031de3efb132bb070bd5300ddaf35b9321b74302d52",  # shield_everywhere
         "mod_editor/core/nfl2k5_shield_everywhere.py": "0f8f1c42f515ebb953775b6800bd9d2a523e90b2a8ec7dc316b55da3aef407fd",  # b81: the gear at the hall's benches
         "mod_editor/core/nfl2k5_title_shield.py": "55cc6170bbe6cd650c90a480b5d8430f3205d00800290b7b5bd694c92bd374d9",  # shield_everywhere
         "mod_editor/core/nfl2k5_uniform_far_2026.py": "e9d0cf5f6e587b573dbdd192bf89011a819fcfb2c1cc6872a776975206320110",  # shield_everywhere
         "mod_editor/core/nfl2k5_practice_places.py": "21416623817beccc9352b37cf7c8b31fc25f146942542cb51ecd90ea86583ed7",  # b81: practice outdoors or in the hall, rain (two late owners)
         "mod_editor/core/nfl2k5_real_surfaces.py": "fc305d4baf8ec2b5018cd2a741b3ff7ab63d1eea106a99361160a144d8a13fad",  # b81: the hall's turf
         "mod_editor/core/nfl2k5_practice_field_model.py": "774f3653e893feec7ec239e83c3cb3bab87b2090d9a1da9685d59dc354ce0f40",
-        "mod_editor/core/nfl2k5_moment_scans.py": "ac829cfc8eddbd33db2e1fe975a2325bc0ca9cead0cd8abaaf5d9aac67e925b6",
+        "mod_editor/core/nfl2k5_moment_scans.py": "7bdc04028bb5318ead85017c90f12ad058e129813333d8dbbb21ab82b901e4e2",
+        "mod_editor/core/nfl2k5_softdrink_roster.py": "0d0bc4ce2cdc22b7562bb2cefc7e5d1298ccee996e03c45b2ae04cfe87e4d04c",  # hf812: whose roster a disc gets
         "mod_editor/core/nfl2k5_unc_bowl_uniforms.py": "419d255704fee18ed1d6e7b23367d3161738763965e6ec2c45136f7dccf32ebf",
         "mod_editor/core/nfl2k5_nyg_numbers.py": "812f042c6293db1e66567d940228af53acf0955ab9eeec0ff936f64bc243587b",
         "mod_editor/core/nfl2k5_kit_fixes_2026.py": "8ef854d28047387dc66ef0d13dd246b6e28a5aee5e2f9a8e3342e890a8fc40c7",
@@ -1008,7 +1020,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_roster_fill_composition.py": "96547bdc1c66889f68f44deb147bd5f6095ee169d343d53aaa4f532d12ee53e8",
         "mod_editor/core/nfl2k5_franchise_economy.py": "5a2cafaa8202c6a0dd5b354325f4c1b439a1289b5ff364586df68d2a43a921c1",
         "mod_editor/core/nfl2k5_franchise_economy_code.py": "30dab2094586a3e2efb202df692b90de2e481f57051f356d9f96a3ad3e3d5c7c",
-        "mod_editor/core/nfl2k5_progression.py": "7c8f7d991459524faea00e9024515033fa8197914290050dd829dc66fef8d7b8",
+        "mod_editor/core/nfl2k5_progression.py": "a2521eebd12b9d6c619b9b352fb8fa40d4d54e38964ed59d001bf98072f5c26f",
         "mod_editor/core/nfl2k5_prospect_names.py": "6f48b67a3b00b72b8bc51ca35527037ceca27c4137b9bb0e1d4542f27c39e7ac",
         "mod_editor/core/nfl2k5_qb_spy_runtime.py": "094e1ed86847a0b78e9ead41b44aea476f6f2f313ff6c986b1db722940553a2c",
         "mod_editor/core/nfl2k5_qb_spy_runtime_code.py": "759ee92ee3bac1d79d80ac6d6ae539ea6f0e3cef658dc945548a8c7db35c468f",
@@ -1034,7 +1046,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_spare_capacity.py": "16697ccb628c26c2e584421be04dc820088ac2308622490092909178bbcb42d8",
         "mod_editor/core/nfl2k5_free_agents.py": "51c58c6eb257d058f4b84acca93bf606a80db1279e192e2c87e861a4985bc59f",
         "mod_editor/core/nfl2k5_roster_appearance_transfer.py": "b8264599eaa0ccbfac1412d4f9d96af796b1d00eb4abb2dd68d6ba95f9480704",
-        "mod_editor/core/nfl2k5_roster_records.py": "a89b8bff0398e1f3dcfc9266ccf526806ded7881be981b19953c9571247c41a3",
+        "mod_editor/core/nfl2k5_roster_records.py": "80dfd2e8702c605a7976c8936fbef636b6c969f6b8a69611a90a5f302913bd4d",
         "mod_editor/core/nfl2k5_qb_throw_power.py": "11eec7b32b06113483aa9dd1019cc6bb92943ec1d9c703590d24cf06782f5d13",
         "mod_editor/core/nfl2k5_roster_snapshot.py": "c6832cc65d54213e03f7100080b99311f89ccdfd7502d91c1425df2ce4a14496",
         "mod_editor/core/nfl2k5_roster_save_to_disc.py": "ccefdb72c03fcd8adb8d04a4c9c7f198db24bafefd8d766411e8477b760c1beb",
@@ -1067,7 +1079,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sportscenter_lineup.py": "d7901a39e3d80149441eb2b88ce71d49b5cdf6a47a27397ae3947d40f7c29023",  # b778-sc2
         "mod_editor/core/nfl2k5_draft_clock.py": "49309458ec51f2e2d4a3128bfdd027b5c7f59f7adc1412726679dd9eddf70ac3",  # b778-dr1
         "mod_editor/core/nfl2k5_weekly_progression.py": "65ef018235c64b8a77ce8497ddeb24274c269dab793d2ea4db27293923817d13",  # b778-pg1
-        "mod_editor/core/nfl2k5_player_progress_screen.py": "55c36f80e2f71bc2ccfcd37b62e0293a6c24278b6bcb09b6816ec7504c667814",  # b778-pg2
+        "mod_editor/core/nfl2k5_player_progress_screen.py": "34bbe489b3c15b5ff7ecbf228172ef04739e22c137101ad720a166c44f25354b",  # b778-pg2
         "mod_editor/core/nfl2k5_player_progression.py": "9da8822601e9ed64a1da56af27703ca58238868eb99151cde1d4f90838a52b48",  # b778-pg2
         "mod_editor/core/nfl2k5_franchise_extension.py": "4d063a601cbc6a2821bc825076b76ff6e6fce36817ed7009dd5e398541a255fc",  # b780 j23
         "mod_editor/core/nfl2k5_franchise_footer.py": "4adb3adf63a559123cd13a82a0d710bab7d699eb3d0c296576fd572e7a6cdf8d",  # b780 j23
@@ -1083,14 +1095,15 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_history_code_b81.py": "3e62edc065968f1b806838bd20b57bbcd08f042035b336559171fc6fd5e4ae12",  # b82: the program before MyPlayer's points were kept
         "mod_editor/core/nfl2k5_history_code_b780.py": "7677da0a95a58b89dd5e5b46c6bd74f8d69fd11b73678daa74c4d55d7464c0a5",  # b81 HP1b: frozen pre-HP1b revision
         "mod_editor/core/nfl2k5_contract_college_guard.py": "4bf8deeb95c3718380e8dc248ec2a2f0c81116f304d1a93723e277cc4bd32fe6",  # b778-cr1
-        "mod_editor/core/nfl2k5_coach_career_fix.py": "7dea3f42075289b257c8b81e9591d35d6d19530d450ecb5469764925e6bd90ba",  # b780 c1 (wired at b780-int)
+        "mod_editor/core/nfl2k5_coach_career_fix.py": "52ec538686341cd8e65d746ee02680749392fc4f933f3751b254252de6220c6b",  # b780 c1 (wired at b780-int)
         "mod_editor/core/nfl2k5_history_pool.py": "87c9d7ed38dce9e3c312251057b21a582d890de5848da1314edba4f31c2d5525",  # b780 hist1
         "mod_editor/core/nfl2k5_history_pool_code.py": "995183d82614a6d9207fcca2a5e43653e222b32117371e2cc40a7f035abaa578",  # b780 hist1: its generated runtime
         "mod_editor/core/nfl2k5_modern_numbers.py": "58b1674c0b1121539603b45e30073e14f6b67d558998b1d8584242f5ef1641bf",  # b81 modern numbers: mod_build loads it by name
         "mod_editor/core/nfl2k5_modern_numbers_code_b81a.py": "30782f89a5e13a1ecb7027f6264b578aaf2c57c84823cc38cb8c194dde29797d",
         "mod_editor/core/nfl2k5_modern_numbers_code.py": "d7872ec4439baf829567dddfa9dfc2f4a2f59661c6911c1f7a74e690a4b97c3b",  # b81 modern numbers: its generated page template
         "mod_editor/core/nfl2k5_load_user_team_guard.py": "70b3e0d9196a55d093870651173d83e305545f15118acd6224a9fb9f02ca7e86",  # b780 mc1
-        "mod_editor/core/nfl2k5_save_list_type_guard.py": "64fcd510de0aa6b3595bfeb94e5f1555e96fb723595cc9d0390f9bf969368f40",  # b780 mc1
+        "mod_editor/core/nfl2k5_save_list_type_guard.py": "569c301532f367d10c1f8f4c58c21d601b7ea7b267507e9df6c664f249521526",  # b780 mc1
+        "mod_editor/core/nfl2k5_substitution_limit.py": "b36e97c9ded225638b7230847b53be4d987f00cb764561d87689cbf6137a9d5e",  # hotfix 81.2: at most 50 saved substitutions, in place
         "mod_editor/core/nfl2k5_show_block_guard.py": "fc29fe18221bfb7537db80066feb2cb5bcca803fd94a7f03d8553346bb997aa7",  # b81 ot-crash
         "mod_editor/core/nfl2k5_play_clips.py": "82ef4cb8e2014a3ba504f8fcefe68c87ce480bac6964fad2ddb59929929109ad",  # with the show block guard
         "mod_editor/core/nfl2k5_edition_save_notes.py": "d321ef80273c081bdfc4871c11fa52d3733a604f3b7968149be9b4ab84268d05",  # beta 81 review M1
@@ -1133,7 +1146,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sportscenter_lines.py": "b011726ac7d91c85a4adcfc5938a32e705f270daff995adbd22239040443f753",  # b81 sportscenter: mod_build loads it by name (director lines)
         "mod_editor/core/nfl2k5_sim_rb_injuries_b780.py": "0f14137670a5ca28b83092437dfc86c52fc4a5211a4b545271e16bb8aeef4f5c",  # b81 sportscenter: frozen pre-news-row roll for the previous state
         "mod_editor/core/nfl2k5_sim_rb_injuries_b81.py": "d5754bddee8481b13ee7a54af907ef494a5b6e042828a96e9d96dee6d375d40d",  # b81 economy2: frozen 2%-rotation guard for the previous state
-        "mod_editor/core/nfl2k5_number_kerning.py": "bf2145bf295abdfd2003b70f349f221d0b65b1343cc4dc4df61331af7e722534",  # b81 helmet-sides: the owner reads Number kerning's state (same cell addressing)
+        "mod_editor/core/nfl2k5_number_kerning.py": "75e420154305263894c9bd09eb9a3d5cb4ea447bb6250c6b76a8ad0a45093826",  # b81 helmet-sides: the owner reads Number kerning's state (same cell addressing)
         "mod_editor/core/nfl2k5_sim_realism.py": "58dffca094249b75464247c86f2a7b2d6de7fb56cfcf20b41a41103114d9467b",  # b779-sim2 r6
         "mod_editor/core/nfl2k5_classic_crowd.py": "f35b2df1f457eb9629f2d7367ae2f313cde65746c63dabe118780fa7f0311d99",  # b81-seamen: the Seamen's crowd, its fixed page (mod_build loads it by name; throw_tuning imports it for the cave manifest recorder)
         "mod_editor/core/nfl2k5_modern_fans.py": "5fffbca462b3ae79ecdff18981e26348e95fd22c5498bef20afe3edadf153226",  # b81-seamen: the crowd composer refits its spans with the 2026 fans writer
@@ -1195,10 +1208,11 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_old_club_marks.py": "a9051eedb4a4d55036759f48b6a6658f060f0ec949c4743f47363afd8c443cb1",
         "mod_editor/core/nfl2k5_presentation_scenes.py": "dc7951230b338d464687bd31f69cb04383bfb56f955f03eeaf82e43eaf060f8e",
         "mod_editor/core/nfl2k5_espn_wipes_boards.py": "17af461361138baf2319480b7ea1dd8ebcd16b9befecb9e18683b67d3bed735e",
-        "mod_editor/core/nfl2k5_espn_panels.py": "825100afad01d3edb6b1ce2c0971cd90f1fe5ef50ec527fb07e3107b189446d4",
-        "mod_editor/core/nfl2k5_espn_cards.py": "d876e8a17fb21deed73e806cbf8ec7ca6a5b423d6a28f0fca7f9cc729ac0c8e4",
-        "mod_editor/core/nfl2k5_mynfl_captains.py": "a1927599260ead53b8e90dff832f941c1b3e43098a282cc0b13c9d7cfa2d7f0e",  # b81 MyNFL captains: name them, count their seasons
-        "mod_editor/core/nfl2k5_mynfl_captains_code.py": "a7fd9908b855dbce0d088f1952858d138582d1eb535826a6b3e095cc9fa0fe94",  # b81 MyNFL captains: the generated page
+        "mod_editor/core/nfl2k5_espn_panels.py": "1c4af5f20c8cf98e35ed047fed62142309ab2b420a230e0229a4af087f88d2cc",
+        "mod_editor/core/nfl2k5_espn_cards.py": "1e63de7f20b9e61dd10bda9353a1e546076927baf346538f2f12609d0f64127e",
+        "mod_editor/core/nfl2k5_espn_cards_b811.py": "27a9e58d4c46d411c1cfcb81b895bec99f977f8f3966fb6e454d122c95f745bc",  # hotfix 81.2: the coin toss card of v0.10 and v0.10.1, renewed in place
+        "mod_editor/core/nfl2k5_mynfl_captains.py": "a83d35c139e7358260b91806fd1c17febeb999e2958b0f9d54e2aaabb682cb85",  # b81 MyNFL captains: name them, count their seasons
+        "mod_editor/core/nfl2k5_mynfl_captains_code.py": "7fb28add5110b3d525a3362e6e6549f42f11067550cea65aeab5c5fb100ebfd2",  # b81 MyNFL captains: the generated page
         "mod_editor/core/nfl2k5_comp_picks.py": "35a70f5c2a7b4aa936aca2239857e5cf4a980601e0cd22a7eb8ff390a3814a1f",  # b81 W1: compensatory draft picks (Rounds 3-7)
         "mod_editor/core/nfl2k5_comp_picks_code.py": "309ccd3ba639c174f158da1459a67d8694d2eb89414d66786882fcb0e41c8044",  # b81 W1: compensatory draft picks RX page template
         "mod_editor/core/nfl2k5_stadium_sound.py": "4b11e586f4f09e49c918552904e392bb26a09039a7e6c7dcf3d24fff0a015006",  # b81: real stadium sounds (the fixed page and the clip table)
@@ -1275,7 +1289,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_team_names_2026.py": "72692d83692ca8c022d2585750d57e5ad3b92b80ddeb78411aa55b22a8459ca9",
         "mod_editor/core/nfl2k5_scorebug_mnf_font.py": "4aab9c01ea57c255671d7c3dde9e473173cf1b28fdd0004a4e2c053330415709",
         "mod_editor/core/nfl2k5_scorebug_resources.py": "92d83b8dd1df000506ee426c05c36825f15b40c140695bce76eb517cab37cbe6",
-        'mod_editor/core/nfl2k5_scorebug_sprite.py': '72adcfc07c3e0e74c7b5c25980f26c61989b7fe60472f41293bc3abc40f080af',
+        'mod_editor/core/nfl2k5_scorebug_sprite.py': '18c1ae19430e1d8958bf15592c39af74c4082c3ce5b0ab50cdacda51bb836f33',
         'mod_editor/core/nfl2k5_scorebug_teams.py': 'dc71d9cf2087f1973ba999274112ed9c1aa3ec5368a779bfa343eaabc9e13538',
         'tools/scorebug_sprite/xemu_model.py': '1b97da7ecdf4e0fe19d6a1d7ea41ff3110810f14777da88f3ca94e18e1f110b3',
         'mod_editor/core/nfl2k5_scorebug_sprite_code.py': '0b4a799bc714fb2f1c337fe972a0d2e7ee3dfeec16342b53339a6e4c5ea5a83f',
@@ -1316,7 +1330,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_team_logo_swap.py": "d4e46ff301b3449fc78a145548be2bcbc6104caad80563e1d940ef564fd73c12",
         "mod_editor/core/nfl2k5_text_catalog.py": "514706a38b28a4c7189f49e7601813cd55e16f1b9e81c9c8aa3e92c072e962c9",
         "mod_editor/core/nfl2k5_throw_arc.py": "0fbf33d12fe27a0f940fb7e13f375390b88701c4ccb7e89a1de895d8f66b9c3c",
-        "mod_editor/core/nfl2k5_throw_tuning.py": "7b6bba948d1567c50e418b9989ebcd75d9243aa0bda7f1f6f7b92d83aa351312",
+        "mod_editor/core/nfl2k5_throw_tuning.py": "6fbc531bb98939175501eb8d17adf65309ef8037f9514cf8d44764eade78c2b3",
         "mod_editor/core/nfl2k5_resign_speech.py": "ac5eb9339872ba045db71f591d2eb3723d8d2290e2ce2ed5e478b279c2c59ddc",
         "mod_editor/core/nfl2k5_trade_deadline.py": "6d06124670e0c360c9c9600ee7010d8afd239df7cd6352e18dd3762fc72297f4",
         "mod_editor/core/nfl2k5_unif_color_writer.py": "5e950cc404e25c1fbeff7ee5aa2a3fad235115aeddd743e95be6862677a88324",
@@ -1324,18 +1338,19 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_uniform_choice.py": "d618e2d8ebeae1443b0e9846e4f26d53cbc8d74314253798b860ddf8e9c312d9",
         "mod_editor/core/nfl2k5_uniform_equipment_writer.py": "0a81203ec407acd35c9685d158d75ba2fb56872f4f52cc58dd7d841b5d6dfb11",
         "mod_editor/core/nfl2k5_universal_asset_index.py": "9df3c0a754abcb60fa4db3afd0f9b8af364f60551014d259e2713f5387491421",
-        "mod_editor/core/nfl2k5_weekly_prep.py": "71c4c190a339877974e13afb772e8a33b3de2726b262eee4e867df444b6c1b5c",
-        "mod_editor/core/nfl2k5_weekly_prep_code.py": "b44155d9f5ceb529d6e9534e9d23f211c569cd4e602e28683479ad187bfb40cd",
+        "mod_editor/core/nfl2k5_weekly_prep.py": "d4fe6b64bab03ff1e054a3577b5ca020a69d5bbe1efcd4669541b0c7549726f1",
+        "mod_editor/core/nfl2k5_weekly_prep_code.py": "6fde3006c4f69f1f0cee72f11cc7d27679388d0c22e43c449f47ca78046a0226",
         "mod_editor/core/nfl2k5_weekly_prep_code_b779.py": "aa5ca8cc6a4427c8c5a487d03a9b5cbdf858a8d44b178c0ca1c31eb21813aba4",  # b780 modes2: frozen beta-63 .. v0.9 RC revision
-        "mod_editor/core/nfl2k5_weekly_prep_save.py": "aedb0576c3a19a3a6574362729f83d3dfac5bc4aae7eb203388403c721a83720",
+        "mod_editor/core/nfl2k5_weekly_prep_code_b811.py": "5f3e8ed77537d0a9001794c5bb1a5c9bc082e1d77005e3b28fffade352f011ca",  # hf812: frozen b780 .. beta 81.1 revision
+        "mod_editor/core/nfl2k5_weekly_prep_save.py": "ddd593e89a3e9418a9c54888ba48eedea47dc206f1fa9f3def9aca0371062006",
         "mod_editor/core/nfl2k5_widescreen.py": "4d8a8b5cb3949b9e255e4140780fd2967a7e56c939d5642b6bae67950d787617",
         "mod_editor/core/nfl2k5_widescreen_menus.py": "31f948aee666ff8e143dbc0c93a735811850aa6485569f06a8f8d4be72d520f8",
-        "mod_editor/core/nfl2k5_xbe_space.py": "6bf52ff7f6a96f91811d9181ba6d86c70d30a4d1fbeb9f48c4676a8ff71efe4b",
+        "mod_editor/core/nfl2k5_xbe_space.py": "84514ecb10df34f26f06bda64910f64599860d1e3fe92163536a68d7ff10b839",
         "mod_editor/core/nfl2k5_zone_drop.py": "96b915ac40cfbcb61b9bfa88a584a18841635e061947a7e1644ea193f83a94f0",
         "mod_editor/core/nfl_audio.py": "31193529647bd5fc35a2c25d38bccb83d20b16d46358169c26ced120c6c8e05c",
         "mod_editor/core/platform_compat.py": "2a6ecc781fa41534ccd947caab663d17610b0757029e37ec71abaef2e49db887",
         "mod_editor/core/recipes.py": "10d518fc5bf0dab89cc9d1b0b055dda880ad0f24e2e7aee8dbe9d74fda2d97d8",
-        "mod_editor/core/sources.py": "4e05d0fc1b48d40805dc39d127e7f6b69193674a242bf8bc86873932219d1d68",
+        "mod_editor/core/sources.py": "f13242fdfe32da5a1fd98df430fe3790c3b0f9cae3fd996353d8cf11561c947c",
         "mod_editor/core/texture_master.py": "2597b4d177703f8c81e3c10eb9ded655390ccfa47f36bfab8d06fab1b0e79098",
         "mod_editor/studio/audio_annotations.py": "c45c94b011d703a24d063138f82477814495705c3b0055a9a867dbab453ba923",
         "mod_editor/studio/audio_bundle.py": "00aee00fcc3a34f4b6fadd180b5476533bf9f8b1b9e60b88dfd74a62c13ddad2",
@@ -1355,7 +1370,7 @@ class Nfl2k5UnifiedVisualProvider:
         "tools/nfl2k5_scorebug_position_patch.py": "eb2b913bd4d0620dcefc4f280db1f6d73e4a5c348b0483a246bbf587506cdbff",
         "tools/nfl2k5_scorebug_reference.py": "6db4578848eb5d6fae31d260b944127172b4f8017db0f12dcb2ecb6db18b3d96",
         "tools/nfl2k5_roster_reclassify.py": "0f4800d1558de2c5b0f9f2722b5f3f5d7a4797a58f454f0a7db9179175af8831",
-        "tools/nfl2k5_visual_mod_project.py": "5cb97e331d1d1c2f5d00b4bcf0cd82e5e694f84cf2b4f979f74f81837d05bf03",
+        "tools/nfl2k5_visual_mod_project.py": "e151e17768ec1f683097a91cc9813ec733598a6f6953e332736dc655ed86fcb2",
         "tools/nfl_all_texture_xiso_workflow.py": "61d0574ae5320cb7b12b96f1be0b34dcf1fdef363091b00de0fd0fac7130bd91",
         "tools/nfl_audo_wav_xiso_workflow.py": "d684cbe7b30f77caf808bcef3d0219777b333336ae5bee4837d10f69cc1d13c6",
         "tools/nfl_create_team_field_art_inventory.py": "da59018f1417871516b75769ea53a351a1d2b03ed855f985c1f88ac333b42489",
@@ -1408,43 +1423,43 @@ class Nfl2k5UnifiedVisualProvider:
         "data/vip/coach_sources_2026.json": "54fac5e396a2d76c574d63b94217261c58ef2dbfa4f1906fbbade6e7951c9b63",
         "data/vip/coach_portraits_2026.json": "aa398aa7b0e695c73b4a809ba5886bb7df95d1c4173adb00f542d6fd0ccfebe1",
         "data/vip/defense_identity_2026.json": "12e2bcc1b7ede02dcac2d2f43351c7985e88ab4a62ad908d900168b4009a55e7",
-        "data/vip/coaches/ARI.json": "f05194553bd87ea58fd07e8c32a0f6c127ab72c84b337ce23fb28e88adf6bb25",
-        "data/vip/coaches/ATL.json": "47b81905bbcf74fd0fb3e70098e81191d17a47f0c332a2a2f7f9fc2f41f81713",
-        "data/vip/coaches/BAL.json": "3fb8a696df304884656d0c291ef07cc0ec3d29779433e2b2678cf2a2868db404",
-        "data/vip/coaches/BUF.json": "da4cb5baaf325761e3348c56bcdbe5bac43c32eb1be0e9ebe6eb0b7faf18c6dc",
-        "data/vip/coaches/CAR.json": "798f94047b3b14bf8125b101cfa82f334605551d3160f98fb30bdc66a1c4ee28",
-        "data/vip/coaches/CHI.json": "40fa7f7a9ec3365928daa61aa100a106ec424b66031fe8f0c73e795b0c9d8cbb",
-        "data/vip/coaches/CIN.json": "b30981f746a96d80bdd123887a1b02eff23ae2448a9f365956edeaf286bd4eaa",
-        "data/vip/coaches/CLE.json": "721689ead13c3fc10548fc5f81340ba60038729ee65a165103ed15c53317c845",
-        "data/vip/coaches/DAL.json": "fe6d1cefe369f4c8bfd527a2103dba4f38681a68607b69bb75654b4a9ac4d2ad",
-        "data/vip/coaches/DEN.json": "2153ab654d1e5225e7ec0028c7516d55e4fc8450931a8ea5900d8e418a3863a4",
-        "data/vip/coaches/DET.json": "bc91c0d3925209919b5b42c7a8f8d636827cdcefbbbf1a7fe724deab523b6474",
-        "data/vip/coaches/GB.json": "489428faad98e0b90a29d7c79acc63a44a29f68669d758bb7862bfb9797d4ada",
-        "data/vip/coaches/HOU.json": "d30d7c17a2f54c709e65150a3c1f5f7b3787813bdbee8cea87896a55bf4e5bfd",
-        "data/vip/coaches/IND.json": "232fa74ecb56dd02aed9968f35fae349aba6d8081d4e559eb5370bcabde10932",
-        "data/vip/coaches/JAX.json": "5d2d5c5393247cf1fa81ee0acb99e0da9b752d59a8ffa7d6edc819af01ac3a68",
-        "data/vip/coaches/KC.json": "f82aad77da6c424bdf2e2909be3b1d2cd9c5841eefa537792ae7c51227b2d6ed",
-        "data/vip/coaches/LAC.json": "6418953333be5652fc32da4ba72e09e46d4ba2a047b584880c6aece21361f8da",
-        "data/vip/coaches/LAR.json": "396d16b9fbaaf205e1a3b30754e99df50f4c3eb4dbfb4394ef5fb4dc1acdf2b4",
-        "data/vip/coaches/LV.json": "06ccb5edb5fc048201726149e73ca35ef0f4c2bd461a5a243f0f8997252af6ca",
-        "data/vip/coaches/MIA.json": "ca1eaa093d0931f7cb0dcac699ea3d2e06236cd5a5eddd073aa48e7d92c2e1de",
-        "data/vip/coaches/MIN.json": "0679b1718eec1327711876aa8213c89bdf0f159dff77013252f8d9d55a4e3dcc",
-        "data/vip/coaches/NE.json": "24d671a0e130aae21edd1d2b8fc35c3c6928d49123c73701dccb254b0820f4dc",
-        "data/vip/coaches/NO.json": "85f8a3f98d5b3f2e556d626937fdaf76814e157c3e4de1fd4a8935d639e4fce3",
-        "data/vip/coaches/NYG.json": "aa2fc658e75f65c20c26f07794289d31571ecd84397e0be3c307b816eecbbb0d",
-        "data/vip/coaches/NYJ.json": "b3f0c507de82070779956a1fce4e767dd0214deb4e529a4d9744e6531d2185f8",
-        "data/vip/coaches/PHI.json": "881f09f1b31df26633889bbc3e20fe53bb0356bf72f66f1209da602e24ee3890",
-        "data/vip/coaches/PIT.json": "1d0e71ad1a9b9a34adf91062b62acb739a24758c09408680a1eb835420d87c05",
-        "data/vip/coaches/SEA.json": "5e131b080819369335d3edef136e1d509154af25ae15c7519c8863ef8861e578",
-        "data/vip/coaches/SF.json": "002e71db711aef0896f4219f80fa578f23cd59c304da3e2ccd2b1bb41225c34b",
-        "data/vip/coaches/TB.json": "2f1626c3a8047afff41f6fa7a7cad359e9db96c92356a83ed8bc38368057057b",
-        "data/vip/coaches/TEN.json": "34a02ba96970f7b88597cd0a129394e908317f92154e0cb20332a85af831419f",
-        "data/vip/coaches/WAS.json": "a3975b14cc02719a2152b8f6764d80d091ad4c3a987ee6fb6ff6a157f6544b28",
+        "data/vip/coaches/ARI.json": "7e3ff3fa8feb8cfc173f8798cf0cc909a67ed88bc42c9de7b59ffc5bcdf2bc5f",
+        "data/vip/coaches/ATL.json": "1262bea79652c84003bc5378ba96664ecf6ac33118ed1cef9b8de0d08e1cb500",
+        "data/vip/coaches/BAL.json": "61b71afaff430add317ec41e784fb7762e6655a2b6ab5ce0daef0db182c34018",
+        "data/vip/coaches/BUF.json": "b5cd60a02870e94356142bf513ec3c33c3473416d27bd5d604fed91a527e3a29",
+        "data/vip/coaches/CAR.json": "b1945c20a5100be2d85dcf485bfaa60f8eeb3aa97933a1d52b6921a98a0a41e1",
+        "data/vip/coaches/CHI.json": "ad8752a59855ff9944e2904d186d1d65a6ffadbf924ece4fed678288762eadf2",
+        "data/vip/coaches/CIN.json": "daaa8fcf41e90c628b473372cce9a138457602fbf76a7daf6faae2cf9f73c33d",
+        "data/vip/coaches/CLE.json": "d2cb2b9d15206ff0b347130c8dd15c8267225e368b50402b318cde9107e64043",
+        "data/vip/coaches/DAL.json": "84ead6762d7183cbb703283666d1c0acaf29481a982b1cf67ae86a97cb8c6265",
+        "data/vip/coaches/DEN.json": "36d19250d8064cf7f3d21cf219ff8f74a56b157bd14b04185111a945aec71e14",
+        "data/vip/coaches/DET.json": "e5f079b8ec60c1f28488b945b66aa8fbe647099fc0c6f2318e99e913cff172df",
+        "data/vip/coaches/GB.json": "fcb7b198ba302dfcc986aa4015d741b418cb848eb6828bd60da577a4c6576360",
+        "data/vip/coaches/HOU.json": "980620b956358f2b673b89331bdc9f9ba68aa35ab8b2edb60008a288bd313fee",
+        "data/vip/coaches/IND.json": "ab2e96b36b9cae224e2021fd16e19c23fe1c28be5168e5e133eeb0fc1d72835d",
+        "data/vip/coaches/JAX.json": "9b12badc922ff00d4ddc314a6edd35ca8e30eddf6c94d852560fff9e790a7c0e",
+        "data/vip/coaches/KC.json": "a7cb10880ec66f57e7fff3024c98da5560db790b99086e16304b3fcf32926bce",
+        "data/vip/coaches/LAC.json": "b09be445f9c815da1359758555a8fe00ab7a18e48c706b087d17eeff0afa4b92",
+        "data/vip/coaches/LAR.json": "596517242c22cf75d831bbc39d7b4ffc81ec21409ad071c4dec7895d71ebb081",
+        "data/vip/coaches/LV.json": "4ce20808afd74b5c3bbf2557be98c422973fd65ba7826705d76448185092c660",
+        "data/vip/coaches/MIA.json": "bd1eaaaab49097dcb0e4ebdd60c6e0c6b524d2fce3174b008df7fbf7a10bd976",
+        "data/vip/coaches/MIN.json": "95549689bcaea6039e337331d2f261ea61b4fae5d92ab1256ae9384eacfe5a62",
+        "data/vip/coaches/NE.json": "fcd77368c040a016f263afbb469058d38ac61ecff17e57f7cf692f9d55950e4f",
+        "data/vip/coaches/NO.json": "d3ba88d51dcf8e94684ed76f83ac3fa893696cd6d8be946ec2e022a5b68b3b4c",
+        "data/vip/coaches/NYG.json": "62fbc2767a898d28066ae69fad481e0d70fb9768d55211a353a0c84be3bc5d37",
+        "data/vip/coaches/NYJ.json": "8d027c5fe60c096e61330557aaf3647c93d10da57505e2b507f5e28d1b237caf",
+        "data/vip/coaches/PHI.json": "949d9a6276bc0cd5275c1b710ee98dd8d2884699f594b7f383c38429bb119bc2",
+        "data/vip/coaches/PIT.json": "454f34a191a37c7520836ae3f44867c597424f129737286f3f6e6bd198377600",
+        "data/vip/coaches/SEA.json": "5dc07e1715109163c82beb8a3554ad3519f4e72687d8fa5874cd4a12d618546c",
+        "data/vip/coaches/SF.json": "fa3032fe0dd344b817f4816c1790a99a6e05e13caa807780c87eca5648a65534",
+        "data/vip/coaches/TB.json": "a96f1f201e15f97d61d958775a65551e4eb73033e00ccb06b7f63a84fb516959",
+        "data/vip/coaches/TEN.json": "30382110516a5567f88a2c14d638fd6527149b7b1827ff0a3f90155321d8ee3e",
+        "data/vip/coaches/WAS.json": "db33b129f903102087998eb27a320969333c30e6a1d8e98d265ed4c5cf6330bb",
         "data/nfl2k5_moment_era_kits.json": "6f7095e05cc31ece037aa40cf2d5b315c45566482f7b4a1a6a855067d087ac76",
         "data/nfl2k5_era_kits_pins.json": "de18bdf5f1b32067b286c72c275641a6e3498791f852b6bbe48ea2c80ad0db90",
         "data/nfl2k5_moment_kits.json": "5fe6779f61798a5de9d5bdcffd308d4012505671259b8e562495e859f91a4a2f",
         "data/nfl2k5_moment_kits_pins.json": "1534bb71b95b0eb6f3cbb71f3594d7893e20409fbdfe3aa0f49d78748d1da561",
-        "data/nfl2k5_release_gates.json": "48d91242b0ace9a3bfad14bdc188124405edbf23a35f512fc61c387b553af808",
+        "data/nfl2k5_release_gates.json": "547bd69c2e5aaf02a9af59fe9d1f6e84ff40e483c3d1ae492d5b7da7dfceeeb6",
         "data/nfl2k5_unc_bowl_uniforms_pins.json": "84dc131eebe5188fbfc18eee5187abc8ac5aba572b3796a35d2cd905a2769fe0",
         "data/nfl2k5_nyg_numbers_pins.json": "e1d34f4a340820f6569f362a91e7a1a5f5f96fd74c3a46644d656500a392f2da",
         "data/nfl2k5_kit_fixes_2026.json": "d33818434feb3f30e5d2515eaae1b186f97bfc6344bd477298550885bce96156",
@@ -2023,8 +2038,8 @@ class Nfl2k5UnifiedVisualProvider:
         "data/nfl2k5_moment_scans.json": "57f92711091484174f7586923979fbbd08b34e14c3d70dae7ddc2f4a756c8202",
         "data/nfl2k5_espn25_moment_rosters/appearance.json": "2349e073097edced764fe790d449ef8223f444363711494cfe9996a19678296c",
         "data/nfl2k5_classic_teams/teams.json": "f2c31017b9dbba99684529100e8175b864abb03bf8a820a244402340b9e1c28c",
-        "data/nfl2k5_classic_teams/manifest.json": "0c39798286d1ebd256fface6de1560c0cab8f6d3460bf8440b077d8913c83591",
-        "data/nfl2k5_classic_teams/appearance.json": "b110b7da4c13cf652a668c1f5f9dcb524db1e3a547805391c9a6b675cc5df5d5",
+        "data/nfl2k5_classic_teams/manifest.json": "92e3e9d6c55d39b00c5216456ad935544da03d93bdd327f084f41a4efc729309",
+        "data/nfl2k5_classic_teams/appearance.json": "0f9c9e68f3c4f32276b326d8ebdf0e23602ff6ae120fede0140fad4b4b8ba7be",
         "data/nfl2k5_classic_teams/classic.json": "2c9e0cef3803aaa7a0347344c90f750bceb34b55b5fc61377e335b94397783f5",
         "data/nfl2k5_classic_teams/honours.json": "9430c474ede71ea59077476a01c051fc2675a032e864e84cf77312d25d52d184",
         "data/nfl2k5_espn25_more_moments.json": "f0cbdbf875a7ded8a19bb97be194393a91c3e107d4747831b5158803c43052ae",

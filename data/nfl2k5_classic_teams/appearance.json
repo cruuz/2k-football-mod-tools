@@ -226,12 +226,6 @@
     "source": "retail_2004 (his own 2004 record, same name and birth date)"
    },
    {
-    "name": "Anthony Oakley",
-    "tone": null,
-    "dreads": 0,
-    "source": "none (no NFL, ESPN or usable Wikipedia photo found; template appearance, unverified)"
-   },
-   {
     "name": "Adewale Ogunleye",
     "retail": {
      "photo": 3918,
@@ -457,6 +451,18 @@
      "dreads": 0
     },
     "tone": 0,
+    "dreads": 0,
+    "source": "retail_2004 (his own 2004 record, same name and birth date)"
+   },
+   {
+    "name": "Mike Brown",
+    "retail": {
+     "photo": 2742,
+     "skin": 17,
+     "face": 5,
+     "dreads": 0
+    },
+    "tone": 1,
     "dreads": 0,
     "source": "retail_2004 (his own 2004 record, same name and birth date)"
    },
@@ -861,14 +867,8 @@
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
-    "name": "Marquez Williams",
-    "tone": 4,
-    "dreads": 0,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
-    "name": "Rashard Higgins",
-    "tone": 4,
+    "name": "Corey Coleman",
+    "tone": 3,
     "dreads": 0,
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
@@ -879,28 +879,28 @@
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
-    "name": "Corey Coleman",
-    "tone": 3,
-    "dreads": 0,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
     "name": "Josh Gordon",
     "tone": 4,
     "dreads": 0,
     "source": "headshot_review (same person, Anniversary team chiefs_2021)"
    },
    {
+    "name": "Rashard Higgins",
+    "tone": 4,
+    "dreads": 0,
+    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
+   },
+   {
+    "name": "Kenny Britt",
+    "tone": 4,
+    "source": "headshot_review (same person, Anniversary team patriots_2017)",
+    "dreads": 0
+   },
+   {
     "name": "Sammie Coates",
     "tone": 4,
     "dreads": 1,
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
-    "name": "Matt Hazel",
-    "tone": 4,
-    "dreads": 0,
-    "source": "photo_review (Wikipedia photo of Matt Hazel, by eye; ct1 2026-10-17)"
    },
    {
     "name": "Randall Telfer",
@@ -921,12 +921,6 @@
     "source": "headshot_2026 (2026 LAC file, skin_tone_by_eye; same name, active in 2025)"
    },
    {
-    "name": "Matt Lengel",
-    "tone": 0,
-    "dreads": 0,
-    "source": "headshot_review (same person, Anniversary team patriots_2016)"
-   },
-   {
     "name": "Spencer Drango",
     "tone": 0,
     "dreads": 0,
@@ -937,6 +931,12 @@
     "tone": 5,
     "dreads": 0,
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
+   },
+   {
+    "name": "Joe Thomas",
+    "tone": 0,
+    "dreads": 0,
+    "source": "headshot_review (ESPN headshot by nflverse espn_id, by eye against 12 reference players of known tone; 2027-01-02)"
    },
    {
     "name": "Zach Banner",
@@ -1033,6 +1033,12 @@
     "tone": 4,
     "dreads": 0,
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
+   },
+   {
+    "name": "Jamie Collins",
+    "tone": 4,
+    "source": "headshot_review (same person, Anniversary team patriots_2014)",
+    "dreads": 0
    },
    {
     "name": "Josh Keyes",
@@ -1223,6 +1229,12 @@
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
+    "name": "David Njoku",
+    "tone": 4,
+    "dreads": 0,
+    "source": "headshot_2026 (same person, classic team browns_2017)"
+   },
+   {
     "name": "Stephen Carlson",
     "tone": 0,
     "dreads": 0,
@@ -1385,12 +1397,6 @@
     "source": "headshot_2026 (2026 CLE file, skin_tone_by_eye; same name, active in 2025)"
    },
    {
-    "name": "Greedy Williams",
-    "tone": 4,
-    "dreads": 0,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
     "name": "Terrance Mitchell",
     "tone": 4,
     "dreads": 1,
@@ -1475,12 +1481,6 @@
     "tone": 0,
     "dreads": 0,
     "source": "headshot_review (same person, Anniversary team chiefs_2023)"
-   },
-   {
-    "name": "Ryan Griffin",
-    "tone": 0,
-    "dreads": 0,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
     "name": "Ronald Jones",
@@ -1647,6 +1647,12 @@
    {
     "name": "Rakeem Nunez-Roches",
     "tone": 5,
+    "dreads": 0,
+    "source": "headshot_2026 (2026 TB file, skin_tone_by_eye; same name, active in 2025)"
+   },
+   {
+    "name": "Vita Vea",
+    "tone": 2,
     "dreads": 0,
     "source": "headshot_2026 (2026 TB file, skin_tone_by_eye; same name, active in 2025)"
    },
@@ -2267,22 +2273,22 @@
     "source": "headshot_review (same person, Anniversary team chiefs_2019)"
    },
    {
-    "name": "Shane Buechele",
-    "tone": 0,
+    "name": "Isiah Pacheco",
+    "tone": 4,
     "dreads": 0,
-    "source": "headshot_review (same person, Anniversary team chiefs_2021)"
+    "source": "headshot_review (same person, Anniversary team chiefs_2023)"
+   },
+   {
+    "name": "Clyde Edwards-Helaire",
+    "tone": 5,
+    "source": "headshot_review (same person, Anniversary team chiefs_2021)",
+    "dreads": 0
    },
    {
     "name": "Jerick McKinnon",
     "tone": 5,
     "dreads": 0,
     "source": "headshot_review (same person, Anniversary team vikings_2017)"
-   },
-   {
-    "name": "Isiah Pacheco",
-    "tone": 4,
-    "dreads": 0,
-    "source": "headshot_review (same person, Anniversary team chiefs_2023)"
    },
    {
     "name": "Ronald Jones",
@@ -2309,6 +2315,18 @@
     "source": "public_record (same person, Anniversary team chiefs_2023)"
    },
    {
+    "name": "Justin Watson",
+    "tone": 0,
+    "dreads": 0,
+    "source": "headshot_review (same person, Anniversary team chiefs_2023)"
+   },
+   {
+    "name": "Mecole Hardman",
+    "tone": 4,
+    "source": "headshot_review (same person, Anniversary team chiefs_2019)",
+    "dreads": 0
+   },
+   {
     "name": "Skyy Moore",
     "tone": 3,
     "dreads": 0,
@@ -2317,12 +2335,6 @@
    {
     "name": "Kadarius Toney",
     "tone": 5,
-    "dreads": 0,
-    "source": "headshot_review (same person, Anniversary team chiefs_2023)"
-   },
-   {
-    "name": "Justin Watson",
-    "tone": 0,
     "dreads": 0,
     "source": "headshot_review (same person, Anniversary team chiefs_2023)"
    },
@@ -2361,12 +2373,6 @@
     "tone": 0,
     "dreads": 0,
     "source": "headshot_2026 (same person, Anniversary team chiefs_2019)"
-   },
-   {
-    "name": "Darian Kinnard",
-    "tone": 2,
-    "dreads": 0,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
     "name": "Prince Tega Wanogho",
@@ -2441,12 +2447,6 @@
     "source": "headshot_2026 (same person, Anniversary team chiefs_2023)"
    },
    {
-    "name": "Joshua Kaindoh",
-    "tone": 4,
-    "dreads": 0,
-    "source": "headshot_review (same person, Anniversary team chiefs_2021)"
-   },
-   {
     "name": "Chris Jones",
     "tone": 3,
     "dreads": 0,
@@ -2517,6 +2517,12 @@
     "tone": 4,
     "dreads": 0,
     "source": "headshot_2026 (same person, Anniversary team chiefs_2023)"
+   },
+   {
+    "name": "Rashad Fenton",
+    "tone": 4,
+    "source": "headshot_review (same person, Anniversary team chiefs_2019)",
+    "dreads": 0
    },
    {
     "name": "Joshua Williams",
@@ -2663,12 +2669,6 @@
     "tone": 4,
     "dreads": 0,
     "source": "retail_2004 (his own 2004 record, same name and birth date)"
-   },
-   {
-    "name": "John Standeford",
-    "tone": null,
-    "dreads": 0,
-    "source": "none (no NFL, ESPN or usable Wikipedia photo found; template appearance, unverified)"
    },
    {
     "name": "Ricky Proehl",
@@ -2857,6 +2857,18 @@
     "source": "retail_2004 (same person, Anniversary team colts_2009)"
    },
    {
+    "name": "Montae Reagor",
+    "retail": {
+     "photo": 2071,
+     "skin": 19,
+     "face": 10,
+     "dreads": 0
+    },
+    "tone": 3,
+    "dreads": 0,
+    "source": "retail_2004 (his own 2004 record, same name and birth date)"
+   },
+   {
     "name": "Dan Klecko",
     "retail": {
      "photo": 5152,
@@ -2989,12 +3001,6 @@
     "source": "headshot_review (ESPN headshot by nflverse espn_id, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
-    "name": "T.J. Rushing",
-    "tone": 4,
-    "dreads": 0,
-    "source": "public_record (same person, Anniversary team colts_2009)"
-   },
-   {
     "name": "Tim Jennings",
     "tone": 3,
     "dreads": 0,
@@ -3017,6 +3023,13 @@
     "tone": 4,
     "dreads": 0,
     "source": "headshot_review (same person, Anniversary team colts_2009)"
+   },
+   {
+    "name": "Mike Doss",
+    "retail": null,
+    "tone": 5,
+    "dreads": 0,
+    "source": "retail_2004 (skin tone of his own 2004 record; the photo number now carries another man's copied scan)"
    },
    {
     "name": "Dexter Reid",
@@ -3515,16 +3528,16 @@
     "source": "headshot_2026 (same person, Anniversary team eagles_2017)"
    },
    {
+    "name": "Jason Peters",
+    "tone": 5,
+    "source": "headshot_review (same person, Anniversary team eagles_2010)",
+    "dreads": 0
+   },
+   {
     "name": "Isaac Seumalo",
     "tone": 1,
     "dreads": 0,
     "source": "headshot_2026 (same person, Anniversary team eagles_2017)"
-   },
-   {
-    "name": "Will Beatty",
-    "tone": 3,
-    "dreads": 0,
-    "source": "headshot_review (same person, Anniversary team giants_2010)"
    },
    {
     "name": "Stefen Wisniewski",
@@ -3805,6 +3818,12 @@
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
+    "name": "Dallas Goedert",
+    "tone": 0,
+    "dreads": 0,
+    "source": "headshot_2026 (2026 PHI file, skin_tone_by_eye; same name, active in 2025)"
+   },
+   {
     "name": "C.J. Uzomah",
     "tone": 3,
     "dreads": 0,
@@ -3905,12 +3924,6 @@
     "tone": 3,
     "dreads": 1,
     "source": "headshot_2026 (2026 PHI file, skin_tone_by_eye; same name, active in 2025)"
-   },
-   {
-    "name": "Charles Harris",
-    "tone": 5,
-    "dreads": 0,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
     "name": "Jalen Carter",
@@ -4404,16 +4417,10 @@
     "source": "headshot_2026 (2026 IND file, skin_tone_by_eye; same name, active in 2025)"
    },
    {
-    "name": "Wan'Dale Robinson",
-    "tone": 3,
-    "dreads": 1,
-    "source": "headshot_2026 (2026 TEN file, skin_tone_by_eye; same name, active in 2025)"
-   },
-   {
-    "name": "Richie James",
-    "tone": 5,
+    "name": "Marcus Johnson",
+    "tone": 4,
     "dreads": 0,
-    "source": "headshot_review (same person, Anniversary team 49ers_2019)"
+    "source": "headshot_review (same person, Anniversary team eagles_2017)"
    },
    {
     "name": "Isaiah Hodgins",
@@ -4422,16 +4429,28 @@
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
+    "name": "David Sills",
+    "tone": 0,
+    "dreads": 0,
+    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 12 reference players of known tone; 2027-01-02)"
+   },
+   {
+    "name": "Richie James",
+    "tone": 5,
+    "dreads": 0,
+    "source": "headshot_review (same person, Anniversary team 49ers_2019)"
+   },
+   {
     "name": "Kenny Golladay",
     "tone": 3,
     "dreads": 0,
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
-    "name": "Marcus Johnson",
-    "tone": 4,
-    "dreads": 0,
-    "source": "headshot_review (same person, Anniversary team eagles_2017)"
+    "name": "Wan'Dale Robinson",
+    "tone": 3,
+    "dreads": 1,
+    "source": "headshot_2026 (2026 TEN file, skin_tone_by_eye; same name, active in 2025)"
    },
    {
     "name": "Daniel Bellinger",
@@ -4468,12 +4487,6 @@
     "tone": 4,
     "dreads": 0,
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
-    "name": "Matt Peart",
-    "tone": 4,
-    "dreads": 0,
-    "source": "headshot_2026 (2026 DEN file, skin_tone_by_eye; same name, active in 2025)"
    },
    {
     "name": "Tyre Phillips",
@@ -4516,6 +4529,12 @@
     "tone": 3,
     "dreads": 0,
     "source": "headshot_2026 (2026 SEA file, skin_tone_by_eye; same name, active in 2025)"
+   },
+   {
+    "name": "Nick Williams",
+    "tone": 4,
+    "dreads": 0,
+    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 12 reference players of known tone; 2027-01-02)"
    },
    {
     "name": "Azeez Ojulari",
@@ -4572,6 +4591,18 @@
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
+    "name": "Jaylon Smith",
+    "tone": 5,
+    "dreads": 1,
+    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
+   },
+   {
+    "name": "Tae Crowder",
+    "tone": 4,
+    "dreads": 1,
+    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 12 reference players of known tone; 2027-01-02)"
+   },
+   {
     "name": "Micah McFadden",
     "tone": 0,
     "dreads": 0,
@@ -4580,18 +4611,6 @@
    {
     "name": "Carter Coughlin",
     "tone": 0,
-    "dreads": 0,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
-    "name": "Jaylon Smith",
-    "tone": 5,
-    "dreads": 1,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
-    "name": "Cam Brown",
-    "tone": 5,
     "dreads": 0,
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
@@ -4622,12 +4641,6 @@
    {
     "name": "Nick McCloud",
     "tone": 2,
-    "dreads": 0,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
-    "name": "Rodarius Williams",
-    "tone": 4,
     "dreads": 0,
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
@@ -4694,6 +4707,30 @@
     "source": "headshot_review (same person, Anniversary team lions_2015)"
    },
    {
+    "name": "Daunte Culpepper",
+    "retail": {
+     "photo": 1962,
+     "skin": 19,
+     "face": 2,
+     "dreads": 0
+    },
+    "tone": 3,
+    "dreads": 0,
+    "source": "retail_2004 (his own 2004 record, same name and birth date)"
+   },
+   {
+    "name": "Jon Kitna",
+    "retail": {
+     "photo": 1601,
+     "skin": 16,
+     "face": 4,
+     "dreads": 0
+    },
+    "tone": 0,
+    "dreads": 0,
+    "source": "retail_2004 (his own 2004 record, same name and birth date)"
+   },
+   {
     "name": "Drew Henson",
     "retail": {
      "photo": 5401,
@@ -4754,10 +4791,34 @@
     "source": "headshot_review (same person, Anniversary team lions_2015)"
    },
    {
+    "name": "Shaun McDonald",
+    "retail": {
+     "photo": 5173,
+     "skin": 2,
+     "face": 1,
+     "dreads": 0
+    },
+    "tone": 2,
+    "dreads": 0,
+    "source": "retail_2004 (loose match: same name and position family, retail birth date 1981-06-13 within 3 years)"
+   },
+   {
     "name": "John Standeford",
     "tone": null,
     "dreads": 0,
     "source": "none (no NFL, ESPN or usable Wikipedia photo found; template appearance, unverified)"
+   },
+   {
+    "name": "Roy Williams",
+    "retail": {
+     "photo": 6660,
+     "skin": 12,
+     "face": 0,
+     "dreads": 0
+    },
+    "tone": 4,
+    "dreads": 0,
+    "source": "retail_2004 (loose match: same name and position family, retail birth date 1981-07-11 within 3 years)"
    },
    {
     "name": "Keary Colbert",
@@ -4776,18 +4837,6 @@
     "tone": 3,
     "dreads": 0,
     "source": "photo_review (Wikipedia photo of Adam Jennings, by eye; ct1 2026-10-17)"
-   },
-   {
-    "name": "Travis Taylor",
-    "retail": {
-     "photo": 2788,
-     "skin": 2,
-     "face": 0,
-     "dreads": 0
-    },
-    "tone": 2,
-    "dreads": 0,
-    "source": "retail_2004 (his own 2004 record, same name and birth date)"
    },
    {
     "name": "Michael Gaines",
@@ -4940,16 +4989,16 @@
     "source": "none (no NFL, ESPN or usable Wikipedia photo found; template appearance, unverified)"
    },
    {
-    "name": "Landon Cohen",
+    "name": "Cory Redding",
+    "retail": {
+     "photo": 5217,
+     "skin": 12,
+     "face": 13,
+     "dreads": 0
+    },
     "tone": 4,
     "dreads": 0,
-    "source": "headshot_review (same person, Anniversary team seahawks_2014)"
-   },
-   {
-    "name": "Langston Moore",
-    "tone": null,
-    "dreads": 0,
-    "source": "none (no NFL, ESPN or usable Wikipedia photo found; template appearance, unverified)"
+    "source": "retail_2004 (same person, classic team colts_2014)"
    },
    {
     "name": "Shaun Cody",
@@ -4962,6 +5011,12 @@
     "tone": 4,
     "dreads": 0,
     "source": "headshot_review (ESPN headshot by nflverse espn_id, by eye against 18 reference players of known tone; ct1 2026-10-17)"
+   },
+   {
+    "name": "Langston Moore",
+    "tone": null,
+    "dreads": 0,
+    "source": "none (no NFL, ESPN or usable Wikipedia photo found; template appearance, unverified)"
    },
    {
     "name": "Alex Lewis",
@@ -5054,24 +5109,6 @@
     "source": "photo_review (Wikipedia photo of Ramzee Robinson, by eye; ct1 2026-10-17)"
    },
    {
-    "name": "Dexter Wynn",
-    "tone": 4,
-    "dreads": 0,
-    "source": "retail_2004 (loose match: same name and position family, retail birth date 1980-04-21 within 3 years)",
-    "retail": {
-     "photo": 6681,
-     "skin": 12,
-     "face": 6,
-     "dreads": 0
-    }
-   },
-   {
-    "name": "Chris Roberson",
-    "tone": 3,
-    "dreads": 0,
-    "source": "headshot_review (ESPN headshot by nflverse espn_id, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
     "name": "Dwight Smith",
     "retail": {
      "photo": 3198,
@@ -5100,18 +5137,6 @@
     "tone": 5,
     "dreads": 0,
     "source": "headshot_review (ESPN headshot by nflverse espn_id, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
-    "name": "Stuart Schweigert",
-    "tone": 0,
-    "dreads": 0,
-    "source": "retail_2004 (loose match: same name and position family, retail birth date 1981-03-24 within 3 years)",
-    "retail": {
-     "photo": 6583,
-     "skin": 8,
-     "face": 0,
-     "dreads": 0
-    }
    },
    {
     "name": "Jason Hanson",
@@ -5242,12 +5267,6 @@
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
-    "name": "Colby Sorsdal",
-    "tone": 0,
-    "dreads": 0,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
     "name": "Graham Glasgow",
     "tone": 0,
     "dreads": 0,
@@ -5290,10 +5309,10 @@
     "source": "headshot_2026 (2026 DET file, skin_tone_by_eye; same name, active in 2025)"
    },
    {
-    "name": "Za'Darius Smith",
-    "tone": 5,
-    "dreads": 1,
-    "source": "headshot_2026 (same person, Anniversary team vikings_2022)"
+    "name": "Joshua Paschal",
+    "tone": 4,
+    "dreads": 0,
+    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
     "name": "Levi Onwuzurike",
@@ -5302,16 +5321,28 @@
     "source": "headshot_2026 (2026 DET file, skin_tone_by_eye; same name, active in 2025)"
    },
    {
-    "name": "Joshua Paschal",
-    "tone": 4,
+    "name": "Za'Darius Smith",
+    "tone": 5,
+    "dreads": 1,
+    "source": "headshot_2026 (same person, Anniversary team vikings_2022)"
+   },
+   {
+    "name": "Aidan Hutchinson",
+    "tone": 0,
     "dreads": 0,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
+    "source": "headshot_2026 (2026 DET file, skin_tone_by_eye; same name, active in 2025)"
    },
    {
     "name": "Al-Quadin Muhammad",
     "tone": 4,
     "dreads": 0,
     "source": "headshot_2026 (same person, Anniversary team saints_2017)"
+   },
+   {
+    "name": "Jonah Williams",
+    "tone": 0,
+    "dreads": 0,
+    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
     "name": "Pat O'Connor",
@@ -5326,16 +5357,16 @@
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
-    "name": "Jonah Williams",
-    "tone": 0,
-    "dreads": 0,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
     "name": "D.J. Reader",
     "tone": 4,
     "dreads": 0,
     "source": "headshot_2026 (same person, Anniversary team bengals_2021)"
+   },
+   {
+    "name": "Alim McNeill",
+    "tone": 4,
+    "dreads": 1,
+    "source": "headshot_2026 (2026 DET file, skin_tone_by_eye; same name, active in 2025)"
    },
    {
     "name": "Chris Smith",
@@ -5362,14 +5393,14 @@
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
-    "name": "Anthony Pittman",
-    "tone": 3,
-    "dreads": 0,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
     "name": "Jack Campbell",
     "tone": 0,
+    "dreads": 0,
+    "source": "headshot_2026 (2026 DET file, skin_tone_by_eye; same name, active in 2025)"
+   },
+   {
+    "name": "Malcolm Rodriguez",
+    "tone": 1,
     "dreads": 0,
     "source": "headshot_2026 (2026 DET file, skin_tone_by_eye; same name, active in 2025)"
    },
@@ -5428,12 +5459,6 @@
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
-    "name": "Stantley Thomas-Oliver",
-    "tone": 4,
-    "dreads": 1,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
     "name": "Kerby Joseph",
     "tone": 5,
     "dreads": 0,
@@ -5470,12 +5495,6 @@
     "tone": 0,
     "dreads": 0,
     "source": "headshot_review (same person, Anniversary team packers_2014)"
-   },
-   {
-    "name": "Graham Harrell",
-    "tone": 0,
-    "dreads": 0,
-    "source": "headshot_review (ESPN headshot by nflverse espn_id, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
     "name": "Brandon Jackson",
@@ -5550,18 +5569,6 @@
     "source": "headshot_review (same person, Anniversary team 49ers_2011)"
    },
    {
-    "name": "Andrew Quarless",
-    "tone": 2,
-    "dreads": 0,
-    "source": "headshot_review (same person, Anniversary team packers_2014)"
-   },
-   {
-    "name": "Tom Crabtree",
-    "tone": 0,
-    "dreads": 0,
-    "source": "headshot_review (ESPN headshot by nflverse espn_id, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
     "name": "Donald Lee",
     "retail": {
      "photo": 5155,
@@ -5572,6 +5579,24 @@
     "tone": 3,
     "dreads": 0,
     "source": "retail_2004 (his own 2004 record, same name and birth date)"
+   },
+   {
+    "name": "Jermichael Finley",
+    "tone": 3,
+    "dreads": 0,
+    "source": "headshot_review (same person, classic team packers_2011)"
+   },
+   {
+    "name": "Andrew Quarless",
+    "tone": 2,
+    "dreads": 0,
+    "source": "headshot_review (same person, Anniversary team packers_2014)"
+   },
+   {
+    "name": "Tom Crabtree",
+    "tone": 0,
+    "dreads": 0,
+    "source": "headshot_review (ESPN headshot by nflverse espn_id, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
     "name": "Chad Clifton",
@@ -5634,12 +5659,6 @@
     "source": "headshot_review (ESPN headshot by nflverse espn_id, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
-    "name": "Nick McDonald",
-    "tone": 0,
-    "dreads": 0,
-    "source": "headshot_review (same person, Anniversary team patriots_2011)"
-   },
-   {
     "name": "Brett Goode",
     "tone": 0,
     "dreads": 0,
@@ -5700,6 +5719,12 @@
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
+    "name": "Brad Jones",
+    "tone": 4,
+    "source": "headshot_review (same person, Anniversary team packers_2014)",
+    "dreads": 0
+   },
+   {
     "name": "Erik Walden",
     "tone": 5,
     "dreads": 1,
@@ -5718,16 +5743,28 @@
     "source": "headshot_review (ESPN headshot by nflverse espn_id, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
-    "name": "Rob Francois",
-    "tone": 2,
-    "dreads": 0,
-    "source": "headshot_review (ESPN headshot by nflverse espn_id, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
     "name": "A.J. Hawk",
     "tone": 0,
     "dreads": 0,
     "source": "headshot_review (same person, Anniversary team packers_2014)"
+   },
+   {
+    "name": "Nick Barnett",
+    "retail": {
+     "photo": 5027,
+     "skin": 9,
+     "face": 0,
+     "dreads": 0
+    },
+    "tone": 1,
+    "dreads": 0,
+    "source": "retail_2004 (his own 2004 record, same name and birth date)"
+   },
+   {
+    "name": "Rob Francois",
+    "tone": 2,
+    "dreads": 0,
+    "source": "headshot_review (ESPN headshot by nflverse espn_id, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
     "name": "Matt Wilhelm",
@@ -5772,12 +5809,6 @@
     "source": "headshot_review (ESPN headshot by nflverse espn_id, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
-    "name": "Josh Gordy",
-    "tone": 3,
-    "dreads": 0,
-    "source": "headshot_review (ESPN headshot by nflverse espn_id, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
     "name": "Nick Collins",
     "tone": 4,
     "dreads": 0,
@@ -5796,10 +5827,10 @@
     "source": "headshot_review (ESPN headshot by nflverse espn_id, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
-    "name": "Atari Bigby",
+    "name": "Morgan Burnett",
     "tone": 4,
-    "dreads": 1,
-    "source": "headshot_review (ESPN headshot by nflverse espn_id, by eye against 18 reference players of known tone; ct1 2026-10-17)"
+    "source": "headshot_review (same person, Anniversary team packers_2014)",
+    "dreads": 0
    },
    {
     "name": "Mason Crosby",
@@ -6196,12 +6227,6 @@
     "source": "none (no NFL, ESPN or usable Wikipedia photo found; template appearance, unverified)"
    },
    {
-    "name": "Brandon Wegher",
-    "tone": 0,
-    "dreads": 0,
-    "source": "headshot_review (ESPN headshot by nflverse espn_id, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
     "name": "Mike Tolbert",
     "tone": 4,
     "dreads": 0,
@@ -6430,6 +6455,12 @@
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
+    "name": "Bene' Benwikere",
+    "tone": 5,
+    "dreads": 0,
+    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 12 reference players of known tone; 2027-01-02)"
+   },
+   {
     "name": "Cortland Finnegan",
     "tone": 2,
     "dreads": 0,
@@ -6538,6 +6569,12 @@
     "tone": 0,
     "dreads": 0,
     "source": "headshot_review (same person, Anniversary team patriots_2011)"
+   },
+   {
+    "name": "Josh Gordon",
+    "tone": 4,
+    "source": "headshot_review (same person, Anniversary team chiefs_2021)",
+    "dreads": 0
    },
    {
     "name": "Chris Hogan",
@@ -6780,12 +6817,6 @@
     "source": "headshot_review (same person, Anniversary team patriots_2011)"
    },
    {
-    "name": "Duke Dawson",
-    "tone": 4,
-    "dreads": 0,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
     "name": "Patrick Chung",
     "tone": 3,
     "dreads": 0,
@@ -6950,12 +6981,6 @@
     "source": "headshot_review (same person, Anniversary team ravens_2012)"
    },
    {
-    "name": "Ben Powers",
-    "tone": 0,
-    "dreads": 0,
-    "source": "headshot_2026 (2026 DEN file, skin_tone_by_eye; same name, active in 2025)"
-   },
-   {
     "name": "Parker Ehinger",
     "tone": 0,
     "dreads": 0,
@@ -6970,12 +6995,6 @@
    {
     "name": "Patrick Mekari",
     "tone": 1,
-    "dreads": 0,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
-    "name": "Hroniss Grasu",
-    "tone": 0,
     "dreads": 0,
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
@@ -7016,18 +7035,6 @@
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
-    "name": "L.J. Fort",
-    "tone": 2,
-    "dreads": 0,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
-    "name": "Chris Board",
-    "tone": 4,
-    "dreads": 0,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
     "name": "Matt Judon",
     "tone": 4,
     "dreads": 1,
@@ -7037,6 +7044,24 @@
     "name": "Jaylon Ferguson",
     "tone": 4,
     "dreads": 1,
+    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
+   },
+   {
+    "name": "L.J. Fort",
+    "tone": 2,
+    "dreads": 0,
+    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
+   },
+   {
+    "name": "Pernell McPhee",
+    "tone": 4,
+    "source": "headshot_review (same person, Anniversary team ravens_2012)",
+    "dreads": 0
+   },
+   {
+    "name": "Chris Board",
+    "tone": 4,
+    "dreads": 0,
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
@@ -7116,6 +7141,12 @@
     "tone": 4,
     "dreads": 0,
     "source": "v0.4 main roster exact name; generic head/appearance offline only (same person, Anniversary team steelers_2025)"
+   },
+   {
+    "name": "Tony Jefferson",
+    "tone": 4,
+    "dreads": 0,
+    "source": "headshot_2026 (same person, classic team giants_2022)"
    },
    {
     "name": "Anthony Levine",
@@ -7542,6 +7573,12 @@
     "source": "headshot_2026 (2026 SEA file, skin_tone_by_eye; same name, active in 2025)"
    },
    {
+    "name": "Elijah Arroyo",
+    "tone": 2,
+    "dreads": 0,
+    "source": "headshot_2026 (2026 SEA file, skin_tone_by_eye; same name, active in 2025)"
+   },
+   {
     "name": "Nick Kallerup",
     "tone": 0,
     "dreads": 0,
@@ -7684,12 +7721,6 @@
     "tone": 0,
     "dreads": 0,
     "source": "headshot_2026 (2026 SEA file, skin_tone_by_eye; same name, active in 2025)"
-   },
-   {
-    "name": "Jared Ivey",
-    "tone": 4,
-    "dreads": 1,
-    "source": "headshot_2026 (2026 ATL file, skin_tone_by_eye; same name, active in 2025)"
    },
    {
     "name": "Drake Thomas",
@@ -8381,12 +8412,6 @@
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
    },
    {
-    "name": "Rashard Davis",
-    "tone": 4,
-    "dreads": 0,
-    "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
-   },
-   {
     "name": "Jonnu Smith",
     "tone": 4,
     "dreads": 0,
@@ -8397,6 +8422,12 @@
     "tone": 3,
     "dreads": 1,
     "source": "headshot_review (official NFL headshot, nflverse players.csv headshot url, by eye against 18 reference players of known tone; ct1 2026-10-17)"
+   },
+   {
+    "name": "Delanie Walker",
+    "tone": 4,
+    "source": "headshot_review (same person, Anniversary team 49ers_2011)",
+    "dreads": 0
    },
    {
     "name": "Anthony Firkser",

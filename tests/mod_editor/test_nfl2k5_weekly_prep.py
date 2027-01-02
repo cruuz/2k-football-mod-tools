@@ -17,7 +17,7 @@ from mod_editor.core import nfl2k5_franchise_save as fs, nfl2k5_roster_records a
 from mod_editor.core import nfl2k5_xbe_space as space
 from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
 from mod_editor.core.nfl2k5_cave_oracle import XbeImage
-from tests.nfl2k5_weekly_prep_fixture import retail_bytes, signed_save
+from tests.nfl2k5_weekly_prep_fixture import older, retail_bytes, signed_save
 
 
 def reseal(payload, va, value):
@@ -72,6 +72,17 @@ class OwnerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "clean base"):
                 patch.apply(b, cpu=not cpu)
 
+    def test_the_player_progress_screen_still_knows_its_value_getter(self):
+        # Revision 3 borrows three calls inside 0x365B20, which that screen pins whole (and every owner that reads it pins it too:
+        # without this the champions, the career mode, the passer rules and twenty more read "foreign").
+        from mod_editor.core import nfl2k5_player_progress_screen as screen
+        both, _ = screen.apply(self.patched, visible_only=True)
+        want = screen.status(screen.apply(self.retail, visible_only=True)[0])
+        self.assertEqual(screen.status(both), want)
+        self.assertEqual(patch.status(both), "applied")
+        broken = reseal(both, 0x365B64, b"\x12\x34\x56\x00")
+        self.assertEqual((screen.status(broken), patch.status(broken)), ("foreign", "foreign"))
+
     def test_every_hook_and_owned_padding_refuse_mixed_bytes_before_mutation(self):
         for _, va, before, _ in patch.sites(patch.allocation(self.patched)["va"]):
             broken = reseal(self.patched, va, before)
@@ -86,6 +97,25 @@ class OwnerTests(unittest.TestCase):
             self.assertEqual(patch.status(broken), "foreign")
             with self.assertRaises(ValueError):
                 patch.apply(broken)
+
+    def test_hf812_upgrades_every_older_revision_to_the_same_bytes(self):
+        for cpu, remember in itertools.product((False, True), repeat=2):
+            fresh = patch.apply(self.retail, cpu=cpu, remember=remember)[0]
+            for revision in (1, 2):
+                old = older(self.retail, revision, cpu=cpu, remember=remember)
+                self.assertEqual((patch.status(old), patch.installed_revision(old)), ("previous", revision))
+                self.assertEqual(patch.read_settings(old), dict(status="previous", cpu=cpu, remember=remember))
+                new, receipt = patch.apply(old)
+                self.assertEqual(new, fresh)
+                self.assertEqual((receipt["status"], receipt["previous_revision"]), ("upgraded", revision))
+                self.assertLessEqual({r[0] for r in patch.BORROWED_HOOKS + patch.IMMEDIATES} | {"owned_code"},
+                                     {r["label"] for r in receipt["edits"]})
+
+    def test_hf812_refuses_an_older_install_with_one_of_the_new_sites_changed(self):
+        old = older(self.retail, 2)
+        for _, va, before, after in patch.sites(patch.allocation(old)["va"]):
+            if va not in {row[1] for row in patch.HOOKS}:
+                self.assertEqual(patch.status(reseal(old, va, after)), "foreign", hex(va))
 
     def test_undeclared_owner_and_invalid_options_refuse(self):
         allocated, _ = space.apply(self.retail, (("nfl2k5_camera", "code", 64, 16),), scaleout=True)
@@ -114,8 +144,8 @@ class OwnerTests(unittest.TestCase):
         recorder.observe(space, "apply", self.retail, before, {})
         recorder.observe(patch, "apply", before, after, receipt)
         rows = recorder.finish(after)
-        for _, va, pin, _ in patch.HOOKS:
-            self.assertTrue(any(int(r["start"], 0) <= va and int(r["end"], 0) >= va + len(bytes.fromhex(pin))
+        for _, va, pin, _ in patch.sites():
+            self.assertTrue(any(int(r["start"], 0) <= va and int(r["end"], 0) >= va + len(pin)
                                 and r["owner"] == patch.OWNER for r in rows), hex(va))
 
 
@@ -149,7 +179,7 @@ class SignedSaveTests(unittest.TestCase):
 
     def test_active_unknown_and_foreign_plans_refuse_without_mutation(self):
         doc = fs.FranchiseSave(self.source)
-        for state in (2, 3, 0xFFFFFFFF):
+        for state in (2, 3, 4, 5, 0xFFFFFFFF):
             buf = bytearray(self.source)
             struct.pack_into("<I", buf, doc.front_office_block+prep.STATE_OFFSET, state)
             before = bytes(buf)

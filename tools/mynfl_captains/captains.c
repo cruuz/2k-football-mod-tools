@@ -29,11 +29,13 @@ extern const u32 captain_keys[];
 extern const u8 captain_codes[], captain_total[] /* its address is the number */, club_target[32];
 
 static const u16 text_add[]=L"Add as captain", text_remove[]=L"Remove as captain";
-static const u16 text_full[]=L"You already have %d captains, counting injured reserve. Remove one first.";
-static const u16 text_named[]=L"%s %s is now a captain. This is season %d for him as a captain.";
-static const u16 text_gold[]=L"%s %s is now a captain. He has five or more seasons as a captain and wears the gold C.";
-static const u16 text_gone[]=L"%s %s is no longer a captain.";
+static const char text_full[]="You already have %d captains, counting injured reserve. Remove one first.";
+static const char text_named[]="%s %s is now a captain. This is season %d for him as a captain.";
+static const char text_gold[]="%s %s is now a captain. He has five or more seasons as a captain and wears the gold C.";
+static const char text_gone[]="%s %s is no longer a captain.";
 
+/* the long texts are stored with one byte a letter and widened when they are shown */
+static NI u16 *add(u16 *at,const char *s) { while((*at=(u8)*s++)) at++; return at; }
 static NI u32 franchise(void) { return G(MODE)==FRANCHISE && G(ROOT); }
 static NI u32 in_season(void) { return G(STAGE)==REGULAR || G(STAGE)==PLAYOFFS; }
 
@@ -66,6 +68,7 @@ static NI u32 named(u32 c) { return captain(c)?c:c-6<4?c-4:c-10<5?c-9:1; }
 /* the code when he stops being a captain now: a season under way counts, one that has not begun does not */
 static NI u32 stopped(u32 n) { return in_season()?9+n:former(n-1); }
 
+static NI u32 rating(const u8 *p) { return CALL2(0x246d90,p,0); }
 static NI u32 count(const u8 *club) { u32 n=club[0x11c]; return n<65?n:65; }
 static NI u32 listed(const u8 *club,const u8 *p) {
     u32 i,n=count(club);
@@ -97,22 +100,104 @@ static NI u32 employed(const u8 *p) {
     return 0;
 }
 
-/* ---- the popup of a player (0x2B83F0): frame is its ESP, player its EBX ------------------------------------------ */
-u32 FC captain_row(u8 *frame,u8 *p) {
-    u32 n=W(frame,0x24),c;
-    const u8 *club=(const u8 *)W(frame,0x14);
-    if(!n || n>10 || !p || !club || !franchise() || G(SELECTED)==G(FREE_AGENTS)
-       || !by_user(club) || !listed(club,p)) return n;
-    c=code_of(p);
-    if(c) put(p,c);                            /* a man of the 2026 table keeps his years when he is renamed */
-    W(frame,0x5c+8*n)=(u32)(captain(c)?text_remove:text_add);
-    W(frame,0x60+8*n)=ACTION;
-    return W(frame,0x24)=n+1;
+/* ---- the practice squad (hotfix 81.2): a free agent, or a man of the own 53, goes to the user's squad ---------------- */
+/* Only where MyNFL has its Practice Squad page (its rows stand in page 0x154E000): from there he can be elevated again.
+ * A man above SQUAD_BEST says no, so nobody gets a star at the league minimum that way: nine of ten men on the real
+ * 2026 squads are at 70 or below.  A man of the 53 first loses his contract as in a release, the bonus still owed stays
+ * on the cap.  Every condition is asked before the first write; a refused move puts him back. */
+enum { SIGN=12, MOVE=13, SQUAD_BEST=70, FEWEST=42, INJURED=0x70000000 };
+enum { MENU_ROWS=0x52534c, ARENA=0xb72808, PRESEASON=7 };
+extern u32 FC irs_minimum(const u8 *);             /* the squad page's own salary: the league minimum for his years */
+static const u16 text_sign[]=L"Sign to Practice Squad", text_move[]=L"Move to Practice Squad";
+
+static NI u8 *user_club(void) { u8 *club=(u8 *)CALL0(0x13ec80); return club && by_user(club)?club:0; }
+static NI u32 squad_open(void) { return G(MENU_ROWS)>>12==0x154e && G(STAGE)-PRESEASON<3; }
+static NI u32 squad_limit(const u8 *club) {
+    const u8 *root=(const u8 *)G(ROOT),*b=root+G(ARENA)-0x400;
+    u32 at=((u32)club-W(root,0x1c))/CLUB;
+    return W(b,0)==0x52354b32 && W(b,28)&0x100?16+(W(b,24)>>at&1):12;
 }
-void FC captain_pick(u8 *frame,u8 *p) {
-    u16 line[160];
-    u32 args[3],c=code_of(p),manager=W(frame,0x10);
-    const u16 *text=text_gone;
+static NI u32 is_free(const u8 *p) {
+    const u8 *list=(const u8 *)G(ROOT)+0x38;
+    u32 i;
+    for(i=0;i<W(list,0);i++) if(W(W(list,4),4*i)==(u32)p) return 1;
+    return 0;
+}
+static NI void squad_pick(u8 *frame,u8 *p,u32 action) {
+    u32 i,cost,keep[STRIDE/4],*man=(u32 *)p,manager=W(frame,0x10),list=G(ROOT)+0x38;
+    u8 *club=user_club();
+    u16 line[200],*at=line;
+    const char *no="He cannot be moved now.";
+    if(!club) return;
+    if(W(p,0x24)&INJURED || p[0x23]&0x80) no="Injured players cannot go to the practice squad.";
+    else if(rating(p)>SQUAD_BEST) no="He is too good for the practice squad. He wants a place on a roster.";
+    else if(club[0x1f2]>=squad_limit(club)) no="Your practice squad is full. Elevate a player first.";
+    else if(action==MOVE && club[0x11c]<=FEWEST) no="You should aim to keep at least 42 players on your roster.";
+    else {
+        at=add(at,action==SIGN?"Sign him to your practice squad?":"Move him to your practice squad? His contract ends, and any bonus still owed stays on your cap.");
+        at=add(at," One year at $");
+        cost=irs_minimum(p);
+        CALL2(0x31e580,cost,at);
+        while(*at) at++;
+        add(at,", the league minimum.");
+        if(!CALL2(0x14e540,manager,line)) return;
+        for(i=0;i<STRIDE/4;i++) keep[i]=man[i];
+        if(action==SIGN) {
+            ((void (FC *)(u8 *,u8 *,u32))0x2bd260)(p,club,1);              /* a number nobody on the roster wears */
+            if(!CALL2(0x295320,club,p)) goto undo;                        /* onto the list, also as a 54th for a moment */
+            CALL2(0x2425c0,list,p);
+        }
+        if(!CALL2(0x3dcbe8,club,p)) {                                     /* the squad owner's own move to the squad */
+            if(action==SIGN && CALL2(0x2952fc,list,p)) CALL2(0xc3eb0,club,p);
+undo:       for(i=0;i<STRIDE/4;i++) man[i]=keep[i];
+        } else {
+            if(action==MOVE) {
+                u32 c=code_of(p);
+                if(captain(c)) put(p,stopped(c));
+                if(W(p,0x24)&15 && !(p[8]&8)) ((void (FC *)(u8 *,u8 *,u32))0x13ed30)(club,p,0);  /* the bonus still owed */
+                CALL2(0x2bb6e0,p,0);                                      /* and no offer names him any more */
+            }
+            *(u16 *)(p+10)=(u16)(cost/10);
+            W(p,0x24)=(W(p,0x24)&0xf000fff0)|0x01020001;
+            no="He is on your practice squad now.";
+        }
+        CALL2(0xc3f00,club,0);
+        CALL2(0x174c70,W(frame,0x18),0);                                  /* the list behind the popup, as after a release */
+    }
+    add(line,no);
+    CALL2(0x14e520,manager,line);
+}
+
+/* ---- the popup of a player (0x2B83F0): frame is its ESP, player its EBX ------------------------------------------ */
+/* room for twelve rows with the end mark; the game's own are ten at most */
+static NI void row(u8 *frame,const u16 *text,u32 action) {
+    u32 n=W(frame,0x24);
+    if(n>10) return;
+    W(frame,0x5c+8*n)=(u32)text;
+    W(frame,0x60+8*n)=action;
+    W(frame,0x24)=n+1;
+}
+u32 FC captain_row(u8 *frame,u8 *p) {
+    u32 c;
+    const u8 *club=(const u8 *)W(frame,0x14);
+    if(W(frame,0x24) && p && franchise()) {
+        if(G(SELECTED)==G(FREE_AGENTS)) {
+            if(squad_open() && user_club() && (p[8]&0x1c)==4 && is_free(p)) row(frame,text_sign,SIGN);
+        } else if(club && by_user(club) && listed(club,p)) {
+            c=code_of(p);
+            if(c) put(p,c);                    /* a man of the 2026 table keeps his years when he is renamed */
+            row(frame,captain(c)?text_remove:text_add,ACTION);
+            if(squad_open() && club==user_club()) row(frame,text_move,MOVE);
+        }
+    }
+    return W(frame,0x24);
+}
+void FC captain_pick(u8 *frame,u8 *p,u32 action) {
+    u16 line[160],form[96];
+    u32 args[3],c,manager=W(frame,0x10);
+    const char *text=text_gone;
+    if(action!=ACTION) { squad_pick(frame,p,action); return; }
+    c=code_of(p);
     if(captain(c)) c=stopped(c);
     else {
         const u8 *club=(const u8 *)W(frame,0x14);
@@ -123,7 +208,8 @@ void FC captain_pick(u8 *frame,u8 *p) {
     put(p,c);
     args[0]=W(p,0x10); args[1]=W(p,0x14); args[2]=c;
 say:
-    ((void (FC *)(u16 *,u32,const u16 *,u32 *))0x49f00)(line,160,text,args);
+    add(form,text);
+    ((void (FC *)(u16 *,u32,const u16 *,u32 *))0x49f00)(line,160,form,args);
     CALL2(0x14e520,manager,line);
 }
 
@@ -153,7 +239,6 @@ void captain_rollover(void) {
 /* ---- the regular season begins: men without a club are no captains, and the computer clubs name theirs ------------ */
 static const u8 starters[17]={1,1,1,2,2,1,1,1,1,1,2,2,1,2,2,2,2};
 enum { OFFENCE=1<<0|1<<3|1<<7|1<<8|1<<9|1<<12|1<<13|1<<14, KICKERS=1<<1|1<<2 };
-static NI u32 rating(const u8 *p) { return CALL2(0x246d90,p,0); }
 static NI u32 position(const u8 *p) { return p[0x35]<17?p[0x35]:0; }
 static NI int merit(const u8 *club,const u8 *p) {
     u32 i,n=count(club),pos=position(p),own=rating(p),better=0,c=code_of(p),years=p[0x25]&31;

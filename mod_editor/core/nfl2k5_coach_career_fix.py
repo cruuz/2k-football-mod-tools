@@ -37,16 +37,30 @@ in every preset (tests/mod_editor/test_b780_hunt6_franchise_records.py runs each
 Revision 3 honors Off when an existing franchise already carries the owner's last-warning mark. The ordinary firing
 branch checks the saved option before posting a dismissal. The optional carousel still chooses which modes may enter
 that branch. Recognized revision-1 and revision-2 installations upgrade in place.
+
+Revision 4 (hotfix 81.2, N23) gives a MyCareer game its own kickoff hour and weather. 0xC79F0 starts the game of a week and
+a slot of the schedule. Retail has one caller, the Tournament page (0x33BF02); MyCareer's Play Next Game (mode_play in
+tools/mycareer_mode/runtime.c) uses it too. It passes 0 to 0xC73B0, whose only use of it is 0x134040, the weather of the
+game: with 0 the game takes the menu's weather (0xE3150) and keeps the hour that stood in 0xE60184, which is how a
+Tournament is meant to work, and made every MyCareer game dry and all at one hour. A franchise's Schedule page and
+its Play Next Game go through 0xC84A0, which passes 1, and the schedule's hour and the club's climate decide (0x133FC0).
+Now 0xC79F0 passes the league's type less one ([0xE576A0]: 1 Tournament, 2 franchise and MyCareer): 0 for a Tournament as
+before, 1 for MyCareer. The 30 bytes at 0xC7A02 are the rest of the function and its padding. The owner is on in every preset
+and in the 64 MB profile. Revisions 1 to 3 (v0.9 to v0.10.1) upgrade in place.
 """
 from __future__ import annotations
 
+from . import build_choices
 from . import nfl2k5_rdata_sites as rdata
 
 OWNER = "nfl2k5_coach_career_fix"
-BUILD_CAPTION = "Coach records and Owner Firing"
+WEATHER = build_choices.CAREER_WEATHER        # off: this owner is revision 3, byte for byte v0.10.1's
+BUILD_CAPTION = "Coach records, Owner Firing and scheduled weather" if WEATHER else "Coach records and Owner Firing"
 HELP_TEXT = ("Count a coach's regular-season, playoff and Super Bowl records separately. "
              "Show a carousel save's All Teams setting as On in a standard build. "
-             "When an existing franchise has Owner Firing set to Off, a previous owner warning can no longer end the coach's job.")
+             "When an existing franchise has Owner Firing set to Off, a previous owner warning can no longer end the coach's job."
+             + (" MyCareer games have the schedule's kickoff time and the home club's weather; "
+                "before, they were always dry and all at the same hour." if WEATHER else ""))
 
 #: (label, virtual address, retail bytes, patched bytes): inc [eax+0x30] (kept) then inc [eax+0x32] -> nop dword [eax+0]
 SITES_V1 = (("rollover: Super Bowl trip per winning season", 0x247CD6,
@@ -79,13 +93,22 @@ PATCHED_WARNING_ACTION = bytes.fromhex(
     "ba2a00000089c1e8143dfcff5f5e5d31c05bc3909090")
 SITES_V3 = (("owner firing: honor Off after a previous warning", WARNING_ACTION_VA,
              RETAIL_WARNING_ACTION, PATCHED_WARNING_ACTION),)
-SITES = SITES_V1 + SITES_V2 + SITES_V3
-REVISION = 3
+WEATHER_VA = 0xC7A02              # in 0xC79F0, to its end
+RETAIL_WEATHER = bytes.fromhex("6a00" "890db476e500" "8915bc76e500" "e89bf9ffff" "5bc20400" "90909090909090")
+#: mov eax, [0xE576A0]; dec eax; push eax; then the game's own code five bytes further on
+PATCHED_WEATHER = bytes.fromhex("a1a076e5004850" "890db476e500" "8915bc76e500" "e896f9ffff" "5bc20400" "9090")
+SITES_V4 = (("MyCareer game: kickoff hour and weather of the schedule", WEATHER_VA, RETAIL_WEATHER, PATCHED_WEATHER),)
+#: every revision of this release, the newest last; the weather's place is checked with the switch off too
+GROUPS = (SITES_V1, SITES_V2, SITES_V3, SITES_V4)[:4 if WEATHER else 3]
+REVISION = len(GROUPS)
+SITES = tuple(site for group in GROUPS for site in group)
 COACH_SUPER_BOWLS = 0x32
 
 
 def _installed_revision(payload: bytes) -> int | None:
-    states = tuple(rdata.status(payload, group) for group in (SITES_V1, SITES_V2, SITES_V3))
+    if not WEATHER and rdata.status(payload, SITES_V4) != "retail":
+        return None
+    states = tuple(rdata.status(payload, group) for group in GROUPS)
     for revision in range(REVISION + 1):
         if states == ("applied",) * revision + ("retail",) * (REVISION - revision):
             return revision
@@ -94,15 +117,15 @@ def _installed_revision(payload: bytes) -> int | None:
 
 def status(payload: bytes) -> str:
     """Recognize the original executable and each complete historical revision."""
-    return {None: "foreign", 0: "retail", 1: "previous", 2: "previous", 3: "applied"}[_installed_revision(payload)]
+    return {None: "foreign", 0: "retail", REVISION: "applied"}.get(_installed_revision(payload), "previous")
 
 
 def apply(payload: bytes):
     revision = _installed_revision(payload)
     if revision is None:
         raise rdata.RdataSiteError("unrecognized coach record or Owner Firing instructions")
-    sites = {0: SITES, 1: SITES_V2 + SITES_V3, 2: SITES_V3, 3: SITES}[revision]
-    patched, receipt = rdata.apply(payload, sites, "coach records and Owner Firing")
+    sites = tuple(site for group in GROUPS[revision % REVISION:] for site in group)        # the newest: all of them, nothing to do
+    patched, receipt = rdata.apply(payload, sites, BUILD_CAPTION[0].lower() + BUILD_CAPTION[1:])
     if 0 < revision < REVISION:
         receipt = {**receipt, "upgraded_from": revision}
     return patched, {**receipt, "revision": REVISION}
@@ -111,9 +134,9 @@ def apply(payload: bytes):
 def restore_previous(payload: bytes):
     """Restore the recognized revision-2 rule while retaining the coach records and other installed owners."""
     revision = _installed_revision(payload)
-    if revision not in (2, 3):
-        raise rdata.RdataSiteError("an installed revision-2 or revision-3 coach record fix is required")
-    undo = tuple((label, va, after, before) for label, va, before, after in SITES_V3)
+    if revision not in range(2, REVISION + 1):
+        raise rdata.RdataSiteError("an installed coach record fix of revision 2 or later is required")
+    undo = tuple((label, va, after, before) for label, va, before, after in SITES_V3 + SITES_V4 * (revision == 4))
     return rdata.apply(payload, undo, "restore the previous Owner Firing rule")
 
 

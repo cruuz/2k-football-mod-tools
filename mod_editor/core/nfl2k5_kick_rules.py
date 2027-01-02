@@ -41,8 +41,9 @@ The patch (about 190 bytes, everything pattern-checked against retail):
     yet" sentinel; flags bits 8-13 == 12 is the Field Goal formation) and maps the spot
     (``ctx+0x18``, ``ctx+0x38`` and the resting ball's z) between the exact retail 2-yd value and
     the exact ``pat_yard`` value - kick formation: 2 -> kick spot (a safety net; the record
-    already says so), anything else: kick spot -> 2.  It only ever rewrites those two exact values,
-    so penalty re-spots are respected.  Hook sites, all of them **before** the offense's line-up
+    already says so), anything else: kick spot -> 2.  A try that a penalty moved is the same down
+    from another place (hf812): the 7 after a delay of game on a two-point try is the 20 for the kick, and the
+    10 after an offside on the kick is the 1 for two points (``_penalty_code``).  Hook sites, all of them **before** the offense's line-up
     targets are computed (the 9/3 z disc proved that the line-up is fixed at pick time inside
     ``FUN_001ceac0`` - its tail ``FUN_0018e4d0`` -> ``FUN_001840b0`` builds every player's target from
     ``ctx+0x10`` right then - and that a fixer placed later, in ``FUN_0009fa80``, moved the defense
@@ -136,12 +137,26 @@ CAVE_SIZE = 300
 FLOAT_COUNT = 4                 # kickoff+, kickoff-, touchback, pat_kick (the 2-yd value is the retail float)
 CODE_VA = CAVE_VA + 4 * FLOAT_COUNT
 
+# hf812: the spot of a try after a penalty. FUN_001a7bd0 and FUN_001a7c30, two distance helpers side by side that nobody calls,
+# jumps to or points at (the same scan; free in the 128 MB and the 64 MB program).
+PENALTY_VA = 0x001A7BD0
+PENALTY_SIZE = 192
+RETAIL_PENALTY = bytes.fromhex(
+    "83ec088b4018d940308b4918d8613051d95c2408d94038d86138d95c2404d9442404d84c2404d9442408d84c2408dec1"
+    "d91c24e808ecffffd91a8b4424008b4c24045051e89794e7ff8b54240c890283c408c204009090909090909090909090"
+    "83ec088b4018d9403051d829d95c2408d94108d86038d95c2404d9442404d84c2404d9442408d84c2408dec1d91c24e8"
+    "acebffff8b5424008b4424048b4c240c52d91950e83794e7ff8b4c2410890183c408c208009090909090909090909090")
+PENALTY_GRID = 0.01              # of half a yard: how close a spot lies to one that only 5, 10 and 15 yards can make
+HALF_YARD_CONST = 0x0050A93C     # 45.72, the game's own
+
 PHASE_GLOBAL = 0x00E602B4       # 0 pregame/OT toss, 1 safety kick, 2 kickoff, 3 point after, 4 scrimmage
 CTX_GLOBAL = 0x00E602EC         # game context: +0x10 LOS vec, +0x30 ball-spot vec, +0x17c touchback sign
 POSSESSION_GLOBAL = 0x00E60280  # team with the ball
 PLAY_LOG_GLOBAL = 0x00B6FF68    # log entry of the play under way: [+0x10] phase, [+0x20] its line of scrimmage vec (FUN_000a82e0)
 # the cave's code as every release before beta 81's last build wrote it (LAST PLAY counted a two-point run from the 15)
 EARLIER_CAVE_CODE = "fdb9cbbc001f4b66859cb4dd2a79a66e5ef280a14971f55fe54a872f4635822b"
+# and as beta 81 and 81.1 wrote it (a try moved by a penalty kept the spot of the play it was called for)
+BETA_81_CAVE_CODE = "0d7e3a37ea2ed4aa28167a74cc4438e351c75cc4249da6d399b69350825d8c69"
 TOUCHBACK_OFFSET = 0xAF         # of the touchback routine in the cave's code
 BALL_GLOBAL = 0x00E5FC00        # ball object: [0] holder, [+0x14] transform (x, y, z, 1)
 RETAIL_TOUCHBACK_CONST = 0x004F0F98   # 2743.2 (30 yd from midfield = the 20)
@@ -399,10 +414,7 @@ def _code(base: int) -> tuple[bytes, dict[str, int]]:
     a.label("map")
     a.b("3bd1")                                 # cmp edx, ecx            +direction?
     a.j8("74", "store")
-    a.b("0fbaf91f")                             # btc ecx, 31             flip the sign bit
-    a.b("3bd1")                                 # cmp edx, ecx            -direction?
-    a.j8("75", "done")                          # anything else (penalty re-spot ...) is left alone
-    a.b("0fbafb1f")                             # btc ebx, 31
+    a.jmp_abs(PENALTY_VA)                       # the other direction, or a spot after a penalty
     a.label("store")
     a.b("895818")                               # mov [eax+0x18], ebx     line of scrimmage
     a.b("895838")                               # mov [eax+0x38], ebx     ball spot
@@ -437,6 +449,81 @@ def _code(base: int) -> tuple[bytes, dict[str, int]]:
     a.label("end")
     code = a.assemble()
     return code, {name: base + off for name, off in a.labels.items()}
+
+
+def _penalty_code(pat_yard: float = MODERN_PAT_YARD) -> bytes:
+    """The spot of a try that is neither the exact 2 nor the exact kick spot: after a penalty.
+
+    EAX = context, EDX = spot z, ECX = the other play's spot, EBX = the wanted play's spot, every register is the fixer's own.
+    Penalties move a try 5, 10 or 15 yards, or half the distance to the goal. So the spot in half yards from midfield
+    (goal line 100, the 2 = 96, the 15 = 70) tells which play the penalty was on: a multiple of 5 for the kick, anything else
+    for two points. Only a run or a pass has fouls enforced where they happened, so a spot between the half yards is one for
+    two points too. A spot that already belongs to the wanted play stays: the fixer runs several times for one pick.
+
+    Otherwise a penalty on the offense is the same 5, 10 or 15 yards from the other play's spot. One on the defense would pass
+    that spot; there it is the spot after the usual five yards, the 10 for the kick and half the distance (the 1) for two
+    points. The kick's spot is always one a kick can have, or the next run would take it for the other play's.
+
+    The numbers are those of the kick from the 15, the only one the builds write (and of 2004's kick from the 2, where the two
+    spots are one). With any other ``pat_yard`` a spot after a penalty stays, as before hotfix 81.2."""
+    labels = _code(CODE_VA)[1]
+    kick, two = round(2 * (FIELD_HALF_YD - MODERN_PAT_YARD)), round(2 * (FIELD_HALF_YD - RETAIL_PAT_YARD))
+    apart = two - kick
+    a = _Asm(PENALTY_VA)
+    a.b("0fbaf91f")                             # btc ecx, 31             flip the sign bit
+    a.b("3bd1")                                 # cmp edx, ecx            -direction?
+    a.j8("75", "penalty")
+    a.b("0fbafb1f")                             # btc ebx, 31
+    a.jmp_abs(labels["store"])
+    a.label("penalty")
+    if pat_yard not in (MODERN_PAT_YARD, RETAIL_PAT_YARD):
+        a.b("61c3")                             # popad; ret
+        code = a.assemble()
+        return code + b"\xcc" * (PENALTY_SIZE - len(code))
+    a.b("52d90424d9e1")                         # push edx; fld [esp]; fabs
+    a.b("d835" + struct.pack("<I", HALF_YARD_CONST).hex())     # fdiv dword [45.72]
+    a.b("db1424da2424d9e1")                     # fist [esp]; fisub [esp]; fabs     how far from the nearest half yard
+    a.b("d81d" + struct.pack("<I", PENALTY_VA + PENALTY_SIZE - 4).hex())     # fcomp dword [GRID]
+    a.b("5950dfe09e8ac1")                       # pop ecx; push eax; fnstsw ax; sahf; mov al, cl     half yards from midfield
+    a.j8("73", "between")
+    a.b("d4050fb6f858")                         # aam 5; movzx edi, al; pop eax      ZF = a kick's spot
+    a.j8("74", "was_kick")
+    a.b("84db")                                 # test bl, bl             two points wanted (4389.12 ends in F6h)?
+    a.j8("78", "leave")
+    a.b("83ff01")                               # cmp edi, 1              back from the 2 (the 2, 7, 12, 17)?
+    a.j8("74", "back")
+    a.b("2bcf83e90f")                           # sub ecx, edi; sub ecx, 15    or from the 1: the 1 is the kick's 10, the 6 its 15
+    a.j8("eb", "move")
+    a.label("back")
+    a.b(f"83e9{apart:02x}")                     # sub ecx, 26
+    a.j8("eb", "move")
+    a.label("between")                          # a foul where it happened
+    a.b(f"2c{apart - 4:02x}8ac8d4052ac858")     # sub al, 22; mov cl, al; aam 5; sub cl, al; pop eax     13 yards back, to the next
+                                                #                         spot a kick can have
+    a.b("84db")
+    a.j8("78", "leave")
+    a.b(f"80f9{kick:02x}")                      # cmp cl, 70
+    a.j8("76", "move")
+    a.b(f"b1{kick + 10:02x}")                   # mov cl, 80              the 10
+    a.j8("eb", "move")
+    a.label("was_kick")
+    a.b("84db")                                 # test bl, bl             the kick wanted (3200.4 ends in 66h)?
+    a.j8("79", "leave")
+    a.b(f"80c1{apart:02x}80f9{two:02x}")        # add cl, 26; cmp cl, 96
+    a.j8("76", "move")
+    a.b(f"b1{two + 2:02x}")                     # mov cl, 98              the 1
+    a.label("move")
+    a.b("51db0424")                             # push ecx; fild [esp]
+    a.b("d80d" + struct.pack("<I", HALF_YARD_CONST).hex())     # fmul dword [45.72]
+    a.b("d91c245b85d2")                         # fstp [esp]; pop ebx; test edx, edx
+    a.b("7904" + "0fbafb1f")                    # jns +4; btc ebx, 31     the old spot's side
+    a.jmp_abs(labels["store"])
+    a.label("leave")
+    a.b("61c3")                                 # popad; ret
+    code = a.assemble()
+    _require(len(code) <= PENALTY_SIZE - 4, f"the penalty spot is {len(code)} bytes, over {PENALTY_SIZE - 4}")
+    _require(_f32(spot_cm(RETAIL_PAT_YARD))[0] >= 0x80 > _f32(spot_cm(MODERN_PAT_YARD))[0], "the two spots lost their mark")
+    return code + b"\xcc" * (PENALTY_SIZE - 4 - len(code)) + _f32(PENALTY_GRID)
 
 
 def _cave_tables_offset() -> int:
@@ -500,6 +587,7 @@ def _sites(payload: bytes, kickoff_yard: float, touchback_yard: float, pat_yard:
     sites: list[tuple[str, int, bytes, bytes]] = [
         ("cave", _offset(payload, CAVE_VA), RETAIL_CAVE[:split], cave[:split]),
         ("cave_tables", _offset(payload, CAVE_VA) + split, RETAIL_CAVE[split:], cave[split:]),
+        ("pat_penalty", _offset(payload, PENALTY_VA), RETAIL_PENALTY, _penalty_code(pat_yard)),
     ]
     tables = fg_table_bytes(max_fg_yards)
     sites.append(("fg_meter_table", _offset(payload, FG_METER_TABLE_VA), RETAIL_FG_METER_BYTES, tables["meter"]))
@@ -529,6 +617,11 @@ def _sites(payload: bytes, kickoff_yard: float, touchback_yard: float, pat_yard:
     return sites
 
 
+def _earlier_routine(code: bytes) -> bool:
+    """The spot routine of a release before hotfix 81.2, which had no part for penalties."""
+    return hashlib.sha256(code).hexdigest() in (EARLIER_CAVE_CODE, BETA_81_CAVE_CODE)
+
+
 def _site_state(payload: bytes, label: str, off: int, before: bytes, after: bytes) -> str:
     got = payload[off: off + len(before)]
     if got == before:
@@ -536,7 +629,9 @@ def _site_state(payload: bytes, label: str, off: int, before: bytes, after: byte
     if label == "cave":
         # the floats vary with the settings; the code does not
         code = got[4 * FLOAT_COUNT:]
-        return "applied" if code == after[4 * FLOAT_COUNT:] or hashlib.sha256(code).hexdigest() == EARLIER_CAVE_CODE else "foreign"
+        return "applied" if code == after[4 * FLOAT_COUNT:] or _earlier_routine(code) else "foreign"
+    if label == "pat_penalty":
+        return "applied" if got == after or got == _penalty_code(pat_yard=0) else "foreign"
     if label.startswith("fg_"):
         # the y columns vary with the ceiling; re-derive it from the meter table and compare exactly
         ceiling = _decode_max_fg(payload)
@@ -571,6 +666,13 @@ def _site_states(payload: bytes) -> tuple[dict[str, str], dict[str, str], dict[s
             if views.get(GATED_SITE_VAS[label]) == site[3]:
                 state = "applied"
         group[label] = state
+    size = _cave_tables_offset() - 4 * FLOAT_COUNT
+    at = _offset(payload, CODE_VA)
+    earlier = _earlier_routine(payload[at: at + size])
+    if spots["pat_penalty"] == ("retail" if earlier else "applied") and spots["cave"] == "applied":
+        spots["pat_penalty"] = "applied"            # an earlier release is whole without it
+    elif spots["cave"] == "applied":
+        spots["pat_penalty"] = "foreign"            # today's routine jumps into it; an earlier one never had it
     return spots, curves, cpu
 
 
@@ -716,14 +818,15 @@ def apply(payload: bytes, kickoff_yard: float = MODERN_KICKOFF_YARD, touchback_y
 
 
 def refresh_try_spot(payload: bytes) -> tuple[bytes, dict[str, object]]:
-    """An installed rule pack whose spot routine is the one of the earlier releases gets today's routine.
+    """An installed rule pack whose spot routine is the one of an earlier release gets today's routine.
 
-    Only when exactly the earlier routine stands there; every other payload comes back unchanged.  The settings (the
-    floats in front of the code), the hooks and the length stay; only the code and its section digest change."""
+    Only when exactly an earlier routine stands there; every other payload comes back unchanged.  The settings (the
+    floats in front of the code), the hooks and the length stay; only the code, the part for penalties and the section digest
+    change."""
     at = _offset(payload, CAVE_VA) + 4 * FLOAT_COUNT
     size = _cave_tables_offset() - 4 * FLOAT_COUNT
     before = payload[at: at + size]
-    if status(payload) != "applied" or hashlib.sha256(before).hexdigest() != EARLIER_CAVE_CODE:
+    if status(payload) != "applied" or not _earlier_routine(before):
         return payload, {"status": "unchanged", "changed_bytes": 0}
     # Two released programs (v0.4 and v0.6.1) are recognised by the checksum of the whole program, by the practice squad
     # and by Player Progress: one changed byte, and the update refuses the disc.  They keep their routine.
@@ -734,7 +837,10 @@ def refresh_try_spot(payload: bytes) -> tuple[bytes, dict[str, object]]:
     code = cave_bytes()[4 * FLOAT_COUNT: 4 * FLOAT_COUNT + size]
     buf = bytearray(payload)
     buf[at: at + size] = code
+    penalty = _offset(payload, PENALTY_VA)
+    buf[penalty: penalty + PENALTY_SIZE] = _penalty_code()
     section = _section_for_offset(_sections(payload), at)
+    _require(_section_for_offset(_sections(payload), penalty).index == section.index, "the two parts are one section")
     digest = section.header_offset + 36
     buf[digest: digest + 20] = section_digest(bytes(buf), section)
     patched = bytes(buf)
@@ -744,7 +850,7 @@ def refresh_try_spot(payload: bytes) -> tuple[bytes, dict[str, object]]:
                      "changed_bytes": sum(1 for x, y in zip(payload, patched) if x != y)}
 
 
-__all__ = ["KickRulesError", "refresh_try_spot", "STATUS_POWER_ONLY", "CAVE_VA", "CAVE_SIZE", "RETAIL_CAVE", "KICKOFF_SITES", "TOUCHBACK_SITE_VA",
+__all__ = ["KickRulesError", "refresh_try_spot", "PENALTY_VA", "PENALTY_SIZE", "STATUS_POWER_ONLY", "CAVE_VA", "CAVE_SIZE", "RETAIL_CAVE", "KICKOFF_SITES", "TOUCHBACK_SITE_VA",
            "TRY_RECORD_SITE_VA", "PAT_STORE_SITE_VA", "PAT_PICK_SITE_VA", "PAT_AUDIBLE_SITE_VA", "PAT_LINEUP_ENTRY_VA", "PAT_HOOK_SITES",
            "RETAIL_KICKOFF_YARD",
            "MODERN_KICKOFF_YARD", "MODERN_TOUCHBACK_YARD", "TOUCHBACK_2024_YARD", "MODERN_PAT_YARD",

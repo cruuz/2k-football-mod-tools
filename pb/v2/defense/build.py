@@ -892,6 +892,9 @@ def name_options(label: str, st: L.Structure, kinds, xy, chains) -> list[str]:
     if label in ('Cover 1', 'Cover 1 Robber', 'Cover 1 Hole'):
         robber = [u for u in st.under if abs(u[1]) <= 7 * YD_ and 5 * YD_ <= u[2] < L.DEEP_CM]
         rk = kinds[robber[0][0]] if robber else None
+        if 'mike-hole' in t:    # everybody in man and the Mike in the hole: the slot man's distance names it, as before
+            base, press = 'Cover 1 Man', _press([c if s < 9 else None for s, c in enumerate(chains)], kinds) if chains else ''
+            return [f'{base} {press}'.strip(), base, f'{base} Lurk', 'Cover 1 Hole']
         base = 'Cover 1 Robber' if rk in (D.FS, D.SS) else ('Cover 1 Rat' if robber else 'Cover 1 Man')
         return [f'{base} {press}'.strip(), base, f'{base} Lurk', 'Cover 1 Hole']
     if label in ('2-Man Under', '2-Man Blitz'):
@@ -1516,7 +1519,7 @@ def make_pack(plan: dict) -> tuple[pk.PlaybookPack, list[dict], dict]:
             ch: Choice = s.content
             if ch.script is not None and ch.chains is None:
                 sc = ch.script
-                if sc.book == team:
+                if sc.book == team and not sc.corrected:
                     donor, chains = sc.play_index, [None] * 11
                 else:
                     donor = local_donor(book, body, home.type_code, 'coverage', sc.flags)

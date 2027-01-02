@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'tools'))
 import nfl2k5_historic_rosters_build as g
 import nfl2k5_historic_rosters_author as author
+import nfl2k5_historic_rosters_starts as starts
 from mod_editor.core import nfl2k5_historic_rosters as h
 from mod_editor.core import nfl2k5_roster_records as rr
 from mod_editor.core import mod_build
@@ -151,6 +152,93 @@ class RatingTests(unittest.TestCase):
             s['match']='unmatched'
         with self.assertRaises(h.HistoricRostersError):
             h.era_ratings([team],1963,'QB')
+
+
+# Who started most games at quarterback that season (ht/evidence/season_starts.json). Level on starts: Lions '91 (Kramer
+# played more games), Ravens '00 (Dilfer finished the season and won the Super Bowl).
+QUARTERBACKS = {
+    "49ers '81": "Joe Montana", "49ers '89": "Joe Montana", "49ers '94": "Steve Young", "49ers '03": "Jeff Garcia",
+    "Bears '63": "Billy Wade", "Bears '85": "Jim McMahon", "Bengals '81": "Ken Anderson",
+    "Bengals '88": "Boomer Esiason", "Bills '64": "Jack Kemp", "Bills '90": "Jim Kelly",
+    "Broncos '77": "Craig Morton", "Broncos '86": "John Elway", "Broncos '98": "John Elway",
+    "Browns '64": "Frank Ryan", "Browns '86": "Bernie Kosar", "Buccaneers '79": "Doug Williams",
+    "Buccaneers '99": "Trent Dilfer", "Buccaneers '02": "Brad Johnson", "Cardinals '75": "Jim Hart",
+    "Chargers '63": "Tobin Rote", "Chargers '80": "Dan Fouts", "Chargers '94": "Stan Humphries",
+    "Chiefs '69": "Len Dawson", "Chiefs '93": "Joe Montana", "Colts '70": "Johnny Unitas",
+    "Cowboys '71": "Roger Staubach", "Cowboys '77": "Roger Staubach", "Cowboys '92": "Troy Aikman",
+    "Dolphins '72": "Earl Morrall", "Dolphins '84": "Dan Marino", "Eagles '60": "Norm Van Brocklin",
+    "Eagles '80": "Ron Jaworski", "Eagles '04": "Donovan McNabb", "Falcons '80": "Steve Bartkowski",
+    "Falcons '98": "Chris Chandler", "Giants '56": "Don Heinrich", "Giants '86": "Phil Simms",
+    "Giants '90": "Phil Simms", "Giants '03": "Kerry Collins", "Jaguars '99": "Mark Brunell",
+    "Jets '68": "Joe Namath", "Jets '98": "Vinny Testaverde", "Lions '53": "Bobby Layne", "Lions '91": "Erik Kramer",
+    "Oilers '61": "George Blanda", "Oilers '79": "Dan Pastorini", "Packers '66": "Bart Starr",
+    "Packers '96": "Brett Favre", "Packers '04": "Brett Favre", "Panthers '96": "Kerry Collins",
+    "Panthers '03": "Jake Delhomme", "Patriots '85": "Tony Eason", "Patriots '01": "Tom Brady",
+    "Patriots '03": "Tom Brady", "Raiders '67": "Daryle Lamonica", "Raiders '76": "Ken Stabler",
+    "Raiders '83": "Jim Plunkett", "Rams '79": "Pat Haden", "Rams '99": "Kurt Warner", "Ravens '00": "Trent Dilfer",
+    "Redskins '82": "Joe Theismann", "Redskins '87": "Jay Schroeder", "Redskins '91": "Mark Rypien",
+    "Saints '91": "Bobby Hebert", "Saints '00": "Jeff Blake", "Seahawks '84": "Dave Krieg",
+    "Seahawks '99": "Jon Kitna", "Steelers '75": "Terry Bradshaw", "Steelers '78": "Terry Bradshaw",
+    "Steelers '95": "Neil O'Donnell", "Texans '62": "Len Dawson", "Titans '99": "Steve McNair",
+    "Vikings '69": "Joe Kapp", "Vikings '73": "Fran Tarkenton", "Vikings '98": "Randall Cunningham",
+}
+
+
+class StartsTests(unittest.TestCase):
+    """A report from a player: no Steve Grogan on the 1985 Patriots, Steve Bono ahead of Joe Montana."""
+    @classmethod
+    def setUpClass(cls):
+        cls.data=h.require_build_ready()
+        cls.pages=json.loads(starts.STARTS.read_text(encoding='utf-8'))['teams']
+
+    def chain(self,team,position):
+        return sorted((r for r in team['players'] if r['position']==position),key=lambda r:r['depth'])
+
+    def found(self,team):
+        people=[dict(name=r['player'],aliases=r['aliases'],jersey=r['jersey']) for r in team['players']]
+        return starts.season(people,self.pages[team['name']])
+
+    def test_the_quarterback_of_every_team(self):
+        self.assertEqual({t['name']:self.chain(t,'QB')[0]['player'] for t in self.data['teams']},QUARTERBACKS)
+
+    def test_nobody_with_four_starts_is_missing_and_most_starts_come_first(self):
+        for team in self.data['teams']:
+            found,left=self.found(team)
+            self.assertEqual([r for r in left if r[6]>=starts.LEAST],[],team['name'])
+            for position in rr.POSITIONS:
+                n=[found.get(r['player'],(0,0))[1] for r in self.chain(team,position)]
+                self.assertEqual(n,sorted(n,reverse=True),(team['name'],position))
+                self.assertLessEqual(len(n),8,(team['name'],position))
+
+    def test_every_team_can_throw_kick_and_punt(self):
+        for team in self.data['teams']:
+            for position,least in starts.MINIMUM.items():
+                if position!='K':
+                    self.assertGreaterEqual(len(self.chain(team,position)),least,(team['name'],position))
+            # the running game takes the kicker by position, and the punter where there is none (Oilers '61, 01/02)
+            kicker=(self.chain(team,'K') or self.chain(team,'P'))[0]
+            self.assertGreaterEqual(kicker['ratings']['kick_accuracy'],50,team['name'])
+            self.assertTrue(any(r['depth']==1 and ('K' in r['special_roles'] or r['position']=='K') for r in team['players']),team['name'])
+
+    def test_the_original_first_quarterback_is_the_man_who_started(self):
+        teams={t['name']:t for t in self.data['teams']}
+        for name,bench in (("49ers '89",'Steve Bono'),("Cowboys '92",'Steve Beuerlein'),("Patriots '85",'Steve Grogan')):
+            row=self.chain(teams[name],'QB')
+            other=next(r for r in row if r['player']==bench)
+            self.assertGreater(row[0]['ratings']['pass_accuracy'],other['ratings']['pass_accuracy'],name)
+
+    def test_the_eleven_with_most_starts(self):
+        bears=next(t for t in self.data['teams'] if t['name']=="Bears '85")
+        line=[r['player'] for p in ('DE','DT') for r in self.chain(bears,p)[:2]]
+        self.assertEqual(set(line),{'Richard Dent','Dan Hampton','Steve McMichael','William Perry'})
+
+    def test_last_names_of_two_words_stay_together(self):
+        names={(r['first'],r['last']) for t in self.data['teams'] for r in t['players']}
+        self.assertIn(('Norm','Van Brocklin'),names)
+        self.assertEqual([n for n in names if n[0].split()[-1] in ('Van','van','Von','von','Del','Den','St.')],[])
+
+    def test_the_rule_gives_the_shipped_rosters(self):
+        self.assertEqual(starts.apply_starts(copy.deepcopy(self.data)),self.data)
 
 
 @unittest.skipUnless((g.DEFAULT_RETAIL/'default.xbe').is_file(),'local retail extraction absent')

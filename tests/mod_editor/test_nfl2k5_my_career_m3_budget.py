@@ -164,7 +164,7 @@ class PlanningTests(unittest.TestCase):
                          'nfl2k5_moments_look', 'nfl2k5_moments_look_state', 'nfl2k5_game_ticker', 'nfl2k5_loading_show', 'nfl2k5_rest_pages',
                          'nfl2k5_profile_pages', 'nfl2k5_controller_assign', 'nfl2k5_fantasy_leaders', 'nfl2k5_team_select', 'audible_look',
                          'nfl2k5_new_league', 'nfl2k5_new_league_state', 'nfl2k5_open_catch', 'nfl2k5_qb_break',
-                         'nfl2k5_overturn_log'}      # hotfix 81.1: the score fix, behind them all
+                         'nfl2k5_overturn_log', 'nfl2k5_suggested_call', 'nfl2k5_career_starter', 'nfl2k5_fantasy_pool'}      # the hotfixes, behind them all: 81.1's score fix, 81.2's suggested call, career starter and fantasy draft
                 own_end = fixed_end + 61 * space.PAGE
                 self.assertEqual(space.SCALE3_FILE_SIZE + own_end - space.POOL_VA, space.SCALE3_FILE_SIZE + 131 * space.PAGE)
                 area_rows = [row for row in after['allocations'] if row['va'] >= fixed_end and row['owner'] in menus]

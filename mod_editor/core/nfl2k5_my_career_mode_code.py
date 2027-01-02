@@ -20,22 +20,22 @@ CODE = bytes.fromhex(
     "1800000006000000c705100a000002000000e8fcffffff742b31c0bf5c77e500b922000000fcf3ab"
     "a13800000083f8207312c704855c77e50001000000c6054001e6000161c39c60e8fcffffff743a83"
     "3d18000000027231a11829b70085c074288b151c0000003b10731e6bd25403500439d17514c70518"
-    "00000006000000c705040a000000000000619d68f0e62b00c39c6081fa4c0cb3007514c705040a00"
-    "0000000000c705080a00000000000081fa4c0cb300740881faa021b3007533e8fcffffff85c0742a"
-    "0fb6991c01000083fb41771e31f639de73183b04b1740346ebf46bf65401d68935040a0000e8fcff"
-    "ffff619d8a811c01000068663c0c00c39c60c705080a000000000000c705500a000000000000e8fc"
-    "ffffff0f84b6010000e8fcffffff85c074088b2d040a0000eb0231ed8b356802e60031ffbb800000"
-    "0085f60f84d00000004b0f88490100008b560c85d2750a837e48000f85b000000081fa1082bd000f"
-    "822c01000081faec93bd000f872001000089d02d1082bd005231d2b924000000f7f185d25a0f8506"
-    "010000a1500a0000891485f00a0000ff05500a0000837e4800751385ed740f3b6e3c750a85ff0f85"
-    "dd00000089f7833d940a00000075153b35180a0000750d39f77509a12000000039027435833aff74"
-    "30c702ffffffffc7464400000000c7421000000000c7421400000000c7421800000000c7421c0000"
-    "0000c74220000000008b7630e928ffffff893d080a0000833d940a000000740231ff893d180a0000"
-    "a1200000006bc81889b9604dbe0089b9644dbe0089b9684dbe0089b96c4dbe00c70550fce5000000"
-    "0000c70590fce5000000000085ff746f8b570c39027417890289d18b5104b8f0651500ffd089f9b8"
-    "50d50700ffd0c7474400000040e85c020000a30c0a0000eb3ec705100a000004000000c705040a00"
-    "0000000000c705180a0000000000008b0d500a000085c9740f8b148dec0a0000c702ffffffffe2f1"
-    "31ffe942ffffff619dc3e8fcffffff89e85dc20400e8fcffffff7406e8fcffffffc35689ceb81038"
+    "00000006000000c705040a000000000000619d68f0e62b00c39c6081fa4c0cb300750e31c0a3040a"
+    "0000a3080a0000eb0881faa021b3007533e8fcffffff85c0742a0fb6991c01000083fb41771e31f6"
+    "39de73183b04b1740346ebf46bf65401d68935040a0000e8fcffffff619d8a811c01000068663c0c"
+    "00c39c6031c0a3080a0000a3500a0000e8fcffffff0f844b010000e8fcffffff31ed85c074068b2d"
+    "040a00008b356802e60031ffbb8000000085f60f84ba0000004b0f888c0000008b560c85d2750539"
+    "564875788d82f07d42ff5231d26a2459f7f185d25a756d83f87f7768a1500a0000891485f00a0000"
+    "ff05500a000031c9394e48750f85ed740b3b6e3c750685ff754289f7390d940a000075153b35180a"
+    "0000750d39f77509a1200000003902741b83c8ff390274148902894e44894a10894a14894a18894a"
+    "1c894a208b7630e965ffffffb9040a000031ff8939c7410c040000008979148b494ce30f8b148dec"
+    "0a0000c702ffffffffe2f1893d080a0000833d940a000000740231ff893d180a0000a1200000006b"
+    "c81881c1604dbe00893989790489790889790c31d2b950fce500891189514085ff742b8b570c3902"
+    "7413890289d18b5104e8ec65150089f9e84cd50700c7474400000040e89d020000a30c0a0000619d"
+    "c374425689d6890dc00a00008b4c2414d906d82150db1c24589931d029d03de8030000761a2d8403"
+    "000031d029d050db042458d801d911d826d91dc00a00005ee9370200008b4c24108b42048941048b"
+    "4208894108d905c00a0000d80d18744e00d915c00a0000d802d919803dbc02e600030f8404020000"
+    "e9f8010000cccccccccce8fcffffff89e85dc20400e8fcffffff7406e8fcffffffc35689ceb81038"
     "0600ffd06848661500c3e8fcffffff7408e8fcffffffc204008b44240483ec086877681500c3e8fc"
     "ffffff7406e8fcffffffc35389cb8a432c6876791a00c3e8fcffffff7406e8fcffffffc3578b7904"
     "85ff68a6771a00c3e8fcffffff7406e8fcffffffc3565789cf8b470c68e7851a00c3e8fcffffff74"
@@ -45,10 +45,10 @@ CODE = bytes.fromhex(
     "c3e8fcffffff742b833d18000000067413e8fcffffffe8fcffffffe8fcffffff85c0740fc705100a"
     "00000500000031c0c2040081ec1001000068267a0c00c3e8fcffffff7445813c24b0730c00720981"
     "3c24db740c007224813c24f4b22700741b813c2406b327007412813c24e0eb13007215813c2470ec"
-    "1300730c31c03b0d1c0a00000f94c0c331c0c3b8a04c0c00ffd068554d0c00c366813dc3540a0090"
-    "907434e8fcffffff742d833df065b60006742350a12400000083f80177173b05f065b600740fa3f0"
-    "65b600c705f465b6000100000058c353565731ffe991540a0050e8fcffffff7417a1080a000085c0"
-    "740e8b401885c0740783c0308944240c58e95cf70500a1b876e500c1e0108b0da476e500c1e10c01"
+    "1300730c31c03b0d1c0a00000f94c0c331c0c3b8a04c0c00ffd0e9514d0c005152803df065b60006"
+    "744ae8fcffffff74438b48382b0d8802e6008b501885d2743383c230a0bc02e6002c033c03720141"
+    "a0c016b6002c07741b803db802e6000e7405483c05730de3128954241083c210895424145a59e95c"
+    "f70500e979fdffffa1080a000085c00f8593f8ffffc3a1b876e500c1e0108b0da476e500c1e10c01"
     "c88b0db476e500c1e10501c80305bc76e50040c39c60e8fcffffff0f84ef000000833db876e5007f"
     "0f87e2000000a1a476e50083f8070f82d400000083f8090f87cb000000e8a4ffffff89c58b0db476"
     "e5008b15bc76e500a10c0a000085c074314889c3c1eb103b1db876e500752389c3c1eb0c83e30f3b"
@@ -397,9 +397,9 @@ CODE = bytes.fromhex(
     "430000d82dac43000050b830bc06008d4c2440d91c24ffd081c4200100005b5e5f5dc3e82c170600"
     "9c60e8fcffffff619dc3e8fcffffff7416833d140a000002750d833d180000000174046a0158c331"
     "c0c3e8fcffffff85c0b8b065010074050580000000c351e88c072d009c60e8fcffffff85c07414e8"
-    "fcffffff8b4c242481c1b0650100e8fcffffff619d83c404c39c5031c0a300000000a3000a0000a3"
-    "040a0000a3080a0000a3640a0000a3680a0000a3940a0000a39c0a0000a3ac0a0000a3b40a000058"
-    "9de96cab160083259c0a0000005589e583e4f883ec1c6879e01400c39c60e8fcffffff85c0617404"
+    "fcffffff8b4c242481c1b0650100e8fcffffff619d83c404c39c505131c0b9680a0000a300000000"
+    "89419889419c8941a08941fc890189412c89413489414489414c59589de96cab1600e8fcffffff0f"
+    "849c5a0a00c383259c0a0000005589e583e4f883ec1c6879e01400c39c60e8fcffffff85c0617404"
     "9d31c0c39d5689ce8b460c68e6372d00c39c60e8fcffffff85c06174049d31c0c39d83ec0c565768"
     "25d02e00c38b8eccc1bd00e8fcffffff83f0015ec35589e5ff7510ff750cff7508e87cc816009c60"
     "85c074468b45088b4d0c01c18b450083b8d4c1bd000975158b90ccc1bd00e8fcffffff8944241c85"
@@ -411,11 +411,11 @@ CODE = bytes.fromhex(
     "fa077405e98c3e0f0051e88c3e0f0059e9fcffffffe8fcffffff85c0750c8b15148bcb0068663434"
     "00c3c351e8fcffffff5989c285d274105689ce83be0001000020689ae30600c3c351e8fcffffff59"
     "89c2e94ce4060051e8fcffffff5989c2e9dce20600e83c411300e9fcffffffa1cc1d52003dd02d14"
-    "0074070500000000ffe0c35189f1e8fcffffff59c35152e8fcffffff5a5985c0c35089c1e8fcffff"
-    "ff89c15885c9c3833dc016b600077416833db802e6000e750d833df065b600060f85fcffffffe95c"
-    "f70500e81c802b00e8fcffffff85c0740fa13800000083f8207305a3d4ecac00c360e8fcffffff85"
-    "c0610f851e970800a150fce50085c0e90e970800d9056017b600e8fcffffff7416a1080a000085c0"
-    "740d8b40383b058402e6007502d9e0c353e8fcffffff85c0744d8b500c3b54240c75448b5838ff73"
+    "0074070500000000ffe0c35189f1e8fcffffff59c35152e8fcffffff5a5985c0c35091e8fcffffff"
+    "5991c3803dc3540a00907426e8fcffffff741fb9f065b6008039067414a12400000083f801770a39"
+    "0174068901c6410401c353565731ffe991540a00e81c802b00e8fcffffff740fa13800000083f820"
+    "7305a3d4ecac00c3e8fcffffff85c07507a150fce50085c0c3d9056017b600e8fcffffff740d8b40"
+    "383b058402e6007502d9e0c3cccccccc53e8fcffffff85c0744d8b500c3b54240c75448b5838ff73"
     "24c7432401000000ff742410ff742410e81c0a12008f43248b54240c837a1c01750483621c008b1d"
     "0800000081fb00000000740783c30a60ffd3615bc208005be91c0a120050e8fcffffff58537505e9"
     "2e340a00e93f340a00e8ac0a03009c503b3d700a000075268b87000100003b74c704751a8b04c781"
@@ -482,45 +482,48 @@ RELOCATIONS = (
     (739, 1, 'state', 0),
     (759, 1, 'state', 0),
     (769, 1, 'state', 0),
-    (797, 1, 'state', 0),
-    (807, 1, 'state', 0),
-    (832, 2, 'code', 59),
-    (873, 1, 'state', 0),
-    (878, 2, 'code', 272),
-    (900, 1, 'state', 0),
-    (910, 1, 'state', 0),
-    (919, 2, 'code', 0),
-    (930, 2, 'code', 59),
-    (940, 1, 'state', 0),
-    (1044, 1, 'state', 0),
-    (1051, 1, 'state', 0),
-    (1057, 1, 'state', 0),
-    (1088, 1, 'state', 0),
-    (1097, 1, 'state', 0),
-    (1108, 1, 'state', 0),
-    (1179, 1, 'state', 0),
-    (1185, 1, 'state', 0),
-    (1196, 1, 'state', 0),
-    (1201, 1, 'state', 0),
+    (798, 1, 'state', 0),
+    (803, 1, 'state', 0),
+    (818, 2, 'code', 59),
+    (859, 1, 'state', 0),
+    (864, 2, 'code', 272),
+    (887, 1, 'state', 0),
+    (892, 1, 'state', 0),
+    (897, 2, 'code', 0),
+    (908, 2, 'code', 59),
+    (920, 1, 'state', 0),
+    (989, 1, 'state', 0),
+    (996, 1, 'state', 0),
+    (1002, 1, 'state', 0),
+    (1030, 1, 'state', 0),
+    (1038, 1, 'state', 0),
+    (1049, 1, 'state', 0),
+    (1093, 1, 'state', 0),
+    (1119, 1, 'state', 0),
+    (1133, 1, 'state', 0),
+    (1139, 1, 'state', 0),
+    (1150, 1, 'state', 0),
+    (1155, 1, 'state', 0),
+    (1210, 2, '', 0),
+    (1217, 2, '', 0),
+    (1234, 1, 'state', 0),
+    (1248, 1, 'state', 0),
     (1299, 1, 'state', 0),
-    (1307, 1, 'state', 0),
-    (1317, 1, 'state', 0),
     (1327, 1, 'state', 0),
-    (1337, 1, 'state', 0),
-    (1348, 1, 'state', 0),
-    (1371, 2, 'code', 896),
+    (1339, 1, 'state', 0),
+    (1371, 2, 'code', 882),
     (1382, 2, 'code', 0),
-    (1389, 2, 'code', 896),
+    (1389, 2, 'code', 882),
     (1411, 2, 'code', 0),
-    (1418, 2, 'code', 896),
+    (1418, 2, 'code', 882),
     (1439, 2, 'code', 0),
-    (1446, 2, 'code', 896),
+    (1446, 2, 'code', 882),
     (1464, 2, 'code', 0),
-    (1471, 2, 'code', 896),
+    (1471, 2, 'code', 882),
     (1489, 2, 'code', 0),
-    (1496, 2, 'code', 896),
+    (1496, 2, 'code', 882),
     (1515, 2, 'code', 0),
-    (1522, 2, 'code', 896),
+    (1522, 2, 'code', 882),
     (1560, 1, 'state', 0),
     (1611, 2, 'code', 0),
     (1618, 2, 'code', 272),
@@ -533,12 +536,10 @@ RELOCATIONS = (
     (1678, 1, 'state', 0),
     (1704, 2, 'code', 0),
     (1768, 1, 'state', 0),
-    (1804, 2, 'code', 0),
-    (1821, 1, 'state', 0),
-    (1861, 2, '', 0),
-    (1867, 2, 'code', 0),
-    (1874, 1, 'state', 0),
-    (1898, 2, '', 0),
+    (1787, 2, '', 0),
+    (1803, 2, 'code', 1888),
+    (1879, 2, '', 0),
+    (1889, 1, 'state', 0),
     (1943, 2, 'code', 0),
     (2009, 1, 'state', 0),
     (2049, 1, 'state', 0),
@@ -747,7 +748,7 @@ RELOCATIONS = (
     (6596, 1, 'state', 0),
     (6617, 1, 'state', 0),
     (6713, 2, 'code', 15770),
-    (6725, 2, 'code', 896),
+    (6725, 2, 'code', 882),
     (6731, 1, 'state', 0),
     (6739, 1, 'state', 0),
     (6776, 1, 'state', 0),
@@ -775,7 +776,7 @@ RELOCATIONS = (
     (7313, 1, 'state', 0),
     (7323, 1, 'state', 0),
     (7332, 2, '', 0),
-    (7337, 2, 'code', 896),
+    (7337, 2, 'code', 882),
     (7376, 2, 'code', 6833),
     (7386, 1, 'state', 0),
     (7442, 2, '', 0),
@@ -1178,17 +1179,11 @@ RELOCATIONS = (
     (15831, 2, 'code', 15770),
     (15840, 2, 'code', 1940),
     (15855, 2, 'code', 5576),
-    (15870, 1, 'state', 0),
-    (15875, 1, 'state', 0),
-    (15880, 1, 'state', 0),
-    (15885, 1, 'state', 0),
-    (15890, 1, 'state', 0),
-    (15895, 1, 'state', 0),
-    (15900, 1, 'state', 0),
-    (15905, 1, 'state', 0),
-    (15910, 1, 'state', 0),
-    (15915, 1, 'state', 0),
-    (15922, 2, '', 0),
+    (15871, 1, 'state', 0),
+    (15876, 1, 'state', 0),
+    (15910, 2, '', 0),
+    (15915, 2, 'code', 1888),
+    (15921, 2, '', 0),
     (15928, 1, 'state', 0),
     (15951, 2, 'code', 7113),
     (15980, 2, 'code', 7113),
@@ -1229,17 +1224,15 @@ RELOCATIONS = (
     (16404, 1, 'autosave_completion_delta', 0),
     (16415, 2, 'code', 16421),
     (16424, 2, 'code', 6833),
-    (16437, 2, 'code', 16421),
-    (16474, 2, 'code', 1865),
-    (16479, 2, '', 0),
-    (16484, 2, '', 0),
-    (16489, 2, 'code', 15770),
-    (16498, 1, 'state', 0),
-    (16515, 2, 'code', 6712),
-    (16524, 2, '', 0),
-    (16536, 2, '', 0),
-    (16547, 2, 'code', 0),
-    (16554, 1, 'state', 0),
+    (16436, 2, 'code', 16421),
+    (16453, 2, 'code', 0),
+    (16470, 1, 'state', 0),
+    (16496, 2, '', 0),
+    (16501, 2, '', 0),
+    (16506, 2, 'code', 15770),
+    (16513, 1, 'state', 0),
+    (16529, 2, 'code', 6712),
+    (16552, 2, 'code', 1888),
     (16578, 2, 'code', 6712),
     (16617, 2, '', 0),
     (16640, 1, 'apartment', 0),
@@ -1301,34 +1294,33 @@ LABELS = {
     'attach': 1370,
     'automatic': 1438,
     'automatic_retail': 1451,
-    'bind_all_cpu': 1345,
-    'bind_bad': 1305,
-    'bind_bad_done': 1360,
-    'bind_clear': 946,
-    'bind_complete': 1177,
-    'bind_controller': 993,
-    'bind_cpu': 1086,
-    'bind_detach': 1116,
-    'bind_done': 1367,
-    'bind_loop': 961,
-    'bind_next': 1169,
-    'bind_registered': 1286,
-    'bind_start': 948,
-    'camera': 1792,
-    'camera_done': 1853,
-    'camera_focus': 1865,
-    'camera_left': 1854,
-    'camera_retail': 1855,
+    'bind_all_cpu': 1116,
+    'bind_bad': 1092,
+    'bind_complete': 1131,
+    'bind_controller': 964,
+    'bind_cpu': 1028,
+    'bind_detach': 1057,
+    'bind_done': 1238,
+    'bind_hold': 1144,
+    'bind_loop': 937,
+    'bind_next': 1084,
+    'bind_registered': 1221,
+    'bind_room': 1365,
+    'bind_start': 924,
+    'camera': 16443,
+    'camera_begin': 16443,
+    'camera_solve': 1876,
+    'camera_speed': 1869,
     'capture': 4512,
     'career_fixture': 1543,
     'claim_port': 3168,
     'club_needs': 4029,
     'copy': 785,
-    'copy_done': 882,
-    'copy_find': 854,
-    'copy_found': 866,
-    'copy_second': 815,
-    'copy_valid': 831,
+    'copy_done': 868,
+    'copy_find': 840,
+    'copy_found': 852,
+    'copy_second': 809,
+    'copy_valid': 817,
     'cpu_club': 1764,
     'cpu_management': 1703,
     'cpu_menu': 1728,
@@ -1342,7 +1334,7 @@ LABELS = {
     'fixture_done': 1606,
     'fixture_key': 1902,
     'fnv.constprop.0': 5169,
-    'focus_done': 1896,
+    'focus_begin': 1791,
     'footer': 10473,
     'hub': 4989,
     'hud_ascii.constprop.0': 5146,
@@ -1391,9 +1383,13 @@ LABELS = {
     'menu_team': 3904,
     'mode_art_input': 16576,
     'mode_autosave': 16391,
-    'mode_camera_dir': 16540,
-    'mode_camera_focus': 16447,
-    'mode_camera_pick': 16513,
+    'mode_camera_aim': 1241,
+    'mode_camera_dir': 16545,
+    'mode_camera_focus': 1791,
+    'mode_camera_hand': 1309,
+    'mode_camera_me': 1888,
+    'mode_camera_pick': 16528,
+    'mode_camera_turn': 15914,
     'mode_cancelled': 2624,
     'mode_cap_ratings': 9209,
     'mode_cap_template': 16301,
@@ -1440,7 +1436,7 @@ LABELS = {
     'mode_quit': 11321,
     'mode_result': 9422,
     'mode_return': 11718,
-    'mode_roster_club': 16483,
+    'mode_roster_club': 16500,
     'mode_route': 11603,
     'mode_row_text': 16689,
     'mode_save_label': 16988,
@@ -1476,7 +1472,7 @@ LABELS = {
     'primary_done': 268,
     'primary_lost': 246,
     'primary_valid': 239,
-    'rebind': 896,
+    'rebind': 882,
     'relative': 2543,
     'reset': 1381,
     'reset_retail': 1394,

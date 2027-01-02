@@ -71,7 +71,9 @@ class ReleasedDiscs(unittest.TestCase):
             blob, labels = mode.code_for(code, data, previous=revision)
             start = labels['primary'] - code
             uses.append((blob.count(word), bytes(blob[start:start + 64]).count(word)))
-        self.assertEqual(uses, [uses[0]] * 3)
+        # b81.2 wrote the save's loader shorter (one direct reference fewer there); who he is, primary reads from the same word
+        self.assertEqual([in_primary for _all, in_primary in uses], [1] * 3)
+        self.assertEqual(uses[1:], [(5, 1)] * 2)
         self.assertGreater(uses[0][0], 0)
 
     @unittest.skipUnless(update.V09_DISC.is_file(), 'the released v0.9 disc is absent (NFL2K5_V09_RELEASED_DISC)')

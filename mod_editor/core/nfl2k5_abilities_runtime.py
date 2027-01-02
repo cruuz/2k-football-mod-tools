@@ -32,6 +32,18 @@ full-charge rumble and no charged payoff: the use of a charge (the native getter
 star test and clears a non-star's meter, and letting go of A empties the ring as in 2004. Stars and every computer
 player keep the v0.10 rules exactly. The v0.10 policy reads revision "star-charge-v10" and upgrades in place.
 
+Beta 81.2 (hf812, 1/1: the ball carrier who shoots off to the sideline or the end zone): the game puts a runner who reaches a
+man lying or diving at his feet into the hop over him by itself (0x290CB0, called by the contact routine 0x1DB570). That hop
+uses the same state 0x51CB08 as the click hurdle, so the initializer's descriptor-family lock also refused it for everyone
+without the hurdle. But 0x290CB0 goes on and works out the hop's push from that state's own fields, which then still held
+what older moves had left there, and a hop that never started is never ended: the runner kept a push of up to 90 yards a
+second. No command reaches the family entry of 0x51CB08 (a click hurdle carries command 0x1A, which stays locked), so its mask
+is now 0: the game's own hop is everybody's, as in the original. The 81.1 form reads revision "hop-lock-v811" and upgrades
+in place.
+
+The same update lets everybody charge in the tutorial (game mode 3): its lesson "charge up" has a runner who is no star, so the
+star rule made it impossible to pass.
+
 Reserve REQUESTS together with every other owner before installing any owner.
 The optional off-week is a ZERO-BASED regular-season row (0..17); None means
 no off-week. Rebuild from a supported base to change installed configuration.
@@ -101,6 +113,8 @@ STICK_GRANTS = {0x1A: GRANT_STICK | GRANT_HURDLE,
                 **{c: GRANT_STICK | GRANT_STOP for c in (0x24, 0x26, 0x28, 0x2A)},
                 **{c: GRANT_STICK for c in (0x25, 0x27, 0x29, 0x2B)}}
 TABLE_FIRST_COMMAND, TABLE_ENTRIES = 0x18, 20     # move_masks holds one word per command 0x18..0x2B
+#: hf812: the state of the click hurdle AND of the game's own hop over a man on the ground (its caller 0x290CB0 needs it)
+HOP_DESCRIPTOR = 0x51CB08
 #: hf811: a human non-star's ring fills while A is held up to HUMAN_METER_CAP, then stays (the game's full charge is 1.0;
 #: one frame's fill is far below 0.25, so the meter never reaches the full state 3, its rumble 0xA20F0 or a charge).
 #: The test reads the meter's float bits >> 22 (exponent and first mantissa bit): 0xFD is [0.75, 1.0), 0xFE from 1.0.
@@ -223,10 +237,11 @@ def _relocate(blob, code_va, relocations=None):
         struct.pack_into("<I", blob, offset, target & 0xFFFFFFFF)
 
 
-def _star_classes(blob, stars, *, legacy=False, v10_charge=False):
+def _star_classes(blob, stars, *, legacy=False, v10_charge=False, hop_locked=False):
     """Install the star rules into a relocated template: the 20 command words, the seven descriptor-family masks
     the initializer falls back to, the 0x5C/0x5D juke immediate, the tier grant table and (charge rule) the charge
-    gate."""
+    gate. ``hop_locked`` is the form up to beta 81.1, whose family lock also refused the game's own hop and whose charge rule
+    held in the tutorial too (hf812)."""
     labels = assembly.LABELS
     stick, button = stars["right_stick_stars_only"], stars["button_moves_stars_only"]
     table = labels["move_masks"]
@@ -246,6 +261,8 @@ def _star_classes(blob, stars, *, legacy=False, v10_charge=False):
             extra = (GRANT_STICK | (GRANT_HURDLE if mask & HURDLE else 0)) if stick else 0
         else:
             extra = GRANT_BUTTON if button else 0
+        if struct.unpack_from("<I", blob, at - 4)[0] == HOP_DESCRIPTOR and not hop_locked:
+            mask = extra = 0                          # never refused here: the hurdle command 0x1A has its own lock
         struct.pack_into("<I", blob, at, mask | extra)
     at = labels["mask_juke"]
     _require(blob[at] == 0xBF and struct.unpack_from("<I", blob, at + 1)[0] == JUKE,
@@ -256,7 +273,7 @@ def _star_classes(blob, stars, *, legacy=False, v10_charge=False):
     blob[at:at + 4] = bytes(ACCESS_LEVELS[name] | GRANT_BUTTON for name in stars["star_access"])
     if stars["charge_stars_only"]:
         if not legacy:
-            _star_charge(blob, human_meter=not v10_charge)
+            _star_charge(blob, human_meter=not v10_charge, lesson=not hop_locked)
             return
         # The retail charge policy is replaced, for live ball carriers only, by "the carrier's access level holds
         # the charge-up grant". Four one-byte/one-immediate edits in maintain(); consume() keeps retail behaviour.
@@ -277,7 +294,7 @@ def _star_classes(blob, stars, *, legacy=False, v10_charge=False):
         blob[at] = 0xEB
 
 
-def _star_charge(blob, *, superstar=False, human_meter=False):
+def _star_charge(blob, *, superstar=False, human_meter=False, lesson=False):
     """Replace maintain's policy in its existing slot; keep every hook/label.
 
     carrier() validates the entity/state/steer pointers even for a defender.
@@ -292,9 +309,17 @@ def _star_charge(blob, *, superstar=False, human_meter=False):
     3, its rumble 0xA20F0 or a usable charge; a full meter is cleared as before); the second entry (start + 4) serves
     the use of a charge (consume) and the instant fill 0x2D46D0 (ai_ready) and keeps the v0.10 rule for everybody.
     carrier() gives a steer only with a valid state, so the steer test covers both.
+
+    ``lesson`` (beta 81.2, the current form): in the tutorial everybody charges as in the original, so the lesson that
+    teaches it can be passed (its runner is no star). Its nine bytes come from a shorter end with the same answers, and
+    from the space of maintain_clear: clear_charge itself returns with CF clear, so a refusal goes straight to it.
     """
-    labels = assembly.LABELS
+    labels = dict(assembly.LABELS)
     start, end = labels["maintain"], labels["maintain_yes"]
+    if lesson:
+        _require(human_meter, "the tutorial's charge belongs to the form with the human meter")
+        end = labels["filter"]
+        labels["maintain_yes"], labels["maintain_clear"] = end - 3, labels["clear_charge"]
     code = bytearray()
     strict = start
     if human_meter:
@@ -312,6 +337,9 @@ def _star_charge(blob, *, superstar=False, human_meter=False):
         code.extend(bytes((opcode, delta & 255)))
 
     call("carrier")
+    if lesson:
+        code.extend(bytes.fromhex("833d80ffe50003"))    # cmp [game mode],3: the tutorial
+        branch(0x74, "maintain_yes")
     if not human_meter:
         code.extend(b"\x85\xf6")                # test esi,esi (validated state)
         branch(0x74, "maintain_yes")
@@ -341,11 +369,18 @@ def _star_charge(blob, *, superstar=False, human_meter=False):
         # the meter's float bits >> 22: below CAP_STEP under the cap, CAP_STEP from the cap to 1.0, above it full
         code.extend(bytes.fromhex("8b4644 c1e816 3c") + bytes((CAP_STEP,)))   # mov eax,[esi+0x44]; shr eax,22; cmp al
         branch(0x77, "maintain_clear")           # full: a charge a non-star must not hold (cleared as in v0.10)
+        if lesson:
+            branch(0x72, "maintain_yes")         # below the cap: the game fills the ring, or empties it after A
         code.extend(bytes.fromhex("f6421804"))   # test byte [edx+0x18],4: A held (the charge request)
         branch(0x74, "maintain_yes")             # let go: the game empties the ring itself
-        code.extend(bytes.fromhex("3c") + bytes((CAP_STEP,)))
-        branch(0x72, "maintain_yes")             # below the cap: the game fills the ring
-        code.extend(bytes.fromhex("f8c3"))       # clc; ret: at the cap no fill this frame, nothing cleared
+        if lesson:
+            code.extend(bytes.fromhex("c3"))     # ret, CF clear from the test: at the cap no fill this frame
+            _require(start + len(code) <= labels["maintain_yes"], "star charge policy exceeds its slot")
+            code.extend(b"\x90" * (labels["maintain_yes"] - start - len(code)) + b"\xf9\xc3")    # maintain_yes: stc; ret
+        else:
+            code.extend(bytes.fromhex("3c") + bytes((CAP_STEP,)))
+            branch(0x72, "maintain_yes")         # below the cap: the game fills the ring
+            code.extend(bytes.fromhex("f8c3"))   # clc; ret: at the cap no fill this frame, nothing cleared
     else:
         branch(0xEB, "maintain_clear")
     _require(len(code) <= end - start, "star charge policy exceeds owner slot")
@@ -386,7 +421,7 @@ def _read_stars(content):
 def code_for(code_va, abilities_off_week=None, *, lock_right_stick=False,
              lock_special_moves=False, lock_speedster=True, right_stick_stars_only=False,
              charge_stars_only=False, button_moves_stars_only=False, star_access=DEFAULT_STAR_ACCESS,
-             _legacy_g2=False, _superstar_charge=False, _v10_charge=False):
+             _legacy_g2=False, _superstar_charge=False, _v10_charge=False, _hop_locked=False):
     _week(abilities_off_week)
     locks = _locks(lock_right_stick=lock_right_stick,
                    lock_special_moves=lock_special_moves, lock_speedster=lock_speedster)
@@ -403,7 +438,8 @@ def code_for(code_va, abilities_off_week=None, *, lock_right_stick=False,
                      -1 if abilities_off_week is None else abilities_off_week)
     struct.pack_into("<I", blob, assembly.LABELS["unlocked_mask"],
                      sum(LOCK_MASKS[key] for key, locked in locks.items() if not locked))
-    _star_classes(blob, stars, legacy=_legacy_g2, v10_charge=_v10_charge)
+    _star_classes(blob, stars, legacy=_legacy_g2, v10_charge=_v10_charge,
+                  hop_locked=_hop_locked or _legacy_g2 or _superstar_charge or _v10_charge)
     if _superstar_charge and charge_stars_only:
         _star_charge(blob, superstar=True)
     blob.extend(b"\xcc" * (CODE_SIZE - len(blob)))
@@ -523,6 +559,9 @@ def _inspect_revision(payload):
             if expected is not None and content == expected:
                 settings.update(stars)
                 revision = "universal-sprint"
+            elif stars is not None and content == code_for(a["va"], **{**settings, **stars}, _hop_locked=True)[0]:
+                settings.update(stars)
+                revision = "hop-lock-v811"              # beta 81.1: the game's own hop was refused too (hf812)
             elif stars is not None and content == code_for(a["va"], **{**settings, **stars}, _superstar_charge=True)[0]:
                 settings.update(stars)
                 revision = "superstar-charge"
@@ -551,7 +590,7 @@ def _inspect(payload):
 
 
 def revision(payload):
-    """retail | universal-sprint | star-charge-v10 | superstar-charge | star-gate | beta-76.5 | foreign."""
+    """retail | universal-sprint | hop-lock-v811 | star-charge-v10 | superstar-charge | star-gate | beta-76.5 | foreign."""
     try:
         return _inspect_revision(payload)[2]
     except (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError):
@@ -704,15 +743,17 @@ def apply_shared(payload, **settings):
     native, receipt = apply(payload, **settings)
     wanted = _inspect(native)[1]
     edits = list(receipt.get("edits", []))
-    if wanted["charge_stars_only"] and revision(native) in ("superstar-charge", "star-charge-v10"):
+    before = revision(native)
+    if before == "hop-lock-v811" or wanted["charge_stars_only"] and before in ("superstar-charge", "star-charge-v10"):
         a = allocation(native)
         content, _ = code_for(a["va"], **wanted)
         buf = bytearray(native)
         buf[a["raw"]:a["raw"] + a["size"]] = content
         human_tap_burst._seal_upgrade(native, buf)
         native = bytes(buf)
-        _require(revision(native) == "universal-sprint", "star charge postcondition failed")
-        edits.append(dict(label="star_charge_gate", va=hex(a["va"]), size=a["size"]))
+        _require(revision(native) == "universal-sprint", "abilities upgrade postcondition failed")
+        edits.append(dict(label="automatic_hop" if before == "hop-lock-v811" else "star_charge_gate",
+                          va=hex(a["va"]), size=a["size"]))
     result, burst = human_tap_burst.apply_shared(native)
     _require(status(result) == "applied", "shared sprint postcondition failed")
     return result, {**receipt, "status": "applied" if result != payload else "already_applied",

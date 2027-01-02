@@ -138,7 +138,8 @@ class StackedTests(unittest.TestCase):
         # G3's all-player charge policy replaces maintain in its existing
         # slot and validates direct consumption; no other owner byte changes.
         # hf811: and the instant fill (ai_ready) calls the same second entry as consumption.
-        self.assertTrue(all(309 <= row["owner_offset"] < row["owner_offset"] + row["size"] <= 383
+        # hf812: and the two short exits behind the slot (up to the filter at 392), for the tutorial.
+        self.assertTrue(all(309 <= row["owner_offset"] < row["owner_offset"] + row["size"] <= 392
                             or 808 <= row["owner_offset"] < row["owner_offset"] + row["size"] <= 815
                             or 782 <= row["owner_offset"] < row["owner_offset"] + row["size"] <= 786
                             for row in receipt["owner_changed_runs"]))

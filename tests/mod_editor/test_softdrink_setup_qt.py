@@ -543,7 +543,9 @@ class WrongGameFile(unittest.TestCase):
         from mod_editor.core import nfl2k5_disc_identity as identity
         files = {name: {"retail_size_ok": True} for name, _offset, _size in identity.RETAIL_LAYOUT} if files is None else files
         found = identity.DiscIdentity(kind=kind, headline="h", detail="d", image_size=1, partition_base=0, files=files)
-        with mock.patch.object(identity, "identify", return_value=found):
+        from mod_editor.core import sources
+        facts = sources._DiscFacts(size=10, needed=10, listed=True)      # a whole disc; what the file list says: test_hf812_refused_disc
+        with mock.patch.object(identity, "identify", return_value=found), mock.patch.object(sources, "_disc_facts", return_value=facts):
             problem = setup_qt.SharePanel.game_file_problem(__file__, original=original)
         return problem and problem[0]
 

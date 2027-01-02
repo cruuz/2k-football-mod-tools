@@ -320,6 +320,17 @@ def sites() -> list[tuple[str, int, bytes]]:
             *((f'star_runtime_{va:x}', va, code + b'\x90' * (size-len(code))) for va, size, code in CAVES)]
 
 
+def _context(payload: bytes, va: int, size: int) -> bytes:
+    """The game's own code beside the star. Beneath it: the one read our ring of a tapped sprint replaces (hf812)."""
+    from . import nfl2k5_human_tap_burst as burst
+    data = bytearray(_read(payload, va, size))
+    _, hook, before = burst.RING_HOOK
+    at = hook - va
+    if 0 <= at and at + len(before) <= size and data[at:at + len(before)] != before and burst.status(payload) == 'applied':
+        data[at:at + len(before)] = before
+    return bytes(data)
+
+
 def _installed(payload: bytes) -> bool:
     return all(_read(payload, va, len(code)) == code for _, va, code in sites())
 
@@ -356,7 +367,7 @@ def status(payload: bytes) -> str:
             if (not changed_pins <= {0x61769, 0x617A4}
                     or reserves.status(payload) not in ('applied', 'previous')):   # b81: released discs without the table fix
                 return 'foreign'
-        if any(hashlib.sha256(_read(payload, va, size)).hexdigest() != pin
+        if any(hashlib.sha256(_context(payload, va, size)).hexdigest() != pin
                for va, size, pin in CONTEXT_HASHES):
             return 'foreign'
         gate = _read(payload, GATE_VA, GATE_SIZE)

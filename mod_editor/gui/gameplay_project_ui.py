@@ -9,6 +9,7 @@ from copy import deepcopy
 from PyQt5 import sip
 from PyQt5.QtCore import QObject
 from PyQt5.QtWidgets import QCheckBox, QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox, QPlainTextEdit
+from mod_editor.core import nfl2k5_accelerated_clock as accelerated_clock
 from mod_editor.core import nfl2k5_build_settings as saved
 
 
@@ -107,7 +108,7 @@ def restore(panel, state):
                              ("momentum_level", choices["momentum"]),
                              ("momentum_collision_level", choices["momentum_collision_level"]),
                              ("cpu_money_downs_level", choices["cpu_money_downs"] or "retail"),
-                             ("accelerated_clock_minimum", choices["accelerated_clock_minimum_seconds"]),
+                             ("accelerated_clock_minimum", accelerated_clock.offered_minimum(choices["accelerated_clock_minimum_seconds"])),
                              ("decided_clock_margin", choices["decided_clock_margin"]),
                              ("decided_clock_seconds", choices["decided_clock_seconds"]),
                              ("cpu_scrambles_level", choices["cpu_scrambles"]),

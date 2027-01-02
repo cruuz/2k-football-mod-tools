@@ -15,6 +15,9 @@ everything that is there. Nothing existing is replaced. The growth writes its ow
 the scene, so ``strip_pieces`` gives back the exact earlier bytes without any owner's data files. Every reader of
 steps 1 to 3 strips the pieces first.
 
+With the pieces go the straight number decals of the two bodies (b82, ``nfl2k5_number_kerning.straight_decals``: texture
+coordinates only, same size): they are written last and taken off first, so steps 1 to 3 always see the game's own points.
+
 A code cave must find its material BY NAME (``emit_find_material``): never by a total count, and never by being last.
 ``0xFF`` is the game's "no material" value, so a scene may not grow past ``MAX_MATERIALS``.
 """
@@ -29,6 +32,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from . import nfl2k5_hair_styles as hair
 from . import nfl2k5_models as models
+from . import nfl2k5_number_kerning as numbers
 
 ROOT = Path(__file__).resolve().parents[2]
 CENSUS_PATH = ROOT / "data" / "nfl2k5_player_parts" / "census.json"
@@ -374,8 +378,8 @@ def add_pieces(key: str, decoded: bytes, pieces: Iterable[Piece], *, textures: i
 
 
 def strip_pieces(key: str, decoded: bytes) -> bytes:
-    """The exact scene from before ``add_pieces`` (a scene without pieces is returned as it is)."""
-    g = bytes(decoded)
+    """The exact scene from before ``add_pieces`` (a scene without pieces is returned as it is), with the game's number decals."""
+    g = numbers.game_decals(key, decoded)
     listing = _read_list(g)
     if listing is None:
         return g
@@ -457,22 +461,33 @@ def strip_collection(payload: bytes) -> bytes:
     replace, textures = {}, set()
     for key, (index, decoded) in _scenes(payload, chunks).items():
         listing = _read_list(decoded)
-        if listing is None:
+        if listing is None and numbers.decal_state(key, decoded) != "straight":
             continue
-        textures.add(listing["textures"])
+        if listing is not None:
+            textures.add(listing["textures"])
         replace[index] = hair.compress_scene(hair._chunk_span(payload, chunks[index]), strip_pieces(key, decoded))
     if not replace:
         return bytes(payload)
-    require(len(textures) == 1, "the player scenes disagree about the resources that came with the pieces")
-    keep = len(chunks) - textures.pop()
+    require(len(textures) <= 1, "the player scenes disagree about the resources that came with the pieces")
+    keep = len(chunks) - (textures.pop() if textures else 0)
     require(keep > max(replace), "the player pieces' resources are missing")
     return _rebuild(payload, chunks, replace, keep, ())
 
 
+def straight_collection(payload: bytes) -> bytes:
+    """Outer 3 with the straight number decals on both bodies (for a build that adds nothing else to them)."""
+    chunks, replace = hair._chunks(payload), {}
+    for key, (index, decoded) in _scenes(payload, chunks).items():
+        if numbers.decal_state(key, decoded) == "game":
+            replace[index] = hair.compress_scene(hair._chunk_span(payload, chunks[index]), numbers.straight_decals(key, decoded))
+    return _rebuild(payload, chunks, replace, len(chunks), ()) if replace else bytes(payload)
+
+
 def compile_collection(payload: bytes, pieces: Mapping[str, Sequence[Piece]],
-                       resources: Sequence[bytes] = ()) -> tuple[bytes, dict[str, Any]]:
+                       resources: Sequence[bytes] = (), *, decals: bool = False) -> tuple[bytes, dict[str, Any]]:
     """Outer 3 with every owner's pieces added in one step and their resources (whole TXTR spans, wrapper included)
-    appended at the end. Pieces that are already there are taken off first, so the step can be repeated."""
+    appended at the end. Pieces that are already there are taken off first, so the step can be repeated.
+    ``decals``: the two bodies get their straight number decals in the same write."""
     require(set(pieces) <= set(KEYS) and any(pieces.values()), "no player pieces to add")
     tx = models._tools_module("nfl_txtr")
     for span in resources:
@@ -483,10 +498,14 @@ def compile_collection(payload: bytes, pieces: Mapping[str, Sequence[Piece]],
     chunks = hair._chunks(base)
     replace, scenes = {}, []
     for key, (index, decoded) in _scenes(base, chunks).items():
+        span = hair._chunk_span(base, chunks[index])
         if not pieces.get(key):
+            if decals and numbers.decal_state(key, decoded) == "game":
+                replace[index] = hair.compress_scene(span, numbers.straight_decals(key, decoded))
             continue
         grown, receipt = add_pieces(key, decoded, pieces[key], textures=len(resources))
-        span = hair._chunk_span(base, chunks[index])
+        if decals:
+            grown = numbers.straight_decals(key, grown)
         replace[index] = hair.compress_scene(span, grown)
         receipt.update(chunk=index, span_before=len(span), span_after=len(replace[index]))
         scenes.append(receipt)

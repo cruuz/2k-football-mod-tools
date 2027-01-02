@@ -109,6 +109,10 @@ def preview_text(plan):
             lines += [f"  {c['player']}: {c['field'].split('.')[1]} {c['season'] or 'pre-fold'}" for c in step["changes"][:12]]
             if len(step["changes"]) > 12:
                 lines.append(f"  …and {len(step['changes']) - 12} more in the receipt.")
+            twice = step.get("doubled_removed", [])      # hf812: what updates up to v0.10.1 had counted twice
+            if twice:
+                lines.append(f"Awards an earlier update had counted twice, put right: {sum(c['count'] for c in twice)} of "
+                             f"{len({c['player'] for c in twice})} players")
         elif step["operation"] == "played_clubs":   # b778-pc2
             lines.append(f"Historical teams restored: {len(step['changes'])}; "
                          f"rows without dated club evidence: {step['unresolved_rows']}")
@@ -136,6 +140,9 @@ def preview_text(plan):
                              f"({step['arena_growth'].split('no records added: ', 1)[1]}).")
             if step["no_room"]:
                 lines.append(f"  No room for {len(step['no_room'])} more: the save has no empty player records left.")
+            if step.get("retired_in_this_franchise"):    # hf812
+                lines.append(f"  {len(step['retired_in_this_franchise'])} free agents of the disc retired in this franchise "
+                             "and stay retired.")
         elif step["operation"] == "rookie_templates":   # b779-rf3
             lines.append(f"Draft-class templates from the disc: {step['templates_changed']} of {step['templates']} updated "
                          f"({len(step['changes'])} ratings). Future draft classes use them; no current player or "

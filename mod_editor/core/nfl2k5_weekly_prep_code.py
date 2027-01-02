@@ -7,18 +7,35 @@ CODE = bytes.fromhex(
     "3dac76e50020755da1a476e50083e80783f8027750a1b476e50083f81673468b15bc76e50083fa11"
     "733b6bc01101d08d34c5407ce5000fb60683e00783f80373240fb64e010fb6560283f920731783fa"
     "20731239d1740ee8130000000fb64e02e80a0000000fae0c2489ec5d619dc36089cb833c9d601ee5"
-    "00010f8730010000e8fcffffff85c00f842301000089c50fb6851c0100004883f8400f8710010000"
-    "31ff8b44bd0085c00f8402010000807835100f87f8000000470fb6851c01000039c772de69f3d007"
-    "000081c66024e400e83c01000085c090740fb80000000085c00f84c9000000eb46b80000000085c0"
-    "0f84ba00000089f7b9f4010000b800000001f3ab89f7b85d000082b905000000ab83c003ab83c003"
+    "00010f87f7000000e8fcffffff85c00f84ea00000089c50fb6851c0100004883f8400f87d7000000"
+    "31ff8b44bd0085c00f84c9000000807835100f87bf000000470fb6851c01000039c772de69f3d007"
+    "000081c66024e400e80301000085c090740fb80000000085c00f8490000000eb46b80000000085c0"
+    "0f848100000089f7b9f4010000b800000001f3ab89f7b85d000082b905000000ab83c003ab83c003"
     "ab83e8060500000010e2edb8670000d1ab0500000010ab31ff31d28b04be89c181e1ff010000741f"
-    "81f9ad0000007368c1e81889c183e10f4983f907775a83e07083f8707452424781fff401000072cb"
-    "85d2744469d3c300000081c2601fe50031ff8b44bd008a484c880a8a4839884a018a483b884a0283"
-    "c203470fb6851c01000039c772dcc7049d601ee5000200000089d9e8fcffffff61c351526083f920"
-    "734f833da076e500027546e85500000085c0907407b800000000eb05b80000000085c0742c69f9d0"
-    "07000081c76024e400b9f4010000f707ff0100007406810f0000008083c704e2edc7442420000000"
-    "00615a59e9fcffffff515289e9e8fcffffff5a59c35152e8fcffffff85c0740789c1e8fcffffff5a"
-    "59c3"
+    "81f9ad000000732fc1e81889c183e10f4983f907772183e07083f8707419424781fff401000072cb"
+    "85d2740bc7049d601ee5000400000061c351526083f920734f833da076e500027546e85500000085"
+    "c0907407b800000000eb05b80000000085c0742c69f9d007000081c76024e400b9f4010000f707ff"
+    "0100007406810f0000008083c704e2edc744242000000000615a59e9fcffffff515289e9e8fcffff"
+    "ff5a59c35152e8fcffffff85c0740789c1e8fcffffff5a59c3600fb68d1c01000083f941760231c9"
+    "89c8ab69d3c300000081c2601fe50031db39cb73288b749d0089f0ab8a464c88028a46398842018a"
+    "463b88420283c20383c618516a0f59f3a55943ebd461c360ad89c24a782fad8d781856f6c3017408"
+    "a5a5a5a566a5eb0683c61283c712f6c302740ca483c60b83c70b6a0759f3a55e83c63cebce61c360"
+    "e8fcffffff89c389c1e8fcffffff85c0742689c581ec4410000089e7e858ffffff89d9e8fcffffff"
+    "89fe6a025be895ffffff81c44410000061c3833c8d601ee500020f84fcffffff60e8fcffffff0fb6"
+    "881c0100004978098b148880621b7febf461c360832700833da076e50002754885c9744489cde8fc"
+    "ffffff83f820733889c38b049d601ee50083e80383f801772750e8e2feffff89d9e8fcffffff58c7"
+    "049d601ee5000300000085c0750a89fe6a015be80fffffff61c352e8a3ffffff5981c744100000eb"
+    "9a5881ec8820000050608d7c2424e8fcffffff8944241c50e8fcffffff89c15ae8cdffffff61c38b"
+    "4c24148b5424185881ec8820000050608d7c2424e8b1ffffff61c3a1c0ffe500eb05e8fcffffff60"
+    "6a025b8db42468100000e8a0feffff81ee44100000e895feffff615981c488200000ffe15881ec44"
+    "10000050608d7c242489cbe8fcffffff89c5e822feffff89d9e8fcffffff61c3e8fcffffffeb5158"
+    "81ec4410000050608d7c2424832700833c8d601ee500027507e8fcffffff61c389cbe8fcffffff89"
+    "c5e8e3fdffff0fb6b51c0100004e78118b4cb500837918007df3e8fcffffffebec61c3e8fcffffff"
+    "606a035b8d742424e802feffff615981c444100000ffe1505152e8fcffffff8b0485601ee50083e8"
+    "0383f801770b833d8823cc000119c085c05a5958c3e8d5ffffff0f85fcffffff565783ec3c505251"
+    "8d71188d7c240c6a0f59f3a56a00e8fcffffff89c1e8fcffffff89c28b4c2404e8fcffffff595a58"
+    "51e8fcffffff5a89e68d7a186a0f59f3a583c43c5f5ec3e883ffffff0f85fcffffffc20400e875ff"
+    "ffff0f85fcffffffc20400"
 )
 RELOCATIONS = (
     (17, 2, 'native_human', 0),
@@ -26,44 +43,103 @@ RELOCATIONS = (
     (249, 2, 'native_team', 0),
     (339, 1, 'remember_option', 0),
     (354, 1, 'cpu_option', 0),
-    (548, 2, 'native_apply', 0),
-    (582, 1, 'remember_option', 0),
-    (589, 1, 'cpu_option', 0),
-    (654, 2, 'native_human', 0),
-    (664, 2, 'native_team', 0),
-    (675, 2, 'native_human', 0),
+    (525, 1, 'remember_option', 0),
+    (532, 1, 'cpu_option', 0),
+    (597, 2, 'native_human', 0),
+    (607, 2, 'native_team', 0),
+    (618, 2, 'native_human', 0),
+    (761, 2, 'native_managed', 0),
+    (770, 2, 'native_team', 0),
+    (796, 2, 'native_apply', 0),
+    (834, 2, 'native_team', 0),
+    (879, 2, 'native_team_index', 0),
+    (914, 2, 'native_apply', 0),
+    (975, 2, 'native_away', 0),
+    (985, 2, 'native_home', 0),
+    (1035, 2, 'native_sim_next', 0),
+    (1092, 2, 'native_team', 0),
+    (1106, 2, 'native_apply', 0),
+    (1113, 2, 'native_managed', 0),
+    (1146, 2, 'native_undo', 0),
+    (1155, 2, 'native_team', 0),
+    (1187, 2, 'native_heal', 0),
+    (1196, 2, 'native_unit_rating', 0),
+    (1227, 2, 'native_managed', 0),
+    (1295, 2, 'native_managed', 0),
+    (1302, 2, 'native_team', 0),
+    (1313, 2, 'native_apply_one', 0),
+    (1322, 2, 'native_progress_value', 0),
     (12, 2, 'db_continue', 0),
     (53, 2, 'native_team_index', 0),
     (63, 2, 'native_sim_value', 0),
     (78, 2, 'play_continue', 0),
-    (645, 2, 'native_clear', 0),
+    (588, 2, 'native_clear', 0),
+    (828, 2, 'native_undo', 0),
+    (1268, 2, 'native_progress_value', 0),
+    (1350, 2, 'native_undo_one', 0),
+    (1364, 2, 'native_apply_one', 0),
 )
 LABELS = {
     'before_play': 67,
     'before_sim': 57,
+    'both_back': 1039,
     'check_plan': 423,
     'check_roster': 282,
     'check_row': 427,
-    'clear_cpu': 588,
-    'clear_enabled': 593,
-    'clear_retail': 641,
+    'clear_cpu': 531,
+    'clear_enabled': 536,
+    'clear_retail': 584,
     'cpu_days': 392,
     'cpu_plan': 353,
     'current_done': 221,
     'db_group': 0,
+    'final_done': 816,
+    'finalise': 759,
+    'game_over': 818,
     'gate_done': 49,
     'gate_yes': 44,
-    'human_index': 661,
-    'human_none': 679,
-    'human_team': 649,
-    'mark_next': 628,
-    'mark_repeat': 614,
+    'human_index': 604,
+    'human_none': 622,
+    'human_team': 592,
+    'keep_club': 625,
+    'keep_count': 640,
+    'keep_done': 701,
+    'keep_man': 657,
+    'lend': 859,
+    'lend_both': 946,
+    'lend_done': 944,
+    'mark_next': 571,
+    'mark_repeat': 557,
     'next_row': 471,
+    'one_back': 1200,
+    'over_done': 857,
+    'over_man': 845,
+    'play_begin': 961,
+    'play_end': 1027,
     'prepare_current': 82,
     'prepare_team': 231,
-    'remember_clear': 554,
-    'snapshot': 498,
-    'team_done': 552,
+    'preview_begin': 1076,
+    'preview_end': 1112,
+    'progress_add': 1357,
+    'progress_flag': 1257,
+    'progress_now': 1261,
+    'progress_old': 1223,
+    'progress_prev': 1343,
+    'put_back': 703,
+    'put_done': 757,
+    'put_man': 707,
+    'put_next': 751,
+    'put_no_injury': 728,
+    'put_ratings': 734,
+    'remember_clear': 497,
+    'results_begin': 1119,
+    'results_end': 1195,
+    'results_man': 1173,
+    'results_new': 1152,
+    'results_ready': 1193,
+    'sim_begin': 999,
+    'sim_end': 1034,
+    'team_done': 495,
     'team_gate': 16,
     'team_seed': 50,
 }

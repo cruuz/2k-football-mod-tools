@@ -128,7 +128,8 @@ class PatchWriteTests(unittest.TestCase):
         writes = absolute_writes(self.patched, [(start, start + len(patch.assembly.CODE))])
         absolute = [w for w in writes if w['target'] is not None]
         self.assertTrue(absolute)
-        self.assertTrue(all(int(w['target'], 0) == places['data']['va'] and w['writable']
+        # its own state word, and the saved setting behind the Game Options row
+        self.assertTrue(all(int(w['target'], 0) in (places['data']['va'], patch.SETTING_VA) and w['writable']
                             for w in absolute), absolute)
 
     def test_deep_zone_code_is_rx_and_runtime_records_are_rw(self):

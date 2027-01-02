@@ -654,6 +654,29 @@ not been able to reproduce one. If your Deck freezes, please post: xemu version,
 which list and position filter you were on and for how long you scrolled, and a photo of the
 frozen screen.
 
+## Linux or Steam Deck: "No such file or directory", or the Studio does not open
+
+**"No such file or directory"** means that the terminal is not in the Studio's folder. Open a terminal (on a Steam Deck: Desktop
+Mode, then Konsole) and type these lines. Put the folder with your download in the first one if it is not Downloads:
+
+```
+cd ~/Downloads
+tar -xzf "$(ls 2K5-Mod-Studio-*.tar.gz | sort -V | tail -n 1)"
+cd "$(ls -d 2K5-Mod-Studio-*/ | sort -V | tail -n 1)"
+./2K5-Mod-Studio.sh --setup
+./2K5-Mod-Studio.sh
+```
+
+They also work when an older version is still in the same folder. The setup is needed once. After that, go to the Studio's
+folder and type only the last line.
+
+**"Could not load the Qt platform plugin xcb"** means that your Linux does not have a few small system packages yet. The Studio
+now shows the one line that installs them for your system. On Ubuntu and Mint it is:
+
+```
+sudo apt install -y libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0
+```
+
 ## Linux setup says my Python version is not supported
 
 The Studio's packages are pinned to versions that are proven to build the same disc on every system. Python 3.11, 3.12

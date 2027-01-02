@@ -21,7 +21,7 @@ def generate(source=SOURCE):
         d = Path(folder).resolve()
         subprocess.run(["gcc", "-m32", "-Oz", "-ffreestanding", "-fno-builtin", "-fno-pic", "-fno-pie",
                         "-fno-stack-protector", "-fno-asynchronous-unwind-tables", "-fno-unwind-tables",
-                        "-fomit-frame-pointer", "-fno-jump-tables",
+                        "-fomit-frame-pointer", "-fno-jump-tables", "-malign-data=abi",
                         "-mpreferred-stack-boundary=2", "-fshort-wchar", "-mno-sse", "-mno-mmx", "-Wall", "-Wextra", "-Werror",
                         "-c", str(source / "captains.c"), "-o", str(d / "c.o")], check=True)
         subprocess.run(["as", "--32", str(source / "captains.S"), "-o", str(d / "s.o")], check=True)

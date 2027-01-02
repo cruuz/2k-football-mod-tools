@@ -5,6 +5,7 @@ The real form routine, aging routine and Player Progress un-aging run in Unicorn
 executables over a synthetic league (random ratings, years pro, form levels and last-season stats). No game boot.
 The pinned USA retail default.xbe is read from NFL2K5_RETAIL_EXTRACTION (skipped when absent).
 """
+import hashlib
 from pathlib import Path
 import random
 import struct
@@ -14,7 +15,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 
-from mod_editor.core import nfl2k5_progression as p
+from mod_editor.core import build_choices, nfl2k5_progression as p
 from mod_editor.core.nfl2k5_cave_oracle import XbeImage
 from tests.mod_editor.test_nfl2k5_owner_pairwise_composition import retail_xbe
 
@@ -27,6 +28,9 @@ except ImportError:  # pragma: no cover
 WORLD, STACK, SENTINEL = 0x03000000, 0x03800000, 0x03F00000
 STAT_AGO = 0x0014EF20
 SAVED = ("EBX", "EBP", "ESI", "EDI")
+RULE = build_choices.ABSENT_FORM_RULE                   # these tests hold with the rule for missed games and without it
+ABSENT = p.ABSENT_GAMES if RULE else 0
+B811_FORM_CODE = "d36596c92c6ff4fd0de1d9f9b014f926dae60b497ea9bb37bdaa192fec7387fc"   # 0x2BE0F0 on a disc of beta 81.1
 
 
 class Emu:
@@ -139,6 +143,41 @@ class StaticTests(unittest.TestCase):
         self.assertTrue(receipt["upgraded_from_legacy"])
         self.assertEqual(upgraded, self.applied)
 
+    def test_hf812_the_released_disc_reads_legacy_and_upgrades(self):
+        """A disc of beta 81 or 81.1 (version b811: the same owner without ABSENT_GAMES) becomes a fresh install of today's."""
+        from tests.mod_editor.test_b81_league_aging import _write_version
+        released = _write_version(self.retail, "b811")
+        code = p.career_layout(self.retail, "b811")[0]
+        self.assertEqual(hashlib.sha256(code).hexdigest(), B811_FORM_CODE)
+        self.assertEqual(p.status(released), "legacy" if RULE else "applied")
+        if not RULE:
+            self.assertEqual(released, self.applied)
+            return
+        upgraded, receipt = p.apply(released)
+        self.assertTrue(receipt["upgraded_from_legacy"])
+        self.assertEqual(upgraded, p.apply(self.retail)[0])
+
+    def test_the_rule_for_missed_games_can_be_switched_off(self):
+        """build_choices.ABSENT_FORM_RULE False: the code of beta 81.1, and a disc of beta 81.1 needs no update."""
+        from unittest import mock
+        from tests.mod_editor.test_b81_league_aging import _write_version
+        released = _write_version(self.retail, "b811")
+        with mock.patch.object(build_choices, "ABSENT_FORM_RULE", False):
+            self.assertEqual(hashlib.sha256(p.career_layout(self.retail)[0]).hexdigest(), B811_FORM_CODE)
+            off, receipt = p.apply(self.retail)
+            self.assertEqual((off, p.status(off), p.status(released)), (released, "applied", "applied"))
+        with mock.patch.object(build_choices, "ABSENT_FORM_RULE", True):
+            on = p.apply(self.retail)[0]
+            self.assertEqual(p.status(off), "legacy")                 # switched on again, it is an older disc
+            self.assertEqual(p.apply(off)[0], on)
+        places = [n for n, (x, y) in enumerate(zip(off, on)) if x != y]
+        low = XbeImage(on)
+        section = next(s for s in low.sections if s.start <= p.PERF_VA < s.start + s.size)
+        first = section.raw + p.PERF_VA - section.start
+        inside = [n for n in places if first <= n < first + p.PERF_SIZE]
+        self.assertTrue(inside)                                        # only the routine, the two calls into it and the checksums
+        self.assertLessEqual(len(places) - len(inside), 20 + 8)
+
     def test_everything_is_in_place(self):
         image = XbeImage(self.applied)
         code, labels, _dd = p.career_layout(self.applied)
@@ -216,9 +255,21 @@ class RoutineTests(unittest.TestCase):
             before = [bytes(r) for team in teams for r in team]
             changed = sum(a != b for a, b in zip(before, runs[0]))
             self.assertGreater(changed, len(before) // 2)
+            spared = 0
+            level = lambda record: struct.unpack_from("<I", record, 0x1C)[0] >> 30
             for i, (a, b) in enumerate(zip(*runs)):
-                if before[i][0x35] not in (0, 7):          # QB uses ANY/A rule; RB veteran form raised to 1300/400 (#47i)
+                if before[i][0x35] in (0, 7):              # QB uses ANY/A rule; RB veteran form raised to 1300/400 (#47i)
+                    continue
+                old, games = level(before[i]), emu.stats[(flat[i], 0)]
+                if games >= ABSENT or level(a) >= old - 1:
                     self.assertEqual(a, b, f"seed {seed} player {i} position {before[i][0x35]}")
+                    continue
+                spared += 1                                # hf812: he missed games, so one level down at most
+                self.assertEqual(level(b), old - 1)
+                self.assertEqual((struct.unpack_from("<I", b, 0x18)[0] >> 29) & 3, old)
+                self.assertTrue(all(x <= y for x, y in zip(a[0x36:0x52], b[0x36:0x52])))      # never below the older rule
+                self.assertTrue(all(x - y <= 3 for x, y in zip(before[i][0x36:0x52], b[0x36:0x52])))
+            self.assertGreater(spared, 20) if RULE else self.assertEqual(spared, 0)
 
     def test_running_back_veteran_form_rule_native(self):
         """Review finding 5 (#47k): native emulation of 0x2BE0F0 for veteran RBs (years pro >= 3).
@@ -246,7 +297,7 @@ class RoutineTests(unittest.TestCase):
         emu = Emu(self.applied)
         vas = emu.league([recs])[0]
         for va, (yds, _, _, _) in zip(vas, cases):
-            emu.stats[(va, 2)] = yds
+            emu.stats[(va, 2)], emu.stats[(va, 0)] = yds, 17
         emu.call(0x002BE0F0, ecx=1)
         for va, rec, (yds, want_lvl, want_sk, want_ph) in zip(vas, recs, cases):
             after = emu.record(va)
@@ -262,6 +313,33 @@ class RoutineTests(unittest.TestCase):
         remu.call(0x002BE0F0, ecx=1)
         self.assertEqual(struct.unpack_from("<I", remu.record(rvas[2]), 0x1C)[0] >> 30, 2)
 
+    def test_hf812_a_star_who_missed_games_falls_one_level_at_most(self):
+        """Player report 1/1: "I had players getting good at the start of a year and would drop off 10-15 overall points when coming
+        back." A back at level 3 or 2 who was hurt for most of the season fell to 0 (6 to 7 points besides his age)."""
+        rng = random.Random(812)
+        cases = [(old, games, yards) for old in range(4) for games in (0, 5, 13, 14, 17) for yards in (0, 399, 900, 1500)]
+        recs = []
+        for old, _games, _yards in cases:
+            rec = bytearray(synthetic_player(rng, p.POS["RB"], self.profiles))
+            struct.pack_into("<I", rec, 0x1C, struct.unpack_from("<I", rec, 0x1C)[0] & 0x3FFFFFFF | old << 30)
+            struct.pack_into("<I", rec, 0x24, struct.unpack_from("<I", rec, 0x24)[0] & ~(0x1F << 8) | 6 << 8)
+            for off in range(0x36, 0x52):
+                rec[off] = 70
+            recs.append(bytes(rec))
+        emu = Emu(self.applied)
+        vas = [va for team in emu.league([recs[k:k + 40] for k in range(0, len(recs), 40)]) for va in team]
+        for va, (_old, games, yards) in zip(vas, cases):
+            emu.stats[(va, 0)], emu.stats[(va, 2)] = games, yards
+        emu.call(0x002BE0F0, ecx=1)
+        for va, rec, (old, games, yards) in zip(vas, recs, cases):
+            after = emu.record(va)
+            level = 0 if yards < 400 else 1 if yards <= 1300 else max(2, old)
+            if games < ABSENT:
+                level = max(level, old - 1)
+            self.assertEqual(struct.unpack_from("<I", after, 0x1C)[0] >> 30, level, (old, games, yards))
+            skill = (-2, 0, 1, 2)
+            self.assertEqual(after[0x41] - rec[0x41], skill[level] - skill[old], (old, games, yards))      # break tackle
+
     def test_quarterback_rule(self):
         rng, teams = self.league(11, teams=34)
         emu = Emu(self.applied)
@@ -274,8 +352,9 @@ class RoutineTests(unittest.TestCase):
             yards, td, ints = rng.randrange(0, 5000), rng.randrange(0, 45), rng.randrange(0, 25)
             if t >= p.CLUB_TEAMS:            # not a club: a monster line that must not move the league average
                 att, yards, td, ints = 600, 6000, 60, 0
-            emu.stats.update({(va, 6): att, (va, 8): yards, (va, 9): td, (va, 10): ints})
-            line[va] = (att, yards + 20 * td - 45 * ints)
+            games = rng.choice((9, 13, 14, 17))
+            emu.stats.update({(va, 6): att, (va, 8): yards, (va, 9): td, (va, 10): ints, (va, 0): games})
+            line[va] = (att, yards + 20 * td - 45 * ints, games)
             if att >= p.QB_MIN_ATTEMPTS and t < p.CLUB_TEAMS:
                 n_sum, a_sum = n_sum + line[va][1], a_sum + att
         trunc = lambda a, b: int(a / b)
@@ -286,13 +365,15 @@ class RoutineTests(unittest.TestCase):
             after = emu.record(va)
             old = struct.unpack_from("<I", rec, 0x1C)[0] >> 30
             years = (struct.unpack_from("<I", rec, 0x24)[0] >> 8) & 31
-            att, n = line[va]
+            att, n, games = line[va]
             if att < p.QB_MIN_ATTEMPTS:
                 level = old
             else:
                 level = sum(trunc(10 * n, att) - league >= edge for edge in p.QB_LEVEL_EDGES)
                 if years > p.QB_YOUNG_MAX_YEARS:
                     level = max(level, old)
+                if games < ABSENT:
+                    level = max(level, old - 1)
             self.assertEqual(struct.unpack_from("<I", after, 0x1C)[0] >> 30, level)
             self.assertEqual((struct.unpack_from("<I", after, 0x18)[0] >> 29) & 3, old)
             self.assertEqual(after[0x36], rec[0x36])                        # speed: form never moves a QB's legs

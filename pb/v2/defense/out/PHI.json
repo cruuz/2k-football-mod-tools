@@ -903,8 +903,8 @@
     "nickel"
    ],
    "new_links": [],
-   "donor": 8,
-   "donor_name": "4 Sky",
+   "donor": 33,
+   "donor_name": "2 Man",
    "source": {
     "book": "WAS",
     "play": 24,
@@ -912,7 +912,7 @@
    },
    "rushers": 4,
    "spy_slots": [],
-   "authored_nodes": 14
+   "authored_nodes": 10
   },
   {
    "play": 19,
@@ -2015,11 +2015,11 @@
   "offense_pack": "data/playbooks/softdrink_phi_modern.2k5book",
   "offense_pack_sha256": "9d29374f702b0d0f185a7023a137d8816298136faf3c2b9e7972e7f3e636328b",
   "source_fingerprint": "aa6a90b1221871e33d602f4ad4205740b69f78a6d6b3b3ce000f7b76c78e311d",
-  "replacement_sha256": "1c4eb9d80cd99d2fa213bf37d5509cca5d2d8031c76944212e27a1aeaf8500d7",
-  "semantic_sha256": "c7b2f7542e0f88562151d1a9f064466b48a4403740fc587afe7bcb8212fe219b",
+  "replacement_sha256": "98c626e4f3a63f3397f532ac21ad3d3885dddb688a545311644f679908c33d18",
+  "semantic_sha256": "7050b497f22d1a6128e83ee47b38c97dafb77c6d121ff505a8df898c79490a42",
   "plays": 66,
   "formations": 4,
-  "nodes": 2730,
+  "nodes": 2726,
   "node_capacity": 3500,
   "formation_count": 50,
   "play_count": 270,
@@ -2031,6 +2031,6 @@
   "name_pool_capacity": 5088,
   "name_mode": 0,
   "pack": "data/playbooks/softdrink_phi_defense.2k5book",
-  "pack_sha256": "88c85900e5761c48a1dbe90d6a8344b57e58a449b5f37bae820e089afcaba049"
+  "pack_sha256": "8280f43a8fe2625b227bc1faeec9fc2c40d7ebd1cb306138ed0e39f076bf2fee"
  }
 }

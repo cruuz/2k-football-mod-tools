@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import hashlib
+import http.client
 import os
 from pathlib import Path
 import re
@@ -38,9 +39,8 @@ import time
 import uuid
 from typing import Callable, Mapping, Sequence
 import urllib.error
-import urllib.request
 
-from . import platform_compat
+from . import platform_compat, web_access
 
 ROOT = Path(__file__).resolve().parents[2]
 ProgressSink = Callable[[str, int, int], None]
@@ -202,8 +202,7 @@ def plan_update(document: Mapping[str, object], install: InstallKind, product: s
 # ------------------------------------------------------------------ download + verify
 
 def _open(url: str, timeout: float):
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    return urllib.request.urlopen(request, timeout=timeout)
+    return web_access.open_url(url, user_agent=USER_AGENT, timeout=timeout)
 
 
 def download(asset: ReleaseAsset, destination: Path, *, progress: ProgressSink | None = None,
@@ -229,8 +228,11 @@ def download(asset: ReleaseAsset, destination: Path, *, progress: ProgressSink |
                 progress(f"Downloading {asset.name}", done, asset.size)
             handle.flush()
             os.fsync(handle.fileno())
-    except (urllib.error.URLError, OSError, TimeoutError) as exc:
+    except (urllib.error.URLError, http.client.HTTPException, web_access.UnsafeAddress, OSError) as exc:
         part.unlink(missing_ok=True)
+        if web_access.certificate_problem(exc):
+            raise SelfUpdateError("The secure connection to GitHub could not be checked, so nothing was downloaded. Look at "
+                                  "your computer's clock, or a program that filters web traffic.") from exc
         raise SelfUpdateError(f"Could not download {asset.name}: {exc}") from exc
     except SelfUpdateError:
         part.unlink(missing_ok=True)

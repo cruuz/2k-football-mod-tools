@@ -37,7 +37,8 @@ ops:
  .long BASE+head-start, BASE+sentence-start, BASE+numbers-start, BASE+value-start, BASE+value-start, BASE+value-start
  .long BASE+plain-start, BASE+asked-start, BASE+choice-start, BASE+club-start
 done:
- mov word ptr [edi], 0
+ xor eax, eax
+ stosw
  lea esp, [ebp-12]
  pop edi
  pop esi
@@ -48,7 +49,48 @@ done:
 # A table: groups of +0x22C cells, one group a number: its heading, then the number of every player.  +0x230 says how many groups.
 value:                                   # number [ebp-14] (3), its heading (4), or a time alone (5): the strip needs no heading for it
  dec esi
- jnz 9f
+ jz number
+ inc esi                                 # a question: what answer [ebp-14] means (3 chosen, 4 not), see choice
+ and al, 1
+ xchg al, [ebp-14]
+ xchg ecx, eax
+choice:                                  # an answer ECX, [ebp-14] = 1 chosen, 0 not.  The coin toss says what an answer means in a text of its own
+ cmp esi, 2
+ jne 9f
+ cmp ecx, [ebx]
+ jge 9f
+ cmp ecx, [ebx-4]
+ sete al
+ cmp al, byte ptr [ebp-14]
+ jne 9f
+ imul ecx, ecx, 0x228
+ lea edx, [ebx+ecx+8]
+ mov esi, [ebx+ecx+0x228]
+ cmp byte ptr [ebp-16], 8
+ jne explained
+ test bl, bl                             # the coin toss's table, not the penalty's (nfl2k5_espn_cards._texts)
+ jns part                                # a penalty's answer: everything in one line
+ push 1
+ pop esi
+ jmp part
+explained:
+ test bl, bl
+ jns 9f
+ dec esi
+next:
+ add edx, 0x88
+part:
+ dec esi
+ js 9f
+ call gap
+ push edx
+ call copy
+ pop edx
+ jmp next
+9:
+ ret
+
+number:
  call first
  movzx ecx, byte ptr [ebp-14]
  add ecx, esi
@@ -59,9 +101,10 @@ value:                                   # number [ebp-14] (3), its heading (4),
  jl 9f                                   # more than three stand together, see numbers
  cmp byte ptr [ebx+0x48+P], 3
  jne plain_value
- imul edx, ecx, 0x88
- imul edx, [ebx-4]
- lea edx, [ebx+edx+12]
+ push eax
+ xor eax, eax
+ call place
+ pop eax
  cmp dword ptr [edx], 0x00690054         # "Time", not "Times"
  jne 1f
  cmp word ptr [edx+8], 0
@@ -72,14 +115,14 @@ value:                                   # number [ebp-14] (3), its heading (4),
  cmp dl, dh
  jne 9f
 plain_value:
- cmp al, 4
- setne al
- movzx eax, al
- jne put
+ and eax, 1                              # the number (3, 5) or its heading (4)
+ push eax
  call put
- imul edx, ecx, 0x88
- imul edx, [ebx-4]
- cmp dword ptr [ebx+edx+0x94], 0x31      # the number is "1"
+ pop eax
+ xor eax, 1
+ je 9f
+ call place
+ cmp dword ptr [edx], 0x31               # the number is "1"
  jne 9f
  cmp edi, [ebp+8]
  je 9f
@@ -104,34 +147,6 @@ first:                                   # ESI: 1 when the first group is the pl
  jne 9f
  inc esi
 9:
- ret
-
-choice:                                  # an answer [ebp-14] = 1 chosen, 0 not; row [ebp-15]
- cmp esi, 2
- jne 9b
- cmp ecx, [ebx]
- jge 9b
- cmp ecx, [ebx-4]
- sete al
- cmp al, byte ptr [ebp-14]
- jne 9b
- imul ecx, ecx, 0x228
- lea edx, [ebx+ecx+8]
- mov esi, [ebx+ecx+0x228]
-part:
- dec esi
- js 9b
- call gap
- push edx
- call copy
- pop edx
- add edx, 0x88
- jmp part
-
-sentence:
- cmp esi, 3
- mov edx, ebx
- je copy
  ret
 
 numbers:                                 # the first three numbers of player ECX, after the column that names him
@@ -208,6 +223,11 @@ season:                                  # the strip's numbers can be the season
  pop edx
  jmp copy
 
+sentence:
+ cmp esi, 3
+ mov edx, ebx
+ je copy
+ ret
 asked:                                   # words of the pop-up when it asks
  cmp esi, 2
  je field
@@ -220,12 +240,15 @@ field:
  add edx, [ebp-20]
  jmp copy
 
-put:                                     # player EAX's cell of number ECX, 0 its heading
+place:                                   # EDX the cell of player EAX, 0 the heading, in number ECX
  mov edx, ecx
  imul edx, [ebx-4]
  add eax, edx
  imul eax, eax, 0x88
  lea edx, [ebx+eax+12]
+ ret
+put:                                     # what stands there
+ call place
  cmp dword ptr [edx-8], 0
  je copy
  mov edx, [edx]
@@ -250,21 +273,19 @@ back:
  ret
 
 club:
- xor edx, edx
- push 0x40
- push edi
- mov ecx, [ebp-20]
- rel32 0xe8, 0x1C05A0
- call end
+ mov eax, 0x1C05A0
+ call name
  push 0x20
  pop eax
  stosw
 nickname:
+ mov eax, 0x1C0550
+name:
  xor edx, edx
  push 0x40
  push edi
  mov ecx, [ebp-20]
- rel32 0xe8, 0x1C0550
+ call eax
 end:
  cmp word ptr [edi], 0
  je back

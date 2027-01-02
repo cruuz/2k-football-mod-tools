@@ -4,7 +4,7 @@ Prepared by Claude.
 
 This page is for people who have never modded a game. It takes you from nothing to playing the SOFTDRINK 2K28 disc in xemu, then
 shows how to add your own roster, keep an old franchise, and where to ask for help. On
-Windows and macOS you need no terminal. On Linux and the Steam Deck you type two commands (section 1).
+Windows and macOS you need no terminal. On Linux and the Steam Deck you type a few lines (section 1).
 
 SOFTDRINK 2K28 is an unofficial fan project for ESPN NFL 2K5 (USA, original Xbox). It is not affiliated with or endorsed by the NFL,
 the NFLPA, ESPN, 2K or any team. The tools and the pack contain no game data: you bring your own disc.
@@ -29,9 +29,22 @@ the NFLPA, ESPN, 2K or any team. The tools and the pack contain no game data: yo
      the Studio's packages and needs the internet.
      macOS has no bundled disc extractor, so point the Studio at an already-extracted game folder if it asks. That works for
      Build & Share; Install SOFTDRINK 2K28 still needs an image file (see item 1).
-   - Linux and Steam Deck (Desktop Mode): extract the archive and open a terminal in the extracted folder. Type
-     `./2K5-Mod-Studio.sh --setup` once (it needs the internet), then `./2K5-Mod-Studio.sh` each time you want to open the Studio.
-     Python 3.11, 3.12 or 3.13 must be installed; Debian, Ubuntu and Mint also need the package `python3-venv`. If setup
+   - Linux and Steam Deck (Desktop Mode): open a terminal (Konsole on a Steam Deck) and type these lines, one after the other:
+
+     ```bash
+     cd ~/Downloads
+     tar -xzf "$(ls 2K5-Mod-Studio-*.tar.gz | sort -V | tail -n 1)"
+     cd "$(ls -d 2K5-Mod-Studio-*/ | sort -V | tail -n 1)"
+     ./2K5-Mod-Studio.sh --setup
+     ./2K5-Mod-Studio.sh
+     ```
+
+     The first line goes to the folder with the download. Is yours in another folder? Then put that folder there. The next two
+     unpack the newest archive and go into its folder. The setup is needed once and needs the internet. After that, go to the
+     same folder and type only the last line to open the Studio.
+     "No such file or directory" means that the terminal is not in the Studio's folder: start again with the first line.
+     Python 3.11, 3.12 or 3.13 must be installed. When your Linux needs a few system packages (a fresh Ubuntu or Mint does), the
+     setup shows the one line that installs them. If setup
      says your Python is not supported (3.14 or newer), the
      [FAQ](mod_editor/2k5_mod_studio_faq.md#linux-setup-says-my-python-version-is-not-supported) has a no-root fix.
 

@@ -27,6 +27,7 @@ docs/mod_editor/nfl2k3_nfl2k4_source_compatibility_boundary.md
 docs/nfl2k5_ratings_and_styles.md
 docs/product/PLAY_EDITOR_FINDINGS.md
 mod_editor/__init__.py
+mod_editor/math_threads.py
 mod_editor/__main__.py
 mod_editor/cli.py
 mod_editor/capabilities/registry.schema.json
@@ -184,6 +185,7 @@ packaging/nfl2k5_scorebug_template_pngs.json
 docs/mod_editor/nfl2k5_coverage_trail_capability.json
 docs/mod_editor/nfl2k5_scorebug_template_capability.json
 mod_editor/core/nfl2k5_scorebug_author.py
+mod_editor/core/build_choices.py
 mod_editor/core/build_feedback.py
 mod_editor/core/build_io.py
 mod_editor/core/build_report.py
@@ -421,6 +423,7 @@ mod_editor/core/sources.py
 mod_editor/core/uniform_sharing.py
 mod_editor/core/windows_platform.py
 mod_editor/core/update_check.py
+mod_editor/core/web_access.py
 mod_editor/data/camera_options_inspection.v1.json
 mod_editor/data/nfl2k5_crib_catalog.v1.json
 mod_editor/data/nfl2k5_equipment_chain_pins.v1.json
@@ -605,6 +608,8 @@ mod_editor/core/nfl2k5_kickoff_returns.py
 mod_editor/core/nfl2k5_modern_positions.py
 mod_editor/core/nfl2k5_overtime.py
 mod_editor/core/nfl2k5_overturn_log.py
+mod_editor/core/nfl2k5_suggested_call.py
+mod_editor/core/nfl2k5_fantasy_pool.py
 mod_editor/core/nfl2k5_playoffs14.py
 mod_editor/core/nfl2k5_position_pools.py
 # Beta 76 sd2 (ig): the finite CPU lineup iterator and the final disc-extent gate load with the Build plan
@@ -625,6 +630,7 @@ mod_editor/core/nfl2k5_history_code_b81.py
 mod_editor/core/nfl2k5_contract_college_guard.py
 mod_editor/core/nfl2k5_load_user_team_guard.py
 mod_editor/core/nfl2k5_save_list_type_guard.py
+mod_editor/core/nfl2k5_substitution_limit.py
 mod_editor/core/nfl2k5_show_block_guard.py
 mod_editor/core/nfl2k5_play_clips.py
 mod_editor/core/nfl2k5_edition_save_notes.py
@@ -700,6 +706,7 @@ mod_editor/core/nfl2k5_sim_int_tail.py
 mod_editor/core/nfl2k5_injured_reserve_screen.py
 mod_editor/core/nfl2k5_injured_reserve_screen_code.py
 mod_editor/core/nfl2k5_roster_refusals.py
+mod_editor/core/nfl2k5_playing_hurt.py
 mod_editor/core/nfl2k5_trade_slots.py
 mod_editor/core/nfl2k5_trade_slots_code.py
 mod_editor/core/nfl2k5_trade_story_guard.py
@@ -936,6 +943,7 @@ mod_editor/core/nfl2k5_new_league.py
 mod_editor/core/nfl2k5_new_league_code.py
 mod_editor/core/nfl2k5_open_catch.py
 mod_editor/core/nfl2k5_open_catch_code.py
+mod_editor/core/nfl2k5_career_starter.py
 mod_editor/core/nfl2k5_qb_break.py
 mod_editor/core/nfl2k5_qb_break_code.py
 mod_editor/core/nfl2k5_scramble_blocking.py
@@ -994,6 +1002,7 @@ mod_editor/core/nfl2k5_era_kits.py
 data/nfl2k5_era_kits_pins.json
 mod_editor/core/nfl2k5_moment_kits.py
 mod_editor/core/nfl2k5_moment_scans.py
+mod_editor/core/nfl2k5_softdrink_roster.py
 data/nfl2k5_moment_scans.json
 data/nfl2k5_moment_kits.json
 data/nfl2k5_moment_kits_pins.json
@@ -1025,6 +1034,7 @@ data/nfl2k5_kit_fixes_2026_b81.json
 data/nfl2k5_kit_fixes_2026_b81u.json
 data/nfl2k5_sideline_2026_b81u.json
 data/nfl2k5_glyph_fixes_2026_b81u.json
+data/nfl2k5_number_gaps.json
 data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_digit_jersey_0.png
 data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_digit_jersey_1.png
 data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_digit_jersey_2.png
@@ -1972,6 +1982,7 @@ mod_editor/core/nfl2k5_my_career_code.py
 mod_editor/core/nfl2k5_my_career_mode.py
 mod_editor/core/nfl2k5_my_career_mode_code.py
 mod_editor/core/nfl2k5_my_career_mode_code_b780.py
+mod_editor/core/nfl2k5_my_career_mode_code_b81.py
 mod_editor/core/nfl2k5_my_career_mode_code_b779.py
 mod_editor/core/nfl2k5_my_career_home.py
 mod_editor/core/nfl2k5_my_career_home_code.py
@@ -2017,9 +2028,11 @@ docs/mod_editor/nfl2k5_cpu_money_downs_replays.json
 docs/mod_editor/nfl2k5_cpu_decisions_modern2_sources.json
 mod_editor/core/nfl2k5_accelerated_clock.py
 mod_editor/core/nfl2k5_accelerated_clock_code.py
+mod_editor/core/nfl2k5_accelerated_clock_code_b811.py
 docs/mod_editor/nfl2k5_accelerated_clock_capability.json
 mod_editor/core/nfl2k5_weekly_prep.py
 mod_editor/core/nfl2k5_weekly_prep_code_b779.py
+mod_editor/core/nfl2k5_weekly_prep_code_b811.py
 mod_editor/core/nfl2k5_weekly_prep_code.py
 mod_editor/core/nfl2k5_weekly_prep_save.py
 docs/mod_editor/weekly_preparation.md
@@ -2367,6 +2380,7 @@ tests/mod_editor/test_nfl2k5_presentation_standalone.py
 mod_editor/core/nfl2k5_presentation_scenes.py
 mod_editor/core/nfl2k5_espn_wipes_boards.py
 mod_editor/core/nfl2k5_espn_cards.py
+mod_editor/core/nfl2k5_espn_cards_b811.py
 mod_editor/core/nfl2k5_espn_panels.py
 data/nfl2k5_espn_wipes_boards_pins.json
 data/nfl2k5_espn_wipes_boards/electricity_background1.png
@@ -4025,9 +4039,13 @@ tests/mod_editor/test_nfl2k5_period_goalposts.py
 mod_editor/core/nfl2k5_rules_patch.py
 mod_editor/core/nfl2k5_coin_defer.py
 mod_editor/core/nfl2k5_coin_defer_code_b779.py
+mod_editor/core/nfl2k5_coin_defer_code_b81.py
 mod_editor/core/nfl2k5_coin_defer_code.py
+mod_editor/core/nfl2k5_coin_toss.py
+mod_editor/core/nfl2k5_coin_toss_code.py
 mod_editor/core/nfl2k5_decided_clock.py
 mod_editor/core/nfl2k5_decided_clock_code_b779.py
+mod_editor/core/nfl2k5_decided_clock_code_b811.py
 mod_editor/core/nfl2k5_decided_clock_code.py
 mod_editor/core/nfl2k5_cpu_scrambles.py
 mod_editor/core/nfl2k5_cpu_scrambles_code.py
@@ -4219,6 +4237,7 @@ tools/nfl_normshort3_positions.py
 mod_editor/core/runtime_dependencies.py
 packaging/runtime_dependencies.py
 packaging/requirements-studio.txt
+packaging/linux_libraries.py
 packaging/posix_studio.sh
 packaging/posix_studio_setup.py
 packaging/windows/studio_bootstrap.py

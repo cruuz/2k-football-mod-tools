@@ -1230,5 +1230,51 @@ class HonoursTests(unittest.TestCase):
         self.assertEqual(hb.build(cache, inputs), self.doc)
 
 
+class SeasonStarterTests(unittest.TestCase):
+    """2027-01-02: 34 men with four or more starts were missing on 17 of these teams (tools/nfl2k5_classic_teams_starts.py)."""
+
+    # the source's name -> the name in our rows (shortened to fit, or written with its suffix)
+    WRITTEN = {"J.C. Tretter": "JC Tretter", "Odell Beckham": "Odell Beckham Jr.", "Marquez Valdes-Scantling": "Marquez Valdes-S.",
+               "Dominique Rodgers-Cromartie": "Dominique Rodgers-C.", "Byron Murphy": "Byron Murphy II", "Kenneth Walker": "Kenneth Walker III"}
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ct.ROOT / "tools"))
+        import nfl2k5_classic_teams_starts as starts
+        cls.tool, cls.data = starts, ct.Data.load()
+        cls.teams = json.loads(starts.EVIDENCE.read_text(encoding="utf-8"))["teams"]
+        cls.people = {k: v["players"] for k, v in json.loads((ct.DATA_DIR / "manifest.json").read_text(encoding="utf-8"))["teams"].items()}
+
+    def test_nobody_with_four_starts_is_missing(self):
+        self.assertEqual(set(self.teams) | {"seamen_2006"}, set(self.data.teams))
+        for key, team in self.teams.items():
+            rows = self.data.rosters[key]
+            here = {(r["jersey"], r["last"].split()[-1].lower()) for r in rows} | {(r["first"] + " " + r["last"]).lower() for r in rows}
+            for name, number, _position, _games, count in team["regulars"]:
+                written = {name.lower(), self.WRITTEN.get(name, name).lower()}
+                self.assertTrue(here & (written | {(str(number), w.split()[-1]) for w in written}), f"{key}: {name}, {count} starts")
+
+    def test_who_left_and_who_stands_first(self):
+        joined = 0
+        for key, team in self.teams.items():
+            rows, people = self.data.rosters[key], self.people[key]
+            self.assertEqual(len(team["in"]), len(team["out"]), key)
+            self.assertTrue(all(o["starts"] < self.tool.LEAST for o in team["out"]), key)
+            names = {p["source_name"] for p in people}
+            self.assertFalse(names & {o["source_name"] for o in team["out"]}, key)
+            count = {id(r): team["starts"].get(p["source_name"], [0, 0])[1] for r, p in zip(rows, people)}
+            for new in team["in"]:
+                joined += 1
+                self.assertIn(new["source_name"], names, key)
+                group = sorted((r for r in rows if r["position"] == new["row"]["position"]), key=lambda r: int(r["depth"]))
+                first = self.tool.FIRST.get(new["row"]["position"], 1)
+                self.assertGreaterEqual(min(count[id(r)] for r in group[:first]), max([count[id(r)] for r in group[first:]] or [0]), key)
+        self.assertEqual(joined, 34)
+
+    def test_a_second_run_changes_nothing(self):
+        files = {p.name: p.read_bytes() for p in ct.DATA_DIR.iterdir() if p.suffix in (".csv", ".json")}
+        self.assertEqual(self.tool.apply(files), {})
+
+
 if __name__ == "__main__":
     unittest.main()

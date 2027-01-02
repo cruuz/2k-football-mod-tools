@@ -92,14 +92,14 @@ STANDARD_SOURCES = Path(os.environ.get("NFL2K5_B81_STANDARD_SOURCES", "") or "mi
 # consistency map is now applied to the 40 best club halfbacks, and eight college labels wider than the 20-character
 # retail ceiling take their short form (University of British Columbia -> British Columbia, ...).
 RELEASE_ROSTERS = {128: ("roster-edits-b81-refresh-20261231.json",
-                         "5d8f9ef47a4fc628302dc6c7c7cae969c533d090ddd3a8ede18330568d3aeb82"),
+                         "24e45835b4983df3d919cb238a143e9afe4e0dfac03f0db2477a3cc9b964af8d"),
                    64: ("roster-edits-b81-refresh-20261231-retail-capacity-64mb.json",
-                        "ba73c3af1468a5c31ff65eaf0ed5dc9cc2461548211dd91899d54532eac438dc")}
+                        "4269c275f0298abf9c901c7485812353982b9c2071626134eb52114670020e3e")}
 # The Lite version has the rosters of December 31 (hotfix 81.1). Its document is made from the 128 MB document of that day as it
 # was before the bonus shares (the 64 MB contract import refuses shares of men the fit leaves out; Lite never had them), with
-# the same ratings; that file is not staged: NFL2K5_B81_LITE_FULL names it.
+# the same ratings and, since hotfix 81.2, the same hurry-up numbers; that file is not staged: NFL2K5_B81_LITE_FULL names it.
 LITE_FULL = ("roster-edits-b81-refresh-20261231-before-bonus.json",
-             "0cd37250934804631d88f9c3b561cdd01efb8485d541d6eae4f91557811be59b")
+             "a390c11bc132eb6f7f6f671cf06f43c109e82e0e97f9a388e40882a893cc1413")
 # (club, name) of every man who joined a club of the 128 MB version after that day: Lite does not have him.
 ONLY_IN_FULL = ()
 

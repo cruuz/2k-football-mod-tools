@@ -78,6 +78,14 @@ def failure(detected, incompatible, next_step):
     return m.ModpackError(f"Detected: {detected}\nIncompatible: {incompatible}\nNext: {next_step}")
 
 
+def _need(whole, technical):
+    """The mod file's own bytes, each part against its checksum. Somebody read only "File run expected-after SHA-256 differs" and
+    could not know which file was meant, or what to do (hotfix 81.2)."""
+    if not whole:
+        raise failure("a damaged mod file", technical,
+                      "Delete the .2k5patch file you downloaded, download it again, then start over. Your game file is fine.")
+
+
 def _stamp(stream):
     """File details of an open source: device, file ID, size, mtime and st_ctime.
 
@@ -1124,16 +1132,22 @@ class _Payload:
         self.stream, self.blob = stream, blob
         self.hash, self.count = hashlib.sha256(), 0
 
+    def _next(self, count):
+        try:
+            return self.stream.read(count)
+        except (zipfile.BadZipFile, zlib.error, EOFError) as exc:
+            _need(False, str(exc))
+
     def read(self, count):
-        data = self.stream.read(count)
-        require(len(data) == count, "Truncated file payload")
+        data = self._next(count)
+        _need(len(data) == count, "Truncated file payload")
         self.hash.update(data)
         self.count += len(data)
         return data
 
     def finish(self):
-        require(not self.stream.read(1) and self.count == self.blob["length"] and self.hash.hexdigest() == self.blob["sha256"],
-                "Payload SHA-256 or length differs")
+        _need(not self._next(1) and self.count == self.blob["length"] and self.hash.hexdigest() == self.blob["sha256"],
+              "Payload SHA-256 or length differs")
 
 
 def _reconstruct(row, source, entry, archive, source_entries=None):
@@ -1180,8 +1194,10 @@ def _reconstruct(row, source, entry, archive, source_entries=None):
             require(hashlib.sha256(old).digest() == before, "File run expected-before SHA-256 differs")
             if source_at is not None:
                 data = xc.read_at(source, source_at, length)
-            require(hashlib.sha256(data).digest() == after,
-                    "Source-copy SHA-256 differs" if source_at is not None else "File run expected-after SHA-256 differs")
+            if source_at is not None:
+                require(hashlib.sha256(data).digest() == after, "Source-copy SHA-256 differs")
+            else:
+                _need(hashlib.sha256(data).digest() == after, "File run expected-after SHA-256 differs")
             yield at, data
             cursor = at + length
         yield from copy(cursor, size)

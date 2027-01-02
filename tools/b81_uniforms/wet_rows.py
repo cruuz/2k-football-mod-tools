@@ -95,7 +95,7 @@ def rows_for(job):
 def main(packages, only=(), write=False, data=U.DATA):
     d = U.document(data); wet = {k: v for k, v in d.get('wet', {}).items() if only and k not in only}
     muds = U.mud_maps(lambda k: (Path(packages) / f'{k}.IFF').read_bytes(), d.get('mud', {}), True)
-    jobs = [(k, Path(packages) / f'{k}.IFF', (d['kits'][k], d['sheets'].get(k), None, True, d.get('widths', {}).get(k), d.get('number_place', {}).get(k), d.get('digit_shift', {}).get(k)), muds)
+    jobs = [(k, Path(packages) / f'{k}.IFF', (d['kits'][k], d['sheets'].get(k), None, True, d.get('widths', {}).get(k), d.get('number_place', {}).get(k), None), muds)      # b82: the digits' measurements are the build's, not the wet rows'
             for k in only or sorted(d['kits']) if (Path(packages) / f'{k}.IFF').is_file()]
     with ProcessPoolExecutor(int(os.environ.get('WORKERS', 4))) as pool:
         for kit, rows, most in pool.map(rows_for, jobs):

@@ -40,7 +40,7 @@ For an application-menu shortcut on a machine whose system Python already has th
 
 Extract the whole archive. In Finder, right-click **`APF-2K8-Mod-Studio.command`** and choose **Open**. If prompted for Python, install 3.11, 3.12 or 3.13 and reopen the launcher. On first use it prepares the dependencies and opens Studio. To prepare it from Terminal, run `./APF-2K8-Mod-Studio.command --setup` in the extracted folder. [Python for macOS](https://www.python.org/downloads/macos/)
 
-**Platform support.** The test suite runs on Linux, Windows and macOS with Python 3.11, 3.12 and 3.13. The release checks open the Linux GUI and the installed Windows application under Wine. The macOS suite opens the Finder launcher. Tests that require private game data report a skip when those inputs are unavailable.
+**Platform support.** The test suite runs on Linux, Windows and macOS with Python 3.11, 3.12 and 3.13. The release checks open the Linux GUI and the installed Windows application under Wine. The macOS suite starts the Studio with its `.command` file and opens the window without a visible screen. Tests that require private game data report a skip when those inputs are unavailable.
 
 The bundled `extract-xiso` extractor ships as **both** a Linux binary and a
 Windows `.exe`, built from the same vendored 2.7.1 source, so handing the app an

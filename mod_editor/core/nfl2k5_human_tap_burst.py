@@ -10,6 +10,13 @@ The successful initializer tail and native throttle call are the only hooks.
 New builds use the allocator's bounded directory-tail code reservation, leaving
 the moment-coach gap available. The earlier gap owner remains readable and
 replays without moving or rewriting its already installed code.
+
+Beta 81.2 (hf812): the ring under the player shows a tap burst too. The game draws the ring from the charge meter alone
+(0xF91C0, state +0x44), and since 81.1 that fills while A is held. Most people tap A, and a tap never touches the meter, so
+they never saw the ring. The shared form (the one Studio installs) now reads the ring through its own code: for a person's
+player inside the game's tap burst state the ring shows what is left of the burst, 0.5 seconds (a 90 Speed player's fresh tap)
+being RING_TOP of the circle, never less than the charge meter. Every tap fills it again and it runs out with the burst. It is
+a picture only: no meter, speed, timer, command or computer player changes. The form of beta 81.1 is recognised and upgraded.
 """
 from __future__ import annotations
 
@@ -23,9 +30,17 @@ from .nfl2k5_draft_ai import _Asm
 LEGACY_OWNER = "nfl2k5_human_tap_burst"
 OWNER = space.DIRECTORY_CODE_OWNER
 CODE_SIZE = 512
+RING_CONSTANTS = CODE_SIZE - 8
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16),)
 HOOKS = (("initialize", 0x30EF48, bytes.fromhex("e98331d9ff")),
          ("update", 0x30EFBB, bytes.fromhex("e8d01fedff")))
+# hf812: fld [eax+0x44]; fmul [255.0] (EAX = the player's state block, EDI = the player) -> ST0 = the ring, 0..255
+RING_HOOK = ("ring", 0xF91C0, bytes.fromhex("d94044d80d94414e00"))
+RING_GUARD = (0xF91AF, 0x26, "d1d9f66f4a5c587e72febe875999bbdc2d96fee68f1c1763b8aabb8d7f36e490")
+RING_TOP = 0.75                     # a burst never looks like a full charge (1.0); the same cap as the held ring of 81.1
+RING_SECONDS = 0.5                  # the longest burst of the curve above
+TAP_BURST_STATE = 0x531914          # the state whose initializer and update are the two hooks
+ABILITIES_OWNER = "nfl2k5_abilities_runtime"
 GUARDS = ((0x30ED50, 0x440, "81db1fe74bc32c4884f4f34c4a1ca9e1553fc565000e69342e9b20acbaff8e0c"),
           (0x50CB54, 0x34, "7cdb3a90fc9948f3f9db5ab3f3b31885bd0323d596bb312e441f2415f4bbe275"))
 # Authored x87 calculator: ECX=raw Speed, ST0=native condition curve.
@@ -39,7 +54,9 @@ CALCULATOR = bytes.fromhex(
 )
 
 
-def code_for(base, *, shared=False):
+def code_for(base, *, shared=False, ring=None):
+    """``ring`` None: the current form of each kind (the shared code has it, the historical human-only code never had)."""
+    ring = shared if ring is None else ring
     a=_Asm(base)
     a.label('initialize')
     a.b('9c6089cf31d2') # flags/registers; entity=ECX; initial
@@ -92,14 +109,45 @@ def code_for(base, *, shared=False):
     a.b('c3')
     a.label('calculate')
     a.b(CALCULATOR.hex())
+    if ring:
+        a.label('ring')
+        a.b('d94044')                                   # fld [eax+0x44]: the charge meter, as the game
+        a.b('817804' + struct.pack('<I', TAP_BURST_STATE).hex())   # cmp [eax+4], the tap burst state
+        a.j8('75', 'ring_done')
+        a.b('508b470c83380358')                         # push eax; mov eax,[edi+0xC]; cmp dword [eax],3; pop eax
+        a.j8('77', 'ring_done')                         # the computer's (-1)
+        a.b('d980d8000000d86008')                       # seconds left = [state+0xD8] - [state+8]
+        a.b('d80d' + struct.pack('<I', base + RING_CONSTANTS).hex())        # of RING_TOP
+        a.b('d815' + struct.pack('<I', base + RING_CONSTANTS + 4).hex() + 'dfe09e')
+        a.j8('76', 'ring_most')
+        a.b('ddd8d905' + struct.pack('<I', base + RING_CONSTANTS + 4).hex())
+        a.label('ring_most')
+        a.b('d8d1dfe09e')                               # the larger of the two (an unordered value keeps the meter)
+        a.j8('76', 'ring_meter')
+        a.b('d9c9')
+        a.label('ring_meter')
+        a.b('ddd8')
+        a.label('ring_done')
+        a.b('d80d94414e00c3')                           # fmul [255.0]; ret
     code=a.assemble()
+    if ring:
+        space._require(len(code) <= RING_CONSTANTS, "the ring code reaches its constants")
+        code = code.ljust(RING_CONSTANTS, b'\xcc') + struct.pack('<2f', RING_TOP / RING_SECONDS, RING_TOP)
     space._require(len(code)<=CODE_SIZE, "human tap code exceeds reservation")
     return code.ljust(CODE_SIZE,b'\xcc'),{k:base+v for k,v in a.labels.items()},len(code)
 
 
 def sites(labels):
-    return [(name, va, before, before[:1] + struct.pack("<i", labels[name] - va - 5))
+    rows = [(name, va, before, before[:1] + struct.pack("<i", labels[name] - va - 5))
             for name, va, before in HOOKS]
+    if "ring" in labels:
+        name, va, before = RING_HOOK
+        rows.append((name, va, before, b"\xe8" + struct.pack("<i", labels[name] - va - 5) + b"\x90" * (len(before) - 5)))
+    return rows
+
+
+#: every form ever released: the historical human-only code, the shared code up to beta 81.1, and the current one with the ring
+FORMS = ((False, False), (True, False), (True, True))
 
 
 def _inspect(payload):
@@ -111,19 +159,17 @@ def _inspect(payload):
         space._require(len(rows) == 1 and (rows[0]["kind"], rows[0]["size"], rows[0]["align"])
                        == ("code", CODE_SIZE, 16), "foreign human tap allocation")
         a = rows[0]
-        code, labels, _ = code_for(a["va"])
         actual = image.read(a["va"], CODE_SIZE)
-        shared_code, shared_labels, _ = code_for(a["va"], shared=True)
-        space._require(actual in (code, shared_code, b"\xcc" * CODE_SIZE), "foreign human tap owner code")
-        state = "applied" if actual in (code, shared_code) else "retail"
-        if actual == shared_code:
-            labels = shared_labels
-    for name, va, before in HOOKS:
-        expected = before if state == "retail" else next(r[3] for r in sites(labels) if r[0] == name)
-        space._require(image.read(va, len(before)) == expected, "foreign or partial human tap hook")
-    for va, size, digest in GUARDS:
+        forms = [code_for(a["va"], shared=shared, ring=ring)[:2] for shared, ring in FORMS]
+        space._require(actual == b"\xcc" * CODE_SIZE or any(actual == code for code, _ in forms), "foreign human tap owner code")
+        labels = next((found for code, found in forms if actual == code), None)
+        state = "applied" if labels is not None else "retail"
+    installed = {name: after for name, _, _, after in sites(labels)} if state == "applied" else {}
+    for name, va, before in (*HOOKS, RING_HOOK):
+        space._require(image.read(va, len(before)) == installed.get(name, before), "foreign or partial human tap hook")
+    for va, size, digest in (*GUARDS, RING_GUARD):
         data = bytearray(image.read(va, size))
-        for _, hook, before in HOOKS:
+        for _, hook, before in (*HOOKS, RING_HOOK):
             if va <= hook and hook + len(before) <= va + size:
                 data[hook-va:hook-va+len(before)] = before
         space._require(hashlib.sha256(data).hexdigest() == digest, "foreign human tap dependency")
@@ -152,9 +198,14 @@ def reservations(payload):
         return []
     out = [r for r in space.reservations(payload) if r["owner"] in (OWNER, LEGACY_OWNER)]
     owner = out[0]["owner"]
-    return out + [dict(owner=owner, start=hex(va), end=hex(va+len(before)), size=len(before),
-                       basis="human ordinary tap " + name + "; pinned native site")
-                  for name, va, before in HOOKS]
+    rows = [dict(owner=owner, start=hex(va), end=hex(va+len(before)), size=len(before),
+                 basis="human ordinary tap " + name + "; pinned native site")
+            for name, va, before in HOOKS]
+    name, va, before = RING_HOOK
+    if XbeImage(payload).read(va, len(before)) != before:      # the abilities writer is its public owner, like the two above
+        rows.append(dict(owner=ABILITIES_OWNER, start=hex(va), end=hex(va+len(before)), size=len(before),
+                         basis="the ring of a tap burst; pinned native site"))
+    return out + rows
 
 
 def apply(payload):
@@ -185,11 +236,12 @@ def apply(payload):
 
 
 def apply_shared(payload):
-    """Upgrade only a verified sp2 owner to the same curve for CPU commands.
+    """Upgrade only a verified sp2 owner to the same curve for CPU commands, with the ring (hf812).
 
     The native AI chooses when to request command 22. Never synthesize a tap
     from throttle, position, a frame clock, or the burst state's held-input bit.
-    This reuses the complete existing 512-byte allocation and the two hooks.
+    This reuses the complete existing 512-byte allocation, the two hooks and
+    the game's read of the ring.
     """
     space._require(status(payload) == "applied", "verified sp2 is required")
     a = next(r for r in space.layout(payload)["allocations"] if r["owner"] in (OWNER, LEGACY_OWNER))

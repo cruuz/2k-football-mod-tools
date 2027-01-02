@@ -328,6 +328,11 @@ def generate(spec_path: Path, inputs: Path, retail: Path, out: Path) -> dict:
         manifest["sources"]["nflverse"]["files"]["games.csv"] = sha((Path(inputs) / "games.csv").read_bytes())
         manifest["sources"]["nflverse"]["games_url"] = "https://github.com/nflverse/nfldata/blob/master/data/games.csv"
         files["manifest.json"] = (m2.compact_json(manifest) + "\n").encode()
+    # nobody with four or more starts that season is missing; the looks follow their rows (tools/nfl2k5_classic_teams_starts.py)
+    import nfl2k5_classic_teams_starts as starts
+    looks = (out if (out / "appearance.json").is_file() else OUT) / "appearance.json"
+    finished = starts.apply({**files, "appearance.json": looks.read_bytes()})
+    files.update({name: data for name, data in finished.items() if name != "appearance.json"})
     out.mkdir(parents=True, exist_ok=True)
     for name, data in files.items():
         (out / name).write_bytes(data)

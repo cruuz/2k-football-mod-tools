@@ -22,6 +22,14 @@ retail binding; the cave only puts back the file's zero offsets if a scaled bind
 the retail binder; the kerning binder rewrites its own U offset on every bind). With an empty table nothing is
 installed and the executable keeps its retail bytes.
 
+b82 (number centring): the centre routine of the number kerning owner may show a two-digit number's wider digit on M (with
+U scale 4 r) and leave L or R unbound. So the cave now rewrites every cell the selector showed (L, M and R; a cell whose
+material is hidden, bit 0 of +8, was not bound for this number and is left alone) and scales what the binder bound instead
+of overwriting it: U scale Su' = Su / S, U offset ou' = ou + Su * A_cell (1 - 1/S) / 4 (the layout scaled by S about the
+body's centre line for any binding; with Su = 4 it is the earlier transform). The table keeps its size and layout; its U
+words now hold 1/S and A_cell (1 - 1/S) / 4. The earlier revision (b776-ns1 .. v0.10.1) is read as "previous" and
+upgraded in place (same allocation, same address).
+
 Limit (PROVED OFFLINE on the hi_body decals): the back number decal is only ~1.10 texture heights tall at the retail
 V scale (the front 1.28), and the retail glyphs already fill it, so a clean enlargement tops out near S = 1.08-1.10 on
 the back (wide tens digits touch the decal's outer bottom corner first); the 2026 photos' ~1.33x needs larger shared
@@ -115,24 +123,37 @@ def anchor_v(scale: float) -> float:
     return min(ANCHOR_V, GLYPH_TOP + (GLYPH_TOP - DECAL_TOP) / (scale - 1.0))
 
 
-def transform(scale: float, cell: int, kern: float = 0.0) -> tuple[float, float, float, float]:
-    """(U scale, V scale, U offset, V offset) the cave writes for ``cell`` (0 L, 1 M, 2 R), as float32 values."""
+def transform(scale: float, cell: int, kern: float = 0.0, bound_scale: float = 4.0) -> tuple[float, float, float, float]:
+    """(U scale, V scale, U offset, V offset) the cave leaves for ``cell`` (0 L, 1 M, 2 R) that the binder bound with U scale
+    ``bound_scale`` and U offset ``kern``, as float32 values (the x87 arithmetic of the cave, rounded where it stores)."""
+    def r(x):
+        return struct.unpack("<f", _f32(x))[0]
+    su, cell_word = r(bound_scale), r(ANCHOR_U[cell] * (1 - 1 / scale) / 4)
+    return r(su * r(1 / scale)), r(2 / scale), r(su * cell_word + r(kern)), r(anchor_v(scale) * (1 - 1 / scale))
+
+
+def transform_previous(scale: float, cell: int, kern: float = 0.0) -> tuple[float, float, float, float]:
+    """What the earlier revision (up to v0.10.1) wrote: U scale 4/S whatever was bound, U offset A (1 - 1/S) + the bound offset."""
     def r(x):
         return struct.unpack("<f", _f32(x))[0]
     c = r(ANCHOR_U[cell] * (1 - 1 / scale))
     return r(4 / scale), r(2 / scale), r(c + kern) if kern else c, r(anchor_v(scale) * (1 - 1 / scale))
 
 
-def _entry(kit: str, scale: float) -> bytes:
+def _entry(kit: str, scale: float, previous: bool = False) -> bytes:
     name = (kit[:2] + kit[2].lower() + kit[3] + ".").encode("utf-16le")
-    su, sv, _c, ov = transform(scale, 1)
-    cells = [transform(scale, cell)[2] for cell in range(3)]
+    if previous:
+        su, sv, _c, ov = transform_previous(scale, 1)
+        cells = [transform_previous(scale, cell)[2] for cell in range(3)]
+    else:
+        su, sv, ov = 1 / scale, 2 / scale, anchor_v(scale) * (1 - 1 / scale)
+        cells = [ANCHOR_U[cell] * (1 - 1 / scale) / 4 for cell in range(3)]
     return name + b"\0\0" + _f32(su) + _f32(sv) + _f32(ov) + b"".join(_f32(c) for c in cells)
 
 
-def table_bytes(scales: Mapping[str, float]) -> bytes:
+def table_bytes(scales: Mapping[str, float], previous: bool = False) -> bytes:
     rows = normalize(scales)
-    return struct.pack("<I", len(rows)) + b"".join(_entry(k, s) for k, s in rows.items())
+    return struct.pack("<I", len(rows)) + b"".join(_entry(k, s, previous) for k, s in rows.items())
 
 
 def read_table(blob: bytes) -> dict[str, float]:
@@ -153,6 +174,106 @@ def read_table(blob: bytes) -> dict[str, float]:
 # ------------------------------------------------------------------------------------------------ the cave
 
 def code_for(code_va: int, scales: Mapping[str, float]) -> bytes:
+    from .nfl2k5_draft_ai import _Asm
+    rows = normalize(scales)
+    _require(rows, "an empty table installs nothing")
+    table = code_va + TABLE_OFFSET
+    a = _Asm(code_va)
+    a.b("60")                                            # pushad
+    a.b("83fe01")                                        # cmp esi, 1          texture slot (0 HOME, 1 AWAY)
+    a.j32("0f87", "done")
+    a.b("8b45f0")                                        # mov eax, [ebp-0x10] jersey style
+    a.b("83e007")                                        # and eax, 7
+    a.b("8b0c85" + struct.pack("<I", ROW_TABLE_VA).hex())  # mov ecx, [eax*4 + rows]
+    a.b("85c9")                                          # test ecx, ecx
+    a.j8("74", "row_ok")
+    a.b("83f90b")                                        # cmp ecx, 11
+    a.j32("0f85", "done")
+    a.label("row_ok")
+    a.b("8b5508")                                        # mov edx, [ebp+8]    LOD
+    a.b("83fa03")                                        # cmp edx, 3
+    a.j32("0f87", "done")
+    a.b("c1e104")                                        # shl ecx, 4
+    a.b("8d1452")                                        # lea edx, [edx+edx*2]
+    a.b("8d8c11" + struct.pack("<I", MATS_VA).hex())     # lea ecx, [ecx+edx+mats]  cell bytes L, M, R
+    a.b("8bd6")                                          # mov edx, esi
+    a.b("c1e205")                                        # shl edx, 5
+    a.b("81c2" + struct.pack("<I", KIT_NAMES_VA).hex())  # add edx, names       the slot's mounted kit name
+    a.b("bb" + struct.pack("<I", table + 4).hex())       # mov ebx, first entry
+    a.b("8b05" + struct.pack("<I", table).hex())         # mov eax, [count]
+    a.label("next")
+    a.b("48")                                            # dec eax
+    a.j8("78", "other")                                  # js other
+    a.b("8b32")                                          # mov esi, [edx]
+    a.b("3b33")                                          # cmp esi, [ebx]
+    a.j8("75", "skip")
+    a.b("8b7204")                                        # mov esi, [edx+4]
+    a.b("3b7304")                                        # cmp esi, [ebx+4]
+    a.j8("75", "skip")
+    a.b("668b7208")                                      # mov si, [edx+8]
+    a.b("663b7308")                                      # cmp si, [ebx+8]
+    a.j8("74", "found")
+    a.label("skip")
+    a.b("83c3" + f"{ENTRY_SIZE:02x}")                    # add ebx, ENTRY_SIZE
+    a.j8("eb", "next")
+    a.label("other")
+    a.b("33db")                                          # xor ebx, ebx        not listed
+    a.label("found")
+    a.b("33d2")                                          # xor edx, edx        L, then M, then R: every cell the selector showed
+    a.j32("e8", "cell")
+    a.b("42")                                            # inc edx
+    a.j32("e8", "cell")
+    a.b("42")                                            # inc edx
+    a.j32("e8", "cell")
+    a.label("done")
+    a.b("61")                                            # popad
+    a.b("8bc6")                                          # mov eax, esi        (the displaced retail pair)
+    a.call(ROUTE_VA)                                     # call 0x8E840
+    a.jmp_abs(RESUME_VA)
+    a.label("cell")                                      # edx cell, ecx cell bytes, ebx entry or 0, edi model
+    a.b("0fb60411")                                      # movzx eax, byte [ecx+edx]
+    a.b("3b471c")                                        # cmp eax, [edi+0x1C] material count
+    a.j8("73", "ret")                                    # jae ret             (0xFF and out of range: unbound)
+    a.b("c1e007")                                        # shl eax, 7
+    a.b("034720")                                        # add eax, [edi+0x20] the material
+    a.b("f6400801")                                      # test byte [eax+8], 1
+    a.j8("75", "ret")                                    # jnz ret             hidden: not bound for this number
+    a.b("85db")                                          # test ebx, ebx
+    a.j8("74", "reset")
+    a.b("8b7310"); a.b("897024")                         # V scale
+    a.b("8b7314"); a.b("89702c")                         # V offset
+    a.b("d94020")                                        # fld dword [eax+0x20]     U scale as bound (4, or 4 r on M)
+    a.b("d9c0")                                          # fld st0
+    a.b("d84b0c")                                        # fmul dword [ebx+0xC]     1/S
+    a.b("d95820")                                        # fstp dword [eax+0x20]
+    a.b("d84c9318")                                      # fmul dword [ebx+edx*4+0x18]   A_cell (1 - 1/S) / 4
+    a.b("803d" + struct.pack("<I", BINDER_VA).hex() + f"{KERNING_BINDER_BYTE:02x}")  # cmp byte [binder], 0x33
+    a.j8("75", "plain")
+    a.b("d84028")                                        # fadd dword [eax+0x28]    the offset the kerning binder just wrote
+    a.label("plain")
+    a.b("d95828")                                        # fstp dword [eax+0x28]
+    a.b("c3")
+    a.label("reset")                                     # another kit: the file's zero offsets, only if moved
+    a.b("f7402cffffff7f")                                # test dword [eax+0x2C], 0x7FFFFFFF
+    a.j8("74", "u")
+    a.b("c7402c00000000")                                # mov dword [eax+0x2C], 0
+    a.label("u")
+    a.b("803d" + struct.pack("<I", BINDER_VA).hex() + f"{KERNING_BINDER_BYTE:02x}")
+    a.j8("74", "ret")                                    # the kerning binder owns the U offset
+    a.b("f74028ffffff7f")                                # test dword [eax+0x28], 0x7FFFFFFF
+    a.j8("74", "ret")
+    a.b("c7402800000000")                                # mov dword [eax+0x28], 0
+    a.label("ret")
+    a.b("c3")
+    code = bytearray(a.assemble())
+    _require(len(code) <= TABLE_OFFSET, "the number-scale cave outgrew its code budget")
+    code += b"\xcc" * (TABLE_OFFSET - len(code)) + table_bytes(rows)
+    _require(len(code) <= CODE_SIZE, "the number-scale table outgrew the owner")
+    return bytes(code).ljust(CODE_SIZE, b"\xcc")
+
+
+def code_for_previous(code_va: int, scales: Mapping[str, float]) -> bytes:
+    """FROZEN: the cave b776-ns1 .. v0.10.1 installed (read as "previous", upgraded in place by ``apply``)."""
     from .nfl2k5_draft_ai import _Asm
     rows = normalize(scales)
     _require(rows, "an empty table installs nothing")
@@ -252,7 +373,7 @@ def code_for(code_va: int, scales: Mapping[str, float]) -> bytes:
     a.b("c3")
     code = bytearray(a.assemble())
     _require(len(code) <= TABLE_OFFSET, "the number-scale cave outgrew its code budget")
-    code += b"\xcc" * (TABLE_OFFSET - len(code)) + table_bytes(rows)
+    code += b"\xcc" * (TABLE_OFFSET - len(code)) + table_bytes(rows, previous=True)
     _require(len(code) <= CODE_SIZE, "the number-scale table outgrew the owner")
     return bytes(code).ljust(CODE_SIZE, b"\xcc")
 
@@ -309,14 +430,15 @@ def _state(payload: bytes) -> tuple[str, dict | None, dict]:
         _guards(payload, False)
         return "retail", found, {}
     scales = read_table(blob)
-    _require(blob == code_for(found["va"], scales), "foreign number-scale code")
+    state = "applied" if blob == code_for(found["va"], scales) else "previous" if blob == code_for_previous(found["va"], scales) else None
+    _require(state is not None, "foreign number-scale code")
     _require(rdata.status(payload, sites(found["va"])) == "applied", "mixed number-scale hook")
     _guards(payload, True)
-    return "applied", found, scales
+    return state, found, scales
 
 
 def status(payload: bytes) -> str:
-    """retail / applied / foreign for default.xbe."""
+    """retail / applied / previous (the cave up to v0.10.1; ``apply`` upgrades it in place) / foreign for default.xbe."""
     try:
         return _state(payload)[0]
     except (ValueError, IndexError, KeyError, TypeError, struct.error, OverflowError, UnicodeError):
@@ -353,6 +475,15 @@ def apply(payload: bytes, scales: Mapping[str, float]) -> tuple[bytes, Mapping[s
     if state == "applied":
         _require(installed == wanted, "the executable carries another number-scale table; rebuild from the original")
         return payload, {**common, "status": "applied", "already_applied": True, "changed_bytes": 0, "edits": []}
+    if state == "previous":                                # b82: the same table, the centring-aware cave, in place
+        _require(installed == wanted, "the executable carries another number-scale table; rebuild from the original")
+        result, code_receipt = space.install_code(payload, OWNER, code_for(found["va"], wanted),
+                                                  previous=code_for_previous(found["va"], wanted))
+        _require(status(result) == "applied" and read_settings(result)["scales"] == wanted, "number-scale upgrade failed")
+        return result, {**common, "status": "applied", "already_applied": False, "upgraded_from_previous": True,
+                        "code_install": code_receipt, "code_va": hex(found["va"]), "code_end": hex(found["va"] + CODE_SIZE),
+                        "hook_va": hex(HOOK_VA), "changed_bytes": sum(a != b for a, b in zip(payload, result)),
+                        "before_sha256": _sha(payload), "after_sha256": _sha(result)}
     before = payload
     if found is None:
         if space.status(payload) == "retail":
@@ -373,5 +504,5 @@ def apply(payload: bytes, scales: Mapping[str, float]) -> tuple[bytes, Mapping[s
 
 
 __all__ = ["OWNER", "REQUESTS", "BUILD_KEY", "BUILD_CAPTION", "HELP_TEXT", "TeamNumberScaleError", "normalize",
-           "transform", "anchor_v", "code_for", "sites", "table_bytes", "read_table", "status", "read_settings",
-           "reservations", "apply"]
+           "transform", "transform_previous", "anchor_v", "code_for", "code_for_previous", "sites", "table_bytes",
+           "read_table", "status", "read_settings", "reservations", "apply"]

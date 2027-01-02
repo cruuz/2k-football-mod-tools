@@ -14,7 +14,7 @@
 .text
 .global entry, mode_text, title_text, attach, copy, reset, assign, automatic, team_reset
 .global manual, transfer, generation, draft, sim, navigation, cpu_management
-.global camera, camera_focus, screen_dispatch, load_complete, save_read, save_write
+.global screen_dispatch, load_complete, save_read, save_write
 .global front_office, gameplan, enabled, primary, resolve_team, rebind, inject
 .global settle, hash_bytes, check_state, journal_name, overwrite_guard, code_end
 
@@ -393,6 +393,15 @@ confirm_done:
 copy:
  pushfd
  pushad
+.ifdef MYCAREER_INLINE
+ cmp edx,0xb30c4c
+ jne copy_second
+ xor eax,eax
+ mov DWORD PTR [state+2564],eax
+ mov DWORD PTR [state+2568],eax
+ jmp copy_valid
+copy_second:
+.else
  cmp edx, 0xb30c4c
  jne copy_second
  mov DWORD PTR [state+2564], 0
@@ -400,6 +409,7 @@ copy:
 copy_second:
  cmp edx, 0xb30c4c
  je copy_valid
+.endif
  cmp edx, 0xb321a0
  jne copy_done
 copy_valid:
@@ -433,6 +443,193 @@ copy_done:
  * identity. 128 nodes bounds cycles; malformed lists detach, never guess.
  * CPU blocks retain their native callback and mode. Only changed ownership
  * clears the five transient input words, so a held QB button survives a frame. */
+.ifdef MYCAREER_INLINE
+/* b81.2 careercam: the same steps as the other form below, written shorter. The room that gives holds the camera's aim on
+ * offense (mode_camera_aim, mode_camera_hand); everything behind stays at its released address. */
+rebind:
+ pushfd
+ pushad
+ xor eax,eax
+ mov DWORD PTR [state+2568],eax
+ mov DWORD PTR [state+2640],eax
+ call enabled
+ jz bind_done
+ call primary
+ xor ebp,ebp
+ test eax,eax
+ jz bind_start
+ mov ebp,DWORD PTR [state+2564]
+bind_start:
+ mov esi,DWORD PTR [0xe60268]
+ xor edi,edi
+ mov ebx,128
+bind_loop:
+ test esi,esi
+ jz bind_complete
+ dec ebx
+ js bind_bad
+ mov edx,DWORD PTR [esi+0xc]
+ test edx,edx
+ jnz bind_controller
+ cmp DWORD PTR [esi+0x48],edx
+ jne bind_next
+bind_controller:
+ lea eax,[edx-0xbd8210]         /* one of the 128 controller blocks of 36 bytes, or the list is not to be trusted */
+ push edx
+ xor edx,edx
+ push 36
+ pop ecx
+ div ecx
+ test edx,edx
+ pop edx
+ jnz bind_bad
+ cmp eax,127
+ ja bind_bad
+ mov eax,DWORD PTR [state+2640]
+ mov DWORD PTR [state+2800+eax*4],edx
+ inc DWORD PTR [state+2640]
+ xor ecx,ecx
+ cmp DWORD PTR [esi+0x48],ecx
+ jne bind_cpu
+ test ebp,ebp
+ jz bind_cpu
+ cmp ebp,DWORD PTR [esi+0x3c]
+ jne bind_cpu
+ test edi,edi
+ jnz bind_bad
+ mov edi,esi
+bind_cpu:
+ /* Supersim keeps native membership visible while delaying input ownership
+  * until the complete settled pre-snap frame has finished. */
+ cmp DWORD PTR [state+2708],ecx
+ jne bind_detach
+ cmp esi,DWORD PTR [state+2584]
+ jne bind_detach
+ cmp edi,esi
+ jne bind_detach
+ mov eax,DWORD PTR [state+32]
+ cmp DWORD PTR [edx],eax
+ je bind_next
+bind_detach:
+ or eax,-1
+ cmp DWORD PTR [edx],eax
+ je bind_next
+ mov DWORD PTR [edx],eax
+ mov DWORD PTR [esi+0x44],ecx
+ mov DWORD PTR [edx+0x10],ecx
+ mov DWORD PTR [edx+0x14],ecx
+ mov DWORD PTR [edx+0x18],ecx
+ mov DWORD PTR [edx+0x1c],ecx
+ mov DWORD PTR [edx+0x20],ecx
+bind_next:
+ mov esi,DWORD PTR [esi+0x30]
+ jmp bind_loop
+bind_bad:
+ mov ecx,OFFSET FLAT:state+2564
+ xor edi,edi
+ mov DWORD PTR [ecx],edi
+ mov DWORD PTR [ecx+2576-2564],4
+ mov DWORD PTR [ecx+2584-2564],edi
+ /* Clear only controller blocks actually reached and validated above. */
+ mov ecx,DWORD PTR [ecx+2640-2564]
+ jecxz bind_complete
+bind_all_cpu:
+ mov edx,DWORD PTR [state+2800+ecx*4-4]
+ mov DWORD PTR [edx],-1
+ loop bind_all_cpu
+bind_complete:
+ mov DWORD PTR [state+2568],edi
+ cmp DWORD PTR [state+2708],0
+bind_hold:
+ je 1f
+ xor edi,edi
+1:
+ mov DWORD PTR [state+2584],edi
+ mov eax,DWORD PTR [state+32]
+ imul ecx,eax,24
+ add ecx,0xbe4d60
+ mov DWORD PTR [ecx],edi
+ mov DWORD PTR [ecx+4],edi
+ mov DWORD PTR [ecx+8],edi
+ mov DWORD PTR [ecx+12],edi
+ xor edx,edx
+ mov ecx,0xe5fc50
+ mov DWORD PTR [ecx],edx
+ mov DWORD PTR [ecx+0x40],edx
+ test edi,edi
+ jz bind_done
+ mov edx,DWORD PTR [edi+0xc]
+ cmp DWORD PTR [edx],eax
+ je bind_registered
+ mov DWORD PTR [edx],eax
+ /* Native assignment also refreshes this port's input-mode mapping. */
+ mov ecx,edx
+ mov edx,DWORD PTR [ecx+4]
+ call 0x1565f0
+ mov ecx,edi
+ call 0x7d550
+bind_registered:
+ mov DWORD PTR [edi+0x44],0x40000000
+ /* Remember participation for this fixture, not a possession-team pointer. */
+ call fixture_key
+ mov DWORD PTR [state+2572],eax
+bind_done:
+ popad
+ popfd
+ ret
+/* b81.2: MyPlayer's team snaps the ball (pass, run). EDX = his place. The solver's caller (0xA5930) hands it a copy of the
+ * ball's place from its own stack, so the point to aim at can be moved there.
+ * Before the snap 2004 frames the ball; that shows 10 meters to each side. A man who stands wider is not in the picture:
+ * the aim then goes along, 9 meters inside of him. For a wide receiver that is near the middle between him and the ball,
+ * and he, the ball, the quarterback and the whole line are in the picture (exactly halfway cut the far tackle off).
+ * Everybody else keeps the 2004 picture to the byte. state+2752 = where the aim is, seen from him. */
+mode_camera_aim:
+ je mode_camera_hand            /* the ball is live */
+ push esi
+ mov esi,edx
+ mov DWORD PTR [state+2752],ecx /* 0 */
+ mov ecx,DWORD PTR [esp+20]
+ fld DWORD PTR [esi]
+ fsub DWORD PTR [ecx]
+ push eax
+ fistp DWORD PTR [esp]
+ pop eax
+ cdq
+ xor eax,edx
+ sub eax,edx
+ cmp eax,1000
+ jbe 1f
+ sub eax,900
+ xor eax,edx
+ sub eax,edx
+ push eax
+ fild DWORD PTR [esp]
+ pop eax
+ fadd DWORD PTR [ecx]
+ fst DWORD PTR [ecx]
+ fsub DWORD PTR [esi]
+ fstp DWORD PTR [state+2752]
+1: pop esi
+ jmp camera_solve
+/* From the snap on the aim is MyPlayer; what was left between them goes away by a twentieth each frame, so the camera
+ * sets off gently. */
+mode_camera_hand:
+ mov ecx,DWORD PTR [esp+16]
+ mov eax,DWORD PTR [edx+4]
+ mov DWORD PTR [ecx+4],eax
+ mov eax,DWORD PTR [edx+8]
+ mov DWORD PTR [ecx+8],eax
+ fld DWORD PTR [state+2752]
+ fmul DWORD PTR [0x4e7418]      /* 0.95 */
+ fst DWORD PTR [state+2752]
+ fadd DWORD PTR [edx]
+ fstp DWORD PTR [ecx]
+ cmp BYTE PTR [0xe602bc],3      /* a field goal keeps the ball's speed: the camera goes with the kick, as released */
+ je camera_solve
+ jmp camera_speed
+bind_room:
+ .fill 585-(.-copy),1,0xcc
+.else
 rebind:
  pushfd
  pushad
@@ -574,6 +771,8 @@ bind_done:
  popad
  popfd
  ret
+
+.endif
 
 attach:
  call rebind
@@ -756,8 +955,12 @@ cpu_no:
 cpu_retail:
  mov eax, 0xc4ca0
  call eax
+.ifdef MYCAREER_INLINE
+ jmp 0xc4d55                   /* one byte for the camera behind it */
+.else
  push 0xc4d55
  ret
+.endif
 
 .macro gm_launcher name, resume
 \name:
@@ -813,6 +1016,66 @@ screen_retail:
  ret
 .endif
 
+.ifdef MYCAREER_INLINE
+/* The camera hooks of the in-game mode: this block holds the subject, tools/mycareer_mode/runtime.S the others. */
+focus_begin:
+.global mode_camera_focus
+mode_camera_focus:
+ /* The camera solver's call (0xA5947): [esp+8] the point it frames, [esp+12] that point's speed, ECX the view, EDX the
+  * camera row. 2004 frames the ball.
+  * The team that snaps: MyPlayer's place and his own speed while the ball is live (on a field goal the ball's speed, as
+  * released); its line-up keeps the 2004 picture unless he stands outside it (mode_camera_aim).
+  * The other team, and both teams on a kickoff, a punt and a free kick (play kinds 2, 6, 1), b81.2: his place from the
+  * line-up on, so a deep or wide man is in the picture before the snap and nothing has to catch up after it; and his own
+  * speed. The solver aims 0.4 seconds ahead to make up for its own lag; with the ball's speed it aimed past him.
+  * After the whistle the ball again. First Person Football (camera 6) keeps the player's own eyes. */
+ push ecx
+ push edx
+ cmp BYTE PTR [0xb665f0],6
+ je camera_solve
+ call mode_camera_me
+ jz camera_solve
+ mov ecx,DWORD PTR [eax+0x38]
+ sub ecx,DWORD PTR [0xe60288]   /* the team that snapped (0xE60280 changes at a turnover): 0 = his */
+ mov edx,DWORD PTR [eax+0x18]
+ test edx,edx
+ jz camera_solve
+ add edx,0x30
+ mov al,BYTE PTR [0xe602bc]
+ sub al,3
+ cmp al,3                       /* field goal, pass, run */
+ jb 1f
+ inc ecx                        /* never 0: the two teams' words are 64 bytes apart */
+1: mov al,BYTE PTR [0xb616c0]
+ sub al,7                       /* the toss and the broadcast turn have their own subject */
+ je camera_solve
+ cmp BYTE PTR [0xe602b8],14
+ je 2f
+ dec eax                        /* the line-up cameras 8 to 11 and the wide look 12 */
+ cmp al,5
+ jae camera_solve               /* else ZF is clear; while the ball is live it is set: mode_camera_aim asks */
+2: jecxz 3f
+ mov DWORD PTR [esp+16],edx
+camera_speed:
+ add edx,0x10
+ mov DWORD PTR [esp+20],edx
+camera_solve:
+ pop edx
+ pop ecx
+ jmp 0x5f760
+3: jmp mode_camera_aim
+/* b81.2 careercam: MyPlayer's body in EAX and ZF clear while he is on the field of his own career's game; else ZF set.
+ * Only EAX and the flags change. */
+.global mode_camera_me
+mode_camera_me:
+ mov eax,DWORD PTR [state+2568]
+ test eax,eax
+ jnz enabled
+ ret
+/* b81.2: everything behind this block stays at its released address (camera and camera_focus had 110 bytes). */
+ .fill 111-(.-focus_begin),1,0xcc
+.else
+.global camera, camera_focus
 camera:
  /* The camera owner (version 4, Standard default) no longer touches the
     fresh-profile default site; its constant spectator hook at A54C3 (retail
@@ -823,12 +1086,6 @@ camera:
  je camera_retail
  call enabled
  jz camera_retail
- /* b82: First Person Football (camera 6) stays, as in the retail code. Only 0xA5B20 may leave it: it puts the
-    game options back that it cleared on the way in. */
-.ifdef MYCAREER_INLINE
- cmp DWORD PTR [0xb665f0], 6
- je camera_left
-.endif
  push eax
  mov eax, DWORD PTR [state+36]
  cmp eax, 1
@@ -839,25 +1096,16 @@ camera:
  mov DWORD PTR [0xb665f4], 1
 camera_done:
  pop eax
-.ifdef MYCAREER_INLINE
-camera_left:
-.endif
  ret
 camera_retail:
  push ebx
  push esi
  push edi
  xor edi, edi
-.ifdef MYCAREER_INLINE
- jmp 0xa5495
-.else
  push 0xa5495
  ret
-.endif
 camera_focus:
-.ifndef MYCAREER_INLINE
  pushfd
-.endif
  push eax
  call enabled
  jz focus_done
@@ -868,14 +1116,6 @@ camera_focus:
  test eax, eax
  jz focus_done
  add eax, 0x30
-.ifdef MYCAREER_INLINE
- /* The flags are free here: 0x5F760 sets its own before it reads any.
-  * One saved word + return + time: first focus-vector argument at +12. */
- mov DWORD PTR [esp+12], eax
-focus_done:
- pop eax
- jmp 0x5f760
-.else
  /* Two saved words + return + time: first focus-vector argument at +16. */
  mov DWORD PTR [esp+16], eax
 focus_done:

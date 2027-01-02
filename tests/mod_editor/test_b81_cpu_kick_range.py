@@ -126,7 +126,7 @@ class Helper(unittest.TestCase):
                                      nfl2k5_helmet_types as types,
                                      nfl2k5_person_runs as runs, nfl2k5_practice_places as places, nfl2k5_rain_snow as weather,
                                      nfl2k5_snow_ground as ground, nfl2k5_super_bowl_patch as patch)
-        from mod_editor.core import nfl2k5_overturn_log as overturn
+        from mod_editor.core import nfl2k5_career_starter as starter, nfl2k5_fantasy_pool as fantasy, nfl2k5_overturn_log as overturn, nfl2k5_suggested_call as suggested
         pool = tuple(r for r in space.dormant_union() if r[0] not in space.FIXED_PAGE_OWNERS)
         last = (space.CPU_KICK_RANGE_REQUEST, space.CPU_LONG_FG_REQUEST, space.SIM_OUTCOMES_R3_REQUEST,
                 space.IR_SCREEN_STATE_REQUEST, space.STADIUM_SOUND_STATE_REQUEST, *places.REQUESTS,
@@ -138,7 +138,7 @@ class Helper(unittest.TestCase):
                 *(r for r in look.REQUESTS if r[0] == "audible_look"),      # the audible panel came last and stands behind the menus, so that no older address moved
                 ("nfl2k5_new_league", "code", 3328, 16), ("nfl2k5_new_league_state", "data", 32, 16),
                 ("nfl2k5_open_catch", "code", 352, 16), ("nfl2k5_qb_break", "code", 224, 16), ("nfl2k5_qb_break", "data", 16, 16),
-                *overturn.REQUESTS)                                 # hotfix 81.1: the overturn log of the score fix, last of all
+                *overturn.REQUESTS, *suggested.REQUESTS, *starter.REQUESTS, *fantasy.REQUESTS)            # hotfix 81.1: the overturn log of the score fix; 81.2: the suggested call, last of all; hotfix 81.1: the overturn log of the score fix; 81.2: the career starter, last of all
         self.assertEqual(pool[-len(last):], last)
 
     def test_a_retail_or_foreign_site_is_refused(self):

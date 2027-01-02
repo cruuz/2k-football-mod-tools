@@ -5,6 +5,7 @@ bounded fixture boundaries. No display, game boot, whole pack or disc copy.
 """
 from pathlib import Path
 import hashlib
+import itertools
 import json
 import math
 import struct
@@ -13,6 +14,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tools')]
+from mod_editor.core import build_choices
 from mod_editor.core import nfl2k5_my_career_mode as mode
 from mod_editor.core.nfl2k5_cave_oracle import RETAIL_SHA256, XbeImage
 from tests.nfl2k5_my_career_fixture import XBE, HAVE_UC
@@ -270,18 +272,30 @@ class Mode4Tests(unittest.TestCase):
             self.assertEqual(struct.unpack('<II', image.read(0x4F0430, 8)), (0x1B, 0xA88460))
             focus = m.BODIES + 0x1D000
             original = (0x3C888889, focus, focus + 16, focus + 32, focus + 48, 0x3F800000)
-            for game in (0, 11, 12, 13, 14, 15, 16, 20, 21):
-                for camera in (7, 9, 11, 14, 16, 23):
-                    with self.subTest(game=game, camera=camera):
-                        m.put(0xE602B8, game)
-                        m.put(0xB616C0, camera)
-                        m.call('mode_camera_focus', args=original, stop=0x5F760)
-                        sp = m.reg('ESP')
-                        actual = tuple(m.get(sp + 4 + 4*i) for i in range(6))
-                        expected = list(original)
+            # He stands where the ball is: no aim beside it (test_b812_career_camera has the wide receiver).
+            m.uc.mem_write(m.get(body + 0x18) + 0x30, struct.pack('<8f', *[0.0] * 8))
+            m.uc.mem_write(focus, struct.pack('<8f', *[0.0] * 8))
+            m.put(0xE602BC, 4)
+            mine = m.get(body + 0x38)
+            for snaps, game, camera in itertools.product((mine, 0), (0, 11, 12, 13, 14, 15, 16, 20, 21), (7, 9, 11, 14, 16, 23)):
+                with self.subTest(snaps=snaps == mine, game=game, camera=camera):
+                    m.put(0xE60288, snaps)
+                    m.put(0xE602B8, game)
+                    m.put(0xB616C0, camera)
+                    m.call('mode_camera_focus', args=original, stop=0x5F760)
+                    sp = m.reg('ESP')
+                    actual = tuple(m.get(sp + 4 + 4*i) for i in range(6))
+                    expected = list(original)
+                    place = m.get(body + 0x18) + 0x30
+                    if not build_choices.CAREER_CAMERA:             # v0.10.1's rule
                         if game == 14 and camera != 7:
-                            expected[1] = m.get(body + 0x18) + 0x30
-                        self.assertEqual(actual, tuple(expected))
+                            expected[1] = place
+                    elif snaps == mine:                             # his team snaps: his speed in the play, the aim in the caller's copy
+                        if game == 14 and camera != 7:
+                            expected[2] = place + 16
+                    elif camera in (9, 11) or game == 14 and camera != 7:
+                        expected[1:3] = place, place + 16           # the other team: him from the line-up on
+                    self.assertEqual(actual, tuple(expected))
 
     def test_native_camera_choice_uses_human_branch_only_while_present(self):
         for away in (False, True):

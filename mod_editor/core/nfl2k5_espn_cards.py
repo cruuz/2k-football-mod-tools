@@ -20,6 +20,9 @@ import struct
 import zlib
 from dataclasses import dataclass
 
+from . import build_choices
+
+EXPLAINS = build_choices.COIN_CARD_2026                    # the coin toss card with what an answer means in a text of its own
 MASK = 0xFFFFFFFF
 WHITE = 0xFFFFFFFF
 # scene units; 4:3 pixels of a 1280 x 720 still are 639.5 + 1.3767 x and 384 - 1.375 y
@@ -207,10 +210,36 @@ def _point(data, at, target):
     struct.pack_into("<i", data, at, target - at + 1)
 
 
-def whole_scene(toss, span, name, layers, mesh, texts, open_scene, moves=("slide", 110.0), foot=0.0, reach=345.0, window=()):
+SIZED_AT = 0xEA8                                             # tools/message_cards: a mark's corners stand this far before its layer's record
+
+
+def _sized(layers, mesh, name, materials, places_at):
+    """The program makes the club's mark as large as its picture allows, and it finds the mark's four corners by their distance
+    from the record of the layer ``name`` (MARK_AT).  So the record and the corners stand where that is right.
+    Returns the record of every layer and the mesh with its corners in that order; nothing else changes."""
+    mine = next(index for index, (material, _strip) in enumerate(layers) if material == name)
+    corners = sorted(set(mesh.strips[layers[mine][1]]))
+    require(len(corners) == 4 and corners[3] - corners[0] == 3, f"{name}: a mark has four corners")
+    others = [index for index in range(len(mesh.corners)) if index not in corners]
+    for slot in sorted(range(len(layers)), key=lambda slot: slot != mine):       # where it is, if it can stay
+        first, rest = divmod(materials + 128 * slot - SIZED_AT - places_at, 6)
+        if rest or not 0 <= first <= len(others):
+            continue
+        order = others[:first] + corners + others[first:]
+        moved = Mesh()
+        moved.corners, moved.boxes = [mesh.corners[index] for index in order], mesh.boxes
+        moved.strips = {layer: [order.index(index) for index in strip] for layer, strip in mesh.strips.items()}
+        records = list(range(len(layers)))
+        records[mine], records[slot] = slot, mine
+        return records, moved
+    require(False, f"{name}: no place where the program finds its corners")
+
+
+def whole_scene(toss, span, name, layers, mesh, texts, open_scene, moves=("slide", 110.0), foot=0.0, reach=345.0, window=(), sized=None):
     """A new scene in the place of ``span`` (its wrapper and length stay): the skeleton of the original coin toss ``toss`` with
     new corners, layers and texts.  layers: (material name, the mesh's strip), drawn in this order; the corners carry the colours.
-    window: a name and two corners, for a scene that tells the game where on the screen to show something."""
+    window: a name and two corners, for a scene that tells the game where on the screen to show something.
+    sized: the layer whose corners the program sets to the mark's size."""
     base = toss[32:]
     scene = open_scene(toss).scene
     room = len(span) - 32
@@ -252,6 +281,9 @@ def whole_scene(toss, span, name, layers, mesh, texts, open_scene, moves=("slide
     table = place(bytes(base[first:first + 128]) * len(layers))
     materials, looks_at, places_at = (place(bytes(size), align) for size, align in
                                       ((128 * len(layers), 16), (10 * len(mesh.corners), 32), (6 * len(mesh.corners), 32)))
+    records = list(range(len(layers)))                       # the material of every layer
+    if sized:
+        records, mesh = _sized(layers, mesh, sized, materials, places_at)
     title = place(name.encode("utf-16le") + b"\0\0", 4)
     for pointer in (16, 512, 800, 804, record + 64):
         require(bytes(base[_relative(base, pointer):]).decode("utf-16le", "replace").split("\0")[0].endswith("coin_toss"), "unexpected scene name")
@@ -292,7 +324,7 @@ def whole_scene(toss, span, name, layers, mesh, texts, open_scene, moves=("slide
             names[material] = place(material.encode("utf-16le") + b"\0\0", 4)
     data[materials:materials + 128 * len(layers)] = bytes(base[plain:plain + 128]) * len(layers)
     for index, (material, _strip) in enumerate(layers):
-        _point(data, materials + 128 * index, names[material])
+        _point(data, materials + 128 * records[index], names[material])
         struct.pack_into("<I", data, materials + 128 * index + 24, WHITE)
     require((struct.unpack_from("<I", base, 540)[0], _relative(base, 544)) == (8, scene["tables"]["materials"]["offset"]), "unexpected layout")
     struct.pack_into("<I", data, 540, len(layers))
@@ -319,7 +351,7 @@ def whole_scene(toss, span, name, layers, mesh, texts, open_scene, moves=("slide
         _point(data, pointer, at)
     for index, (_material, strip) in enumerate(layers):
         words, row = command(mesh.strips[strip]), table + 128 * index
-        struct.pack_into("<H", data, row, index)
+        struct.pack_into("<H", data, row, records[index])
         _point(data, row + 0x78, place(words, 4))
         struct.pack_into("<HH", data, row + 0x7C, len(words) // 4, 0)
     struct.pack_into("<I", data, record + 84, len(layers))
@@ -377,6 +409,8 @@ OWN = {
     "asks title": 7 | TITLE_AT << 16, "asks line": 7 | LINE_AT << 16,
     **{f"answer {row}{' chosen' * chosen}": 8 | row << 8 | chosen << 16 for row in (0, 1) for chosen in (0, 1)},
 }
+# What an answer of the coin toss means.  A question has no numbers, so it asks the strip's sources for them.
+EXPLAINED = {(row, chosen): f"{('unit', 'value')[chosen]} {row}" for row in (0, 1) for chosen in (0, 1)}
 RETAIL_SOURCES = ((FULL_NAME, 0x1C0950, 0), (POSITION, 0x1C0A50, 0), (LABEL, 0x1C0A90, 0), (SECOND_NAME, 0x1C0950, 1))
 OWN_ROWS = (1, 3, 5, 6, 14)                                  # the kinds of pop-up that ask this table
 
@@ -464,9 +498,15 @@ def card_scene(toss, span, open_scene, wide=True):
         mesh.box(f"answer{row}", tag[0], y - 8.6, right - 6, y + 8.6, .6, LIGHT)
         texts += [Text(own(f"answer {row}{more}"), tag[0] + 8, y + 4.8, 9.6, colour=colour, room=right - 22 - tag[0])
                   for more, colour in (("", (253,) * 3), (" chosen", INK))]
+        if not EXPLAINS:                                     # the released layout: what an answer means stands in the answer's own text
+            continue
+        # the coin toss: what the answer means, smaller, on the same line
+        texts += [Text(own(EXPLAINED[row, chosen]), tag[0] + 78, y - 4.8 + 7.2, 7.2, colour=colour, room=right - 14 - tag[0] - 78)
+                  for chosen, colour in enumerate((QUIET, INK))]
     layers = (("A" + state(("asks",)), "asks"), BASE, FIRST, LINE, ("e" + state(("penalty", "toss")), "tag"),
               ("g" + state(("asks",), 0), "answer0"), ("h" + state(("asks",), 1), "answer1"), ("ybestP9", "mark1"))     # its own mark: texts.s
-    return whole_scene(toss, span, "coin_toss", layers, mesh, texts, open_scene, ("open", 0), CARD_FOOT)
+    return whole_scene(toss, span, "coin_toss", layers, mesh, texts, open_scene, ("open", 0), CARD_FOOT,
+                       sized="ybestP9" if EXPLAINS else None)
 
 
 # ---- the strip right on the scorebar: a drive, third downs, a sentence ------------------------------------------------------------
@@ -1290,22 +1330,41 @@ def _club_colour():
 TEXT_AT, SOURCE_AT, LAYER_AT = 0x1BDDA0, 3, 634
 TEXT_CODE = bytes.fromhex(
     "c214005589e553565752518d99300200008b7d088b450c8d4447f289450c8b73f80fb6c20fb6ce68fbdd1b00ff2485d3"
-    "dd1b004cdf1b00e5de1b00f1de1b000ade1b000ade1b000ade1b00a3df1b009ddf1b00a9de1b00ecdf1b0066c7070000"
-    "8d65f45f5e5b5dc208004e0f858d000000e8890000000fb64df201f13b0b7d7e83c6033b337c7780bb18feffff037527"
-    "69d1880000000faf53fc8d54130c813a54006900750566837a08000f94c23c050f94c638f275473c040f95c00fb6c00f"
-    "854c010000e84701000069d1880000000faf53fc83bc13940000003175203b7d08741b807ffe7375158b47fa24fe3d68"
-    "0065007409c1e8103c7374024f4fc331f66639730c750146c383fe0275fa3b0b7df63b4bfc0f94c03a45f275eb69c928"
-    "0200008d540b088bb40b280200004e78d7e80801000052e8ef0000005a81c288000000ebe983fe0389da0f84db000000"
-    "c34e751c3b4bfc7d17e8a1ffffff89f183c60380bb18feffff0377053b337c05c33b337e028b3339f17df53b7d0c73f0"
-    "e8b9000000570fb645f1e8820000006a205866ab31c0e8760000005a813a310020007505e83affffff41ebcb8b4dec8d"
-    "514c813a44007200750ce8a4000000ba03821100eb654e756280794803755c83b9180f000001755389d18b0141413d47"
-    "00610074466685c075f052baa45ae800e8360000006a205866ab5aeb2e83fe027406c383fe0274430fb755f20355eceb"
-    "1a89ca0faf53fc01d069c0880000008d54030c837af80074028b12668b026685c074183b7d0c731366ab4242ebed3b7d"
-    "087408b820002000ab66abc331d26a40578b4dece8a7250000e8120000006a205866ab31d26a40578b4dece840250000"
-    "66833f0074d54747ebf68b4424048b008b500a80fa40724e80fa500f84b9f8ffff31c083b928020000020f94c001c083"
+    "dd1b0044df1b0095df1b00e9de1b0009de1b0009de1b0009de1b00a3df1b009ddf1b0013de1b00f2df1b0031c066ab8d"
+    "65f45f5e5b5dc208004e74584624018645f29183fe02754b3b0b7d473b4bfc0f94c03a45f2753c69c9280200008d540b"
+    "088bb40b28020000807df008750984db79106a015eeb0b84db79184e81c2880000004e780ee88a01000052e871010000"
+    "5aebe9c3e8760000000fb64df201f13b0b7d6b83c6033b337c6480bb18feffff0375225031c0e82601000058813a5400"
+    "6900750566837a08000f94c23c050f94c638f2753983e00150e8160100005883f001742ae8f8000000833a3175203b7d"
+    "08741b807ffe7375158b47fa24fe3d680065007409c1e8103c7374024f4fc331f66639730c750146c34e751c3b4bfc7d"
+    "17e8e9ffffff89f183c60380bb18feffff0377053b337c05c33b337e028b3339f17df53b7d0c73f0e8c7000000570fb6"
+    "45f1e89d0000006a205866ab31c0e8910000005a813a310020007505e882ffffff41ebcb8b4dec8d514c813a44007200"
+    "750ce8aa000000ba03821100eb734e757080794803756a83b9180f000001756189d18b0141413d4700610074546685c0"
+    "75f052baa45ae800e8440000006a205866ab5aeb3c83fe0389da7435c383fe027406c383fe0274490fb755f20355eceb"
+    "2089ca0faf53fc01d069c0880000008d54030cc3e8e8ffffff837af80074028b12668b026685c074183b7d0c731366ab"
+    "4242ebed3b7d087408b820002000ab66abc3b8a0051c00e80a0000006a205866abb850051c0031d26a40578b4decffd0"
+    "66833f0074db4747ebf68b4424048b008b500a80fa40724e80fa500f84b9f8ffff31c083b928020000020f94c001c083"
     "b9180f0000027501400fa3c2b0017315c1ea1083fa39740b83ea303b912c020000750231c08b4c2404836108fe094108"
     "6a0158c20400"
 )
+if not EXPLAINS:                                             # the released function: texts.s of v0.10.1 (commit 5bcfd967c), with its entries in the same places
+    TEXT_CODE = bytes.fromhex(
+        "c214005589e553565752518d99300200008b7d088b450c8d4447f289450c8b73f80fb6c20fb6ce68fbdd1b00ff2485d3"
+        "dd1b004cdf1b00e5de1b00f1de1b000ade1b000ade1b000ade1b00a3df1b009ddf1b00a9de1b00ecdf1b0066c7070000"
+        "8d65f45f5e5b5dc208004e0f858d000000e8890000000fb64df201f13b0b7d7e83c6033b337c7780bb18feffff037527"
+        "69d1880000000faf53fc8d54130c813a54006900750566837a08000f94c23c050f94c638f275473c040f95c00fb6c00f"
+        "854c010000e84701000069d1880000000faf53fc83bc13940000003175203b7d08741b807ffe7375158b47fa24fe3d68"
+        "0065007409c1e8103c7374024f4fc331f66639730c750146c383fe0275fa3b0b7df63b4bfc0f94c03a45f275eb69c928"
+        "0200008d540b088bb40b280200004e78d7e80801000052e8ef0000005a81c288000000ebe983fe0389da0f84db000000"
+        "c34e751c3b4bfc7d17e8a1ffffff89f183c60380bb18feffff0377053b337c05c33b337e028b3339f17df53b7d0c73f0"
+        "e8b9000000570fb645f1e8820000006a205866ab31c0e8760000005a813a310020007505e83affffff41ebcb8b4dec8d"
+        "514c813a44007200750ce8a4000000ba03821100eb654e756280794803755c83b9180f000001755389d18b0141413d47"
+        "00610074466685c075f052baa45ae800e8360000006a205866ab5aeb2e83fe027406c383fe0274430fb755f20355eceb"
+        "1a89ca0faf53fc01d069c0880000008d54030c837af80074028b12668b026685c074183b7d0c731366ab4242ebed3b7d"
+        "087408b820002000ab66abc331d26a40578b4dece8a7250000e8120000006a205866ab31d26a40578b4dece840250000"
+        "66833f0074d54747ebf68b4424048b008b500a80fa40724e80fa500f84b9f8ffff31c083b928020000020f94c001c083"
+        "b9180f0000027501400fa3c2b0017315c1ea1083fa39740b83ea303b912c020000750231c08b4c2404836108fe094108"
+        "6a0158c20400"
+    )
 TEXT_ROOM = 0x1BE1F0 - 0x1BDDA0
 NUMBERED_ROOM = 40
 NUMBERED = TEXT_AT + TEXT_ROOM - NUMBERED_ROOM
@@ -1313,6 +1372,7 @@ NUMBERED = TEXT_AT + TEXT_ROOM - NUMBERED_ROOM
 
 def _texts(field):
     """The function, its jump to ``field`` (the halftime table's rule) and the table of the new text sources behind it."""
+    require((TOSS + 0x230) & 0x80 and not (PENALTY + 0x230) & 0x80, "texts.s tells the coin toss from a penalty by this bit")
     code = Code(TEXT_AT)
     code.out += TEXT_CODE
     code.call(field, "e9")

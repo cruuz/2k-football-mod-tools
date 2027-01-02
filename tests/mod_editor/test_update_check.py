@@ -54,7 +54,7 @@ def _release(tag: str, *, draft: bool = False, prerelease: bool = True) -> dict:
 def _serve(releases: list[dict]):
     payload = json.dumps(releases).encode("utf-8")
     return mock.patch.object(
-        update_check.urllib.request, "urlopen",
+        update_check.web_access, "open_url",
         return_value=_Response(payload),
     )
 
@@ -137,7 +137,7 @@ class FailureIsSilenceTests(unittest.TestCase):
 
     def test_a_network_error_reports_no_news(self) -> None:
         with mock.patch.object(
-            update_check.urllib.request, "urlopen",
+            update_check.web_access, "open_url",
             side_effect=OSError("no route to host"),
         ):
             status = update_check.check("beta-22")
@@ -146,7 +146,7 @@ class FailureIsSilenceTests(unittest.TestCase):
 
     def test_malformed_json_reports_no_news(self) -> None:
         with mock.patch.object(
-            update_check.urllib.request, "urlopen",
+            update_check.web_access, "open_url",
             return_value=_Response(b"<html>rate limited</html>"),
         ):
             status = update_check.check("beta-22")
@@ -159,10 +159,9 @@ class FailureIsSilenceTests(unittest.TestCase):
         self.assertIn("No published releases", status.detail)
 
     def test_an_oversized_response_is_refused(self) -> None:
-        payload = b"x" * (update_check.MAX_RESPONSE_BYTES + 10)
-        with mock.patch.object(
-            update_check.urllib.request, "urlopen",
-            return_value=_Response(payload),
+        with mock.patch.object(update_check, "MAX_RESPONSE_BYTES", 1000), mock.patch.object(
+            update_check.web_access, "open_url",
+            return_value=_Response(b"x" * 1010),
         ):
             status = update_check.check("beta-22")
         self.assertFalse(status.available)
@@ -174,7 +173,7 @@ class FailureIsSilenceTests(unittest.TestCase):
 
     def test_being_switched_off_makes_no_request_at_all(self) -> None:
         with mock.patch.object(
-            update_check.urllib.request, "urlopen",
+            update_check.web_access, "open_url",
         ) as opened:
             status = update_check.check("beta-22", enabled=False)
         opened.assert_not_called()

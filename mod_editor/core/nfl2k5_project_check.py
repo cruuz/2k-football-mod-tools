@@ -830,6 +830,13 @@ def check(plan, *, asset_ids: Iterable[str] = (), document: dict | None = None, 
             head, _, rest = message.partition(". ")
             report.findings.append(Finding(STOP, "Stadium boards", head + ".", "", rest or
                                            "Untick Modern stadium boards or remove those stadium edits."))
+        from . import nfl2k5_softdrink_roster as softdrink_roster     # hf812: the check passed, and the build stopped at the faces
+        problem = softdrink_roster.roster_problem(plan, mod_build.roster_preview(plan.roster_edits),
+                                                  softdrink_roster.replaced_heads(document.get("edits", ())))
+        if problem:
+            head, _, rest = problem.partition(". The build would stop. ")
+            report.findings.append(Finding(STOP, "Roster", head + ".", "The build would stop at the NFL Moments' faces.", rest,
+                                           code="roster.faces"))
         _step(report, "artwork recipe", started)
         clubs = own_play_conflicts(getattr(plan, "playbook_packs", ()), document.get("edits", ()))
         if clubs:

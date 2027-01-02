@@ -21,6 +21,9 @@ MASTER_OFFSET = 0x19C
 PLAN_VA, STATE_VA, SEED_VA, SNAPSHOT_VA = 0xE42460, 0xE51E60, 0xE51EE0, 0xE51F60
 WORDS = 500
 EMPTY = 0x01000000
+# 2 was written by discs up to beta 81.1, whose final plan puts the points on the roster records until the game ends.
+# hf812 writes 3 (4 inside one game's setup): final, and the records keep their own ratings.
+STATE_TEXT = {0: "not applied", 1: "editing", 2: "applied for this game", 3: "final for this game", 4: "final for this game"}
 POSITIONS = ("QB", "K", "P", "WR", "CB", "FS", "SS", "HB", "FB", "TE", "OLB", "ILB", "C", "G", "T", "DT", "DE")
 CATEGORIES = ("weights", "aerobic", "alternative", "rehab", "film", "coaching",
               "position drill", "seven on seven", "full drill", "day off", "conference", "meeting", "blank")
@@ -77,12 +80,12 @@ def read_plan(payload, team):
     base = doc.front_office_block
     words = struct.unpack_from("<500I", payload, base + PLAN_OFFSET + team * 2000)
     state = doc.u32(base + STATE_OFFSET + team * 4)
-    patch.require(state in (0, 1, 2), "unknown native prep state; refusing to describe it as remembered")
+    patch.require(state in STATE_TEXT, "unknown native prep state; refusing to describe it as remembered")
     master = doc.u32(MASTER_OFFSET)
     patch.require(master in (0, 1), "unknown native Weekly Preparation setting")
     rows = validate_plan(words, player_count=doc.u32(fs.ARENA_ROOT))
     return dict(team=team, weekly_preparation=bool(master), state=state,
-                state_text=("not applied", "editing", "applied for this game")[state],
+                state_text=STATE_TEXT[state],
                 seed=doc.u32(base + SEED_OFFSET + team * 4), rows=rows,
                 plan_offset=base + PLAN_OFFSET + team * 2000,
                 plan_sha256=hashlib.sha256(struct.pack("<500I", *words)).hexdigest(),
@@ -91,14 +94,15 @@ def read_plan(payload, team):
 
 
 def replace_plan(payload, team, words):
-    """Author a fixed-size native plan. Refuse an applied plan before mutation.
+    """Author a fixed-size native plan. Refuse a final plan before mutation.
 
     Changing the plan while its bonuses are active would make native inverse
-    cleanup subtract a different result. Editing resumes after the game.
+    cleanup subtract a different result (state 2), and a final plan is the
+    week's plan as in the game itself. Editing resumes after the game.
     """
     doc = _document(payload, team)
     before = read_plan(payload, team)
-    patch.require(before["state"] != 2, "finish this team's game before changing its applied prep plan")
+    patch.require(before["state"] < 2, "finish this team's game before changing its applied prep plan")
     rows = validate_plan(words, player_count=doc.u32(fs.ARENA_ROOT))
     at = before["plan_offset"]
     doc.buffer[at:at + 2000] = struct.pack("<500I", *words)

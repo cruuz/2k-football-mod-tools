@@ -51,7 +51,7 @@ class List(unittest.TestCase):
         after = space.LATE_OWNERS[first:]
         self.assertEqual(tuple(o for o in after if o in mine), mine)
         self.assertEqual([o for o in after if o not in mine], ["audible_look", "nfl2k5_new_league", "nfl2k5_new_league_state", "nfl2k5_open_catch", "nfl2k5_qb_break",
-                                                                         "nfl2k5_overturn_log"])
+                                                                         "nfl2k5_overturn_log", "nfl2k5_suggested_call", "nfl2k5_career_starter", "nfl2k5_fantasy_pool"])
         source = inspect.getsource(mod_build)
         order = [source.index(text) for text in ("    _menu_areas_preflight(plan, source", "    _apply_broadcast_look(plan, target", "    _apply_menu_areas(plan, target",
                                                  "    _apply_new_league(plan, target")]

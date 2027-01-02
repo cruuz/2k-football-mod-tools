@@ -144,13 +144,13 @@ class DormantUnion(unittest.TestCase):
         self.assertTrue(len(states) == 2 and len(rig) == 1)
         # adding the rig moves nothing that was there; behind it stand only the pieces of the broadcast look, the menus
         # area by area, the audible panel, the new league settings, the open receiver's catch, the quarterback's broken tackle
-        # and (hotfix 81.1) the overturn's booking of the reviewed play
+        # and the hotfixes' owners: the overturn's booking of the reviewed play (81.1), the coach's suggested defense (81.2)
         from mod_editor.core import nfl2k5_broadcast_look as look, nfl2k5_menu_areas as areas, nfl2k5_new_league as league, nfl2k5_open_catch as catch, nfl2k5_qb_break as qb_break
-        from mod_editor.core import nfl2k5_overturn_log as overturn
+        from mod_editor.core import nfl2k5_career_starter as starter, nfl2k5_fantasy_pool as fantasy, nfl2k5_overturn_log as overturn, nfl2k5_suggested_call as suggested
         panel = tuple(r for r in look.REQUESTS if r[0] == "audible_look")
         self.assertEqual(len(panel), 1)
         behind = (tuple(r for r in look.REQUESTS if r not in panel) + areas.REQUESTS + panel + league.REQUESTS + catch.REQUESTS + qb_break.REQUESTS
-                  + overturn.REQUESTS)
+                  + overturn.REQUESTS + suggested.REQUESTS + starter.REQUESTS + fantasy.REQUESTS)
         self.assertEqual(tuple(union[-len(behind):]), behind)
         union = union[:-len(behind)]
         self.assertEqual(union[-1:], rig)

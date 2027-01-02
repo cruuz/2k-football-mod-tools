@@ -1,7 +1,8 @@
 """Beta 81.1 (hf811 D1): the CPU deferral's notice says who gets the ball after halftime (option A of 12/30).
 
-The rule stays: a CPU that wins the opening toss and defers receives the second-half kickoff, whatever the loser chose.
-Players who chose Kick took the second kickoff for a fault, because the notice only said "CPU deferred. Choose for the
+Since hotfix 81.2 the person is not asked any more when the computer defers (test_hf812_coin_toss.py), so this notice is no
+longer shown; its 128 bytes stay, because the discs of 81.1 are recognized by them. What follows is the story of 81.1.
+In 81.1 a CPU that won the opening toss and deferred received the second-half kickoff, whatever the loser chose. Players who chose Kick took the second kickoff for a fault, because the notice only said "CPU deferred. Choose for the
 first half." Only the owner's 128-byte notice changes; code, hooks, data and their places stay. A disc with the old
 notice (v0.9 with its update, v0.10) reads "previous" and apply() writes the new notice into the same bytes, so the
 result equals a fresh build byte for byte. Native menu runs: tests/mod_editor/test_nfl2k5_b69_rules.py (CoinTests and

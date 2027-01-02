@@ -1188,6 +1188,30 @@
   16
  ],
  [
+  "nfl2k5_suggested_call",
+  "code",
+  128,
+  16
+ ],
+ [
+  "nfl2k5_career_starter",
+  "code",
+  160,
+  16
+ ],
+ [
+  "nfl2k5_fantasy_pool",
+  "code",
+  288,
+  16
+ ],
+ [
+  "nfl2k5_fantasy_pool",
+  "data",
+  528,
+  16
+ ],
+ [
   "nfl2k5_controller_assign",
   "code",
   24576,

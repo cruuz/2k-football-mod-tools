@@ -6866,9 +6866,9 @@
       },
       "id": "nfl2k5.gameplay.accelerated_clock",
       "input_constraints": [
-        "Pinned USA XBE or verified composed input; reserve complete RX/RW/RO owner union before installation. Foreign or mixed bytes refuse.",
-        "Boolean accelerated_clock and accelerated_clock_minimum_seconds from 25, 20, 15, 10, 5. Defaults Off/20; rebuild from base to change an installed choice.",
-        "Native offense completion, finite countdown timers, positive period and scrimmage/PAT phase. Kickoffs, quarter-opening snaps, no-huddle and final two minutes of each half/OT bypass acceleration."
+        "Pinned USA XBE or verified composed input; reserve complete RX/RW/RO owner union before installation. Foreign or mixed bytes refuse. A beta 65 to 81.1 install is upgraded in place.",
+        "Boolean accelerated_clock and accelerated_clock_minimum_seconds from 25, 20, 15, 10 (a stored 5 plays as 10). Defaults Off/20; rebuild from base to change an installed choice. In the game the saved setting 0xE60038 (0 Off, 10 to 25 seconds) comes first.",
+        "Asked every frame: both play calls complete, no call screen open, a scrimmage down with both clocks running. Never in no huddle or a hurry-up, past 2:15 of the second and fourth quarters, in overtime, for a team that trails in the last five minutes of the fourth quarter, or below 15 seconds of the first and third quarters."
       ],
       "portme": [
         "Integrate BuildPlan, dispatcher, Gameplay/Build controls, packaging and registry from WIRING.md; regenerate the protected production cave manifest.",
@@ -6886,7 +6886,7 @@
           "tests/mod_editor/test_nfl2k5_accelerated_clock.py",
           "tests/mod_editor/test_nfl2k5_accelerated_clock_manifest.py"
         ],
-        "scope": "Bounded native timer, human accepted-selection continuation, CPU selected-play completion, no-huddle, snap rearm and warning/period/delay dispatch proved with synthetic objects and explicit scene stubs. Rendered gameplay, complete UI interaction, console loading and full-game pacing are UNWITNESSED.",
+        "scope": "Rules, count, switch and upgrade proved on the original routines with synthetic objects, then in running games on the native host: the count, timeouts, the Game Options row and whole computer games (lane CLOCK, beta 81.2).",
         "status": "not-tested"
       },
       "selectors": {
@@ -6897,7 +6897,7 @@
             "required": true
           },
           {
-            "allowed": "25 | 20 | 15 | 10 | 5; default 20",
+            "allowed": "25 | 20 | 15 | 10; default 20",
             "name": "accelerated_clock_minimum_seconds",
             "required": true
           }
@@ -6909,10 +6909,10 @@
         "hash_pins": [
           "73105b17a3161c546fea792a1c84ce37f9966a67c416f474cdbfab74b911a4a9"
         ],
-        "resource": "Four pinned live hooks: B86E0 (5), B6EB0 (6), B6DC0 (5), A24B0 (7). Owned 1024 RX bytes, 4 RW latch bytes, 8 RO option bytes.",
+        "resource": "Owned 1024 RX bytes, 4 RW state bytes, 8 RO option bytes. Pinned live sites: the play clock's tick call 0x158F87 and the options page builder 0x27C536; the four hooks of beta 65 to 81.1 (B86E0, B6EB0, B6DC0, A24B0) go back to the original on an upgrade.",
         "retail_file": "user-owned default.xbe in an NFL 2K5 USA disc"
       },
-      "summary": "After a huddled human or CPU play call, shorten the play clock and apply equal runoff to a running game clock, with late-half and no-huddle exceptions.",
+      "summary": "After a play call in the huddle the play clock and a running game clock count down quickly to the chosen minimum, every second shown. Players can change it or turn it off in the game (Options, Game Options).",
       "surface": "gameplay_tuning_sliders",
       "title": "Accelerated clock (Madden style)",
       "validation_command": "python3 -m tests.mod_editor.test_nfl2k5_accelerated_clock"
@@ -7130,7 +7130,7 @@
       "id": "nfl2k5.gameplay.coin_defer",
       "input_constraints": [
         "Pinned USA XBE or verified composed input; reserve complete selected owner union before installation. Foreign or mixed bytes refuse.",
-        "EXPERIMENTAL / UNWITNESSED. Off in every preset. CPU winners defer at the published 2023 rate of 240/272 (88.24%). The loser chooses kick or receive for the first half and the deferring CPU receives in the second half. Human winners keep the retail menu; a human Defer choice is not available. Overtime keeps retail toss choices.",
+        "Opening toss only. CPU winners defer at the published 2023 rate of 240/272 (88.24%) and answer themselves: they kick off the first half and receive after halftime, and the person is not asked about the ball (revision 4, hotfix 81.2; earlier revisions asked the loser, who could then kick off both halves). Every team kicks off exactly one half. The words of the toss, with Defer and Receive for a person who wins, come from nfl2k5_coin_toss. Overtime has no deferral.",
         "Rebuild from a verified base to change the selected union or installed settings."
       ],
       "portme": [

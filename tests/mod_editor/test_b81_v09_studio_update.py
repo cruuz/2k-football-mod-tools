@@ -26,6 +26,13 @@ def _resign_speech_mock():
 
 
 class ReleasedUpdates(unittest.TestCase):
+    def setUp(self):
+        # hf812: these tests name a disc that does not exist; the hurry-up numbers are read from its books (their own test:
+        # test_b812_v09_hurry_up.py)
+        pending = patch.object(build, "_hurry_up_pending", return_value=False)
+        pending.start()
+        self.addCleanup(pending.stop)
+
     def test_cli_preserves_exact_selections(self):
         for title, ir, cards in itertools.product((False, True), repeat=3):
             with self.subTest(title=title, ir=ir, cards=cards), patch.object(build, "build", return_value={}) as run:

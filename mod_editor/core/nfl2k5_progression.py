@@ -52,6 +52,11 @@ starters' career ends (``NFL_RETIRE_BASE``, ``RETIRE_OVERALL_STEP``, ``RETIRE_PR
 earlier executable (the b780 constants, ``PREVIOUS``) reads ``legacy`` and is upgraded in place; ``apply`` also moves
 the class generator's rookie birth base forward a year (nfl2k5_season_length.upgrade_rookie_birth) on an image built
 before it.
+
+hf812: a man who played fewer than 14 games last season drops by one form level at most. The form rule compares whole-season
+totals, so a star who was hurt for most of the year fell from level 2 or 3 to 0 and came back 6 to 7 points worse, on top of
+his age (``ABSENT_GAMES``). Same 1,216 bytes; the code of beta 81 and 81.1 (version ``b811``) reads ``legacy`` and is
+upgraded in place.
 """
 
 from __future__ import annotations
@@ -62,6 +67,7 @@ import struct
 from functools import lru_cache
 from typing import Mapping
 
+from . import build_choices
 from .nfl2k5_bump_strength import _sections, _section_for_offset, section_digest
 
 IMAGE_BASE = 0x10000
@@ -468,6 +474,11 @@ PREVIOUS_PERF_RULES = {
 # b81 #47i: veteran RB high threshold raised 700 -> 1300 (low 200 -> 400) so an average 30-year-old back (~850 rush yds)
 # no longer receives a +2/+3 form skill upgrade that cancels his age-31 decline (L6/L7).
 PERF_RULES = {**PREVIOUS_PERF_RULES, "RB": (2, None, (800, 500), (1300, 400))}
+# hf812: the rule compares a season's totals, so a star who was hurt for most of it fell from level 2 or 3 to 0 at the next
+# Preseason: 6 to 7 overall points on top of his aging (player report, 1/1: "drop off 10-15 overall points when coming back").
+# Who played fewer than ABSENT_GAMES games now falls by one level at most (about 2 points), and a normal season brings it back.
+# ``build_choices.ABSENT_FORM_RULE`` False leaves the rule out: the code of beta 81.1.
+ABSENT_GAMES = 14
 QB_MIN_ATTEMPTS = 150
 CLUB_TEAMS = 32                   # the league average counts the 32 clubs (not the classic, Pro Bowl or NFL lists)
 QB_YOUNG_MAX_YEARS = 4            # years pro after the rollover: seasons 1..3 just completed
@@ -743,8 +754,9 @@ def _nibbles(values: tuple[int, ...]) -> bytes:
 def career_code(dd: Mapping[tuple[str, str], tuple[int, ...]],
                 rb_shift: tuple[int, int] | None = None,
                 perf_rules: Mapping | None = None,
-                qb_cap_steps: tuple[int, int] | None = None) -> tuple[bytes, dict[str, int]]:
-    """The PERF_SIZE bytes placed over 0x2BE0F0 (form routine, two hook bodies and their tables) and the labels."""
+                qb_cap_steps: tuple[int, int] | None = None, absent: bool = True) -> tuple[bytes, dict[str, int]]:
+    """The PERF_SIZE bytes placed over 0x2BE0F0 (form routine, two hook bodies and their tables) and the labels.
+    ``absent`` False: the code up to beta 81.1, without the rule for a man who missed games (ABSENT_GAMES)."""
 
     perf_rules = PERF_RULES if perf_rules is None else perf_rules
     qb_cap_steps = QB_CAP_STEP_YEARS if qb_cap_steps is None else qb_cap_steps
@@ -755,11 +767,16 @@ def career_code(dd: Mapping[tuple[str, str], tuple[int, ...]],
     a("33db33ff")                          # xor ebx, ebx; xor edi, edi  (league: N sum, attempts sum)
     a("ba"); a.abs32("h_league")           # mov edx, h_league
     a.call("iter")
-    a("b800000080")                        # mov eax, 0x80000000 (no qualifying quarterback)
-    a("85ff"); a.j8("74", "noq")           # test edi, edi; jz
-    a("8bc36bc00a99f7ff")                  # mov eax, ebx; imul eax, eax, 10; cdq; idiv edi
-    a.label("noq")
-    a("8bf8")                              # mov edi, eax  (league x10, kept for h_main)
+    if absent:                             # EDI 0: no qualifying quarterback (the league's average is never 0)
+        a("85ff"); a.j8("74", "noq")       # test edi, edi; jz
+        a("8bc36bc00a99f7ff" "8bf8")       # mov eax, ebx; imul eax, eax, 10; cdq; idiv edi; mov edi, eax (kept for h_main)
+        a.label("noq")
+    else:
+        a("b800000080")                    # mov eax, 0x80000000 (no qualifying quarterback)
+        a("85ff"); a.j8("74", "noq")       # test edi, edi; jz
+        a("8bc36bc00a99f7ff")              # mov eax, ebx; imul eax, eax, 10; cdq; idiv edi
+        a.label("noq")
+        a("8bf8")                          # mov edi, eax  (league x10, kept for h_main)
     a("ba"); a.abs32("h_main")             # mov edx, h_main
     a.call("iter")
     a("5f5e5d5b")                          # pop edi; pop esi; pop ebp; pop ebx
@@ -804,17 +821,19 @@ def career_code(dd: Mapping[tuple[str, str], tuple[int, ...]],
     a("03d8" "03fa")                       # add ebx, eax; add edi, edx
     a.label("hl_r")
     a("c3")
-    # ---- h_main: one roster player (esi); edi = league x10 or 0x80000000
+    # ---- h_main: one roster player (esi); edi = league x10 or the value for "none"
     a.label("h_main")
     a("53" "57")                           # push ebx; push edi
     a("8b5e1c" "c1eb1e")                   # ebx = old level ([esi+0x1C] >> 30)
     a("0fb64635" "83f810"); a.j32("0f87", "out")   # eax = position; > 16: leave the player alone
-    a("8b4e24" "c1e908" "83e11f")          # ecx = years pro
+    a("0fb64e25" "83e11f" if absent else "8b4e24" "c1e908" "83e11f")          # ecx = years pro
     a("85c0"); a.j32("0f84", "qb")
-    a("83f903" "1bc9" "f7d9" "51")         # ecx = young (years pro < 3); push
+    a("83f903" "1bc9" + ("" if absent else "f7d9") + "51")   # ecx = young (years pro < 3: -1, before hf812 1); push
     a("0fb680"); a.abs32("rule_tab")       # movzx eax, byte [eax + rule_tab]
-    a("8d0441" "8d3c80")                   # edi = 5 * (2 * rule + young)
-    a("81c7"); a.abs32("perf_tab")         # rows {field, high, low}
+    if absent:
+        a("8d0441" "8dbc80"); a.abs32("perf_tab", 5)   # edi = perf_tab + 5 * (2 * rule + 1 - young): rows {field, high, low}
+    else:
+        a("8d0441" "8d3c80" "81c7"); a.abs32("perf_tab")   # edi = perf_tab + 5 * (2 * rule + young)
     a("0fb617"); a.call("stat"); a("50")   # v = stat(field); push
     a("807e35%02x" % POS["K"]); a.j8("75", "one")
     a("6a%02x5a" % PERF_RULES["K"][1]); a.call("stat"); a("010424")   # kickers: v += the second field
@@ -828,26 +847,43 @@ def career_code(dd: Mapping[tuple[str, str], tuple[int, ...]],
     a.j8("7d", "max"); a("4a")             # veteran: v < low: -1
     a.label("max")
     a("83fa01"); a.j8("7e", "store")
-    a("3bda"); a.j8("7e", "store"); a.j8("eb", "keep")   # level 2+ keeps a higher old level
+    a("3bda"); a.j8("7e", "store")         # level 2+ keeps a higher old level
+    if not absent:
+        a.j8("eb", "keep")
     a.label("keep")
     a("8bd3")
     a.label("store")                       # edx = new level, ebx = old level (retail tail from here)
+    if absent:                             # hf812: with fewer than ABSENT_GAMES games one level down at most
+        a("4b" "3bd3"); a.j8("7d", "st")   # dec ebx; cmp edx, ebx
+        a("52" "33d2"); a.call("stat"); a("5a")   # eax = games
+        a("83f8%02x" % ABSENT_GAMES); a.j8("7d", "st")
+        a("8bd3")
+        a.label("st")
+        a("43")                            # inc ebx
     a("52" "52" "8bd3" "8bce"); a.call(FN_FORM); a("5a")
-    a("8b461c" "8b4e18" "8bf8" "d1ef" "33f9" "81e700000060" "33cf" "25ffffff3f" "c1e21e" "0bc2" "894e18" "89461c")
+    a("8b461c" "8b4e18" "8bf8" "d1ef" "33f9" "81e700000060" "33cf"
+      + ("c1e002" "0facd002" if absent else "25ffffff3f" "c1e21e" "0bc2") + "894e18" "89461c")   # the level in bits 30-31
     a.label("out")
     a("5f" "5b" "c3")
     a.label("qb")
     a("51"); a.call("qbn"); a("59")        # eax = N, edx = attempts
     a("81fa" + struct.pack("<I", QB_MIN_ATTEMPTS).hex()); a.j8("7c", "keep")
-    a("81ff00000080"); a.j8("74", "keep")
+    a("85ff" if absent else "81ff00000080"); a.j8("74", "keep")
     a("51" "8bca" "6bc00a" "99" "f7f9" "59" "2bc7")   # eax = 10 N / attempts - league
     a("33d2")
     for edge in QB_LEVEL_EDGES:
         a("83f8" + struct.pack("<b", edge).hex()); a.j8("7c", "qv"); a("42")
     a.label("qv")
-    a("83f9" + struct.pack("<b", QB_YOUNG_MAX_YEARS + 1).hex()); a.j8("72", "store")   # young: as rated
-    a("3bd3"); a.j8("7d", "store")         # veteran: never below the old level
-    a.j8("eb", "keep")
+    if absent:                             # the same two rules, with one long jump
+        a("83f9" + struct.pack("<b", QB_YOUNG_MAX_YEARS + 1).hex()); a.j8("72", "qs_")
+        a("3bd3"); a.j8("7d", "qs_")
+        a("8bd3")
+        a.label("qs_")
+        a.j32("e9", "store")
+    else:
+        a("83f9" + struct.pack("<b", QB_YOUNG_MAX_YEARS + 1).hex()); a.j8("72", "store")   # young: as rated
+        a("3bd3"); a.j8("7d", "store")     # veteran: never below the old level
+        a.j8("eb", "keep")
     # ---- aging_ext: replaces call 0xE5890 at 0xE6488 (al = new years, bl = old, dl = value, ecx = curve;
     #      ebp = player, esi = rating entry). Returns al = value, as 0xE5890 does.
     a.label("aging_ext")
@@ -862,9 +898,12 @@ def career_code(dd: Mapping[tuple[str, str], tuple[int, ...]],
     a("0fb692"); a.abs32("group_tab")      # movzx edx, byte [edx + group_tab]
     a("83fa%02x" % len(GROUPS)); a.j32("0f83", "a_qb")    # mental ratings: no table step (QB cap below)
     a("0fb67d35" "83ff10"); a.j32("0f87", "a_done")
-    a("0fb6bf"); a.abs32("class_tab")      # movzx edi, byte [edi + class_tab]
-    a("8d3c7a")                            # edi = 2 * class + group
-    a("0fb6bf"); a.abs32("cid_tab")        # movzx edi, byte [edi + cid_tab]
+    if absent:
+        a("0fb6bc7a"); a.abs32("cid_tab")  # movzx edi, byte [edx + edi*2 + cid_tab]: by position and group
+    else:
+        a("0fb6bf"); a.abs32("class_tab")  # movzx edi, byte [edi + class_tab]
+        a("8d3c7a")                        # edi = 2 * class + group
+        a("0fb6bf"); a.abs32("cid_tab")    # movzx edi, byte [edi + cid_tab]
     a("6bff%02x81c7" % DD_BYTES); a.abs32("dd_tab")   # edi = dd_tab + DD_BYTES * id
     a("33f6" "807d35" + "%02x" % POS["RB"]); a.j8("75", "ns")
     a("6a025a" "8bcd" "6a01"); a.call(FN_STAT_AGO); a("50")
@@ -922,17 +961,19 @@ def career_code(dd: Mapping[tuple[str, str], tuple[int, ...]],
             rules.append(rule)
     a.label("perf_tab")
     for field, young, veteran in rules:
-        for high, low in (veteran, young):            # row 2 * rule + young
+        for high, low in ((young, veteran) if absent else (veteran, young)):
             a.raw(struct.pack("<Bhh", field, high, low))
     a.label("rule_tab")
     a.raw(bytes(rules.index((perf_rules[name][0],) + perf_rules[name][2:]) for name in POSITIONS))
-    a.label("class_tab")
-    a.raw(bytes(CLASSES.index(CLASS_OF[name]) for name in POSITIONS))
+    if not absent:
+        a.label("class_tab")
+        a.raw(bytes(CLASSES.index(CLASS_OF[name]) for name in POSITIONS))
     a.label("group_tab")
     a.raw(bytes(GROUP_OF_FAMILY))
     curves = sorted(set(dd.values()))
     a.label("cid_tab")
-    a.raw(bytes(curves.index(dd[(cls, group)]) for cls in CLASSES for group in GROUPS))
+    a.raw(bytes(curves.index(dd[(cls, group)]) for cls in ((CLASS_OF[name] for name in POSITIONS) if absent else CLASSES)
+                for group in GROUPS))
     a.label("qb_mini_tab")
     a.raw(b"".join(struct.pack("<4b", *row) for row in QB_MINI))
     a.label("dd_tab")
@@ -1001,16 +1042,17 @@ RETIRE_P_VA, RETIRE_Y_VA = 0xACEDB0, 0xACEE24
 
 
 def _version(name: str) -> dict:
-    """Every constant one release of this owner writes: 'b81' (current), 'b81_47k3' (the #47k3 tables of 9ae8a19c9 and
+    """Every constant one release of this owner writes: 'b81' (current), 'b811' (beta 81 and 81.1, before hf812's
+    ABSENT_GAMES), 'b81_47k3' (the #47k3 tables of 9ae8a19c9 and
     61f7f7008 with floor -1, before stream-franchise's I42 floor 0), 'b81_47k2' (c37860714 tables before #47k3),
     'b81_47k' (a7b6cf51c tables before #47k2), 'b81_47j' (76732e422 tables before #47k), 'b81_47i' (e11e739ea tables
     before #47j), 'b81_47b' (cb688cea9 preview / #47b tables before #47i), 'b81_47' (#47, 07be9fc13: the RC1 tables
     before #47b), 'b81_r2' (b81 league-aging before #47) or 'b780' (b780 .. v0.9)."""
-    if name == "b81" or name in PREVIOUS_B81_TARGETS:
-        is_cur = name == "b81"
-        has_47i_career = name in ("b81", "b81_47k3", "b81_47k2", "b81_47k", "b81_47j", "b81_47i")
+    if name in ("b81", "b811") or name in PREVIOUS_B81_TARGETS:
+        is_cur = name in ("b81", "b811")
+        has_47i_career = name in ("b81", "b811", "b81_47k3", "b81_47k2", "b81_47k", "b81_47j", "b81_47i")
         return {"shape": SHAPE, "target": D_TARGET if is_cur else PREVIOUS_B81_TARGETS[name], "age_at_year": AGE_AT_YEAR,
-                "rb_shift": RB_PRODUCTION_SHIFT,
+                "rb_shift": RB_PRODUCTION_SHIFT, "absent": name == "b81" and build_choices.ABSENT_FORM_RULE,
                 "perf_rules": PERF_RULES if has_47i_career else PREVIOUS_PERF_RULES,
                 "qb_cap_steps": QB_CAP_STEP_YEARS if has_47i_career else PREVIOUS_QB_CAP_STEP_YEARS,
                 "base": NFL_RETIRE_BASE, "steps": RETIRE_OVERALL_STEP, "producing": RETIRE_PRODUCING_STEP,
@@ -1018,7 +1060,7 @@ def _version(name: str) -> dict:
                 "specialist_age": SPECIALIST_FREE_AGENT_AGE + (0 if is_cur else 1), "chances": RETIRE_P}
     if name == "b780":
         return {"shape": PREVIOUS_SHAPE, "target": PREVIOUS_D_TARGET, "age_at_year": PREVIOUS_AGE_AT_YEAR,
-                "rb_shift": PREVIOUS_RB_PRODUCTION_SHIFT,
+                "rb_shift": PREVIOUS_RB_PRODUCTION_SHIFT, "absent": False,
                 "perf_rules": PREVIOUS_PERF_RULES,
                 "qb_cap_steps": PREVIOUS_QB_CAP_STEP_YEARS,
                 "base": PREVIOUS_NFL_RETIRE_BASE,
@@ -1188,7 +1230,7 @@ def career_layout(payload: bytes, version: str = "b81") -> tuple[bytes, dict[str
     profiles = _profiles(payload)
     curves, weights = patched_tables(original_tables(payload), profiles, shape=v["shape"])
     dd = decline_tables(curves, weights, profiles, v["target"], v["age_at_year"])
-    code, labels = career_code(dd, v["rb_shift"], v["perf_rules"], v["qb_cap_steps"])
+    code, labels = career_code(dd, v["rb_shift"], v["perf_rules"], v["qb_cap_steps"], v["absent"])
     return code, labels, dd
 
 
@@ -1265,7 +1307,7 @@ def status(payload: bytes) -> str:
         current = _states(payload, "b81")
         if current == ({"applied"}, {"applied"}, {"applied"}):
             return "legacy" if _rookie_birth_state(payload) == "legacy" else "applied"
-        for earlier in PREVIOUS_B81_TARGETS:   # b81 #47 / #47b: the league-aging tables before this one
+        for earlier in ("b811", *PREVIOUS_B81_TARGETS):   # beta 81 and 81.1; b81 #47 / #47b: the league-aging tables before this one
             if _states(payload, earlier) == ({"applied"}, {"applied"}, {"applied"}):
                 return "legacy"
         data, career, retire = _states(payload, "b780")

@@ -203,9 +203,20 @@ class CompactBuildTests(unittest.TestCase):
         self.assertTrue(receipt['plan']['depth_locks'])
         # b773-ic1: the Denver miniature check is the last art step of every build; b81 sb-booth: only the pregame
         # welcome and the stale booth lines (speech, no art) follow it; b82: then the program's two repairs without an option
-        self.assertEqual([row['step'] for row in receipt['steps']][-7:],['weather_plan','menu_icon_orientation','stadium_welcome','stale_speech','moments_name','trade_story_guard','save_room'])
+        self.assertEqual([row['step'] for row in receipt['steps']][-8:],['weather_plan','menu_icon_orientation','stadium_welcome','stale_speech','moments_name','trade_story_guard','save_room',
+                          'career_starter'])      # beta 81.2: MyCareer, the starter plays
         weather.verify(weather.load_resource(target),self.document,before=self.resource)
         self.assertEqual(hashlib.sha256(self.source.read_bytes()).hexdigest(),original)
+        # beta 81.2: a disc with MyCareer carries the starter's own code, added after the shared allocation. It is a finished
+        # disc: another build from it stops before anything is written, and says to take the original disc.
+        project=unittest.mock.Mock(side_effect=AssertionError('materialized before refusal'))
+        with self.assertRaisesRegex(ValueError,'already a finished Studio build.*Nothing was changed'):
+            build.build(replace(plan,source=str(target),target=str(self.root/'bad.iso')),_project_builder=project)
+        project.assert_not_called();self.assertFalse((self.root/'bad.iso').exists())
+        # The same options without MyCareer replay to the same bytes.
+        plan=replace(plan,my_career=False,target=str(self.root/'no-career.iso'));target=self.root/'no-career.iso'
+        with simulated_non_posix():build.build(plan,_project_builder=project_copy)
+        result=build._xbe_bytes(target)
         repeat=self.root/'repeated.iso'
         with simulated_non_posix():build.build(replace(plan,source=str(target),target=str(repeat)))
         self.assertEqual(build._xbe_bytes(repeat),result)

@@ -110,10 +110,16 @@ def memory_estimate(using: Iterable[Any] | None = None, *, in_game: bool = True)
     return total
 
 
-def compose(payload: bytes, using: Iterable[Any] = (), *, captains: bool = True) -> tuple[bytes, dict[str, Any]]:
-    """Outer 3 with hair styles, the captain patches (if wanted) and every owner's pieces. Repeating it changes nothing."""
+def compose(payload: bytes, using: Iterable[Any] = (), *, captains: bool = True, decals: bool = False,
+            models_too: bool = True) -> tuple[bytes, dict[str, Any]]:
+    """Outer 3 with hair styles, the captain patches (if wanted) and every owner's pieces. Repeating it changes nothing.
+    ``decals`` (b82): both bodies get the straight number decals of ``nfl2k5_number_kerning``, which the kits' number measurements
+    need. ``models_too=False``: only those, for a build without hair styles; everything else stays as it lies."""
     using = tuple(using)
-    base = parts.strip_collection(payload) if parts.has_collection(payload) else bytes(payload)
+    if not models_too:
+        after = parts.straight_collection(payload)
+        return after, {"size_before": len(payload), "size_after": len(after), "number_decals": "straight"}
+    base = parts.strip_collection(payload)
     if captains and captain.has_captain_collection(base) and hair.collection_status(base) == "previous":
         base = captain.strip_collection(base)          # a disc with older hair: the patch stands on it, so it comes off first and goes on again below
     grown, hair_receipt = hair.compile_collection(base)
@@ -127,8 +133,12 @@ def compose(payload: bytes, using: Iterable[Any] = (), *, captains: bool = True)
             for key, rows in _pieces(owner, grown).items():
                 pieces.setdefault(key, []).extend(rows)
         resources = [span for owner in using for span in owner.resources(grown)]
-        grown, piece_receipt = parts.compile_collection(grown, pieces, resources)
+        grown, piece_receipt = parts.compile_collection(grown, pieces, resources, decals=decals)
         receipt["pieces"] = piece_receipt
+    elif decals:
+        grown = parts.straight_collection(grown)
+    if decals:
+        receipt["number_decals"] = "straight"
     receipt["size_after"] = len(grown)
     return grown, receipt
 
@@ -138,7 +148,8 @@ def read_outer3(path: Path | str) -> bytes:
         return hair._outer3(disc)[1]
 
 
-def apply_to_image(path: Path | str, using: Iterable[Any] = (), *, captains: bool = True) -> dict[str, Any]:
+def apply_to_image(path: Path | str, using: Iterable[Any] = (), *, captains: bool = True, decals: bool = False,
+                   models_too: bool = True) -> dict[str, Any]:
     """Build step on a disposable output image: one new pack 0 at the end of the image, whatever the number of owners.
     The space of the old pack is given back by the compaction that ends every build."""
     from . import nfl2k5_resource_growth as growth
@@ -148,7 +159,7 @@ def apply_to_image(path: Path | str, using: Iterable[Any] = (), *, captains: boo
     with archive.Disc(path, descriptors=()) as disc:
         identity = archive.identity(path)
         entry, before = hair._outer3(disc)
-        after, receipt = compose(before, using, captains=captains)
+        after, receipt = compose(before, using, captains=captains, decals=decals, models_too=models_too)
         receipt["label"] = LABEL
         if after == before:
             return {**receipt, "status": "already_applied", "image_growth": 0}
@@ -195,10 +206,10 @@ def unused_bytes(path: Path | str) -> int:
     return unused + max(0, layout.size - end)
 
 
-def verify_final(path: Path | str, using: Iterable[Any] = (), *, captains: bool = True) -> dict[str, Any]:
+def verify_final(path: Path | str, using: Iterable[Any] = (), *, captains: bool = True, decals: bool = False) -> dict[str, Any]:
     """The finished, compacted disc still carries exactly these player models and no large unused space."""
     payload = read_outer3(path)
-    expected, _receipt = compose(payload, using, captains=captains)
+    expected, _receipt = compose(payload, using, captains=captains, decals=decals)
     require(expected == payload, "the player models did not survive the final passes")
     unused = unused_bytes(path)
     require(unused <= MAX_DISC_GROWTH, f"the finished disc has {unused / 1e6:.0f} MB of unused space: a pack was left "

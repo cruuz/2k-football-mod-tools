@@ -329,6 +329,15 @@ class NeutralWording(_PanelCase):
         self.assertEqual(rebuild_only_reason(own), OTHER_VERSION_DISC)
         self.assertIn(OTHER_VERSION_DISC, self.panel(own).source_status.text())
         self.assertEqual(rebuild_only_reason(dict(own, my_career="applied")), OWN_BUILD_FIXED_PARTS)
+        from mod_editor.core import build_choices
+        if not build_choices.CAREER_CAMERA:
+            return                       # the camera is out of this release: v0.10.1's MyCareer is this release's own
+        # b81.2: this version reads the MyCareer of v0.10 and v0.10.1 ("previous": the camera before it kept him in the picture)
+        older = dict(own, my_career="previous", my_career_home="previous")
+        self.assertEqual(rebuild_only_reason(older), OTHER_VERSION_DISC)
+        text = self.panel(dict(older, own_build_parts=["my_career", "my_career_home"])).source_status.text()
+        self.assertIn(OTHER_VERSION_DISC, text)
+        self.assertNotIn("beta 79", text.lower())
 
     def test_an_own_standard_disc_offers_no_build_on_top_and_calls_nothing_older(self):
         """b81 (12/24): the practice field of such a disc reads "applied" now; the engine still refuses a build on top."""

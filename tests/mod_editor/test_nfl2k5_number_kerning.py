@@ -186,34 +186,41 @@ class OwnSpacingTests(unittest.TestCase):
 
 @unittest.skipIf(Uc is None or not XBE.is_file(), "needs unicorn and the extracted retail game")
 class RetailEquivalenceTests(unittest.TestCase):
-    def test_the_two_uses_in_any_order_and_on_a_beta_80_disc(self):
+    def test_every_older_routine_becomes_the_centre_routine(self):
+        """b82: the option and the kits' own spacing both write the centre routine; the older routines on a disc are read
+        (spacing, both, beta 80) and brought up to it in place."""
         retail = XBE.read_bytes()
         spaced, receipt = nk.apply_spacing(retail)
-        self.assertEqual((nk.status(spaced), nk.spacing_status(spaced), nk.spacing_status(retail)), ("retail", "applied", "retail"))
+        self.assertEqual((nk.state(spaced), nk.status(spaced), nk.spacing_status(spaced), nk.spacing_status(retail)),
+                         ("centre", "applied", "applied", "retail"))
         self.assertEqual(sum(a != b for a, b in zip(retail, spaced)), receipt["changed_bytes"])
         self.assertEqual(nk.apply_spacing(spaced)[0], spaced)
-        both = nk.apply(spaced, enabled=True)[0]
-        self.assertEqual((nk.status(both), nk.spacing_status(both)), ("applied", "applied"))
-        self.assertEqual(both, nk.apply_spacing(nk.apply(retail, enabled=True)[0])[0])
-        old = nk._write(retail, BETA80_BLOCK)[0]
-        self.assertEqual((nk.status(old), nk.spacing_status(old)), ("applied", "retail"))
-        self.assertEqual((nk.apply_spacing(old)[0], nk.apply(old, enabled=True)[0]), (both, both))
-        with self.assertRaises(ValueError):
-            nk.apply(old, enabled=False)
+        self.assertEqual(nk.apply(spaced, enabled=True)[0], spaced)
+        self.assertEqual(nk.apply(retail, enabled=True)[0], spaced)
+        for block, name, option in ((BETA80_BLOCK, "beta80", "applied"), (nk.SPACING_BLOCK, "spacing", "retail"),
+                                    (nk.APPLIED_BLOCK, "both", "applied")):
+            old = nk._write(retail, block)[0]
+            self.assertEqual((nk.state(old), nk.status(old)), (name, option))
+            self.assertEqual((nk.apply_spacing(old)[0], nk.apply(old, enabled=True)[0]), (spaced, spaced))
+        for applied in (spaced, nk._write(retail, BETA80_BLOCK)[0], nk._write(retail, nk.APPLIED_BLOCK)[0]):
+            with self.assertRaises(ValueError):
+                nk.apply(applied, enabled=False)
 
     def test_the_spacing_alone_binds_everything_as_retail_when_no_kit_carries_a_shift(self):
         retail = retail_block()
         for family in (0xC, 0xD, 0xE, 0xF):
             for number in list(range(100)) + [100, 150, -3]:
                 for slot in (0, 1):
-                    self.assertEqual(bind(retail, number, family, slot), bind(nk.SPACING_BLOCK, number, family, slot))
+                    want = bind(retail, number, family, slot)
+                    self.assertEqual(bind(nk.SPACING_BLOCK, number, family, slot), want)
+                    self.assertEqual(bind(nk.CENTRE_BLOCK, number, family, slot), want, (hex(family), number, slot))
 
     def test_status_apply_verify(self):
         from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
         retail = XBE.read_bytes()
         self.assertEqual(nk.status(retail), "retail")
         applied, receipt = nk.apply(retail, enabled=True)
-        self.assertEqual(nk.status(applied), "applied")
+        self.assertEqual((nk.status(applied), nk.state(applied)), ("applied", "centre"))
         self.assertEqual(nk.verify(applied)["state"], "applied")
         self.assertEqual(nk.apply(applied, enabled=True)[0], applied)
         self.assertEqual(nk.apply(retail, enabled=False)[0], retail)

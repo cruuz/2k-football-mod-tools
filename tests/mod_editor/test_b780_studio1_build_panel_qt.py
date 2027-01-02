@@ -17,7 +17,7 @@ for entry in (ROOT, ROOT / "tests"):
 from PyQt5.QtWidgets import QApplication  # noqa: E402
 
 from mod_editor.gui import option_texts  # noqa: E402
-from mod_editor.gui.build_panel_qt import BuildPanel  # noqa: E402
+from mod_editor.gui.build_panel_qt import BuildPanel, PREVIOUS_MULTIPLE_RELEASES  # noqa: E402
 
 
 class _PanelCase(unittest.TestCase):
@@ -104,6 +104,24 @@ class NeedsUpdateWordingTests(_PanelCase):
         self.assertIn("saved coaching gameplans", box.text())
         box.setChecked(True)
         self.assertTrue(panel._plan_for_build().to_recipe()["load_user_team_guard"])
+
+    def test_hf812_older_clock_rules_and_weekly_preparation_can_be_updated_in_place(self) -> None:
+        """A disc of one's own from beta 81.1: both read "applied" or sat greyed out without a word, so the fixes stayed out."""
+        prep = ("weekly_prep", "weekly_prep_cpu", "weekly_prep_remember")
+        panel = self.panel(**dict.fromkeys(("cpu_clock2",) + prep, "previous"))
+        for key in ("cpu_clock2",) + prep:
+            self.assertTrue(panel._boxes()[key].isEnabled(), key)
+            self.assertEqual(panel._badges[key].text(), "Needs update", key)
+        panel._boxes()["cpu_clock2"].setChecked(True)
+        plan = panel._plan_for_build()
+        self.assertEqual((plan.cpu_clock2, plan.weekly_prep), (True, False))
+        panel._boxes()["weekly_prep"].setChecked(True)         # its installed parts come along: the owner keeps its settings
+        plan = panel._plan_for_build()
+        self.assertEqual([getattr(plan, key) for key in prep], [True] * 3)
+        other = self.panel(weekly_prep="previous", weekly_prep_cpu="previous", weekly_prep_remember="retail")
+        other._boxes()["weekly_prep"].setChecked(True)
+        plan = other._plan_for_build()
+        self.assertEqual([getattr(plan, key) for key in prep], [True, True, False])
 
     def test_boxes_that_stay_ticked_do_not_tell_the_player_to_select_them(self) -> None:
         panel = self.panel(honors_page="previous", k128_memory="previous", camera="previous")
@@ -261,7 +279,7 @@ class V08DiscStatesTests(_PanelCase):
             box = getattr(panel, key + "_check", None)
             if box is None:
                 continue                                            # my_career_home has no box of its own
-            rebuild_label = "Earlier version: rebuild from retail" if key == "pass_rush_stats" else "Beta 79 version: rebuild from retail"
+            rebuild_label = "Earlier version: rebuild from retail" if key in PREVIOUS_MULTIPLE_RELEASES else "Beta 79 version: rebuild from retail"
             self.assertIn(panel._badges[key].text(), ("Needs update", rebuild_label), key)
             if panel._badges[key].text() != "Needs update":
                 self.assertFalse(box.isEnabled(), key)
@@ -507,7 +525,8 @@ class GameFixesNeedsUpdateTests(unittest.TestCase):
             self.assertIn("stays ticked", panel.checks[key].toolTip(), key)
         for key in ("my_career", "scorebug_runtime"):
             self.assertFalse(panel.checks[key].isEnabled(), key)
-            self.assertEqual(panel.badges[key].text(), "Beta 79 version: rebuild from retail", key)
+            version = "Earlier" if key in PREVIOUS_MULTIPLE_RELEASES else "Beta 79"      # b81.2: v0.10.1's MyCareer too
+            self.assertEqual(panel.badges[key].text(), version + " version: rebuild from retail", key)
             self.assertIn("build from your retail game", panel.checks[key].toolTip(), key)
 
     def test_the_states_it_already_knew_read_as_before(self) -> None:

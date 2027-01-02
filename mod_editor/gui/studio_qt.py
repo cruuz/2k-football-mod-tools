@@ -9868,7 +9868,7 @@ class StudioMainWindow(QMainWindow):
                 or (self._build_panel._state or {}).get("season_2026") == "applied" else 2004)
             roster_editor.portrait_build_choices = self._build_panel.portrait_build_choices
             self._build_panel.season_check.toggled.connect(roster_editor.use_build_year)
-            roster_editor.roster_edits_changed.connect(self._build_panel.set_roster_edits)
+            roster_editor.roster_edits_changed.connect(self._build_panel.offer_roster_edits)
             roster_editor.roster_edits_stale.connect(self._build_panel.mark_roster_edits_stale)
             # Rosters > ESPN Anniversary saves a validated plan; Build carries it as the espn25_plan step
             roster_editor.espn25_plan_changed.connect(self._espn25_plan_saved)

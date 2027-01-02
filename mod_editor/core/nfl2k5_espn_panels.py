@@ -25,7 +25,9 @@ from __future__ import annotations
 import hashlib
 import struct
 
+from . import build_choices
 from . import nfl2k5_espn_cards as _cards
+from . import nfl2k5_espn_cards_b811 as _b811
 
 OUTER = 3104
 SLOT_SIZE = 0x1C580
@@ -414,7 +416,7 @@ STEP = "espn_panels_2026"
 PINS = {
     "player": (9888, "2bfa1ded698b4f8f0441527508970afad3d5ec0814b586fc00953eebdf61d853", "3544fdd42d18255f55259b904641391e0d0ffe99010fb561a325f88cc7bc4d6e"),
     "team": (8480, "fd98e15e63d1a5dc6fa168aaa61519895a31719e644a7ef57b88db8e63b4431c", "fbe0019c417d34fbe7f8702b0f7ede498e35ff41ee2c16b3f082f3deec7a351d"),
-    "coin toss": (7968, "ef8fcf84791f9f613b63b59442af99a998f48664b2070c4689e3e96456d27f59", "adaeb596430811213753c1df36795ecafd48d4e264463dc4e4ba865d3b88fb5a"),
+    "coin toss": (7968, "ef8fcf84791f9f613b63b59442af99a998f48664b2070c4689e3e96456d27f59", "93e16a91d6ae4921bbf9e71e26b458f8277ea1f00313372e916a5f9ebe700749"),
     "name wipe": (122400, "1982a9efd0d057c57a9ecb1afff4c647b26b96eb2397c8eb41ad4303fa187649", "084770856e5c6f011deafafe15e1e87a883f2ba7f6e77956480ef1fd931d74f3"),
     "end of quarter": (64544, "b6c315649cd29a8bd32977df29647ce2ef7119d3070c67aff12dbbc5d40cf2fa", "9b1b917f652652e9394ac2a6f0f39f2715c9a4e245fde68b24190a7c6074cc95"),
     "team table": (8224, "2b7ce66a7f077ede4babd5fb9e0df3b06bdebd23e2fa53c78c1ecb8ea8deaa5d", "6a62f1a35303816818c68dd229de985de023e2e3a7c723551abdc17409592398"),
@@ -467,7 +469,7 @@ PINS_4_3 = {
     "booth names": "1d8069cbb6108db32f31d16f04117cdf559eea7c5c40800067fcaf1346b31d26",
     "halftime 2 player names": "d61471af5b772c071e5f5cb8e6d3013641109c78d3d52b928c8dc385502bde2c",
     "halftime player names": "87cc9af321c8079cd290184a864ef62cf4c6069dedc9f7a1033fea7d1856c6f1",
-    "coin toss": "6b78ae6ab4d883972b8d37642155b2d4a94ebc19887a99003cb22257d102c1ae",
+    "coin toss": "3ebc0241e9b764dba9625f60f7562541edc19f7f5b1fc8d3083fe66b291b011e",
     "player": "10796bdc6bcb085694404d2ece17c719cb3f05b51840281cccd5e68d29c7e2d1",
     "team": "73ebde14cebabf0739f9660e67f4b1fe52aa9670895743552cd27d2160f53b3d",
     "two teammates": "cbcb58187dbc2b9c5e5c48c7624ced39cd4145644612de4d5701ff9097cca9cd",
@@ -475,6 +477,9 @@ PINS_4_3 = {
     "halftime player line": "e47b2d224c27bfdf043c7b7c123371011a546be2a4f3722e8716c3f9fd27eefc",
     "halftime 2 player line": "f9896aa38455a34be0cbcdbd86e744c2343321914dcab763ea36b7e14175a89d",
 }
+if not build_choices.COIN_CARD_2026:                         # the coin toss card as v0.10 and v0.10.1 had it
+    PINS["coin toss"] = (*PINS["coin toss"][:2], "adaeb596430811213753c1df36795ecafd48d4e264463dc4e4ba865d3b88fb5a")
+    PINS_4_3["coin toss"] = "6b78ae6ab4d883972b8d37642155b2d4a94ebc19887a99003cb22257d102c1ae"
 
 # the playoff race with seven rows, for a disc with the 14-team playoffs; the program's side of it is SEVEN
 RACE, PIN_SEVEN = "playoff race", "1293ec9f067122eb93f9da0dad636e9384e3bcd9d6a62d106569debac5cce0dc"
@@ -495,7 +500,8 @@ def _states(archive):
             continue
         span = archive.read(entry.virtual_offset + at, size)
         digest = sha(span)
-        rows[name] = ("retail" if digest == retail else "applied" if digest in (applied, PINS_4_3.get(name), PIN_SEVEN if name == RACE else None) else "foreign",
+        rows[name] = ("retail" if digest == retail else "applied" if digest in (applied, PINS_4_3.get(name), PIN_SEVEN if name == RACE else None)
+                      else "previous" if name == CARD and digest in _b811.SCENES else "foreign",
                       entry.virtual_offset + at, span)
     return rows
 
@@ -711,7 +717,7 @@ class _Program:
         found = []
         for name, (_va, retail, new) in PROGRAM.items():
             now = self.bytes_of(name)
-            state = "applied" if now == new else "retail" if sha(now) == retail else "foreign"
+            state = "applied" if now == new else "retail" if sha(now) == retail else "previous" if _b811.PROGRAM.get(name) == sha(now) else "foreign"
             found.append(state if good[id(self.parts[name][0])] else "foreign")
         return found
 
@@ -741,20 +747,22 @@ class _Program:
 
 
 def _overall(values):
-    values = set(values)
+    """One word for all of them; "previous", a part as v0.10 and v0.10.1 had it, makes a disc "mixed": it is brought up to date."""
+    values = {"mixed" if value == "previous" else value for value in values}
     return "foreign" if "foreign" in values else values.pop() if len(values) == 1 else "mixed"
 
 
 def program_status(payload):
-    """The pop-ups' part of an executable: retail, applied, mixed or foreign (image_status reads the disc with the scenes)."""
+    """The pop-ups' part of an executable: retail, applied, previous (v0.10 and v0.10.1), mixed or foreign (image_status reads
+    the disc with the scenes)."""
     from .nfl2k5_cave_oracle import XbeImage
     image, found = XbeImage(payload), []
     for name, (va, retail, new) in PROGRAM.items():
         now, shared = image.read(va, len(new)), _Program._shared_call(name)
         if shared and now[shared[0]:shared[0] + 5] == shared[2]:
             now = now[:shared[0]] + shared[1] + now[shared[0] + 5:]
-        found.append("applied" if now == new else "retail" if sha(now) == retail else "foreign")
-    return _overall(found)
+        found.append("applied" if now == new else "retail" if sha(now) == retail else "previous" if _b811.PROGRAM.get(name) == sha(now) else "foreign")
+    return "previous" if set(found) == {"applied", "previous"} else _overall(found)
 
 
 def image_status(path):
@@ -770,7 +778,7 @@ def image_status(path):
         states.append("applied" if _rows(scenes) == 7 else "mixed")
     elif _rows(scenes) == 7:
         states.append("mixed")
-    return "mixed" if "mixed" in states and "foreign" not in states else _overall(states)
+    return "mixed" if {"mixed", "previous"} & set(states) and "foreign" not in states else _overall(states)
 
 
 def _rows(scenes):
@@ -788,9 +796,10 @@ def _change(path, wanted, spans, program_bytes, progress, wants):
         found = {name: row[0] for name, row in states.items()}
         require("foreign" not in (*program.states(), *found.values()) and program.race() is not None,
                 "the player panel and team line are neither the original nor this restyle; rebuild from a supported source")
-        plan = [(name, at, before, spans(name, before, states)) for name, (state, at, before) in states.items() if state == other]
+        plan = [(name, at, before, spans(name, before, states)) for name, (state, at, before) in states.items() if state in (other, "previous")]
         for name, _at, before, after in plan:
-            require(len(after) == len(before) and sha(after) == wants[name],
+            want = _b811.SCENES[sha(before)][0] if wanted == "applied" and states[name][0] == "previous" else wants[name]
+            require(len(after) == len(before) and sha(after) == want,
                     f"{name}: the new scene differs from its pin")
         old = {name: program.bytes_of(name) for name in program.parts}
         if wanted == "applied":                              # as many clubs as the drawing that is there, or comes now, has room for
@@ -843,6 +852,8 @@ def apply_to_image(target, *, progress=None, widescreen=True):
         seven = _Program(stream).fourteen_teams()
 
     def spans(name, before, states):
+        if states[name][0] == "previous":                    # the coin toss of v0.10 and v0.10.1, brought up to date in place
+            return _b811.renewed(before)                     # for the shape of picture it was drawn for
         if name not in WHOLE:
             return compile_scene(name, before, wide=widescreen)
         return compile_scene(name, before, states["coin toss"][2], widescreen, seven)

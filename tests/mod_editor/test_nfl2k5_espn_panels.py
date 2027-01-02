@@ -61,11 +61,15 @@ class ReplayNameTests(unittest.TestCase):
     def test_the_scorebug_knows_every_scene_of_this_module_in_its_file(self):
         """The scorebar and the kick meter recognise the restyled scenes without importing this module, so their copy is checked. A scene
         that is missing there stops the disc build at the kick meter after more than an hour (12/25)."""
+        from mod_editor.core import nfl2k5_espn_cards_b811 as released
         from mod_editor.core import nfl2k5_espn_panels as module, nfl2k5_scorebug_resources as art, nfl2k5_scorebug_sprite as sprite
         names = sorted((name for name in module.PINS if module._place(name)[0] == art.HUD_OUTER_INDEX), key=lambda name: module._place(name)[1])
-        four = module.PINS_4_3
-        self.assertEqual(sprite.POP_UP_SPANS, tuple(
-            (name, module._place(name)[1], *module.PINS[name], *((four[name],) if name in four else ())) for name in names))
+        four, card = module.PINS_4_3, module.CARD
+        made = {name: (module.PINS[name][2], *((four[name],) if name in four else ())) for name in names}
+        (old, (new, _)), (old_4_3, (new_4_3, _)) = released.SCENES.items()                  # the coin toss: the released layout and this one
+        self.assertIn(made[card], ((new, new_4_3), (old, old_4_3)))                         # whichever this release has chosen
+        made[card] = (new, new_4_3, old, old_4_3)
+        self.assertEqual(sprite.POP_UP_SPANS, tuple((name, module._place(name)[1], *module.PINS[name][:2], *made[name]) for name in names))
 
     def test_the_retail_bytes_are_the_pinned_ones(self) -> None:
         self.assertEqual(panels.sha(self.before), panels.PROGRAM["replay_name"][1])
@@ -328,9 +332,11 @@ class ReplayNameTests(unittest.TestCase):
             span = archive.read(archive.entries[outer].virtual_offset + at, panels.PINS["coin toss"][0])
         for wide in (True, False):
             resource = panels._scene(panels.compile_card(span, wide), outer)
-            mark = resource.scene["materials"][-1]
-            self.assertEqual((mark["name"], mark["record_offset"]), ("ybestP9", 0x1830))
-            (x0, y0, _), (x1, _, _), _, (x3, y3, _) = [struct.unpack_from("<3h", resource.decoded, 0x988 + 6 * k) for k in range(4)]
+            mark, = (row for row in resource.scene["materials"] if row["name"] == "ybestP9")
+            corners = mark["record_offset"] - 0xEA8                                         # tools/message_cards/cards.s, the coin toss
+            if not panels._cards.EXPLAINS:                                                  # the released layout
+                self.assertEqual((resource.scene["materials"][-1], corners), (mark, 0x988))
+            (x0, y0, _), (x1, _, _), _, (x3, y3, _) = [struct.unpack_from("<3h", resource.decoded, corners + 6 * k) for k in range(4)]
             self.assertEqual((x1, x3 - x0), (x3, y3 - y0))
             self.assertAlmostEqual(x3 - x0, 2 * 16 * 128, delta=20)
 

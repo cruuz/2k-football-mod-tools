@@ -54,7 +54,7 @@
     "data/nfl2k5_captain_patch/geometry.json": "11330d1647d54711ce7772cc215537f010b65ba9bfd01ad06f05438680c5c753",
     "data/nfl2k5_captain_patch/patch_layers.json": "cc1e80a7230a31f677558ac7f920da3435c0d18e20480a2dd57efbf9bd47b493",
     "data/nfl2k5_captain_patch/pointer_fields.json": "0814f551c297779209f9c5219befc43320de9b0827ff7335e240b2923e780f9c",
-    "data/nfl2k5_cave_reservations.json": "50b22b9e930090a948ed6ca50953d679a84fd86b7df19347a9cc81cc565acd9c",
+    "data/nfl2k5_cave_reservations.json": "d61d03c74618a97bfc83cebbf685372b728594dd7210e0f1d29a948f0766891d",
     "data/nfl2k5_champion_props/manifest.json": "427d01ea3c97276d50c014c77d8cd721f6028a597f2dc17580903a3d3c4253e3",
     "data/nfl2k5_champion_props/retail_pins.json": "dc579955cb26cd9fd9a3207f63755b87ccef0a80b962a7571d8c76981b0d18ca",
     "data/nfl2k5_champions_2026.json": null,
@@ -233,6 +233,7 @@
     "data/nfl2k5_moments_pictures.json": "f3ec645ddadebf2d0520027af8cc838782499bfaf1007f363072f6047d42cf4f",
     "data/nfl2k5_my_career_archetypes.json": "e7c4b05db6abba3edeb043a4b621ad6d6e8fc1cebb9c02199e8317274d0a602b",
     "data/nfl2k5_nameplate_fixes_2026.json": "7355d418763d422acf76a0156db40f31fdb9587024529df646bd8fdb71ce2aa3",
+    "data/nfl2k5_number_gaps.json": "6607407dc59990a42918bf41fa7d5f84850a81a6a4dc7d2193a8b1a653a837b1",
     "data/nfl2k5_nyg_numbers_pins.json": "e1d34f4a340820f6569f362a91e7a1a5f5f96fd74c3a46644d656500a392f2da",
     "data/nfl2k5_official_marks_catalog.json": null,
     "data/nfl2k5_owners_2026.json": null,
@@ -376,7 +377,7 @@
     "data/nfl2k5_title_shield/everywhere.json": "55f0409a257332be9583e0cf170599bd6f5ca7c8ddb588d9025a963df39ea3d8",
     "data/nfl2k5_title_shield/pins.json": "5f68673e814ca977840b0272ef070d88ad93f68ed08b061a3cc766f9b043e4f4",
     "data/nfl2k5_unc_bowl_uniforms_pins.json": "84dc131eebe5188fbfc18eee5187abc8ac5aba572b3796a35d2cd905a2769fe0",
-    "data/nfl2k5_uniform_art_2026.json": "63a9f2cbc334072368891870cea9f679b9c5a91fa08a8ca3f58ff6d6a166b8b8",
+    "data/nfl2k5_uniform_art_2026.json": "980b3c6d6bbf24198a50cabb6602e3265062ed34c958312e6977dd2ea9d81b94",
     "data/nfl2k5_usbank_model/art/art.json": null,
     "data/nfl2k5_usbank_model/footprint.json": "9b8e1074c584c4ae219941ffed2a4e6e1e1ca1916a613e1822bd01cc2460c635",
     "data/nfl2k5_usbank_model/pins.json": null,
@@ -16518,10 +16519,10 @@
       "width": 434
     },
     "data/nfl2k5_uniform_art_2026/28A0.png": {
-      "height": 496,
-      "sha256": "820a7ba1f4de11ff6487114eb523c65f67522f7f0336d2de4c1a426836b34c44",
-      "size": 120890,
-      "width": 996
+      "height": 495,
+      "sha256": "76dafda5700fff7b80f4874ca2ab53c926300ded8f9c3a04e388415e6a523c05",
+      "size": 121209,
+      "width": 992
     },
     "data/nfl2k5_uniform_art_2026/28A1.png": {
       "height": 192,
@@ -16584,10 +16585,10 @@
       "width": 417
     },
     "data/nfl2k5_uniform_art_2026/28H0.png": {
-      "height": 496,
-      "sha256": "88101652af2abec72bda29065acacf0609040aae232181bb44eb65c8fa9b11cd",
-      "size": 116476,
-      "width": 996
+      "height": 495,
+      "sha256": "341c4d2eabcd39bff1106d5429ff7a4144825bd7a794bdd13cfe11aa2fb78af6",
+      "size": 116587,
+      "width": 992
     },
     "data/nfl2k5_uniform_art_2026/28H1.png": {
       "height": 192,

@@ -54,9 +54,10 @@ from dataclasses import replace, asdict
 from mod_editor.gui import beta62_options as r62_ui
 from mod_editor.gui import option_texts
 from mod_editor.gui import speed_threshold_ui  # b780-cv5: the Speed separation strength row
-from mod_editor.core import mod_build, platform_compat
+from mod_editor.core import build_choices, mod_build, platform_compat
 from mod_editor.core import nfl2k5_player_star as player_star
 from mod_editor.core import nfl2k5_console_memory as console_memory  # b780-m64b: 128 MB / 64 MB target
+from mod_editor.core import nfl2k5_softdrink_roster as softdrink_roster  # hf812: whose roster the disc gets
 from mod_editor.core import nfl2k5_throw_tuning as tt
 from mod_editor.core.errors import ModEditorError
 from mod_editor.core.nfl2k5_project_check import (
@@ -120,6 +121,7 @@ PRESET_CAPTIONS = {
 #: One line beside each button; the full text is in the button's tooltip and in Details.
 SOFTDRINK_START = "SOFTDRINK 2K28 (recommended)"
 SOFTDRINK_START_CAPTION = "Everything in SOFTDRINK 2K28, already checked. Uncheck or change anything."
+USE_SOFTDRINK_ROSTER = "Use SOFTDRINK's 2026 roster"
 START_LOADED = "SOFTDRINK 2K28 is loaded. Uncheck or change anything below, then press Make my disc."
 PRESET_SHORT = {
     "softdrink_basic": "The 2004 season and rules, with fixes.",
@@ -261,10 +263,14 @@ from mod_editor.core import nfl2k5_franchise_footer as _franchise_footer  # noqa
 from mod_editor.core import nfl2k5_contract_college_guard as _contract_guard  # noqa: E402
 from mod_editor.core import nfl2k5_load_user_team_guard as _load_guard  # noqa: E402  b780 mc1
 from mod_editor.core import nfl2k5_save_list_type_guard as _save_list_guard  # noqa: E402  b780 mc1
+from mod_editor.core import nfl2k5_coin_toss as _coin_toss  # noqa: E402  hotfix 81.2
+from mod_editor.core import nfl2k5_substitution_limit as _substitution_limit  # noqa: E402  hotfix 81.2
 from mod_editor.core import nfl2k5_show_block_guard as _show_block_guard  # noqa: E402  b81 ot-crash
 from mod_editor.core import nfl2k5_edition_save_notes as _edition_notes  # noqa: E402  beta 81 review M1
 from mod_editor.core import nfl2k5_coach_career_fix as _coach_career_fix  # noqa: E402  b780 c1 (wired at b780-int)
 from mod_editor.core import nfl2k5_overturn_log as _overturn_log  # noqa: E402  hotfix 81.1
+from mod_editor.core import nfl2k5_suggested_call as _suggested_call  # noqa: E402  hotfix 81.2
+from mod_editor.core import nfl2k5_fantasy_pool as _fantasy_pool  # noqa: E402  hotfix 81.2
 from mod_editor.core import nfl2k5_history_pool as _history_pool  # noqa: E402  b780 hist1
 from mod_editor.core import nfl2k5_modern_numbers as _modern_numbers  # noqa: E402  b81 modern numbers
 from mod_editor.core import nfl2k5_sim_cb_tackles as _sim_cb_tackles  # noqa: E402
@@ -359,10 +365,14 @@ BUILD_OPTIONS = (*r62_ui.OPTIONS, *ANNIVERSARY_OPTIONS,
                  ("contract_college_guard", _contract_guard.BUILD_CAPTION, _contract_guard.HELP_TEXT),  # b778-cr1
                  ("load_user_team_guard", _load_guard.BUILD_CAPTION, _load_guard.HELP_TEXT),  # b780 mc1
                  ("save_list_type_guard", _save_list_guard.BUILD_CAPTION, _save_list_guard.HELP_TEXT),  # b780 mc1
+                 ("coin_toss", _coin_toss.BUILD_CAPTION, _coin_toss.HELP_TEXT),  # hotfix 81.2
+                 ("substitution_limit", _substitution_limit.BUILD_CAPTION, _substitution_limit.HELP_TEXT),  # hotfix 81.2
                  ("show_block_guard", _show_block_guard.BUILD_CAPTION, _show_block_guard.HELP_TEXT),  # b81 ot-crash
                  ("edition_save_notes", _edition_notes.BUILD_CAPTION, _edition_notes.HELP_TEXT),  # beta 81 review M1
                  ("coach_career_fix", _coach_career_fix.BUILD_CAPTION, _coach_career_fix.HELP_TEXT),  # b780 c1
                  ("overturn_log", _overturn_log.BUILD_CAPTION, _overturn_log.HELP_TEXT),  # hotfix 81.1
+                 ("suggested_call", _suggested_call.BUILD_CAPTION, _suggested_call.HELP_TEXT),  # hotfix 81.2
+                 ("fantasy_pool", _fantasy_pool.BUILD_CAPTION, _fantasy_pool.HELP_TEXT),  # hotfix 81.2
                  ("history_pool", _history_pool.BUILD_CAPTION, _history_pool.HELP_TEXT),  # b780 hist1
                  ("modern_numbers", _modern_numbers.BUILD_CAPTION, _modern_numbers.HELP_TEXT),  # b81 modern numbers
                  ("sim_cb_tackles", _sim_cb_tackles.BUILD_CAPTION, _sim_cb_tackles.HELP_TEXT),  # b778-cb1
@@ -389,6 +399,7 @@ BUILD_KEYS = tuple(row[0] for row in BUILD_OPTIONS)
 # b780 n6: options whose beta-79 install reads "previous" in inspect(); the build upgrades it in place
 PREVIOUS_UPGRADE_KEYS = {"punter_holder": "saved field-goal holders", "modern_injured_reserve": "modern injured reserve", "honors_page": "honors page", "camera": "camera", "k128_memory": "128 MB memory",
                          "coin_defer": "opening coin toss", "decided_clock": "late-game clock",
+                         "accelerated_clock": "accelerated clock",   # hf812: beta 65 to 81.1, without the count and the in-game switch
                          "load_user_team_guard": "franchise load guard", "save_list_type_guard": "boot save list",
                          "historic_teams_quick_game": "historic teams in Quick Game",
                          # b780 rev1: these two read "previous" on a v0.8 disc too, and the build upgrades them in
@@ -397,7 +408,7 @@ PREVIOUS_UPGRADE_KEYS = {"punter_holder": "saved field-goal holders", "modern_in
                          # b780 db2: the beta-79 RB injury guard (no fullback rule) is upgraded in place as well
                          "sim_rb_injuries": "simulated RB injuries",
                          # b780 hunt6: revision 1 of the franchise record fixes (the v0.9 release candidates)
-                         "coach_career_fix": "coach record fix",
+                         "coach_career_fix": "coach record and scheduled weather fix" if build_choices.CAREER_WEATHER else "coach record fix",
                          # b81 history-pool: the v0.9 (beta 80) career history pool, upgraded in place
                          "history_pool": "career history pool",
                          # b81 ot-crash review D2: the beta-79 .. v0.9 overtime owner (only ot_expiry's tail differs)
@@ -410,6 +421,14 @@ PREVIOUS_UPGRADE_KEYS["sportscenter_look"] = "SportsCenter in the broadcast look
 PREVIOUS_UPGRADE_KEYS["league_scores_look"] = "scores around the league under the scorebar"
 # hotfix 81.1: an earlier build of ours (v0.10 and older) lacks the overturn routine; it reads "previous" and is added in place
 PREVIOUS_UPGRADE_KEYS["overturn_log"] = "overturned rulings for the right club"
+PREVIOUS_UPGRADE_KEYS["suggested_call"] = "Coach's Pick on defense"   # hotfix 81.2: v0.10.1 and older get it in place
+PREVIOUS_UPGRADE_KEYS["fantasy_pool"] = "a fantasy draft that keeps every player"   # hotfix 81.2: v0.10.1 and older get it in place
+# hf812: the computer's clock rules and the weekly preparation of beta 81.1 and older read "previous"; the build writes this
+# release's code in place. An option and its sub-options go together (UPGRADED_TOGETHER): each owner keeps its settings.
+PREVIOUS_UPGRADE_KEYS["cpu_clock2"] = "CPU clock management"
+PREVIOUS_UPGRADE_KEYS.update(weekly_prep="weekly preparation", weekly_prep_cpu="weekly preparation of the CPU teams",
+                             weekly_prep_remember="remembered weekly preparation")
+UPGRADED_TOGETHER = (("weekly_prep", "weekly_prep_cpu", "weekly_prep_remember"),)
 # b780 studio1: older revisions that read "legacy" and that the build upgrades in place (progression.apply and
 # franchise_economy.apply both accept "retail" or "legacy"). A v0.8 disc reads legacy for both; the boxes were greyed out
 # with no badge and no line in the disc summary, so retirement by age and the economy revision could not be added.
@@ -427,7 +446,7 @@ LEGACY_UPGRADE_KEYS = {"progression": "player growth, decline and retirement", "
 
 
 # b81 owner pass W1: the words for a part this Studio does not recognize (mod_editor/gui/ux_text.py)
-from mod_editor.gui.ux_text import (RELEASED_DISC_FIXED_PARTS, NOT_RECOGNIZED_BADGE, NOT_RECOGNIZED_ROWS_TIP, NOT_RECOGNIZED_SUMMARY,  # noqa: E402
+from mod_editor.gui.ux_text import (FINISHED_RELEASE_DISC, RELEASED_DISC_FIXED_PARTS, NOT_RECOGNIZED_BADGE, NOT_RECOGNIZED_ROWS_TIP, NOT_RECOGNIZED_SUMMARY,  # noqa: E402
                                     NOT_RECOGNIZED_TIP, OTHER_VERSION_DISC, OWN_BUILD_BADGE, OWN_BUILD_FIXED_PARTS,
                                     OWN_BUILD_TIP)
 
@@ -453,14 +472,20 @@ def rebuild_only_reason(state: Mapping[str, object]) -> str:
 
     if state.get("v09_standard_update"):
         return ("On this v0.9 standard disc you can select the boot save-list repair, modern injured reserve, starting backfield cards, the gadget player on gadget plays, CPU team building or Simulated injuries (Realistic or Custom also bring the simulated-season realism, the quarterback room and, with injuries above zero, computer trades). "
-                "Every update also brings this release's franchise economy, award vote, player development, practice squads of 16, compensatory picks, modern jersey numbers and game fixes. "
+                "Every update also brings this release's franchise economy, award vote, player development, practice squads of 16, compensatory picks, modern jersey numbers, how often each computer team hurries to the line, and game fixes. "
                 "MyCareer stays as it was, except that the team keeps your created player when it cuts its roster. "
                 "The playbooks and audibles, Auto Save, the Franchise History and Team History screens, the scorebug effects, pass rush stats, Front Office delegation, the 16:9 picture (players and stadiums a little too wide) and the new rosters, uniforms and art stay as they are on v0.9. "
                 "Use your retail disc for those, for other changes or for a league project.")
+    if str(state.get("softdrink_release") or "").startswith("SOFTDRINK 2K28 v0.10"):
+        # hotfix 81.2: every v0.10 disc, Full and LITE. LITE has no practice field logo, so the page offered over 100 boxes and
+        # the engine stopped each of them ("Choose the original source to restore retail mode names").
+        return FINISHED_RELEASE_DISC
     if state.get("my_career") == "foreign" and state.get("my_career_home") != "retail":     # no Home page: not a build of ours
         # b82: a beta 81 disc carries a MyCareer this version does not read, and the build would end at that owner's own
         # check ("MyCareer is foreign"). There is no reader for the older form on purpose: people build again.
         return OTHER_VERSION_DISC
+    if build_choices.CAREER_CAMERA and state.get("my_career") == "previous" and state.get("own_build_parts") is not None:
+        return OTHER_VERSION_DISC        # b81.2: an earlier version's MyCareer that this one reads (v0.10, v0.10.1): the same answer
     if state.get("modern_practice_field_team_logo") == "applied" and state.get("own_build_parts") is not None:
         return OWN_BUILD_FIXED_PARTS     # b81: the facility reads "applied" now, but no build can start from such a disc
     if state.get("modern_practice_field_team_logo") == "applied" and state.get("modern_practice_field") not in ("applied", "retail"):
@@ -473,7 +498,8 @@ def rebuild_only_reason(state: Mapping[str, object]) -> str:
     return ""
 # b780 n6: beta-79 installs this release reads ("previous") but cannot update in place (they grew, or MyCareer and its
 # companions are linked together); the option stays off and says to rebuild from the retail game
-PREVIOUS_MULTIPLE_RELEASES = {"pass_rush_stats", "history_screen"}
+PREVIOUS_MULTIPLE_RELEASES = {"pass_rush_stats", "history_screen"} | (      # b81.2: and v0.10's and v0.10.1's MyCareer
+    {"my_career", "my_career_home"} if build_choices.CAREER_CAMERA else set())
 PREVIOUS_REBUILD_KEYS = {"history_screen": "Franchise History", "my_career": "MyCareer", "my_career_home": "MyCareer Hub", "player_progress": "Player Progress",
                          "pass_rush_stats": "pass rush stats", "scorebug_runtime": "scorebug effects",
                          "sim_realism": "simulated season realism",
@@ -486,7 +512,7 @@ PREVIOUS_REBUILD_KEYS = {"history_screen": "Franchise History", "my_career": "My
 # nfl2k5_throw_tuning._check_installed_runtime_settings, and the plan fields their derived switches read:
 # widescreen -> 4:3 menus, dynamic kickoff -> the 25th Anniversary kickoff gate, modern goalposts -> period goalposts,
 # the practice facility and its team logo -> the logo swap).
-KEPT_WHEN_INSTALLED = ("coin_defer", "decided_clock", "historic_teams_quick_game", "espn25_more_moments", "espn25_named_previews",
+KEPT_WHEN_INSTALLED = ("coin_defer", "decided_clock", "accelerated_clock", "historic_teams_quick_game", "espn25_more_moments", "espn25_named_previews",
                        "historic_stock_books", "espn25_era_rules", "dynamic_kickoff", "widescreen", "modern_goalposts",
                        "modern_practice_field", "modern_practice_field_team_logo", "k128_memory", "letter_grades", "honors_page",
                        "coach_ai")
@@ -749,6 +775,7 @@ class BuildPanel(QWidget):
         self._ticks_before_press: set[str] = set()
         self._start_source: dict | None = None          # that recipe itself, put on again at the end of every disc read
         self._start_hand: dict[str, object] = {}        # what the person changed since it was loaded
+        self._start_roster_file = ""                    # its roster, to go back to after an own one
         self._start_mark: dict[str, object] | None = None
         self._start_art = ("", True)
         self._memory_ticks: set[str] = set()
@@ -1079,6 +1106,11 @@ class BuildPanel(QWidget):
         self.summary_label.setObjectName("throwMuted")
         self.summary_label.setWordWrap(True)
         mk.addWidget(self.summary_label)
+        # hf812: one place for a roster, so the page says whose it is, always, not only in the option's own row below
+        self.roster_in_use = WrappedLabel("")
+        self.roster_in_use.setWordWrap(True)
+        self.roster_in_use.setAccessibleName("The roster of this disc")
+        mk.addWidget(self.roster_in_use)
         self.synced_note = WrappedLabel("")
         self.synced_note.setObjectName("throwMuted")
         self.synced_note.setWordWrap(True)
@@ -1129,6 +1161,12 @@ class BuildPanel(QWidget):
         self.classic_button.clicked.connect(self._use_classic)
         self.classic_button.hide()
         actions_more.addWidget(self.classic_button)
+        self.softdrink_roster_button = QPushButton(USE_SOFTDRINK_ROSTER)       # the same for a roster that doesn't fit our faces
+        self.softdrink_roster_button.setObjectName("primaryButton")
+        self.softdrink_roster_button.setToolTip("Puts SOFTDRINK 2K28's own roster back into this build. Your file stays where it is.")
+        self.softdrink_roster_button.clicked.connect(self.use_softdrink_roster)
+        self.softdrink_roster_button.hide()
+        actions_more.addWidget(self.softdrink_roster_button)
         mk.addLayout(actions)
         mk.addLayout(actions_more)
         prog = QHBoxLayout()
@@ -1358,8 +1396,10 @@ class BuildPanel(QWidget):
             self.accelerated_clock_minimum.addItem(f"{seconds} s", seconds)
         self.accelerated_clock_minimum.setCurrentIndex(self.accelerated_clock_minimum.findData(20))
         self.accelerated_clock_minimum.setAccessibleName("Minimum Play Clock Time")
-        self.accelerated_clock_minimum.setToolTip("Minimum Play Clock Time: after the huddle break the play clock drops to this "
-                                                  "value and a running game clock loses the same time.")
+        self.accelerated_clock_minimum.setToolTip("The play clock counts down quickly to this value after the play call, and a running "
+                                                  "game clock loses the same time. When the computer takes the snap it stops at 15 or "
+                                                  "higher, because it needs that time. Players can change it in the game under Options, "
+                                                  "Game Options.")
         g.addWidget(QLabel("Minimum Play Clock Time"))
         g.addWidget(self.accelerated_clock_minimum)
         self.accelerated_clock_minimum.currentIndexChanged.connect(lambda _index: self._refresh())
@@ -2931,7 +2971,10 @@ class BuildPanel(QWidget):
             parts.append(f"This is the released {state['softdrink_release']} disc.")
         parts.append("Already on this disc: " + ", ".join(applied) + "." if applied
                      else "No recognized patches found; everything the options list is original.")
-        if foreign:
+        if rebuild_only == FINISHED_RELEASE_DISC:
+            parts.append(rebuild_only)
+        elif foreign or (build_choices.CAREER_CAMERA and rebuild_only == OTHER_VERSION_DISC
+                       and not state.get("softdrink_release")):   # b81.2: v0.10's MyCareer
             # The whole image matched a released disc (the label above): its unreadable parts are that release's own work,
             # not something foreign. Any other disc, a tampered copy included, keeps the list.
             parts.append(RELEASED_DISC_FIXED_PARTS if state.get("softdrink_release")
@@ -2981,7 +3024,8 @@ class BuildPanel(QWidget):
                                "position mixes.")
                 self._set_badge(key, "Needs update")
             elif previous_upgrade:
-                older = "a v0.9 test build" if key == "coach_career_fix" else "an older build"  # b780 hunt6
+                older = ("a v0.9 test build" if key == "coach_career_fix" and not build_choices.CAREER_WEATHER else
+                         "an older build")  # b780 hunt6; b81.2: v0.9 to v0.10.1 carry an earlier revision of it too
                 box.setToolTip(f"The {PREVIOUS_UPGRADE_KEYS[key]} from {older} is installed. Select to "
                                "update it to this release's revision (in place).")
                 self._set_badge(key, "Needs update")
@@ -3718,7 +3762,8 @@ class BuildPanel(QWidget):
         self.cpu_money_downs_level.blockSignals(False)
         self.accelerated_clock_minimum.blockSignals(True)
         self.accelerated_clock_minimum.setCurrentIndex(
-            self.accelerated_clock_minimum.findData(values.get("accelerated_clock_minimum_seconds", 20)))
+            self.accelerated_clock_minimum.findData(tt.accelerated_clock_patch.offered_minimum(
+                values.get("accelerated_clock_minimum_seconds", 20))))
         self.accelerated_clock_minimum.blockSignals(False)
         for widget, key, default in (
             (self.scorebug_watermark_combo, "scorebug_watermark", "auto"),
@@ -4241,6 +4286,11 @@ class BuildPanel(QWidget):
                     setattr(plan, name, True)
                     if parent is not None:
                         setattr(plan, parent, True)
+        for group in UPGRADED_TOGETHER:      # hf812: one of them ticked to be updated takes its installed neighbours along
+            if any(getattr(plan, key, False) for key in group):
+                for key in group:
+                    if (self._state or {}).get(key) == "previous":
+                        setattr(plan, key, True)
         for child, parents in ANNIVERSARY_DEPENDENCIES.items():
             if getattr(plan, child, False):
                 for parent in parents:
@@ -5214,6 +5264,9 @@ class BuildPanel(QWidget):
         if "roster_refresh" in document and not plan.position_pools:
             return ("Tick Use EDGE and LB throughout position pickers for this roster update "
                     "or turn off Include exported Rosters edits.")
+        problem = self._roster_faces_problem(plan, document)
+        if problem:
+            return problem
         if plan.espn25_plan:
             # SPECIAL can supply the position change even if the EDGE box is off.
             for key in ("reserves_16", "created_teams_extra", "depth_chart_rows", "position_pools"):
@@ -5392,12 +5445,12 @@ class BuildPanel(QWidget):
         clock = self.accelerated_clock_check
         installed_clock = (self._state or {}).get("accelerated_clock_settings") or None
         combo = self.accelerated_clock_minimum
-        if installed_clock and installed_clock.get("status") == "applied":
+        if installed_clock and installed_clock.get("status") in ("applied", "previous"):
             clock.blockSignals(True)
             clock.setChecked(bool(installed_clock["enabled"]))
             clock.blockSignals(False)
             combo.blockSignals(True)
-            combo.setCurrentIndex(combo.findData(installed_clock["minimum_seconds"]))
+            combo.setCurrentIndex(combo.findData(tt.accelerated_clock_patch.offered_minimum(installed_clock["minimum_seconds"])))
             combo.blockSignals(False)
             clock.setEnabled(False)
             combo.setEnabled(False)
@@ -5500,6 +5553,7 @@ class BuildPanel(QWidget):
         clubs = clubs if clubs and blocker.startswith(own_plays_problem(clubs)) else ()
         self.classic_button.setText(classic_button_words(clubs) if clubs else "")
         self.classic_button.setVisible(bool(clubs))
+        self._show_roster_in_use()
         self.build_button.setToolTip(blocker or "Copies the disc and writes the selected changes into the copy. The first full build can take several hours; later ones are often shorter.")
         self.build_button.setAccessibleDescription(self.build_button.toolTip())
 
@@ -6157,6 +6211,74 @@ class BuildPanel(QWidget):
         if chosen:
             self.set_roster_edits(chosen)
 
+    # hf812 ------------------------------------------------------ whose roster the disc gets
+    def _roster_faces_problem(self, plan, document) -> str:
+        """A roster the league artwork's faces don't fit, said on the page; the start of the build reads the disc for the rest."""
+        if not self.softdrink_project_check.isChecked() or (self._state or {}).get("roster_edits") != "retail":
+            return ""
+        if document.get("schema") not in (None, softdrink_roster.EDITS_SCHEMA):
+            return ""
+        return softdrink_roster.roster_problem(plan, document, softdrink_roster.heads_of_project(
+            self.softdrink_project_field.text().strip()))
+
+    def _start_roster(self) -> str:
+        """SOFTDRINK 2K28's own roster file: of the start loaded on this page, or beside the league artwork in use."""
+        candidates = [self._start_roster_file] if self._start_source is not None else []
+        artwork = self.softdrink_project_field.text().strip()
+        if artwork:
+            candidates += sorted(str(found) for found in (Path(artwork).parent.parent / "files").glob("*roster-edits*.json"))
+        return next((path for path in candidates if path and platform_compat.io_path(path).is_file()
+                     and softdrink_roster.kind_of(mod_build.roster_preview(path)) == softdrink_roster.SOFTDRINK), "")
+
+    def _chosen_roster(self) -> str:
+        return self.roster_edits_field.text().strip() if self.roster_edits_check.isChecked() else ""
+
+    def _show_roster_in_use(self) -> None:
+        path, state = self._chosen_roster(), (self._state or {}).get("roster_edits")
+        document = mod_build.roster_preview(path) if path else {}
+        ready = self._state is not None or bool(path)
+        self.roster_in_use.setVisible(ready)
+        self.roster_in_use.setText("Roster on the new disc: " + softdrink_roster.words_for(path, document, disc_state=str(state))
+                                   if ready else "")
+        ours = bool(path) and softdrink_roster.kind_of(document) == softdrink_roster.SOFTDRINK
+        self.softdrink_roster_button.setVisible(
+            self._task is None and not ours and self.softdrink_project_check.isChecked()
+            and bool(self.softdrink_project_field.text().strip()))
+
+    def use_softdrink_roster(self, _checked: bool = False) -> None:
+        """Our roster back into the build; without the files of SOFTDRINK 2K28 on this page the recommended start brings them."""
+        own = self._start_roster()
+        if own:
+            self.set_roster_edits(own)
+        else:
+            self.softdrink_requested.emit()
+
+    def offer_roster_edits(self, path: str) -> None:
+        """Rosters exported a file. hf812: it used to take the place of SOFTDRINK's roster without a word."""
+        current = self._chosen_roster()
+        mine = mod_build.roster_preview(path)
+        if (current and not platform_compat.paths_alias(current, path)
+                and softdrink_roster.kind_of(mod_build.roster_preview(current)) == softdrink_roster.SOFTDRINK
+                and softdrink_roster.kind_of(mine) != softdrink_roster.SOFTDRINK
+                and not self._ask_which_roster(path, mine)):
+            self._refresh()
+            return
+        self.set_roster_edits(path)
+
+    def _ask_which_roster(self, path: str, document) -> bool:
+        """True: the person's file takes the place of SOFTDRINK 2K28's roster in the next build."""
+        base = "the 2004 roster" if softdrink_roster.kind_of(document) == softdrink_roster.OLD else "another disc's roster"
+        box = QMessageBox(QMessageBox.Question, "Which roster should the new disc have?",
+                          f"Your file is saved: {Path(path).name}", QMessageBox.NoButton, self.window())
+        box.setInformativeText(f"A disc has one roster. Your file is built on {base}, so with it the disc loses SOFTDRINK 2K28's 2026 "
+                               "players, and our artwork and their faces don't fit it.")
+        keep = box.addButton("Keep SOFTDRINK's 2026 roster", QMessageBox.AcceptRole)
+        use = box.addButton("Use my file instead", QMessageBox.DestructiveRole)
+        box.setDefaultButton(keep)
+        box.setEscapeButton(keep)
+        box.exec_()
+        return box.clickedButton() is use
+
     def set_roster_edits(self, path: str) -> None:
         """Rosters calls this when it exports a roster-edits snapshot."""
 
@@ -6341,6 +6463,7 @@ class BuildPanel(QWidget):
         from mod_editor.core import modpack_sources, nfl2k5_build_settings
         from .gameplay_project_ui import wanted
         plan = modpack_sources.build_plan(recipe)
+        self._start_roster_file = plan.roster_edits
         recipe_choices = {**nfl2k5_build_settings.defaults(), **nfl2k5_build_settings.from_plan(plan)}
         self._start_recipe = {key for key in self._boxes() if wanted(recipe_choices, key)}
         # The person's 64 or 128 MB comes last, as they switched it: its rules then act on the whole selection.

@@ -75,6 +75,9 @@ NOT_RECOGNIZED_SUMMARY = ("Not recognized by this Studio (kept as they are on th
 RELEASED_DISC_FIXED_PARTS = ("On a released disc, the art, stadiums, rosters and presentation are part of that build and "
                              "cannot be changed on it. To change them, build again from your own retail disc. Options "
                              "that are not greyed out can still be changed here.")
+# Hotfix 81.2: a finished v0.10 disc takes no update. Build and Game Fixes say so in the same words, before anything is chosen.
+FINISHED_RELEASE_DISC = ("This is a finished SOFTDRINK 2K28 disc. It can't be updated. To get the newest version, build a new "
+                         "disc from your original game.")
 # Build page, a disc that a build of this Studio finished (mod_build "own_build_parts"): its options share files, so many
 # cannot be read one by one any more.
 OWN_BUILD_FIXED_PARTS = ("This disc was built with this Studio. To change its art, stadiums, rosters or presentation, build "

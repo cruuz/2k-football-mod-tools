@@ -71,7 +71,21 @@ teams:
     jz done
     cmp eax, [options+4]        /* positive finite IEEE float, unsigned order */
     ja done                    /* also rejects negative, NaN, infinity */
+    /* Revision 3 (hotfix 81.2): in plain sight. With the accelerated clock in the build (its per-frame part stands in the
+     * call 0x158F87) the rule follows the player's switch and only asks: 2.0 in the clock's own speed lets that part count
+     * the rest down to 0:00. A clock that stands still stays as it is: the next play counts. Without it, as before. */
+    cmp dword ptr [0x158f88], 0xffffedb4
+    jne ask
     mov dword ptr [esi+16], 0  /* native period-end dispatcher owns completion */
+    jmp done
+ask:
+    cmp dword ptr [0xe60038], 0
+    je done
+    test byte ptr [esi+24], 2
+    jnz done
+    cmp dword ptr [esi+20], 0x3f800000
+    jne done                   /* asked already */
+    mov dword ptr [esi+20], 0x40000000
 done:
     popad
     popfd

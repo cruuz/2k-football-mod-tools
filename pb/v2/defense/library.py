@@ -197,7 +197,9 @@ def classify(st: Structure, kinds: list[int]) -> None:
         st.family = 'C1' if man >= 3 else 'ZONE1'
         if st.family == 'C1':
             mids = [u for u in st.under if abs(u[1]) <= 7 * YD and 5 * YD <= u[2] < DEEP_CM]
-            if mids:
+            if mids and man >= 5 and k(mids[0][0]) in ('MLB', 'OLB'):
+                st.tags.append('mike-hole')     # plain Cover 1: everybody in man, the spare backer in the hole
+            elif mids:
                 st.tags.append('robber')
                 if k(mids[0][0]) in ('FS', 'SS'):
                     st.tags.append('safety-robber')
@@ -326,6 +328,7 @@ class Script:
     # b778 of1: each slot's formation depth (cm, z[0]) in the retail formation the script was read from.  Its
     # spot-relative Defense Start (0x1B mode 0) offsets were authored against these spots (build.onside_presnap).
     spots: tuple = ()
+    corrected: bool = False      # true_cover1: the chains are no longer the book's own
 
     def to_json(self):
         return dict(book=self.book, play=self.play_index, name=self.name, flags=self.flags, formation=self.formation,
@@ -361,12 +364,39 @@ def scan_book(team: str, raw: bytes) -> list[Script]:
     return out
 
 
+# b82: the 2004 books have no four-man-rush Cover 1 with the spare backer in the hole.  Washington's "Man Under 3 Deep"
+# (three deep thirds, four in man) was filed under Cover 1 and shipped as "Cover 1 Man" in 26 books up to v0.10.1:
+# three deep men under a name that promises one.  The record below is a real Cover 1, and every job in it is the
+# original's own: the five man assignments and the free safety of "Middle Blast 1" (ARZ 4-3), and for the Mike, who
+# blitzes there, the short middle zone of "1 Robber" (DAL 4-3).
+def true_cover1(scripts: list[Script]) -> int:
+    """Turns every four-rush "three deep, four in man" script into the real Cover 1, in place.  It keeps its place in the
+    library (book, index, key), so the builder picks the same calls for the same menus as before."""
+    blitz = next(s for s in scripts if (s.book, s.formation, s.name.strip()) == ('ARZ', '4-3', 'Middle Blast 1'))
+    robber = next(s for s in scripts if (s.book, s.formation, s.name.strip()) == ('DAL', '4-3', '1 Robber'))
+    chains = [list(c) if c else c for c in blitz.chains]
+    chains[5] = list(robber.chains[8])
+    done = 0
+    for s in scripts:
+        if s.type_code != 5 or '3-deep-man' not in s.struct.tags or len(s.struct.man) != 4:
+            continue
+        kinds = [c & 31 for c in s.codes]
+        s.chains, s.spots, s.flags = chains, blitz.spots, robber.flags
+        s.struct = structure(chains, kinds, {0, 1, 2, 3}, s.struct.layout)
+        if (s.struct.label, len(s.struct.deep), len(s.struct.man), s.struct.n_rush) != ('Cover 1', 1, 5, 4):
+            raise ValueError(f'{s.book} {s.formation}: not a Cover 1: {s.struct}')
+        s.corrected = True
+        done += 1
+    return done
+
+
 def retail_library(image: Path = RETAIL_IMAGE, books=TEAM_BOOKS) -> list[Script]:
     from nfl2k5_playbook_position_recode import OuterImage, BOOK_ENTRIES
     rows = []
     with OuterImage(image) as img:
         for t in books:
             rows.extend(scan_book(t, img.read_entry(BOOK_ENTRIES[t])))
+    true_cover1(rows)
     return rows
 
 

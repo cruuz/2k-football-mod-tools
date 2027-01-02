@@ -10,15 +10,19 @@ the CPU never kneels before halftime, and overtime counts as early in every rout
 * two scores down: in Q4 with up to 10:00 left a team down 9 or more gets the native estimate and urgency (so it
   hurries, uses the sideline and goes out of bounds, and the leader gets the matching negative urgency); the onside
   test keeps the native estimate, so this adds no onside kicks;
-* four-minute offense: a leading CPU offense in Q4 runs the play clock down (snap with 0.8 to 2.2 s left) from 5:00
-  instead of 2:00, on every PLAY;
-* early defensive timeouts: a CPU defense that trails in Q4 may call its timeouts before 2:00 and before the
-  two-minute warning; the native rules still decide (late window, timeout permitted, the defense needs the ball back
-  with time: t < its estimate, which gives about 2:55 when down 1 to 8 and 5:00 when down 9 or more); b82: none from
-  2:05 down to 2:00, where the timeout met the two-minute warning and the original game left the referee standing for
-  up to 1:40;
-* end-of-half kneel: in Q2 a CPU offense on its own side (50 to 92 yards out), down 1 to 3, with 60 s or less left,
-  that its native estimate does not send to score, kneels when the native kneel formula says the half runs out;
+* a leading offense uses the clock (hf812; up to 81.1 every snap from 5:00 at 0.8 to 2.2 s, with any lead): in Q4 a CPU
+  offense ahead by m runs the play clock down to 1 to 6 s on a snap when less than 200 + 170 r + 20 m (1 + r) seconds are
+  left (r random, 0 to 1, for each snap), fitted to the seconds between snaps of real leading teams, 2024 to 2026; tied
+  and trailing offenses never do;
+* timeouts of a trailing CPU club in Q4 (hf812), for a club you coach with the computer calling plays too: as real coaches
+  use them (every dead ball of 2024 to 2026 with the clock running). Defense: from 2:50 when down 1 to 3, 3:30 when down 4
+  to 8, 5:00 when down 9 to 16, at 2 of 8 dead balls before second down and 5 of 8 before the others, and never the last
+  timeout before 2:00. Offense: in the last 45 s. Down 17 or more: none. Never with the clock stopped (the original game's own check), and none from 2:05 down to
+  2:00, where the timeout met the two-minute warning and the original game left the referee standing for up to 1:40. Up to
+  81.1 the defense asked at every dead ball from 2:55 (5:00 when down 9 or more) and had none left at 2:30;
+* end-of-half kneel: in Q2 a CPU offense at its own 40 or deeper (60 to 92 yards out), down 1 to 3, with 14 s or less
+  left, that its native estimate does not send to score, kneels when the native kneel formula says the half runs out
+  (hf812; up to 81.1 from 60 s and its own half, where real teams about never do);
 * kneel runoff: after a Take Knee PLAY by a CPU team, or by a human team that leads in Q4, in Q2 or Q4, when the downs
   left can kneel out the whole clock even if the defense uses every timeout (and no two-minute warning is still to
   come), the clock goes to 0:00 and stops, exactly as when time runs out during a play, and the native clock tick ends
@@ -48,7 +52,7 @@ from __future__ import annotations
 import hashlib
 import struct
 
-from . import nfl2k5_cpu_clock2_code as assembly
+from . import build_choices, nfl2k5_cpu_clock2_code as assembly
 
 OWNER = "nfl2k5_cpu_clock2"
 CODE_SIZE = 1152
@@ -57,9 +61,9 @@ BUILD_CAPTION = "Modern CPU clock management (experimental)"
 HELP_TEXT = (
     "EXPERIMENTAL. Off in Basic; on in the Advanced and Experimental presets. CPU teams manage the clock like "
     "modern NFL teams: a team down two scores (9 points or more) starts its hurry-up offense with up to 10:00 "
-    "left in the fourth quarter, a leading CPU offense runs the play clock down from 5:00 (the four-minute "
-    "offense), a trailing CPU defense calls its timeouts before the two-minute warning when it needs the ball "
-    "back, the CPU kneels at the end of the first half when it is backed up and not trying to score, and after "
+    "left in the fourth quarter, a leading CPU offense runs the play clock down as real teams do, from about 6:00 "
+    "with a small lead and earlier with a big one, a trailing CPU team spreads its timeouts over the last minutes as real coaches "
+    "do, keeps one for the last two minutes and all of them when it is three scores behind, the CPU kneels in the last seconds of the first half when it is backed up and not trying to score, and after "
     "a CPU Take Knee, or yours while you lead in the fourth quarter, the clock runs out at once when the remaining "
     "kneels would end the half or the game anyway (your own kneel while tied or behind, or before halftime, keeps "
     "the clock running normally, so you can still call a timeout and kick). In the last 2:00 the CPU no longer "
@@ -75,7 +79,7 @@ OT_HELP_TEXT = (
 
 SYMBOLS = dict(late_native=0x205FE0, late_time=0x205FEF, half_time=0x205F80, margin_fn=0x205F40,
                need_fn=0x205F50, distance_fn=0x203370, permit_fn=0x207270, timer_stop=0xAF4F0,
-               snap_back=0x2D341B, snap_special=0x2D33E2, snap_normal=0x2D3427, poll_back=0x18861D,
+               snap_back=0x2D341B, snap_special=0x2D33E2, snap_normal=0x2D3427, snap_tail=0x2D356A, random_fn=0x48B90, poll_back=0x18861D,
                poll_return=0x18873C, poll_take=0x188722, kneel_back=0x206F1A, lineup_back=0x189086,
                fg_back=0x20AF86)
 # (label, site VA, retail bytes, opcode, code label). Calls replace a retail call; jumps replace whole instructions.
@@ -130,10 +134,12 @@ def require(ok, message):
         raise CpuClock2Error(message)
 
 
-# Installed revisions, newest first: "current" (no early defensive timeout from 2:05 down), "early120" (the same with early
+# Installed revisions, newest first: "current" (hf812: the leading offense by lead and time, the half's kneel in the last 14 s), "hf811" (v0.10 and
+# v0.10.1: no early defensive timeout from 2:05 down), "early120" (the same with early
 # timeouts down to 2:00; any multiple-of-8 deficit counts its two-point conversions), "b81" (the first beta 81 revision, 16 points only) and "beta80" (no scoring-estimate site). Older ones upgrade in place.
-REVISIONS = ("current", "early120", "b81", "beta80")
-_SUFFIX = {"current": "", "early120": "_EARLY120", "b81": "_B81", "beta80": "_BETA80"}
+# "lead812" and "lead811" are the two forms of hf812 that build_choices.LEADING_CLUB_CLOCK chooses between ("current" is the chosen one).
+REVISIONS = ("current", "lead812", "lead811", "hf811", "early120", "b81", "beta80")
+_SUFFIX = {"lead812": "", "lead811": "_LEAD811", "hf811": "_HF811", "early120": "_EARLY120", "b81": "_B81", "beta80": "_BETA80"}
 
 
 def _revision(revision, beta80):
@@ -143,6 +149,8 @@ def _revision(revision, beta80):
 
 
 def _template(revision):
+    if revision == "current":
+        revision = "lead812" if build_choices.LEADING_CLUB_CLOCK else "lead811"
     suffix = _SUFFIX[revision]
     return (getattr(assembly, "CODE" + suffix), getattr(assembly, "RELOCATIONS" + suffix),
             getattr(assembly, "LABELS" + suffix))
@@ -234,8 +242,13 @@ def installed_revision(image, va):
 
 
 def status(payload):
+    """"retail", "applied", "previous" (an earlier release of this owner; apply() upgrades it in place) or "foreign"."""
     try:
-        return "applied" if inspect(payload) is not None else "retail"
+        if inspect(payload) is None:
+            return "retail"
+        from .nfl2k5_cave_oracle import XbeImage
+        revision = installed_revision(XbeImage(payload), allocations(payload)["va"])
+        return "applied" if revision == "current" else "previous"
     except (ValueError, TypeError, KeyError, IndexError, struct.error):
         return "foreign"
 

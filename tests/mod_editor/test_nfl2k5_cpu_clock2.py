@@ -13,11 +13,13 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from mod_editor.core import nfl2k5_cpu_clock2 as clock2  # noqa: E402
+from mod_editor.core import build_choices, nfl2k5_cpu_clock2 as clock2  # noqa: E402
 from mod_editor.core import nfl2k5_cpu_clock2_code as assembly  # noqa: E402
 from mod_editor.core import nfl2k5_xbe_space as space  # noqa: E402
 from mod_editor.core.nfl2k5_cave_oracle import XbeImage  # noqa: E402
 from tests.mod_editor.test_nfl2k5_owner_pairwise_composition import repin_edit, retail_xbe  # noqa: E402
+
+CODE, RELOCATIONS, LABELS = clock2._template("current")           # the form build_choices.LEADING_CLUB_CLOCK chooses
 
 
 class TemplateTests(unittest.TestCase):
@@ -27,12 +29,14 @@ class TemplateTests(unittest.TestCase):
         # b780-int: several wave owners append after the b779 tail; each must come after every owner v0.8 carries
         self.assertEqual(space.LATE_OWNERS.count(clock2.OWNER), 1)
         self.assertGreater(space.LATE_OWNERS.index(clock2.OWNER), space.LATE_OWNERS.index("nfl2k5_sim_realism_state"))
-        self.assertLessEqual(len(assembly.CODE), clock2.CODE_SIZE)
+        self.assertLessEqual(max(len(assembly.CODE), len(assembly.CODE_LEAD811)), clock2.CODE_SIZE)
         self.assertEqual(clock2.CODE_SIZE % 16, 0)
 
     def test_relocations_and_labels_are_complete(self):
         names = {r[2] for r in assembly.RELOCATIONS} - {"code"}
-        self.assertEqual(names, set(clock2.SYMBOLS))
+        older = {r[2] for r in assembly.RELOCATIONS_HF811} - {"code"}
+        self.assertEqual(older - names, {"permit_fn"})     # hf812: its two questions are asked in place, with the timeouts left
+        self.assertEqual(names | older, set(clock2.SYMBOLS))
         for _, _, _, _, label in clock2.SITES + (clock2.OT_SITE,):
             self.assertIn(label, assembly.LABELS)
         for offset, kind, _, _ in assembly.RELOCATIONS:
@@ -43,28 +47,50 @@ class TemplateTests(unittest.TestCase):
         va = 0x14DA000
         code = clock2.code_for(va)
         self.assertEqual(len(code), clock2.CODE_SIZE)
-        self.assertEqual(code[len(assembly.CODE):], b"\xcc" * (clock2.CODE_SIZE - len(assembly.CODE)))
+        self.assertEqual(code[len(CODE):], b"\xcc" * (clock2.CODE_SIZE - len(CODE)))
         symbols = dict(clock2.SYMBOLS, code=va)
-        for offset, kind, symbol, _ in assembly.RELOCATIONS:
+        for offset, kind, symbol, _ in RELOCATIONS:
             value = struct.unpack_from("<I", code, offset)[0]
             if kind == 2:
                 target = (va + offset + 4 + struct.unpack("<i", struct.pack("<I", value))[0]) & 0xFFFFFFFF
                 self.assertEqual(target, symbols[symbol], (offset, symbol))
             else:
-                self.assertTrue(va <= value < va + len(assembly.CODE) or value == symbols[symbol], (offset, symbol))
-        # the constants block at the end of the template
-        tail = struct.unpack("<9f", assembly.CODE[-36:])
-        self.assertEqual(tail[:6], (600.0, 300.0, 120.0, 60.0, 40.0, 0.0))   # b780 modes2: + 40 s (Q22)
-        self.assertEqual(tail[8], 125.0)                                    # b82: no early timeout from 2:05 down
+                self.assertTrue(va <= value < va + len(CODE) or value == symbols[symbol], (offset, symbol))
+        # the constants block at the end of the template (hf812: 120 and 0 are the game's own, read where the displaced code did)
+        tail = struct.unpack("<7f", CODE[-28:])
+        self.assertEqual(tail[:3], (600.0, 14.0, struct.unpack("<f", struct.pack("<f", 5486.4))[0]))      # ten minutes, half kneel, own 40
+        self.assertAlmostEqual(tail[3], 8412.48, places=2)
+        self.assertEqual(tail[4:], (170.0, 200.0, 5.0))                     # the leading offense's clock
 
     def test_the_two_minute_warning_repair_is_two_words_inside_the_allocation(self):
         """The revision before it differs in the early timeout's one operand and the word behind the constants, nothing else."""
         va = 0x155CA00
-        old, new = clock2.code_for(va, revision="early120"), clock2.code_for(va)
+        old, new = clock2.code_for(va, revision="early120"), clock2.code_for(va, revision="hf811")
         self.assertEqual([i for i in range(0, clock2.CODE_SIZE, 4) if old[i:i + 4] != new[i:i + 4]], [0x134, 0x47C])
         self.assertEqual((old[0x134:0x138], new[0x134:0x138]), (struct.pack("<I", va + 0x464), struct.pack("<I", va + 0x47C)))
         self.assertEqual((old[0x47C:], new[0x47C:]), (b"\xcc" * 4, struct.pack("<f", 125.0)))
         self.assertEqual(struct.unpack_from("<f", old, 0x464), (120.0,))
+
+    def test_the_leading_club_clock_can_be_switched_off(self):
+        """build_choices.LEADING_CLUB_CLOCK False: the released rule for the leading offense, every other routine of hf812 as it is."""
+        from unittest import mock
+        va, lead = 0x155CA00, ("four_minute_route", "four_minute", "early_timeout")
+        forms = {}
+        for on in (True, False):
+            with mock.patch.object(build_choices, "LEADING_CLUB_CLOCK", on):
+                forms[on] = clock2.code_for(va)
+        self.assertEqual((forms[True], forms[False]), (clock2.code_for(va, revision="lead812"), clock2.code_for(va, revision="lead811")))
+        new, old, released = (getattr(assembly, "LABELS" + x) for x in ("", "_LEAD811", "_HF811"))
+        cut = lambda code, labels, first, last: code[labels[first]:labels[last]]
+        self.assertEqual(len(cut(assembly.CODE_LEAD811, old, lead[0], lead[2])), len(cut(assembly.CODE_HF811, released, lead[0], lead[2])))
+        def body(name, labels, relocations):
+            """A form without its leading offense routines: bytes, and calls and constants by name or distance from the block's end."""
+            code, a, b = bytearray(getattr(assembly, "CODE" + name)), labels[lead[0]], labels[lead[2]]
+            for offset, _kind, _symbol, _value in relocations:
+                code[offset:offset + 4] = bytes(4)
+            names = [(o if o < a else o - b, k, s) for o, k, s, _v in relocations if not a <= o < b]
+            return bytes(code[:a]), bytes(code[b:-28]).rstrip(b"\x66\x90"), bytes(code[-28:]), names      # (the padding before the constants)
+        self.assertEqual(body("", new, assembly.RELOCATIONS), body("_LEAD811", old, assembly.RELOCATIONS_LEAD811))
 
     def test_sites_are_jumps_or_calls_into_the_allocation(self):
         va = 0x14DA000
@@ -74,7 +100,7 @@ class TemplateTests(unittest.TestCase):
             self.assertEqual(before, bytes.fromhex(pin))
             self.assertEqual(len(after), len(before))
             self.assertEqual(after[0], opcode, name)
-            self.assertEqual(site + 5 + struct.unpack_from("<i", after, 1)[0], va + assembly.LABELS[label], name)
+            self.assertEqual(site + 5 + struct.unpack_from("<i", after, 1)[0], va + LABELS[label], name)
             self.assertEqual(after[5:], b"\x90" * (len(before) - 5), name)
         self.assertEqual(len(clock2.sites(va)), len(clock2.SITES))
 
@@ -128,16 +154,18 @@ class RetailTests(unittest.TestCase):
             self.assertEqual(clock2.apply(old, overtime=overtime)[0], current)
 
     def test_first_beta81_clock_upgrades_without_moving_its_allocation(self):
-        """The shipped first beta 81 revision (16-point rule only) and the one with early timeouts down to 2:00 upgrade in
-        place; a foreign byte refuses."""
+        """The shipped first beta 81 revision (16-point rule only), the one with early timeouts down to 2:00 and the one of v0.10 and
+        v0.10.1 upgrade in place; a foreign byte refuses."""
         from mod_editor.core import nfl2k5_rdata_sites as rdata
         for overtime, current, revision in ((False, self.patched, "b81"), (True, self.overtime, "b81"),
-                                            (False, self.patched, "early120"), (True, self.overtime, "early120")):
+                                            (False, self.patched, "early120"), (True, self.overtime, "early120"),
+                                            (False, self.patched, "hf811"), (True, self.overtime, "hf811")):
             allocated, _ = space.apply(self.retail, clock2.REQUESTS, scaleout=True)
             va = clock2.allocations(allocated)["va"]
             old, _ = space.install_code(allocated, clock2.OWNER, clock2.code_for(va, revision=revision))
             old, _ = rdata.apply(old, clock2.sites(va, overtime=overtime, revision=revision), clock2.OWNER)
             self.assertEqual(clock2.read_settings(old), {"overtime": overtime})
+            self.assertEqual(clock2.status(old), "previous")      # hf812: the Studio offers the update
             upgraded, receipt = clock2.apply(old, overtime=overtime)
             self.assertEqual(upgraded, current)
             self.assertEqual(clock2.apply(upgraded, overtime=overtime)[1]["status"], "already_applied")
@@ -156,6 +184,17 @@ class RetailTests(unittest.TestCase):
         self.assertEqual(clock2.status(small), "retail")
         with self.assertRaisesRegex(clock2.CpuClock2Error, "scale-out"):
             clock2.apply(small)
+
+    def test_both_forms_of_the_leading_club_clock_turn_into_each_other(self):
+        from unittest import mock
+        made = {}
+        for on in (True, False):
+            with mock.patch.object(build_choices, "LEADING_CLUB_CLOCK", on):
+                made[on] = clock2.apply(self.retail)[0]
+        for on in (True, False):
+            with mock.patch.object(build_choices, "LEADING_CLUB_CLOCK", on):
+                self.assertEqual((clock2.status(made[on]), clock2.status(made[not on])), ("applied", "previous"))
+                self.assertEqual(clock2.apply(made[not on])[0], made[on])
 
     def test_overtime_choice_needs_a_clean_base(self):
         with self.assertRaises(clock2.CpuClock2Error):

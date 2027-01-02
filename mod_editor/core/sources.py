@@ -199,6 +199,7 @@ _XBE_CERTIFICATE_ADDRESS = 0x118
 _CERT_TITLE_ID = 0x08
 _CERT_TITLE_NAME = 0x0C
 _CERT_TITLE_NAME_BYTES = 80
+_CERT_REGION = 0xA0          # bit 0 North America, 1 Japan, 2 the rest of the world
 
 
 @dataclass(frozen=True)
@@ -481,6 +482,161 @@ class SourceInspector:
             return "apf-volume-0a"
         return "unknown-file"
 
+
+
+# --------------------------------------------------------------- why a file is refused, in plain words (hotfix 81.2)
+# "could not be read as a game file", "another game" and "does not contain the USA retail NFL 2K5 Xbox game" were said about
+# copies that had stopped early, PlayStation 2 discs and changed discs alike, so people fetched one wrong file after the other.
+WANTED_DISC = "SOFTDRINK 2K28 is made from your original ESPN NFL 2K5 (USA) game file. Choose that one."
+NFL2K5_TITLE_ID = 0x53450030
+_REGION_USA = 1
+_UNFINISHED = (".crdownload", ".part", ".partial", ".download", ".opdownload", ".tmp")
+_PACKED_MAGIC = ((b"CISO", "CSO"), (b"CCIM", "CCI"), (b"MComprHD", "CHD"))
+
+
+def _gigabytes(size: int) -> str:
+    return f"{size / 1e9:.1f} GB" if size >= 100_000_000 else f"{size / 1e6:.1f} MB"
+
+
+@dataclass(frozen=True)
+class _DiscFacts:
+    """What the file list of an Xbox disc says, read without trusting that the file is whole."""
+
+    size: int
+    needed: int = 0                       # where the last game file ends; more than ``size`` = the copy stopped early
+    title: DiscTitle | None = None
+    region: int | None = None
+    xbox360: bool = False
+    listed: bool = False                  # the list of files could be read
+    container: str = ""                   # what it is when it is no Xbox disc at all
+
+
+def _disc_facts(path: Path, base: int | None = None, no_xbox_disc: str = "") -> _DiscFacts | None:
+    """``base``: where the game partition starts, when that is known. ``no_xbox_disc``: the reader's words when there is none
+    (looking for one means searching a gigabyte, so it is not done twice)."""
+    xiso, descriptor = _xdvdfs_module(), _open_readonly(path)
+    if xiso is None or descriptor is None:
+        return None
+    try:
+        size = os.fstat(descriptor).st_size
+        head = xiso.pread(descriptor, 16, 0)
+        packed = next((name for magic, name in _PACKED_MAGIC if head.startswith(magic)), "")
+        if packed:
+            return _DiscFacts(size, container=packed)
+        if no_xbox_disc:
+            return _DiscFacts(size, container=no_xbox_disc)
+        if base is None:
+            base = xiso.locate_xdvdfs_base(descriptor, size)
+        try:    # the reader refuses a file that ends past the end of the disc, so it is told of a bigger one: that is the finding
+            entries, _ = xiso.parse_xdvdfs(descriptor, max(size, 1 << 36), base)
+        except Exception:  # noqa: BLE001 -- the list of files itself is cut off or damaged
+            return _DiscFacts(size)
+        files = [entry for entry in entries.values() if not entry.attributes & 0x10]
+        needed = max((entry.byte_offset + entry.size for entry in files), default=0)
+        title = region = None
+        entry = entries.get("default.xbe")
+        if entry is not None and entry.size >= 0x1000 and entry.byte_offset + entry.size <= size:
+            def read_at(offset: int, length: int) -> bytes:
+                return xiso.read_exact(descriptor, entry.byte_offset + offset, length)
+            head = read_at(0, 0x1000)
+            title = _title_from_xbe(head, read_at, entry.size)
+            if title is not None:
+                certificate = (struct.unpack_from("<I", head, _XBE_CERTIFICATE_ADDRESS)[0]
+                               - struct.unpack_from("<I", head, _XBE_BASE_ADDRESS)[0])
+                region = struct.unpack("<I", read_at(certificate + _CERT_REGION, 4))[0]
+        return _DiscFacts(size, needed=needed, title=title, region=region, listed=True,
+                          xbox360=entry is None and "default.xex" in entries)
+    except (OSError, ValueError, struct.error, RuntimeError):
+        return None
+    finally:
+        os.close(descriptor)
+
+
+def _container_words(name: str, container: str) -> str:
+    for word in ("ZIP", "RAR", "7-Zip", "gzip"):
+        if f"This is a {word}" in container:
+            return f'"{name}" is really a {word} file, whatever its name says. Unpack it first, then choose the .iso inside.'
+    if container in ("CSO", "CCI", "CHD"):
+        return (f'"{name}" is a shrunken game file ({container}). The Studio needs the full one. Turn it back into an .iso '
+                "(4 to 8 GB) first, then choose that.")
+    console = ("PlayStation 3" if "PlayStation 3" in container else "PlayStation 2" if "PlayStation" in container
+               else "Xbox 360" if "Xbox 360" in container else "")
+    if console:
+        return f'"{name}" is a {console} game. The Studio needs ESPN NFL 2K5 for the first Xbox.'
+    return f'"{name}" is not an NFL 2K5 game file. Choose the file that ends in .iso (usually 4 to 8 GB).'
+
+
+def refused_disc(path: str | Path, *, original: bool = False) -> tuple[str, str] | None:
+    """Why this file can't be the NFL 2K5 disc the Studio needs, in plain words, plus the technical reason; else None.
+
+    Always stopped: no game file at all, a copy that stopped early, a damaged one. ``original`` (the first page, and the
+    Studio's own "open game disc") also stops another game, another region's version, an already modified disc and a dump with
+    files left out: nothing can be made from those.
+    """
+    from . import nfl2k5_disc_identity as identity
+    target = Path(path)
+    name = target.name or str(target)
+    if target.is_dir():
+        return (f'"{name}" is a folder. The installer needs the single NFL 2K5 game file that ends in .iso '
+                "(usually 4 to 8 GB). A folder of game files has to be made into one .iso file first.", f"Folder: {target}")
+    suffix = target.suffix.casefold()
+    if suffix in (".zip", ".7z", ".rar"):
+        return f'"{name}" is a {suffix} file. Unzip it first, then choose the .iso inside.', f"File: {target}"
+    if suffix in _UNFINISHED:
+        return f'"{name}" has not finished downloading or copying. Wait until it is done, then choose the .iso.', f"File: {target}"
+    try:
+        found, broken = identity.identify(target), ""
+    except Exception as exc:  # noqa: BLE001 -- the facts below say what it is
+        found, broken = None, str(exc)
+    facts = _disc_facts(target, base=None if found is None else found.partition_base,
+                        no_xbox_disc=found.detail if found is not None and found.kind == identity.KIND_NOT_A_DISC else "")
+    lines = [str(target)] + ([found.headline, found.detail] if found is not None else [broken])
+    if facts is None:
+        return (f'"{name}" can\'t be opened right now. Another program may be using it (a download, an unpacker, an emulator), '
+                "it may be only in the cloud (OneDrive), or its drive is not connected. Then choose it again.",
+                "\n".join(lines))
+    lines.append(f"File size {facts.size:,} bytes; the game files end at {facts.needed:,}. Title {facts.title}, region {facts.region}.")
+    details = "\n".join(lines)
+    if facts.container:
+        return _container_words(name, facts.container), details
+    if facts.needed > facts.size:
+        return (f'"{name}" is not complete. It is {_gigabytes(facts.size)}, and the game in it needs {_gigabytes(facts.needed)}. '
+                "The copy or download stopped early. Get the whole file, then choose it again.", details)
+    if found is None or not facts.listed:
+        return (f'"{name}" is an Xbox disc, but it is damaged or cut off: its list of files can\'t be read. '
+                "Copy it again from your disc, then choose it again.", details)
+    if not original:
+        return None
+    if found.kind == identity.KIND_STUDIO_BUILT:
+        return (f'"{name}" is a disc that was already made with the 2K5 Mod Studio. '
+                f"It can't be updated here. {WANTED_DISC}"), details
+    title = facts.title
+    ours = title is not None and title.title_id == NFL2K5_TITLE_ID
+    if title is not None and ((ours and facts.region is not None and not facts.region & _REGION_USA)
+                              or (not ours and "NFL 2K5" in title.title_name.upper())):
+        return (f'"{name}" is NFL 2K5, but the version for another part of the world (Europe, for example). {WANTED_DISC}', details)
+    if found.kind == identity.KIND_MODIFIED:
+        changed = [words for file, words in (("default.xbe", "the game program (default.xbe)"),
+                                             ("vc_53450030/0", "the rosters (vc_53450030/0)"))
+                   if found.files.get(file, {}).get("retail") is False]
+        part = f" Changed in it: {' and '.join(changed)}." if changed else ""
+        return f'"{name}" is NFL 2K5, but another mod or roster is already on it.{part} {WANTED_DISC}', details
+    if not {"default.xbe", "vc_53450030/0"} <= found.files.keys():
+        if facts.xbox360:
+            return f'"{name}" is an Xbox 360 game. {WANTED_DISC}', details
+        if ours:
+            return (f'"{name}" is NFL 2K5, but the game data is missing (folder vc_53450030). Copy the whole disc again as one '
+                    "full .iso.", details)
+        called = f": {title.title_name}" if title is not None and title.title_name else ""
+        return f'"{name}" is an Xbox disc of another game{called}. {WANTED_DISC}', details
+    short = [file for file, _offset, _size in identity.RETAIL_LAYOUT if not found.files.get(file, {}).get("retail_size_ok")]
+    if short:       # the install compares every file of the disc, so it would refuse this one too, after the download
+        return (f'"{name}" is NFL 2K5, but not the whole disc. Missing, or not in the original size: {", ".join(short[:3])}'
+                f'{" and more" if len(short) > 3 else ""}. Dump your own disc again as one full .iso, with a tool or '
+                "setting that leaves nothing out. If you made the .iso from a game folder, the folder needs these files "
+                "too: copy them from your disc, then make the .iso again.",
+                details + f"\nMissing, or not in the original size: {', '.join(short)}")
+    return None
 
 
 # --------------------------------------------------------------- stray scorebug folder in the source cache

@@ -14,7 +14,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from mod_editor.core import nfl2k5_cpu_clock2 as clock2  # noqa: E402
+from mod_editor.core import build_choices, nfl2k5_cpu_clock2 as clock2  # noqa: E402
 from tests.mod_editor.test_nfl2k5_owner_pairwise_composition import retail_xbe  # noqa: E402
 
 try:
@@ -204,27 +204,67 @@ class ClockReplays(unittest.TestCase):
             self.assertEqual(self.both(onside, seconds, margin), (0, 0), (seconds, margin))
         self.assertEqual(self.both(onside, 280, -14), (1, 1))
 
-    def test_trailing_cpu_defense_calls_timeouts_before_the_two_minute_warning(self):
-        """Home offense leads, away CPU defense trails, clock running, two-minute warning not yet given."""
-        def timeouts(r, seconds, offense_margin, quarter=4):
-            r.prepare(dict(down=1, quarter=quarter, seconds=seconds, score_margin=offense_margin, own_yard=40,
-                           distance=10, home=True, quarter_seconds=420, timeouts=3), warned=False)
-            defense = r.timeout(r.m.DEF)
-            r.prepare(dict(down=1, quarter=quarter, seconds=seconds, score_margin=offense_margin, own_yard=40,
-                           distance=10, home=True, quarter_seconds=420, timeouts=3), warned=False)
-            return defense, r.timeout(r.m.HOME)
-        expected = {(150, 7): (True, False), (170, 3): (True, False), (210, 7): (False, False),   # down 1-8: from 2:55
-                    (210, 12): (True, False), (270, 12): (True, False), (330, 12): (False, False),  # down 9+: from 5:00
-                    (210, -7): (False, False)}                                                    # defense leads
-        for (seconds, margin), result in expected.items():
-            self.assertEqual(timeouts(self.retail, seconds, margin), (False, False), (seconds, margin))
-            self.assertEqual(timeouts(self.clock, seconds, margin), result, (seconds, margin))
-        self.assertEqual(self.both(timeouts, 150, 7, 2), ((False, False), (False, False)))      # first half: retail
-        # b82: none from 2:05 down, where it met the two-minute warning (the clock runs on 1.5 s after the whistle)
-        for seconds, early in ((126, True), (125.5, True), (125, False), (122, False), (121.5, False), (120.3, False), (120, False), (110, False)):
-            for margin in (4, 12):
-                self.assertEqual(timeouts(self.retail, seconds, margin), (False, False), (seconds, margin))
-                self.assertEqual(timeouts(self.clock, seconds, margin), (early, False), (seconds, margin))
+    def asks(self, r, side, seconds, margin, *, down=1, quarter=4, chance=0, left=3, running=True):
+        """Does the CPU club on that side ("D"efense or "O"ffense, behind by -margin) ask for a timeout at this dead ball? ``down``: the
+        one to come; ``chance``: the three bits of the clock's fraction that decide how often (0 to 7)."""
+        word = (_bits(seconds) & ~0x7FF) | chance << 8
+        seconds = struct.unpack("<f", struct.pack("<I", word))[0]
+        r.prepare(dict(down=down, quarter=quarter, seconds=seconds, score_margin=margin if side == "O" else -margin, own_yard=40,
+                       distance=10, home=True, quarter_seconds=900, timeouts=left), warned=seconds <= 120)
+        if not running:
+            r.m.u32(r.m.GAME + 0x500 + 0x18, 2)
+        return r.timeout(r.m.HOME if side == "O" else r.m.DEF)
+
+    def test_hf812_a_trailing_defense_spreads_its_timeouts_like_real_coaches(self):
+        """Up to 81.1: at every dead ball from 2:55 (5:00 when down 9 or more) by any margin, all three gone at 2:30 (player report,
+        1/2). Real use 2024 to 2026: from about 2:50, 3:30 or 5:00 by the margin, at a quarter of the dead balls before second down and
+        at 50 to 80 of 100 before the others, and none when three scores behind."""
+        windows = {-1: 170, -3: 170, -4: 210, -8: 210, -9: 300, -16: 300}
+        for margin, first in windows.items():
+            for seconds in (126, 140, 155, 170, 171, 185, 210, 211, 250, 300, 301, 360):
+                self.assertEqual(self.asks(self.clock, "D", seconds, margin), seconds <= first, (seconds, margin))
+                self.assertFalse(self.asks(self.retail, "D", seconds, margin), (seconds, margin))
+            for seconds in (121, 123, 125):                     # the two-minute warning is about to come
+                self.assertFalse(self.asks(self.clock, "D", seconds, margin), (seconds, margin))
+        for seconds in (30, 75, 118, 150, 250):
+            for down, share in ((1, 5), (2, 2), (3, 5), (4, 5)):
+                for margin in (-9, -16) if seconds > 210 else (-3, -8, -12):
+                    self.assertEqual([self.asks(self.clock, "D", seconds, margin, down=down, chance=k) for k in range(8)],
+                                     [k < share for k in range(8)], (seconds, down, margin))
+        for seconds in (20, 60, 110, 150, 200, 280):
+            for margin in (-17, -24):                           # a stop can't help any more
+                self.assertFalse(self.asks(self.clock, "D", seconds, margin), (seconds, margin))
+        for seconds in (60, 150):
+            self.assertFalse(self.asks(self.clock, "D", seconds, -7, left=0))
+            self.assertFalse(self.asks(self.clock, "D", seconds, -7, running=False))       # never with the clock stopped
+            self.assertEqual(self.both(self.asks, "D", seconds, -7, quarter=2), (False, False))      # first half: the original game
+        for margin, seconds in ((-3, 150), (-7, 130), (-7, 200), (-12, 126), (-12, 280)):           # the last one waits for 2:00
+            self.assertEqual([self.asks(self.clock, "D", seconds, margin, left=n) for n in (0, 1, 2, 3)], [False, False, True, True])
+        for margin in (-3, -7, -12):
+            self.assertTrue(self.asks(self.clock, "D", 60, margin, left=1))
+
+    def test_hf812_a_trailing_offense_keeps_its_timeouts_for_the_last_45_seconds(self):
+        """The original game's offense, down 4 or more, asks at every dead ball in bounds from 2:00 (real offenses: about none before
+        0:45)."""
+        for margin in (-4, -7, -8, -12, -16):
+            for seconds in (50, 80, 105):
+                self.assertEqual(self.both(self.asks, "O", seconds, margin), (True, False), (seconds, margin))
+            for seconds in (8, 25, 44):
+                self.assertEqual(self.both(self.asks, "O", seconds, margin, chance=7), (True, True), (seconds, margin))
+            self.assertEqual(self.both(self.asks, "O", 25, margin, running=False), (False, False))
+        for margin in (-3, -1, 0, 3, 10):
+            for seconds in (8, 25, 40, 80, 118, 150):
+                retail, clock = self.both(self.asks, "O", seconds, margin)
+                self.assertEqual(retail, clock, (seconds, margin))
+        for seconds in (20, 80):
+            self.assertEqual(self.both(self.asks, "O", seconds, -17), (True, False))
+
+    def test_tied_and_leading_defenses_ask_as_before(self):
+        for margin in (0, 1, 3, 8):
+            for seconds in (45, 58, 90, 118, 150, 250):
+                for down in (1, 4):
+                    retail, clock = self.both(self.asks, "D", seconds, margin, down=down)
+                    self.assertEqual(retail, clock, (seconds, margin, down))
 
     def test_b780_modes2_no_hopeless_field_goal(self):
         """Q22 (hunt7): the native field-goal test 0x20AF80 said kick on 4th down in Q4 down 9 with 5 s left (retail, v0.8
@@ -294,26 +334,78 @@ class ClockReplays(unittest.TestCase):
             retail, clock = self.both(defense, seconds, 3)                  # the defense trails: unchanged here
             self.assertEqual(retail, clock, seconds)
 
-    def test_four_minute_offense_runs_the_play_clock_down(self):
-        """Seconds the CPU waits before the snap (play clock 30): retail runs it down only for a kneel, the field-goal
-        run-down or a field goal / punt PLAY in the last 2:00; a leading offense now does it on every PLAY from 5:00."""
-        delay = {}
-        for key in (("lead_normal_240", 4, 240, 7, NORMAL, -.5), ("lead_punt_240", 4, 240, 7, PUNT, -.5),
-                    ("lead_normal_100", 4, 100, 7, NORMAL, -.5), ("lead_punt_100", 4, 100, 7, PUNT, -.5),
-                    ("trail_normal_240", 4, 240, -7, NORMAL, .5), ("lead_normal_360", 4, 360, 7, NORMAL, -.2),
-                    ("tied_normal_240", 4, 240, 0, NORMAL, 0.), ("q2_lead_normal_100", 2, 100, 7, NORMAL, 0.),
-                    ("lead_kneel_200", 4, 200, 3, KNEEL, -1.)):
-            name, quarter, seconds, margin, play, u = key
-            delay[name] = self.both(Replay.snap_delay, quarter=quarter, seconds=seconds, margin=margin, play=play,
-                                    urgency=u)
-        run_down = delay["lead_kneel_200"][0]
-        self.assertTrue(28.0 < run_down < 29.3, run_down)          # 30 - 0.8 - 1.4 x rand: snap near 0 on the play clock
-        for name in ("lead_normal_240", "lead_punt_240", "lead_normal_100"):
-            self.assertLess(delay[name][0], 10.0, name)
-            self.assertEqual(delay[name][1], run_down, name)
-        self.assertEqual(delay["lead_punt_100"], (run_down, run_down))
-        for name in ("trail_normal_240", "lead_normal_360", "tied_normal_240", "q2_lead_normal_100", "lead_kneel_200"):
-            self.assertEqual(delay[name][0], delay[name][1], name)
+    def test_no_computer_timeout_while_a_settled_clock_runs_out(self):
+        """hf812: seen in the running game: down 21, the run-out of 0:53 stopped at 0:15 for a timeout of the computer's."""
+        def defense(seconds, speed, margin):
+            r = self.clock
+            r.prepare(dict(down=1, quarter=4, seconds=seconds, score_margin=margin, own_yard=40, distance=10, home=True,
+                           quarter_seconds=420, timeouts=3), warned=True)
+            r.m.f32(r.m.GAME + 0x514, speed)
+            try:
+                return r.timeout(r.m.DEF)
+            finally:
+                r.m.f32(r.m.GAME + 0x514, 1.0)
+        for seconds, margin in ((50, 14), (58, 3), (30, 7)):    # (down 17 or more it calls none at all)
+            with self.subTest(seconds=seconds, margin=margin):
+                self.assertTrue(defense(seconds, 1.0, margin))
+                for speed in (2.0, 10.0, 30.0):
+                    self.assertFalse(defense(seconds, speed, margin), speed)
+
+    def snaps(self, replay, draws=150, **state):
+        """Seconds left on the play clock (30 when the CPU lines up) at the snap, for that many draws of the game's random numbers."""
+        seed, out = replay.m.seed, []
+        try:
+            for draw in range(draws):
+                replay.m.seed = lambda *_, value=draw * 7919 + 11: seed(value)
+                out.append(30.0 - replay.snap_delay(**state))
+        finally:
+            replay.m.seed = seed
+        return out
+
+    def test_leading_offense_uses_the_clock_by_lead_and_time(self):
+        """hf812. Share of fourth-quarter snaps a leading CPU offense takes late (at most 6 s left), against real teams
+        (nflverse 2024 to 2026: share of running-clock snap pairs 41+ s apart, between 41 % in a normal game and 84 % with the clock
+        in full use). Up to 81.1 it was every snap from 5:00, 0.8 to 2.2 s left, with any lead, and none before."""
+        if not build_choices.LEADING_CLUB_CLOCK:                          # the released rule
+            for margin, seconds in itertools.product((2, 6, 12, 21), (750, 360, 290, 210, 100)):
+                left = self.snaps(self.clock, 40, quarter=4, seconds=seconds, margin=margin, urgency=-.2)
+                self.assertTrue(.79 < min(left) and max(left) < 2.21 if seconds < 300 else min(left) > 10., (margin, seconds))
+            return
+        real = {(2, 750): .14, (2, 510): .28, (2, 360): .30, (2, 270): 1., (2, 210): .86, (6, 750): .19, (6, 510): .26, (6, 360): .70,
+                (6, 270): .91, (6, 210): 1., (12, 750): .35, (12, 510): .67, (12, 360): .95, (12, 270): 1., (12, 210): 1.,
+                (21, 750): .56, (21, 510): .88, (21, 360): 1., (21, 270): 1., (21, 210): 1.}
+        share = {}
+        for (margin, seconds), want in real.items():
+            left = self.snaps(self.clock, quarter=4, seconds=seconds, margin=margin, urgency=-.2)
+            late = [x for x in left if x <= 6.01]
+            share[margin, seconds] = len(late) / len(left)
+            self.assertLess(abs(share[margin, seconds] - want), .30, (margin, seconds, share[margin, seconds], want))
+            self.assertTrue(all(x >= .99 for x in left), (margin, seconds))
+            if share[margin, seconds] == 1.:
+                self.assertTrue(min(left) < 1.7 and max(left) > 5.3, (margin, seconds, min(left), max(left)))   # never one same second
+        self.assertLess(sum(share[k] - real[k] for k in real) / len(real), .08)
+        for seconds in (750, 510, 360, 270):                            # grows with the lead
+            row = [share[margin, seconds] for margin in (2, 6, 12, 21)]
+            self.assertEqual(row, sorted(row), seconds)
+
+    def test_nobody_else_runs_the_clock_down(self):
+        """Tied and trailing offenses at any time, and leading ones outside the fourth quarter, snap exactly as in the 2004 game."""
+        for state in (dict(quarter=4, seconds=240, margin=-7, urgency=.5), dict(quarter=4, seconds=100, margin=-3, urgency=.8),
+                      dict(quarter=4, seconds=240, margin=0), dict(quarter=4, seconds=100, margin=0), dict(quarter=4, seconds=700, margin=-1),
+                      dict(quarter=1, seconds=100, margin=14), dict(quarter=2, seconds=100, margin=7), dict(quarter=3, seconds=100, margin=24)):
+            new, retail = self.snaps(self.clock, 25, **state), self.snaps(self.retail, 25, **state)
+            self.assertEqual(new, retail, state)
+            self.assertGreater(min(new), 10., state)
+
+    def test_kneel_and_kicks_keep_the_native_run_down(self):
+        """The kneel, and a punt PLAY in the last 2:00 of a tied game, still go at 0.8 to 2.2 s; a leading punt follows the lead rule."""
+        for state in (dict(quarter=4, seconds=200, margin=3, play=KNEEL, urgency=-1.), dict(quarter=4, seconds=100, margin=0, play=PUNT),
+                      dict(quarter=2, seconds=100, margin=-3, play=PUNT)):
+            new, retail = self.snaps(self.clock, 25, **state), self.snaps(self.retail, 25, **state)
+            self.assertEqual(new, retail, state)
+            self.assertTrue(.79 < min(new) and max(new) < 2.21, state)
+        punt = self.snaps(self.clock, 60, quarter=4, seconds=100, margin=7, play=PUNT, urgency=-.5)
+        self.assertTrue(.99 < min(punt) < 2. and 5. < max(punt) < 6.01 if build_choices.LEADING_CLUB_CLOCK else .79 < min(punt) and max(punt) < 2.21)
 
     def test_two_point_conversions_count_at_every_multiple_of_eight(self):
         """Q4 4:30, own 25, 15-minute quarters: each score is 140.625 s here. A deficit d needs ceil(d / 8) scores
@@ -329,10 +421,11 @@ class ClockReplays(unittest.TestCase):
                 self.assertEqual(self.both(offense_estimate, margin), (retail * 140.625, modern * 140.625))
 
     def test_end_of_half_kneel(self):
-        """Only actual clock cycles can be used to end the half."""
-        cases = {(39, 30, 7, 2, 2): (0, 1), (39, 30, 0, 1, 3): (0, 1), (39, 30, -3, 1, 3): (0, 1),
-                 (55, 25, 7, 1, 3): (0, 0), (70, 30, 7, 1, 0): (0, 0), (40, 60, 7, 2, 2): (0, 0),
-                 (40, 5, 7, 2, 2): (0, 0), (20, 45, -7, 3, 3): (0, 0), (110, 30, 7, 1, 0): (0, 0)}
+        """hf812: only in the last 14 s and from its own 40 or deeper (81.1: from 60 s and its own half), and only when actual clock
+        cycles can end the half. Real teams on first down there: 79 to 92 % under 10 s, 28 % at 10 to 20 s, 1 % at 30 to 60 s."""
+        cases = {(13, 30, 7, 2, 2): (0, 1), (13, 30, 0, 1, 3): (0, 1), (8, 30, -3, 1, 3): (0, 1), (5, 40, 7, 2, 2): (0, 1),
+                 (50, 40, 7, 1, 0): (0, 0), (50, 40, -3, 1, 1): (0, 0), (39, 30, 7, 2, 2): (0, 0), (20, 30, 7, 1, 0): (0, 0),
+                 (13, 45, 7, 1, 0): (0, 0), (5, 5, 7, 2, 2): (0, 0), (110, 30, 7, 1, 0): (0, 0)}
         for (seconds, own, margin, down, tos), result in cases.items():
             self.assertEqual(self.both(Replay.kneel, quarter=2, seconds=seconds, own_yard=own, margin=margin, down=down,
                                        defense_timeouts=tos), result, (seconds, own, margin, down, tos))
@@ -363,6 +456,30 @@ class ClockReplays(unittest.TestCase):
         self.assertEqual(self.clock.runoff(quarter=3, seconds=30, down=1, defense_timeouts=0), (30.0, 0))
         # a two-minute warning still to come stops the clock once more: no runoff before it
         self.assertEqual(self.clock.runoff(quarter=4, seconds=115, down=1, defense_timeouts=0, warned=False), (115.0, 0))
+
+    def test_kneel_runoff_counts_down_in_plain_sight_with_the_accelerated_clock(self):
+        """hf812: with the accelerated clock in the build (its part stands in the call 0x158F87) the clock keeps its time and its
+        speed word asks for the run-out, 2.0; that part then counts it down. The player's switch turned Off: nothing at all."""
+        m = self.clock.m
+        call, switch, speed = m.get(0x158F88), m.get(0xE60038), m.GAME + 0x514
+        self.assertEqual(call, 0xFFFFEDB4)
+        def ask(*, setting=20, before=1.0, down=1, **kwargs):
+            m.u32(0x158F88, 0x1381234)
+            m.u32(0xE60038, setting)
+            m.f32(speed, before)
+            try:
+                left = self.clock.runoff(quarter=4, seconds=75, down=down, defense_timeouts=1, **kwargs)
+                return left, m.readf(speed)
+            finally:
+                m.u32(0x158F88, call)
+                m.u32(0xE60038, switch)
+                m.f32(speed, 1.0)
+        self.assertEqual(ask(), ((75.0, 0), 2.0))
+        self.assertEqual(ask(setting=1), ((75.0, 0), 2.0))           # an older save: the build's own minimum
+        self.assertEqual(ask(before=28.0), ((75.0, 0), 28.0))        # already on its way
+        self.assertEqual(ask(setting=0), ((75.0, 0), 1.0))           # Off
+        for kwargs in (dict(down=4), dict(play=SPIKE), dict(play=NORMAL), dict(running=False), dict(state=14)):
+            self.assertEqual(ask(**kwargs)[1], 1.0, kwargs)
 
     def test_human_kneel_runoff_needs_a_fourth_quarter_lead(self):
         """b780 hunt7: a human offense that kneels in Q2, or tied or behind in Q4, may still call its own timeout and

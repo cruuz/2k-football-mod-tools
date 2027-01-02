@@ -5,6 +5,18 @@ instructions or the named bounded Unicorn execution, not a boot, rendered menu,
 physical kickoff, full AI simulation, or played game. Retail SHA-256:
 `73105b17a3161c546fea792a1c84ce37f9966a67c416f474cdbfab74b911a4a9`.
 
+## Hotfix 81.2: the deferral below was replaced
+
+The method described in "Opening toss: CPU-only deferral" had a fault: it asked the loser for the first half and then gave
+the computer the second half's ball whatever the answer was. Whoever answered Kick kicked off both halves. v0.9 carried the
+code, but it asked for period 1 and the opening toss runs in period 0, so there the computer never deferred. v0.10 asked for
+period 0, and from then on players met the fault. Revision 4 of `nfl2k5_coin_defer` lets the computer take the row itself (it kicks off and has the ball after
+halftime), no longer touches the second half's start at `15864C`, and asks the person nothing about the ball. The retail rule
+stands again for everybody: `158620` lets the team kick off the second half that did not kick off the game.
+`nfl2k5_coin_toss` names the rows by what they give: Defer and Receive, in overtime Kick off and Receive. Proof:
+`tests/mod_editor/test_hf812_coin_toss.py`, and both kickoffs of the running game in exhibition, MyNFL, MyCareer, playoffs and
+tournament. The retail map and the rate below still hold.
+
 ## Opening toss: CPU-only deferral
 
 BigTimeEmpire requested “The ability to defer your choice on the coin toss to the

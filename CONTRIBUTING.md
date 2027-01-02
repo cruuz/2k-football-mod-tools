@@ -51,7 +51,7 @@ Other hard rules:
 ```bash
 git clone https://github.com/cruuz/2k-football-mod-tools
 cd 2k-football-mod-tools
-python3 -m pip install PyQt5 Pillow      # Python 3.11+
+python3 -m pip install -r packaging/requirements-studio.txt      # Python 3.11, 3.12 or 3.13; a newer Pillow (13.1.0) does not work yet
 ```
 
 Run the suite the way CI does — each file as a script, with the repo root on

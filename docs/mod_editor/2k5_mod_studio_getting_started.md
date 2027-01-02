@@ -101,7 +101,9 @@ including NumPy. An external interpreter remains your responsibility.
 
 **Accelerated clock (Madden style)** is optional and off in every preset.
 Enable it in Gameplay > Game Fixes or Build & Share, then choose **Minimum Play Clock Time**
-(25, 20, 15, 10 or 5 seconds; start with 20). Build a fresh copy and choose 15-minute
+(25, 20, 15 or 10 seconds; start with 20). When the computer takes the snap (its own
+team, Coach Mode, or MyCareer at another position than quarterback), the play clock never goes
+below 15 seconds, because it needs that time. Build a fresh copy and choose 15-minute
 quarters in the game. A huddled play call runs the play clock down to that minimum
 and takes the same time off a running game clock. A stopped game clock stays stopped.
 No-huddle and the final two minutes of a half or overtime keep normal clock management.

@@ -10,16 +10,18 @@ captain_row_site:
  call captain_row
  test eax,eax
  ret
-/* 0x2B85F0, retail: call 0x14E440 (ret 0x18), the popup itself.  Rows 0 to 10 are the game's own. */
+/* 0x2B85F0, retail: call 0x14E440 (ret 0x18), the popup itself.  Rows 0 to 10 are the game's own, 11 to 13 ours. */
 .global captain_pick_site
 captain_pick_site:
  .rept 6
  push DWORD PTR [esp+0x18]
  .endr
  call 0x14e440
- cmp eax,11
- jne 1f
- lea ecx,[esp+0x1c]
+ lea ecx,[eax-11]
+ cmp ecx,2
+ ja 1f
+ push eax
+ lea ecx,[esp+0x20]
  mov edx,ebx
  call captain_pick
  or eax,-1

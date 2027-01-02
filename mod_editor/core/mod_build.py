@@ -35,6 +35,7 @@ from typing import Any
 from . import nfl2k5_throw_tuning as tt
 from . import nfl2k5_official_marks as official
 from . import build_steps
+from . import build_choices
 
 ProgressSink = Callable[[str, int, int], None]
 # b791-h3: every step says its name. ``_step`` marks the next step of ``_build`` (an error from it reads "During <step>:
@@ -139,6 +140,7 @@ OPTIONAL_STEPS = frozenset({
     "injured_reserve_screen",
     "small_y",           # b82: MyNFL with a small y in the game's own menus
     "roster_refusals",   # b81: an accepted offer and (64 MB) a trade are no longer refused without a word
+    "playing_hurt",      # hf812: a man listed as probable or questionable loses a few points, not ten to twenty
     "trade_value",   # b81: rating and age frame a man's worth in a trade
     # b81-playbooks: varied CPU calls and the pistol handoff
     "play_calling", "coach_pick", "receiver_motion", "run_lane",
@@ -461,7 +463,7 @@ class BuildPlan:
     # career-stat history after the career and TEAM history.
     honors_history: str = ""
     accelerated_clock: bool = False      # Madden-style accelerated clock; ADVANCED classification, off in every preset until witnessed
-    accelerated_clock_minimum_seconds: int = 20   # minimum play clock after the huddle break: 25 / 20 / 15 / 10 / 5
+    accelerated_clock_minimum_seconds: int = 20   # what a fresh profile starts with: 25 / 20 / 15 / 10 (an old 5 plays as 10)
     franchise_edit_player: bool = False   # Edit Player on Franchise Player Contracts (needs Position row + allocator); experimental, off in every preset
     reserves_16: bool = False
     created_teams_extra: int = 0
@@ -1018,6 +1020,10 @@ class BuildPlan:
     # matcher prologue and a 15-byte routine in retail .text padding) return no match for a NULL string. A retail crash
     # path shared with v0.8: on in every preset and in the 64 MB profile (no allocation).
     save_list_type_guard: bool = False
+    # hotfix 81.2: the playbook loader (0xE0F10) copied every saved substitution of a playbook behind its 50 places, over the first
+    # formation, once a league had saved more than 50. One in-place site (nfl2k5_substitution_limit) stops at 50 and keeps the
+    # newest. A fault of the 2004 game: on in every preset and in the 64 MB profile (no allocation).
+    substitution_limit: bool = False
     # b81 ot-crash (played wild card witness, 2026-11-24): the halftime/postgame show loader 0xDA4D0 and the replay
     # system 0x83F10 share one 0x148000-byte block and never check that 0xF6070 gave it to them; after an overtime score
     # the show was asked for while the block was taken and built its heap at address 0 (bugcheck 0x1E at 0x4865C).
@@ -1028,6 +1034,12 @@ class BuildPlan:
     # A seventh (0xB8B30 and its table): "quarter over" counts once; a late second one no longer starts halftime in play.
     # A retail crash path: on in every preset and in the 64 MB profile (no allocation).
     show_block_guard: bool = False
+    # hotfix 81.2 (Noah 2027-01-01: nobody may ever kick off in both halves): the coin toss says what each answer gives ("Defer",
+    # "Receive") and a computer's answer says what it means for you
+    # (nfl2k5_coin_toss). In place inside the game's own toss code, the same bytes in every edition. On in every preset and in
+    # the 64 MB profile (no allocation). The rule itself, one kickoff a half for everybody, is the 2004 game's own again since
+    # nfl2k5_coin_defer's revision 4.
+    coin_toss: bool = False
     # beta 81 review (M1): the compact 64 MB game lists a franchise saved by the standard 128 MB edition as Damaged
     # and offers to delete it. Text only, in place (nfl2k5_edition_save_notes): the Delete confirmation and the load
     # error say a 128 MB save shows as Damaged there and still loads on the standard edition. On only in the 64 MB
@@ -1038,6 +1050,15 @@ class BuildPlan:
     # club and the saved result could differ from the scoreboard). One late owner (nfl2k5_overturn_log, 112 code bytes and 16 of
     # state, four call sites inside the overturn), at 64 MB too; on an earlier build of ours it reads "previous" and is added in place. On in every preset.
     overturn_log: bool = False
+    # hotfix 81.2 (1/2): the coach's suggested defense opens on its own page with its own formation, a page without entries stays
+    # empty, and only the loaded book's own records reach a pane of the call screen (the 81 and 81.1 crash at 0x0156CB6B: Bear 46
+    # and Nickel Mug share their personnel with another front). One late owner (nfl2k5_suggested_call, 128 code bytes, three call
+    # sites), at 64 MB too; an earlier build of ours reads "previous" and gets it in place. On in every preset.
+    suggested_call: bool = False
+    # hotfix 81.2 (1/2): a fantasy draft keeps every man. The free agent list the draft uses as its pool holds 2,500; with the 2026
+    # roster the men of the last clubs in the alphabet didn't fit and were in no list any more. One late owner (nfl2k5_fantasy_pool,
+    # 288 code bytes and 528 of state, four sites), at 64 MB too; an earlier build of ours reads "previous" and gets it in place. On in every preset.
+    fantasy_pool: bool = False
     # b780 c1-coachdata (wired at b780-int): the season rollover adds one Super Bowl trip to a head coach's record
     # (+0x32) for every winning season. One in-place site (0x247CD6, inc -> nop) stops it so a coach's Super Bowl
     # count only changes when his own numbers do (nfl2k5_coach_career_fix). A pure bug fix: on in every preset.
@@ -1258,7 +1279,7 @@ class BuildPlan:
                 or self.guardian_overlay or self.my_career or self.screen_hooks or self.coverage_trail or self.franchise_edit_player or self.cpu_money_downs != "retail" or self.accelerated_clock or self.coin_defer or self.decided_clock or self.cpu_scrambles == "modern" or self.weather_haze or self.number_kerning or self.modern_color or self.weekly_prep or self.weekly_prep_cpu or self.weekly_prep_remember or self.coach_ai or self.playbook_pair or self.deep_zone_facing or self.deep_zone_bail or self.reserves_16 or bool(self.created_teams_extra) or self.franchise_autosave or self.historic_teams_quick_game or self.espn25_more_moments or self.historic_stock_books or self.espn25_era_rules or self.k128_memory or self.team_ratings or self.play_art_routes or self.letter_grades or self.honors_page or self.sim_cb_tackles or self.sim_stats or self.option_defaults or self.custom_slider_default or self.forward_pass_line or self.smooth_names or self.name_small_c or self.sim_rb_injuries or self.sim_realism or self.coach_carousel or self.heavy_neck or self.first_person_helmet or self.title_any_button or self.history_screen or self.full_picture
                 or self.momentum_collisions or self.scorebug_runtime or self.indicator_names_style != "retail" or self.momentum > 0 or self.momentum_contact or self.defensive_try or self.zone_drop_cap or self.all_stadiums or self.music_shuffle or self.practice_squad_screen or self.abilities or self.qb_spy or self.calendar_engine or self.coverage_slider or self.scramble_tuning or self.flatter_deep_ball or self.chop_block_toggle or self.music_policy != "retail" or self.music_unlock or self.music_userlist
                 or bool(self.music_library and _music_library_document(self.music_library)["bank"] == "cribmusic")
-                or self.pass_protection or self.pass_rush_stats or self.standings_records or self.cpu_passer_iq or self.cpu_passer_rules or any(self.carrier_burst_choices) or self.easier_running or self.cpu_clock2 or self.scramble_blocking or self.rookie_caps or self.new_league_settings or self.charged_rush or self.line_reach or self.protection_calls or self.audible_legend or self.intro_autoskip or self.modern_injured_reserve or self.load_user_team_guard or self.save_list_type_guard or self.show_block_guard or self.edition_save_notes or self.trade_slots or self.overturn_log)  # b778-pr1, b779-st1, b780-j1, b780 mc1, b81 M1, hotfix 81.1
+                or self.pass_protection or self.pass_rush_stats or self.standings_records or self.cpu_passer_iq or self.cpu_passer_rules or any(self.carrier_burst_choices) or self.easier_running or self.cpu_clock2 or self.scramble_blocking or self.rookie_caps or self.new_league_settings or self.charged_rush or self.line_reach or self.protection_calls or self.audible_legend or self.intro_autoskip or self.modern_injured_reserve or self.load_user_team_guard or self.substitution_limit or self.save_list_type_guard or self.show_block_guard or self.coin_toss or self.edition_save_notes or self.trade_slots or self.overturn_log or self.suggested_call or self.fantasy_pool)  # b778-pr1, b779-st1, b780-j1, b780 mc1, b81 M1, hotfix 81.1
 
     def to_recipe(self) -> dict[str, Any]:
         d = asdict(self)
@@ -1980,6 +2001,8 @@ for _preset in PRESETS.values():
     _preset["contract_college_guard"] = True
     _preset["load_user_team_guard"] = True  # b780 mc1: Franchise load with no human club (a retail crash path)
     _preset["save_list_type_guard"] = True  # b780 mc1: boot save list with a NULL save type (a retail crash path)
+    _preset["coin_toss"] = True  # hotfix 81.2: what each answer of the coin toss gives, and who receives after halftime
+    _preset["substitution_limit"] = True  # hotfix 81.2: more than 50 saved substitutions ran over the playbook's first formation
     _preset["show_block_guard"] = True  # b81 ot-crash: the show and the replay share one block (a retail crash path)
     # b780 c1 (wired at b780-int): the coach career counter fix is a records bug fix: on in every preset
     _preset["coach_career_fix"] = True
@@ -1987,6 +2010,10 @@ for _preset in PRESETS.values():
     _preset["history_pool"] = True
     # hotfix 81.1: an overturned ruling booked to the reviewed play is a 2004 bug fix: on in every preset
     _preset["overturn_log"] = True
+    # hotfix 81.2: the coach's suggested defense on its own page (a crash with the modern books): on in every preset
+    _preset["suggested_call"] = True
+    # hotfix 81.2: a fantasy draft keeps every man of the league: on in every preset
+    _preset["fantasy_pool"] = True
 del _preset
 # b778-cb1: cornerback tackle credit: on in the Advanced and Experimental presets (the SOFTDRINK 2K28 recipe builds
 # from Experimental); Basic keeps the retail merge byte for byte.
@@ -2705,6 +2732,9 @@ _LATE_OWNER_OPTIONS = (
     ("nfl2k5_open_catch", "Open receivers' catch roll", lambda p: p.catch_slider),  # b81
     ("nfl2k5_qb_break", "Your quarterback can break a tackle", lambda p: p.scramble_tuning),  # b81
     ("nfl2k5_overturn_log", "Overturned rulings count for the right club", lambda p: p.overturn_log),  # hotfix 81.1
+    ("nfl2k5_suggested_call", "Coach's Pick on defense opens the right page", lambda p: p.suggested_call),  # hotfix 81.2
+    ("nfl2k5_career_starter", "MyCareer: a healthy first MyPlayer starts", lambda p: p.my_career),  # hotfix 81.2
+    ("nfl2k5_fantasy_pool", "Fantasy draft keeps every player", lambda p: p.fantasy_pool),  # hotfix 81.2
 )
 _REBUILD_HINT = " Build from your unmodified retail dump instead."
 #: a disc this Studio already finished, chosen as the source of another full build
@@ -3171,7 +3201,7 @@ def _cpu_clock2_preflight(source: Path, progress) -> None:
         raise ValueError("Modern CPU clock management is not available in this installation.")
     progress("Checking the CPU clock decisions for modern clock management", 0, 0)
     state = module.status(_xbe_bytes(source))
-    if state not in ("retail", "applied"):
+    if state not in ("retail", "applied", "previous"):      # hf812: an 81.1 disc's rules are upgraded in place
         raise ValueError("A CPU clock routine (time needed, urgency, timeouts, snap timing, kneel or the late window) "
                          "in this source is not retail. Build from an unmodified retail dump.")
 
@@ -3641,6 +3671,61 @@ def _apply_overturn_log(plan: "BuildPlan", target: Path, receipt: dict, progress
     receipt["result"]["overturn_log"] = "applied"
 
 
+@_core_step("suggested_call")
+def _apply_suggested_call(plan: "BuildPlan", target: Path, receipt: dict, progress) -> None:
+    """hotfix 81.2: the coach's suggested defense on its own page. The last late owner, at 64 MB too, on every executable with the
+    scale-out sections (an earlier build of ours gets it appended in place), and always with playbook packs: their books hold
+    the fronts that share a personnel group, so a build of packs alone gets the sections for it."""
+    if not plan.suggested_call or not (space_is_scaleout(_xbe_bytes(target)) or plan.playbook_packs):
+        return
+    from . import nfl2k5_suggested_call as module  # static import: keeps provider closure complete
+    progress("Coach's Pick on defense opens the right page", 0, 0)
+    current = _xbe_bytes(target)
+    payload, call_receipt = module.apply(current)
+    if payload != current:
+        _write_xbe_bytes(target, payload)
+    if _xbe_bytes(target) != payload or module.status(payload) != "applied":
+        raise RuntimeError("Coach's Pick on defense: the output does not read back as applied")
+    receipt["steps"].append({"step": "suggested_call", **{k: v for k, v in call_receipt.items() if k != "reservations"}})
+    receipt["result"]["suggested_call"] = "applied"
+
+
+@_core_step("career_starter")
+def _apply_career_starter(plan: "BuildPlan", target: Path, receipt: dict, progress) -> None:
+    """hotfix 81.2: a healthy MyPlayer who is first on the chart starts, whatever the Substitutions screen saved before. It comes
+    with MyCareer, behind every other owner."""
+    if not plan.my_career or not space_is_scaleout(_xbe_bytes(target)):
+        return
+    from . import nfl2k5_career_starter as module  # static import: keeps provider closure complete
+    progress(module.LABEL, 0, 0)
+    current = _xbe_bytes(target)
+    payload, starter_receipt = module.apply(current)
+    if payload != current:
+        _write_xbe_bytes(target, payload)
+    if _xbe_bytes(target) != payload or module.status(payload) != "applied":
+        raise RuntimeError("A healthy first MyPlayer starts: the output does not read back as applied")
+    receipt["steps"].append({"step": "career_starter", **{k: v for k, v in starter_receipt.items() if k != "reservations"}})
+    receipt["result"]["career_starter"] = "applied"
+
+
+@_core_step("fantasy_pool")
+def _apply_fantasy_pool(plan: "BuildPlan", target: Path, receipt: dict, progress) -> None:
+    """hotfix 81.2: a fantasy draft keeps every man of the league. Behind every other owner, at 64 MB too, on every executable with
+    the scale-out sections (an earlier build of ours gets it appended in place)."""
+    if not plan.fantasy_pool or not space_is_scaleout(_xbe_bytes(target)):
+        return
+    from . import nfl2k5_fantasy_pool as module  # static import: keeps provider closure complete
+    progress(module.BUILD_CAPTION, 0, 0)
+    current = _xbe_bytes(target)
+    payload, pool_receipt = module.apply(current)
+    if payload != current:
+        _write_xbe_bytes(target, payload)
+    if _xbe_bytes(target) != payload or module.status(payload) != "applied":
+        raise RuntimeError("A fantasy draft keeps every player: the output does not read back as applied")
+    receipt["steps"].append({"step": "fantasy_pool", **{k: v for k, v in pool_receipt.items() if k != "reservations"}})
+    receipt["result"]["fantasy_pool"] = "applied"
+
+
 @_core_step("coach_career_fix")
 def _apply_coach_career_fix(plan: "BuildPlan", target: Path, receipt: dict, progress) -> None:
     """b780 c1-coachdata (wired at b780-int): stop the rollover counting winning seasons as coach Super Bowl trips."""
@@ -3649,7 +3734,7 @@ def _apply_coach_career_fix(plan: "BuildPlan", target: Path, receipt: dict, prog
     module = _core_module("nfl2k5_coach_career_fix")
     if module is None:
         raise RuntimeError("The coach career counter fix needs nfl2k5_coach_career_fix.")
-    progress("Coach records and Owner Firing", 0, 0)
+    progress(module.BUILD_CAPTION, 0, 0)
     payload, fix_receipt = module.apply(_xbe_bytes(target))
     _write_xbe_bytes(target, payload)
     final = _xbe_bytes(target)
@@ -3927,33 +4012,29 @@ def _apply_coach_pick_in_place(plan, target, receipt, progress):
         receipt["result"]["coach_pick"] = "applied"
 
 
-# The step stays out of every build until receivers in motion have been checked in games.
-RECEIVER_MOTION = False
+# hf812: on since 81.2. It was off in beta 81 and 81.1 because whole games on a finished disc were still owed; the flags of
+# the December test runs came from call lists of another club's book, not from motion.
+RECEIVER_MOTION = True
 
 
 def _apply_receiver_motion_in_place(plan, target, receipt, progress):
-    """b81-playbooks: the last book writer of a full build. Optional: a failure leaves motion out, books and page as they were."""
-    from . import nfl2k5_play_calling as calling
+    """b81-playbooks, hf812: the last book writer of a build with playbooks, 64 MB or 128 MB. Optional: a failure leaves motion
+    out and the books as they were."""
+    from . import nfl2k5_play_calling as calling, nfl2k5_run_lane as lane
     _step("receiver_motion")
     with _optional(receipt, target, progress, "receiver_motion"):
-        payload = _xbe_bytes(target)
-        if calling.status(payload) != "applied":
-            _need_play_calling(plan, payload)
-            progress("The playbooks have no receivers in motion: that comes with the 2026 CPU coaches at 128 MB", 0, 0)
-            return
+        if lane.motion_status(_xbe_bytes(target)) != "applied":
+            raise ValueError("the computer's own list of men in motion is not on this disc")
         progress("Receiver motion in the playbooks", 0, 0)
         books = calling.add_motion_to_image(target)
-        patched, _receipt = calling.apply(payload, brake=calling.read_settings(payload)["brake"], motion=True)
-        _write_xbe_bytes(target, patched)
-        if _xbe_bytes(target) != patched:
-            raise RuntimeError("The motion setting did not read back as written.")
         receipt["steps"].append({"step": "receiver_motion", "status": "applied", **books})
         receipt["result"]["receiver_motion"] = "applied"
 
 
 def _apply_run_lane_in_place(target, receipt, progress):
-    """b81-playbooks: a toss from the pistol goes to the side of its run, and the CPU reads a playbook's runs around the end as
-    outside runs (nfl2k5_run_lane). Only with playbooks. Optional: a failure leaves the game's own code."""
+    """b81-playbooks: a toss from the pistol goes to the side of its run, the CPU reads a playbook's runs around the end as
+    outside runs, and it sends nobody in motion where the spots are ours (nfl2k5_run_lane). Only with playbooks. Optional: a failure
+    leaves the game's own code."""
     from . import nfl2k5_run_lane as lane                # (static import: module is in the provider closure)
     _step("run_lane")
     with _optional(receipt, target, progress, "run_lane"):
@@ -5640,8 +5721,10 @@ _V09_CATCH_UP = (
     ("sim_stats", "nfl2k5_sim_stats", "previous", "apply"),
     ("returner_fix", "nfl2k5_returner_fix", "legacy", "apply"),
     ("coin_defer", "nfl2k5_coin_defer", "previous", "apply"),
+    ("coin_toss", "nfl2k5_coin_toss", "retail", "apply"),              # hotfix 81.2: the toss's words; in place
     ("coach_career_fix", "nfl2k5_coach_career_fix", "previous", "apply"),
     ("load_user_team_guard", "nfl2k5_load_user_team_guard", "previous", "apply"),
+    ("substitution_limit", "nfl2k5_substitution_limit", "retail", "apply"),   # hotfix 81.2, in place
     ("modern_clock_led", "nfl2k5_clock_led", "legacy", "apply"),
     ("modern_numbers", "nfl2k5_modern_numbers", "retail", "modern"),
     ("resign_speech", "nfl2k5_resign_speech", "retail", "apply"),
@@ -5653,10 +5736,12 @@ _V09_CATCH_UP = (
     ("music_shuffle", "nfl2k5_music_playlist", "previous", "apply"),   # v0.9's shared song list never sounds
     ("sim_cb_tackles", "nfl2k5_sim_cb_tackles", "previous", "apply"),  # the vote and the weekly growth count both men of a tackle
     ("team_ratings", "nfl2k5_team_ratings", "previous", "apply"),      # Team Select counted men the game heals at kickoff
-    # hotfix 81.1: an overturned ruling booked to the reviewed play (the 2004 game's own fault). The one row that adds an
-    # allocation: the owner is appended behind every other one in the scale-out space (extend_scaleout), so it moves
-    # nothing and must stay the last row, as it is the last late owner of a full build.
+    # hotfix 81.1: an overturned ruling booked to the reviewed play (the 2004 game's own fault). With the rows below it, the
+    # ones that add an allocation: each owner is appended behind every other one in the scale-out space (extend_scaleout), so
+    # it moves nothing. They stay last and in the order of LATE_OWNERS.
     ("overturn_log", "nfl2k5_overturn_log", "previous", "apply"),
+    ("suggested_call", "nfl2k5_suggested_call", "previous", "apply"),   # hotfix 81.2: the call screen's crash on a suggested defense
+    ("fantasy_pool", "nfl2k5_fantasy_pool", "previous", "apply"),   # hotfix 81.2: the fantasy draft lost the men over 2,500
 )
 
 
@@ -5716,21 +5801,28 @@ V09_UPDATE_TRUTH = (
     ("sim_int_tail", "sim_simulator", ("sim_int_tail",), "simulated interception tail"),
     ("injured_reserve_screen", "modern_injured_reserve", ("injured_reserve_screen",), "the Injured Reserve screen"),
     ("roster_refusals", "every", ("roster_refusals",), "the messages for a full roster"),
+    ("playing_hurt", "every", ("playing_hurt",), "the smaller drop of a man who plays hurt"),
     ("trade_value", "every", ("trade_value",), "what players are worth in trades"),
     ("dynamic_kickoff_cpu", "every", (), "played kickoff CPU settings"),
     ("play_calling", "every", ("play_calling",), "the pistol handoff"),
     ("coach_pick", "every", ("coach_pick",), "Coach's Pick suggestions"),
     ("practice_squads", "every", ("roster_arena_growth", "reserves_16"), "practice squads of 16"),
     ("practice_squads_roster", "every", (), "the main roster in the 16-man practice squad layout"),
+    ("hurry_up", "every", (), "how often each computer team hurries to the line (Washington did it far too often)"),
     ("+sportscenter_lines", "every", (), "SportsCenter's playoff picture, sign-off and Primetime Players lines (17 bytes "
                                          "of the wrapup director on the disc)"),
     ("sim_stats", "every", ("sim_stats",), "Games Played for substitutes in simulated games (the award vote's 12-game "
                                            "floor reads it)"),
     ("returner_fix", "every", ("returner_fix",), "SPECIAL returner display and the kick/punt returner choice"),
-    ("coin_defer", "every", ("coin_defer",), "CPU opening-toss deferral (each game starts with none; the loser's menu "
-                                             "starts on Receive)"),
-    ("coach_career_fix", "every", ("coach_career_fix",), "coach records and Owner Firing"),
+    ("coin_defer", "every", ("coin_defer",), "the computer's deferral at the opening toss (the other team receives, "
+                                             "and every team kicks off exactly one half)"),
+    ("coin_toss", "every", ("coin_toss",), "the coin toss says what each answer gives, and who receives after halftime"),
+    ("coach_career_fix", "every", ("coach_career_fix",), "coach records, Owner Firing, and the schedule's kickoff hour and "
+                                                         "weather in MyCareer's games" if build_choices.CAREER_WEATHER
+     else "coach records and Owner Firing"),
     ("load_user_team_guard", "every", ("load_user_team_guard",), "Franchise load guard for saved coaching gameplans"),
+    ("substitution_limit", "every", ("substitution_limit",), "a playbook takes at most 50 saved substitutions; more of them ran over "
+                                                             "its first formation (hotfix 81.2)"),
     ("modern_clock_led", "every", ("modern_clock_led",), "modern stadium LED clock digits"),
     ("modern_numbers", "every", ("modern_numbers",), "modern jersey numbers for players who join a club"),
     ("practice_reserves", "every", ("practice_reserves",), "Practice loads two full rosters (it stopped on the loading screen)"),
@@ -5749,6 +5841,10 @@ V09_UPDATE_TRUTH = (
                                                  "outside a season"),
     ("overturn_log", "every", ("overturn_log",), "an overturned challenge or replay review counts for the club that ran the "
                                                  "play, so the score, the stats and the saved result agree (hotfix 81.1)"),
+    ("suggested_call", "every", ("suggested_call",), "Coach's Pick on defense opens the suggested call's own page; with some "
+                                                     "playbooks it opened an empty one and the game stopped (hotfix 81.2)"),
+    ("fantasy_pool", "every", ("fantasy_pool",), "a fantasy draft keeps every player of the league; with the 2026 roster the last "
+                                                 "clubs' players disappeared (hotfix 81.2)"),
 )
 # The owners a full build installs that the v0.9 update leaves as they are on the released disc, and why (task 1
 # classes: "rebuild" = this release refuses the v0.9 form in place (layout grew, an allocation would move, or it is
@@ -5786,6 +5882,8 @@ V09_UPDATE_STAYS = (
                                        "allocator owner"),
     ("open_catch", "rebuild", "the catch roll for a ball off an open receiver's arm or chest: added by a full build, after every "
                               "other allocator owner"),
+    ("career_starter", "rebuild", "MyCareer: a healthy first MyPlayer starts: added by a full build, behind every other allocator "
+                                  "owner"),
     ("qb_break", "rebuild", "a person's quarterback can break a tackle past the line: added by a full build, behind the open "
                             "receivers' catch roll"),
     ("offset_toss", "rebuild", "offset shotgun pitch flip: adding it would move an existing allocation"),
@@ -5793,6 +5891,14 @@ V09_UPDATE_STAYS = (
     ("widescreen_menus", "rebuild", "4:3 menus in the 16:9 picture (beta 80): they belong to its older picture"),
     ("full_picture", "rebuild", "Picture fills the whole screen: needs this release's 16:9 picture"),
     ("first_person_helmet", "disc data", "the modern helmet of First Person Football: its shapes are in a file on the disc"),
+    ("accelerated_clock", "rebuild", "the accelerated clock counting down in plain sight (hotfix 81.2): a full build brings it"),
+    ("decided_clock", "rebuild", "a decided game's clock running out in plain sight (hotfix 81.2): a full build brings it"),
+    ("cpu_clock2", "rebuild", "the computer's timeouts, kneeling and clock late in a half (hotfix 81.2): a full build brings them"),
+    ("cpu_clock2_overtime", "rebuild", "the same clock rules in overtime (hotfix 81.2): a full build brings them"),
+    ("weekly_prep", "rebuild", "weekly preparation: a player back from injury keeps his ratings (hotfix 81.2) with a full build"),
+    ("weekly_prep_cpu", "rebuild", "weekly preparation of the computer's clubs, as above"),
+    ("weekly_prep_remember", "rebuild", "the remembered weekly preparation, as above"),
+    ("team_number_scale", "disc data", "centred jersey numbers (hotfix 81.2): their pictures and shapes are in the disc's data"),
     ("rain_snow", "rebuild", "finer rain and snow: added by a full build, after every other allocator owner"),
     ("snow_ground", "rebuild", "snow that builds up on the field: added by a full build, after every other allocator owner"),
     ("hair_styles", "disc data", "hair styles set E: the new meshes are in the player models on the disc"),
@@ -5971,6 +6077,26 @@ def _apply_squads_roster_in_place(target, receipt, progress):
     receipt["result"]["practice_squads_roster"] = "applied"
 
 
+def _hurry_up_pending(source):
+    """Whether the v0.9 update has hurry-up numbers to renew on this disc."""
+    return bool(tt.coach_ai_patch.plan_hurry_up(source)["writes"])
+
+
+def _apply_hurry_up_in_place(target, receipt, progress):
+    """hf812: the v0.9 update gives the computer teams the hurry-up share a full build gives them, in the coaches' roster
+    records and in the playbooks' coach profiles (the released disc let Washington hurry on every fifth snap)."""
+    coach_ai = tt.coach_ai_patch
+    planned = coach_ai.plan_hurry_up(target)
+    if not planned["writes"]:
+        return
+    progress("Computer teams: hurry-up numbers", 0, 0)
+    written = coach_ai.write_hurry_up(target, planned)
+    if _hurry_up_pending(target):
+        raise RuntimeError("The hurry-up numbers did not read back.")
+    receipt["steps"].append({"step": "hurry_up", **written})
+    receipt["result"]["hurry_up"] = "applied"
+
+
 def _class_templates_roster(raw):
     """b81 league-aging (review S2): the main roster resource (ROST) with the class generator's templates as a full
     build's rookie faces step writes them (nfl2k5_rookie_faces.apply_templates); unchanged when they already match."""
@@ -6114,7 +6240,7 @@ def _roster_refusals_with_squad(payload):
     """b81: the practice squad's room checks no longer hide the game's own messages (nfl2k5_roster_refusals): in place, both
     editions, after the Injured Reserve screen. Returns (payload, receipt or None)."""
     owner = _core_module("nfl2k5_roster_refusals")
-    if owner is None or not owner.has_squad(payload):
+    if owner is None or not owner.needed(payload):  # 81.2: the depth chart's exit also without the practice squad
         return payload, None
     patched, receipt = owner.apply(payload)
     return (patched, receipt) if receipt["status"] == "applied" else (payload, None)
@@ -6133,6 +6259,31 @@ def _apply_roster_refusals_in_place(target, receipt, progress):
             raise RuntimeError("The messages for a full roster did not read back as written.")
         receipt["steps"].append({"step": "roster_refusals", **step})
         receipt["result"]["roster_refusals"] = "applied"
+
+
+def _playing_hurt_with_ir(payload):
+    """hf812: a man who may play hurt loses a few points (nfl2k5_playing_hurt): in place, both editions, in every build that
+    has the injured reserve repair. Returns (payload, receipt or None)."""
+    owner, reserve = _core_module("nfl2k5_playing_hurt"), _core_module("nfl2k5_injured_reserve")
+    if owner is None or reserve is None or reserve.status(payload) not in ("guard", "previous", "applied"):
+        return payload, None
+    patched, receipt = owner.apply(payload)
+    return (patched, receipt) if receipt["status"] == "applied" else (payload, None)
+
+
+def _apply_playing_hurt_in_place(target, receipt, progress):
+    """In a full build and in the v0.9 update. Optional: a failure leaves it out with a note."""
+    _step("playing_hurt")
+    with _optional(receipt, target, progress, "playing_hurt"):
+        patched, step = _playing_hurt_with_ir(_xbe_bytes(target))
+        if step is None:
+            return
+        progress("Players who play hurt", 0, 0)
+        _write_xbe_bytes(target, patched)
+        if _xbe_bytes(target) != patched:
+            raise RuntimeError("The smaller drop of a man who plays hurt did not read back as written.")
+        receipt["steps"].append({"step": "playing_hurt", **step})
+        receipt["result"]["playing_hurt"] = "applied"
 
 
 def _trade_value_with_economy(payload):
@@ -7189,6 +7340,9 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     expected, refusals_upgrade = _roster_refusals_with_squad(expected)  # b81: after the Injured Reserve screen
     if refusals_upgrade is not None:
         receipt["v09_update"].append("roster_refusals")
+    expected, hurt_upgrade = _playing_hurt_with_ir(expected)  # hf812: with the injured reserve repair
+    if hurt_upgrade is not None:
+        receipt["v09_update"].append("playing_hurt")
     expected, value_upgrade = _trade_value_with_economy(expected)  # b81: over this release's economy
     if value_upgrade is not None:
         receipt["v09_update"].append("trade_value")
@@ -7206,6 +7360,8 @@ def _update_v09_disc(plan, progress, *, preflight, project):
         receipt["v09_update"].append("practice_squads")
     if _squads_roster_pending(source):  # b81 squads: the main roster's 16-reserve layout, as a full build
         receipt["v09_update"].append("practice_squads_roster")
+    if _hurry_up_pending(source):  # hf812: roster and playbook data, as a full build
+        receipt["v09_update"].append("hurry_up")
     expected, catch_up = _v09_catch_up_upgrade(expected)  # b81 v09-update: the last executable step (B1b)
     if catch_up is not None:
         receipt["v09_update"].extend(catch_up)
@@ -7259,6 +7415,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     _apply_sim_int_tail_in_place(target, receipt, progress)  # b81 sim-int-tail: the expected chain's order
     _apply_injured_reserve_screen_in_place(target, receipt, progress)  # b81 ir-screen: the expected chain's order
     _apply_roster_refusals_in_place(target, receipt, progress)
+    _apply_playing_hurt_in_place(target, receipt, progress)  # hf812
     _apply_trade_value_in_place(target, receipt, progress)
     _apply_dynamic_kickoff_cpu_in_place(target, receipt, progress)  # b81 sim kickoff: the expected chain's order
     _apply_play_calling_in_place(plan, target, receipt, progress)  # b81-playbooks: the expected chain's order
@@ -7269,6 +7426,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     _apply_v09_catch_up_in_place(target, receipt, progress)  # b81 v09-update (B1b): the expected chain's last step
     _apply_class_templates_in_place(target, receipt, progress)  # b81 league-aging (review S2): roster data, after the xbe
     _apply_squads_roster_in_place(target, receipt, progress)  # b81 squads: roster data, after the xbe
+    _apply_hurry_up_in_place(target, receipt, progress)  # hf812: roster and playbook data, after the roster's layout
     _compact_build_disc(target, source, receipt, progress)
     _step("final_checks")
     if _xbe_bytes(target) != expected:
@@ -7364,6 +7522,36 @@ def _apply_load_user_team_guard(plan: "BuildPlan", target: Path, receipt: dict, 
         raise RuntimeError("The Franchise load guard: the output does not read back as applied")
     receipt["steps"].append({"step": "load_user_team_guard", **{k: v for k, v in guard_receipt.items() if k != "reservations"}})
     receipt["result"]["load_user_team_guard"] = "applied"
+
+@_core_step("coin_toss")
+def _apply_coin_toss(plan: "BuildPlan", target: Path, receipt: dict, progress) -> None:
+    """hotfix 81.2: the coin toss's words and its goal, in place (nfl2k5_coin_toss)."""
+    if not plan.coin_toss:
+        return
+    from . import nfl2k5_coin_toss as module  # static import: keeps provider closure complete
+    progress(module.BUILD_CAPTION, 0, 0)
+    payload, toss_receipt = module.apply(_xbe_bytes(target))
+    _write_xbe_bytes(target, payload)
+    if _xbe_bytes(target) != payload or module.status(payload) != "applied":
+        raise RuntimeError("The coin toss: the output does not read back as applied")
+    receipt["steps"].append({"step": "coin_toss", **{k: v for k, v in toss_receipt.items() if k not in ("edits", "reservations")}})
+    receipt["result"]["coin_toss"] = "applied"
+
+
+@_core_step("substitution_limit")
+def _apply_substitution_limit(plan: "BuildPlan", target: Path, receipt: dict, progress) -> None:
+    """hotfix 81.2: the playbook loader copies the newest 50 saved substitutions and no more, in place."""
+    if not plan.substitution_limit:
+        return
+    from . import nfl2k5_substitution_limit as module  # static import: keeps provider closure complete
+    progress(module.BUILD_CAPTION, 0, 0)
+    payload, limit_receipt = module.apply(_xbe_bytes(target))
+    _write_xbe_bytes(target, payload)
+    final = _xbe_bytes(target)
+    if final != payload or module.status(final) != "applied":
+        raise RuntimeError("The saved substitutions' limit: the output does not read back as applied")
+    receipt["steps"].append({"step": "substitution_limit", **limit_receipt})
+    receipt["result"]["substitution_limit"] = "applied"
 
 @_core_step("show_block_guard")
 def _apply_show_block_guard(plan: "BuildPlan", target: Path, receipt: dict, progress) -> None:
@@ -8011,6 +8199,8 @@ def availability(official_marks_pack=None) -> dict[str, bool]:
                                ("contract_college_guard", "nfl2k5_contract_college_guard"),  # b778-cr1
                                ("coach_career_fix", "nfl2k5_coach_career_fix"),  # b780 c1 (wired at b780-int)
                                ("overturn_log", "nfl2k5_overturn_log"),  # hotfix 81.1
+                               ("suggested_call", "nfl2k5_suggested_call"),  # hotfix 81.2
+                               ("fantasy_pool", "nfl2k5_fantasy_pool"),  # hotfix 81.2
                                ("history_pool", "nfl2k5_history_pool"),  # b780 hist1
                                ("sim_cb_tackles", "nfl2k5_sim_cb_tackles"),  # b778-cb1
                                ("sim_rb_injuries", "nfl2k5_sim_rb_injuries"),  # b779-sim2
@@ -8029,7 +8219,9 @@ def availability(official_marks_pack=None) -> dict[str, bool]:
                                ("modern_injured_reserve", "nfl2k5_injured_reserve"), ("injured_reserve_guard", "nfl2k5_injured_reserve"),  # b780 IR1
                                ("load_user_team_guard", "nfl2k5_load_user_team_guard"),  # b780 mc1
                                ("save_list_type_guard", "nfl2k5_save_list_type_guard"),  # b780 mc1
+                               ("substitution_limit", "nfl2k5_substitution_limit"),  # hotfix 81.2
                                ("show_block_guard", "nfl2k5_show_block_guard"),  # b81 ot-crash
+                               ("coin_toss", "nfl2k5_coin_toss"),  # hotfix 81.2
                                ("edition_save_notes", "nfl2k5_edition_save_notes"),  # beta 81 review M1
                                ("modern_clock_led", "nfl2k5_clock_led"),  # b778-sd4
                                ("letter_grades", "nfl2k5_letter_grades"),
@@ -8443,6 +8635,8 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     out["injured_reserve_screen"] = ir_screen.status(_xbe_bytes(source)) if ir_screen is not None else "unavailable"
     refusals = _core_module("nfl2k5_roster_refusals")  # b81: messages for a full roster
     out["roster_refusals"] = refusals.status(_xbe_bytes(source)) if refusals is not None else "unavailable"
+    hurt = _core_module("nfl2k5_playing_hurt")  # hf812: what a man who plays hurt keeps of his ratings
+    out["playing_hurt"] = hurt.status(_xbe_bytes(source)) if hurt is not None else "unavailable"
     value = _core_module("nfl2k5_trade_value")  # b81: what players are worth in trades
     out["trade_value"] = value.status(_xbe_bytes(source)) if value is not None else "unavailable"
     from . import nfl2k5_play_calling as play_calling  # b81-playbooks
@@ -8496,8 +8690,14 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     out["open_catch"] = open_catch.status(_xbe_bytes(source))
     from . import nfl2k5_qb_break as qb_break  # b81 (static import: the module is in the provider closure)
     out["qb_break"] = qb_break.status(_xbe_bytes(source))
+    from . import nfl2k5_career_starter as career_starter  # hotfix 81.2 (static import: the module is in the provider closure)
+    out["career_starter"] = career_starter.status(_xbe_bytes(source))
     from . import nfl2k5_overturn_log as overturn_log  # hotfix 81.1 (static import: the module is in the provider closure)
     out["overturn_log"] = overturn_log.status(_xbe_bytes(source))
+    from . import nfl2k5_suggested_call as suggested_call  # hotfix 81.2 (static import: the module is in the provider closure)
+    out["suggested_call"] = suggested_call.status(_xbe_bytes(source))
+    from . import nfl2k5_fantasy_pool as fantasy_pool  # hotfix 81.2 (static import: the module is in the provider closure)
+    out["fantasy_pool"] = fantasy_pool.status(_xbe_bytes(source))
     line_play = _core_module("nfl2k5_line_play")  # b81
     for key in ("charged_rush", "line_reach"):
         out[key] = line_play.status(_xbe_bytes(source), key) if line_play is not None else "unavailable"
@@ -8514,6 +8714,10 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     out["load_user_team_guard"] = load_guard.status(_xbe_bytes(source)) if load_guard is not None else "unavailable"
     save_list_guard = _core_module("nfl2k5_save_list_type_guard")  # b780 mc1
     out["save_list_type_guard"] = save_list_guard.status(_xbe_bytes(source)) if save_list_guard is not None else "unavailable"
+    from . import nfl2k5_coin_toss as coin_toss  # hotfix 81.2 (static import: the module is in the provider closure)
+    out["coin_toss"] = coin_toss.status(_xbe_bytes(source))
+    from . import nfl2k5_substitution_limit as substitution_limit  # hotfix 81.2 (static import: in the provider closure)
+    out["substitution_limit"] = substitution_limit.status(_xbe_bytes(source))
     show_guard = _core_module("nfl2k5_show_block_guard")  # b81 ot-crash
     out["show_block_guard"] = show_guard.status(_xbe_bytes(source)) if show_guard is not None else "unavailable"
     edition_notes = _core_module("nfl2k5_edition_save_notes")  # beta 81 review M1
@@ -10863,6 +11067,7 @@ def _build_with_project(plan, service, cache, session, progress=None, *, require
         preflight_project_options(plan, document)
         if not document["edits"]:
             return build(plan, progress, require_change=require_change)
+        _check_faces_fit_roster(plan, document["edits"], progress)
         if keep_redskins.plan_edit_filter(plan) is not None and all(
                 keep_redskins.plan_edit_filter(plan)(edit) for edit in document["edits"]):
             # b81 W4: every edit of the open project is Washington's identity; with Washington kept none is left for the
@@ -10972,12 +11177,27 @@ def _own_pictures_check(own_uniforms, target, written, receipt):
         if lost else f"Your own uniform and menu pictures: all {count} read back from the finished disc.")
 
 
+def _league_edits(league_project) -> list:
+    """The artwork list of a league project file; its own reader says what is wrong with a file that is none."""
+    try:
+        return [row for row in json.loads(Path(league_project).read_text(encoding="utf-8")).get("edits") or () if isinstance(row, dict)]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def _check_faces_fit_roster(plan, edits, progress) -> None:
+    """hf812: a roster that the artwork's faces don't fit stops here, in the first seconds, never ten minutes later."""
+    _step("roster_and_faces")
+    _core_module("nfl2k5_softdrink_roster").check_before_build(plan, edits, progress)
+
+
 def _build_with_league(plan, league_project, progress, own):
     modpack_sources = importlib.import_module("mod_editor.core.modpack_sources")     # by name, for the same reason as the own pictures below
     if plan.hires_pack:
         raise ValueError(HIRES_LEAGUE_ARTWORK)
     service, cache, session = own if own is not None else (None, None, None)
     document = service.preflight_project(session) if own is not None else None
+    _check_faces_fit_roster(plan, _league_edits(league_project) + list((document or {}).get("edits") or ()), progress)
     if document is None or not document["edits"]:
         return modpack_sources.build_project(plan, league_project, progress)
     from . import nfl2k5_edit_survival as edit_survival, nfl2k5_keep_redskins as keep_redskins
@@ -11843,10 +12063,11 @@ def _apply_alt_fields(plan, target, receipt, progress):
 
 
 def _uniform_digit_spacing(plan):
-    """Do finished 2026 uniforms bring digits that stand closer together? "" (no such kit or no 2026 season), "on", or "hires" (the
-    Hi-res numbers pin the drawing code this needs, so the digits keep the game's distance)."""
+    """Are the finished 2026 uniforms' jersey numbers centred as one unit (b82: every finished kit carries the measurements of its
+    own digits, nfl2k5_number_kerning's centre routine reads them)? "" (no finished uniforms or no 2026 season), "on", or "hires"
+    (the Hi-res numbers pin the drawing code this needs, so the digits keep the game's placement)."""
     art = _core_module("nfl2k5_uniform_art_2026")
-    if not getattr(plan, "season_2026", False) or art is None or not art.DATA.is_file() or not art.document().get("digit_shift"):
+    if not getattr(plan, "season_2026", False) or art is None or not art.DATA.is_file():
         return ""
     families = plan.hires_families if isinstance(plan.hires_families, (tuple, list)) else ()
     return "hires" if plan.hires_pack and "numbers" in families else "on"
@@ -11856,9 +12077,8 @@ def uniform_digit_spacing_note(plan):
     """What the Studio and the build say when Hi-res numbers and closer digits meet; "" otherwise."""
     if _uniform_digit_spacing(plan) != "hires":
         return ""
-    clubs = _core_module("nfl2k5_uniform_art_2026").digit_shift_clubs()
-    return (f"Hi-res numbers are on: the two digits of the {clubs}' jersey numbers stay further apart than on the real jersey. "
-            "To have them closer together, leave the Hi-res numbers out.")
+    return ("Hi-res numbers are on: two-digit jersey numbers keep the game's own placement, so a 1 leaves its pair off centre "
+            "(19, 11, 81). To have every number centred as on the real jersey, leave the Hi-res numbers out.")
 
 
 #: Steps that write pictures only and that the address table is therefore made without (nfl2k5_cave_manifest): name -> why.
@@ -11995,10 +12215,11 @@ def _write_player_scenes(plan, target, receipt):
     scenes = importlib.import_module("mod_editor.core.nfl2k5_player_scenes")
     using, missing = _player_scene_owners(plan)
     captains = _captain_patches_wanted(plan)
-    result = scenes.apply_to_image(target, using, captains=captains)
+    decals = _uniform_digit_spacing(plan) == "on"                      # b82: the kits' number measurements need the straight decals
+    result = scenes.apply_to_image(target, using, captains=captains, decals=decals)
     pieces = result.get("pieces", {})
     receipt["player_models"] = {
-        **{k: v for k, v in result.items() if k not in ("pieces", "pack_transport")}, "captains": captains,
+        **{k: v for k, v in result.items() if k not in ("pieces", "pack_transport")}, "captains": captains, "decals": decals,
         "added": [module.__name__.rsplit(".", 1)[-1] for module in using], "left_out": missing,
         "memory_growth": pieces.get("memory_growth", 0),
         "scenes": [{k: v for k, v in row.items() if k in ("key", "growth", "added_vertices", "added_materials")}
@@ -12012,7 +12233,8 @@ def _verify_player_scenes(plan, target, receipt):
         return
     scenes = importlib.import_module("mod_editor.core.nfl2k5_player_scenes")
     using, _missing = _player_scene_owners(plan)
-    receipt["player_models"]["final"] = scenes.verify_final(target, using, captains=receipt["player_models"]["captains"])
+    receipt["player_models"]["final"] = scenes.verify_final(target, using, captains=receipt["player_models"]["captains"],
+                                                                  decals=receipt["player_models"]["decals"])
     if receipt["result"].get("player_parts_code") == "applied":
         _check_player_parts_code(target, scenes.with_code(using))
     if getattr(plan, "super_bowl_patches", False):
@@ -12782,6 +13004,10 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         raise ValueError("The coach career counter fix must be Off or On.")
     if type(plan.overturn_log) is not bool:  # hotfix 81.1
         raise ValueError("Overturned rulings counting for the right club must be Off or On.")
+    if type(plan.suggested_call) is not bool:  # hotfix 81.2
+        raise ValueError("Coach's Pick on defense opening the right page must be Off or On.")
+    if type(plan.fantasy_pool) is not bool:  # hotfix 81.2
+        raise ValueError("The fantasy draft keeping every player must be Off or On.")
     if type(plan.history_pool) is not bool:  # b780 hist1
         raise ValueError("The career history pool fix must be Off or On.")
     _modern_numbers_level(plan)  # b81 modern numbers: refuses anything but None, True, False, "retail", "modern"
@@ -12789,6 +13015,10 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         raise ValueError("The Franchise load user-team guard must be Off or On.")
     if type(plan.save_list_type_guard) is not bool:  # b780 mc1
         raise ValueError("The boot save-list type guard must be Off or On.")
+    if type(plan.coin_toss) is not bool:  # hotfix 81.2
+        raise ValueError("The coin toss that says what each answer gives must be Off or On.")
+    if type(plan.substitution_limit) is not bool:  # hotfix 81.2
+        raise ValueError("The saved substitutions' limit must be Off or On.")
     if type(plan.show_block_guard) is not bool:  # b81 ot-crash
         raise ValueError("The show block guard must be Off or On.")
     if type(plan.edition_save_notes) is not bool:  # beta 81 review M1
@@ -14556,7 +14786,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         # Off leaves an already-kerned source as it is (the retail routine is not stored).
         if current is not None and plan.number_kerning:
             _step("number_kerning")
-            progress("Jersey numbers: kerning the 1 in two-digit numbers", 0, 0)
+            progress("Jersey numbers: centring two-digit numbers", 0, 0)
             patched, kerning_receipt = kerning.apply(current, enabled=True)
             _write_xbe_bytes(target, patched)
             kerning.verify(_xbe_bytes(target), enabled=True)
@@ -15678,6 +15908,10 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                                             for r in hair_receipt.get("scenes", [])],
                                  "xbe": {k: v for k, v in hair_xbe_receipt.items() if k != "edits"}})
         receipt["result"]["hair_styles"] = "applied"
+    elif _uniform_digit_spacing(plan) == "on" and tt.is_disc_image(target):
+        # b82: no hair styles, so nothing else writes the player models; the centred numbers still need the straight number decals
+        decal_receipt = importlib.import_module("mod_editor.core.nfl2k5_player_scenes").apply_to_image(target, decals=True, models_too=False)
+        receipt["steps"].append({"step": "number_decals", **{k: v for k, v in decal_receipt.items() if k != "pack_transport"}})
     if plan.cpu_qb_zone_windows or plan.cpu_qb_recheck or plan.cpu_qb_tiers or plan.db_ball_play:
         # b776-ai2: the CPU AI owners are the last executable writers. Their allocations are late owners placed after
         # hair_styles (nfl2k5_xbe_space.LATE_OWNERS), so this step must follow it and nothing else moves.
@@ -16105,8 +16339,12 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     _apply_load_user_team_guard(plan, target, receipt, progress)
     # b780 mc1: the boot save-list type guard, in place (the matcher prologue and its .text padding)
     _apply_save_list_type_guard(plan, target, receipt, progress)
+    # hotfix 81.2: the saved substitutions' limit, in place (the playbook loader's own loop)
+    _apply_substitution_limit(plan, target, receipt, progress)
     # b81 ot-crash: the show block guard, in place (loader, release, show task, period start, replay setup)
     _apply_show_block_guard(plan, target, receipt, progress)
+    # hotfix 81.2: the coin toss's words and its second-half notice, in place inside the game's toss code
+    _apply_coin_toss(plan, target, receipt, progress)
     # beta 81 review M1: the 64 MB edition's save messages (two strings in place; 64 MB profile only)
     _apply_edition_save_notes(plan, target, receipt, progress)
     # b778-cb1: cornerback tackle credit, after the Contracts guard (LATE_OWNERS order)
@@ -16255,6 +16493,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     _apply_practice_club_lock(plan, target, receipt, progress)  # b81: one late owner, right behind them
     _apply_two_minute_drill(plan, target, receipt, progress)  # b81: one late owner, right behind it
     _apply_roster_refusals_in_place(target, receipt, progress)  # b81: in place, after the Injured Reserve screen
+    _apply_playing_hurt_in_place(target, receipt, progress)  # hf812: in place, with the injured reserve repair
     _apply_trade_value_in_place(target, receipt, progress)
     _apply_trade_slots(plan, target, receipt, progress)  # b82: in place, beside the trade values
     _apply_cpu_passer_rules(plan, target, receipt, progress)  # b81: behind every other pool owner (LATE_OWNERS order)
@@ -16269,8 +16508,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     if plan.coach_ai:
         _apply_play_calling_in_place(plan, target, receipt, progress)  # b81-playbooks: over the coaches, after every pool owner
         _apply_coach_pick_in_place(plan, target, receipt, progress)
-        if RECEIVER_MOTION and plan.playbook_packs and tt.is_disc_image(target):
-            _apply_receiver_motion_in_place(plan, target, receipt, progress)  # after every book writer and the call lists
+    if RECEIVER_MOTION and plan.playbook_packs and tt.is_disc_image(target):
+        _apply_receiver_motion_in_place(plan, target, receipt, progress)  # after every book writer and the call lists
     _apply_rookie_caps(plan, target, receipt, progress)  # b81: behind every other pool owner (LATE_OWNERS order)
     _apply_super_bowl_sites(plan, target, receipt, progress)  # b81: before the weather and Majestic 13's light tables
     _apply_rain_snow(plan, target, receipt, progress)  # b81 rain and snow: after the Super Bowl stadiums (LATE_OWNERS order)
@@ -16288,7 +16527,10 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     _apply_new_league(plan, target, receipt, progress)  # b82: behind the menus; copies the page's rows as they are now
     _apply_open_catch(plan, target, receipt, progress)  # b81: behind the new league
     _apply_qb_break(plan, target, receipt, progress)  # b81: the last owner of beta 81
-    _apply_overturn_log(plan, target, receipt, progress)  # hotfix 81.1: the last owner of all
+    _apply_overturn_log(plan, target, receipt, progress)  # hotfix 81.1: behind it
+    _apply_suggested_call(plan, target, receipt, progress)  # hotfix 81.2: the last owner of all
+    _apply_career_starter(plan, target, receipt, progress)  # hotfix 81.2: with MyCareer, behind every other owner
+    _apply_fantasy_pool(plan, target, receipt, progress)  # hotfix 81.2: the last owner of all
     _apply_small_y(target, receipt, progress)  # b82: after the menus, which decide what the names need
 
     if tt.is_disc_image(target):
@@ -16445,6 +16687,9 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     if receipt["result"].get("roster_refusals") == "applied" and _core_module(
             "nfl2k5_roster_refusals").status(_xbe_bytes(target)) != "applied":
         raise ValueError("The messages for a full roster did not survive the final passes")  # b81
+    if receipt["result"].get("playing_hurt") == "applied" and _core_module(
+            "nfl2k5_playing_hurt").status(_xbe_bytes(target)) != "applied":
+        raise ValueError("The smaller drop of a man who plays hurt did not survive the final passes")  # hf812
     if receipt["result"].get("trade_value") == "applied" and _core_module(
             "nfl2k5_trade_value").status(_xbe_bytes(target)) != "applied":
         raise ValueError("The trade values did not survive the final passes")  # b81
@@ -16456,12 +16701,16 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         raise ValueError("the Franchise load user-team guard did not survive the final passes")  # b780 mc1
     if plan.save_list_type_guard and _core_module("nfl2k5_save_list_type_guard").status(_xbe_bytes(target)) != "applied":
         raise ValueError("the boot save-list type guard did not survive the final passes")  # b780 mc1
+    if plan.substitution_limit and _core_module("nfl2k5_substitution_limit").status(_xbe_bytes(target)) != "applied":
+        raise ValueError("the saved substitutions' limit did not survive the final passes")  # hotfix 81.2
     if plan.title_any_button and _core_module("nfl2k5_title_any_button").status(_xbe_bytes(target)) != "applied":  # b81
         raise ValueError("Any button starts the game did not survive the final passes")
     if receipt["result"].get("start_screen_2028") == "applied":  # b81
         start = _core_module("nfl2k5_start_screen")
         if (start.status(_xbe_bytes(target)), start.image_status(target)) != ("applied", "applied"):
             raise ValueError("the SOFTDRINK 2K28 start screen did not survive the final passes")
+    if plan.coin_toss and _core_module("nfl2k5_coin_toss").status(_xbe_bytes(target)) != "applied":
+        raise ValueError("the coin toss's words did not survive the final passes")  # hotfix 81.2
     if plan.show_block_guard and _core_module("nfl2k5_show_block_guard").status(_xbe_bytes(target)) != "applied":
         raise ValueError("the show block guard did not survive the final passes")  # b81 ot-crash
     if plan.show_block_guard and _core_module("nfl2k5_play_clips").status(_xbe_bytes(target)) != "applied":
@@ -16497,8 +16746,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         if _return_lanes_wanted(plan) and tt.is_disc_image(target) and not _tools_module("nfl2k5_kickoff_returns").status(target)["lanes"]:
             progress("The three kick returns stay alike: this disc's books had them before", 0, 0)
     if receipt["result"].get("receiver_motion") == "applied":
-        from . import nfl2k5_play_calling as _calling
-        if not _calling.read_settings(_xbe_bytes(target))["motion"] or _calling.formations_without_motion(target):
+        from . import nfl2k5_play_calling as _calling, nfl2k5_run_lane as _lane
+        if _lane.motion_status(_xbe_bytes(target)) != "applied" or _calling.formations_without_motion(target):
             raise ValueError("Receiver motion did not survive the final passes")
     if receipt["result"].get("run_lane") == "applied" and _core_module("nfl2k5_run_lane").status(_xbe_bytes(target)) != "applied":
         raise ValueError("Pistol tosses and the CPU's reading of outside runs did not survive the final passes")
@@ -16514,10 +16763,16 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         raise ValueError("the new MyNFL settings did not survive the final passes")
     if receipt["result"].get("open_catch") == "applied" and _core_module("nfl2k5_open_catch").status(_xbe_bytes(target)) != "applied":  # b81
         raise ValueError("the open receivers' catch roll did not survive the final passes")
+    if receipt["result"].get("career_starter") == "applied" and _core_module("nfl2k5_career_starter").status(_xbe_bytes(target)) != "applied":  # hotfix 81.2
+        raise ValueError("A healthy first MyPlayer starts did not survive the final passes")
     if receipt["result"].get("qb_break") == "applied" and _core_module("nfl2k5_qb_break").status(_xbe_bytes(target)) != "applied":  # b81
         raise ValueError("the quarterback's broken tackle did not survive the final passes")
     if receipt["result"].get("overturn_log") == "applied" and _core_module("nfl2k5_overturn_log").status(_xbe_bytes(target)) != "applied":  # hotfix 81.1
         raise ValueError("overturned rulings counting for the right club did not survive the final passes")
+    if receipt["result"].get("suggested_call") == "applied" and _core_module("nfl2k5_suggested_call").status(_xbe_bytes(target)) != "applied":  # hotfix 81.2
+        raise ValueError("Coach's Pick on defense opening the right page did not survive the final passes")
+    if receipt["result"].get("fantasy_pool") == "applied" and _core_module("nfl2k5_fantasy_pool").status(_xbe_bytes(target)) != "applied":  # hotfix 81.2
+        raise ValueError("the fantasy draft keeping every player did not survive the final passes")
     for _key in ("charged_rush", "line_reach"):  # b81 line play
         if getattr(plan, _key) and _core_module("nfl2k5_line_play").status(_xbe_bytes(target), _key) != "applied":
             raise RuntimeError("Line play: the output does not read back as applied")

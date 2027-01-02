@@ -2,6 +2,8 @@
 
 EXPERIMENTAL / UNWITNESSED. These are decoded facts from the pinned USA retail XBE, not a played witness. Reproduce with `python3 -m mod_editor.core.nfl2k5_weekly_prep audit default.xbe`. The audit validates the native code and table hashes before decoding.
 
+Since hotfix 81.2 (revision 3) the plan's points are never stored on a roster record. The original game adds them on the desk and, after the next game, works them out again and takes them from every man on the club at that time, so a man who joined in between (back from injured reserve, signed, traded for) lost points he never got. Now they are on the records only while the game copies both rosters for a game or while a preparation screen measures them, and the records are put back from a copy. Saved plan states: 0 none, 1 started, 2 final with the points on the records (older discs, still taken off the old way), 3 final, 4 final with its practice injuries still to be dealt.
+
 The activity table at `0x51D358` has 173 rows of 32 bytes: string key, category, subtype, float intensity, injury/body mask, attribute mask, behavior flags, injury flags. String keys are lookup identifiers, not guessed activity names. Categories dispatch through `0xACD728`.
 
 ## Attribute bit order

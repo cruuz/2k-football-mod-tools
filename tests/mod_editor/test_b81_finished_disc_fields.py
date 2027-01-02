@@ -7,14 +7,17 @@ numbers that way, although the right pictures were in the tree. This reads the d
 from __future__ import annotations
 
 import os
+import struct
 import unittest
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
+from mod_editor.core import nfl2k5_espn25_fields as fields
 from mod_editor.core import nfl2k5_modern_metlife as mm
 from mod_editor.core import nfl2k5_modern_venues_2026 as mv
 from mod_editor.core import nfl2k5_playoff_field_art as pfa
+from mod_editor.core import nfl2k5_scne_builder as sb
 from mod_editor.core import nfl2k5_super_bowl_hosts as hosts
 
 DISC, RETAIL = os.environ.get("NFL2K5_B81_REVIEWED_TEST_DISC"), os.environ.get("NFL2K5_RETAIL_XISO")
@@ -66,6 +69,94 @@ def _job(job):
         return code, home, time, None
     turf = _read(retail, ONE_TURF[code] + time + ".iff") if code in ONE_TURF else None
     return code, home, time, compare(home, new, _read(retail, home + time + ".iff"), turf)
+
+
+#: the places the game itself fills with the two clubs' end zone pictures: its own Super Bowl stadiums and ours
+NEUTRAL = ("s40", "s41", "s42", "s43", "s44", "s45", "s49") + tuple(h["code"] for h in hosts.HOSTS + hosts.LATER_HOSTS)
+PANELS = tuple(f"endzone_{e}_{p}" for e in "NS" for p in "LMR")
+
+
+def panel_heights(data):
+    """{panel: (top, bottom)} of the part of its picture each end zone panel of a field file shows, 0 and 1 for all of it."""
+    _chunk, rec, decoded = fields._field_chunk(data)
+    return heights(rec, decoded)
+
+
+def heights(rec, decoded):
+    found = {}
+    for sm in rec["submeshes"]:
+        if sm["material_name"] in PANELS:
+            shape = next(s for s in rec["shapes"] if s["index"] == sm["shape_index"])
+            stream = next(v for v in shape["vertex_streams"] if v["stream_index"] == 1)
+            words = bytes(decoded[sm["command_offset"]:sm["command_offset"] + 4 * sm["primary_command_word_count"]])
+            _su, scale, _ou, offset = struct.unpack_from("<4f", decoded, shape["record_offset"] + 0x30)
+            v = [struct.unpack_from("<h", decoded, stream["offset"] + stream["stride"] * i + 6)[0] / 32767 * scale + offset
+                 for _mode, ix in sb.decode_words(words) for i in ix]
+            found[sm["material_name"]] = (round(min(v), 2) + 0.0, round(max(v), 2) + 0.0)
+    return found
+
+
+def _panels_job(job):
+    data = _read(*job)
+    return job[1], None if data is None else panel_heights(data)
+
+
+class WholeEndZones(unittest.TestCase):
+    """01/02, jimbo39_: the end zone graphics of the Super Bowl stadiums were cut in half. Atlanta and Dallas keep both ends in
+    one picture, and their Super Bowl copies kept that, although the game puts the two clubs' whole pictures there."""
+
+    @staticmethod
+    def field(split):
+        """A field with the six panels, each four points (u, v as the game stores them), in one picture per pair if split."""
+        out, rec = bytearray(0x100), dict(shapes=[dict(index=0, record_offset=0, vertex_streams=[dict(stream_index=1, offset=0x100, stride=8)])], submeshes=[])
+        struct.pack_into("<4f", out, 0x30, 0.5, 0.5, 0.5, 0.5)
+        for n, name in enumerate(PANELS):
+            low, high = (0.0, 1.0) if not split else (0.504, 0.996) if "_S_" in name else (0.004, 0.496)
+            for u, v in ((0, low), (1, low), (1, high), (0, high)):
+                out += struct.pack("<4h", 0, 0, round((u - 0.5) * 2 * 32767), round((v - 0.5) * 2 * 32767))
+        for n, name in enumerate(PANELS):
+            words = sb.encode_words(8, [4 * n, 4 * n + 1, 4 * n + 2, 4 * n + 3])
+            rec["submeshes"].append(dict(material_name=name, shape_index=0, command_offset=len(out), primary_command_word_count=len(words) // 4))
+            out += words
+        return rec, out
+
+    def test_a_split_field_gets_whole_panels_the_right_way_up(self):
+        rec, out = self.field(True)
+        before = bytes(out)
+        self.assertEqual(heights(rec, out)["endzone_S_M"], (0.5, 1.0))
+        ranges = fields._whole_end_zones(out, rec)
+        self.assertEqual(heights(rec, out), {n: (0.0, 1.0) for n in PANELS})
+        self.assertEqual(bytes(out), bytes(self.field(False)[1]))             # same corner at the top, nothing else touched
+        self.assertEqual(len(ranges), 24)
+        restored = bytearray(out)
+        for at, size in ranges:
+            restored[at:at + size] = before[at:at + size]
+        self.assertEqual(bytes(restored), before)
+
+    def test_a_whole_field_stays_as_it_is(self):
+        rec, out = self.field(False)
+        before = bytes(out)
+        self.assertEqual(fields._whole_end_zones(out, rec), [])
+        self.assertEqual(bytes(out), before)
+
+    @unittest.skipUnless(DISC, "needs the finished disc")
+    def test_every_super_bowl_stadium_of_the_disc_shows_whole_pictures(self):
+        with ProcessPoolExecutor(int(os.environ.get("NFL2K5_TEST_WORKERS", "4"))) as pool:
+            seen = dict(pool.map(_panels_job, [(DISC, c + t + ".iff") for c in NEUTRAL for t in TIMES], chunksize=4))
+        self.assertEqual([n for n, panels in seen.items() if panels is None and n[:3] in ("s40", "s45", "h41", "h42", "h43", "h44")], [])
+        self.assertEqual({n: p for n, p in seen.items() if p is not None and p != {k: (0.0, 1.0) for k in PANELS}}, {})
+
+    @unittest.skipUnless(DISC, "needs the finished disc")
+    def test_every_host_is_made_with_whole_end_zones_and_its_home_keeps_its_own(self):
+        from mod_editor.core import nfl2k5_super_bowl_walls as walls
+        marks = walls.Marks(None, None)
+        for host in hosts.HOSTS + hosts.LATER_HOSTS:
+            with self.subTest(host["event"]):
+                home = _read(DISC, host["source"] + "nd.iff")
+                own = panel_heights(home)
+                copy, _receipt = hosts.super_bowl_field(home, host, marks)
+                self.assertEqual(panel_heights(copy), {n: (0.0, 1.0) for n in PANELS})
+                self.assertEqual(panel_heights(home), own)
 
 
 @unittest.skipUnless(DISC and RETAIL, "needs the finished disc and the original one")

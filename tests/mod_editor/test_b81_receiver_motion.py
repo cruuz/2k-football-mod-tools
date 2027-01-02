@@ -16,6 +16,7 @@ from mod_editor.core import build_steps, mod_build, platform_compat
 from mod_editor.core import nfl2k5_coach_ai as coach_ai
 from mod_editor.core import nfl2k5_play_calling as calling
 from mod_editor.core import nfl2k5_play_codec as codec
+from mod_editor.core import nfl2k5_run_lane as lane
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILL = (8, 9, 10, 11)
@@ -118,6 +119,8 @@ class ReceiverMotion(unittest.TestCase):
             self.assertEqual(before[at:at + 0xB4] != after[at:at + 0xB4], changed, index)
         want = codec.FormationRecord.from_bytes(before[32 + 0x134:32 + 0x134 + 0xB4])
         want.set_motion_spots(self.CODES)
+        center = want.slots[lane.MOTION_MARK_SLOT]
+        center.x[1] = center.x[0] + lane.MOTION_MARK_CM                         # hf812: the computer sends nobody here
         self.assertEqual(after[32 + 0x134:32 + 0x134 + 0xB4], want.to_bytes())
         self.assertEqual(after[32 + 0x134 + 0xB4 * 4:], before[32 + 0x134 + 0xB4 * 4:])
         self.assertEqual(calling.with_motion(after), (after, 0))                # a second pass changes nothing
@@ -159,10 +162,8 @@ class BuildStepTests(unittest.TestCase):
                 if error:
                     raise error
                 return dict(books=32, formations=1044)
-            with mock.patch.object(calling, "status", return_value=status), \
-                    mock.patch.object(calling, "read_settings", return_value=dict(status=status, brake=False, motion=False)), \
-                    mock.patch.object(calling, "add_motion_to_image", side_effect=books), \
-                    mock.patch.object(calling, "apply", side_effect=lambda payload, **_: (payload, {})):
+            with mock.patch.object(lane, "motion_status", return_value=status), \
+                    mock.patch.object(calling, "add_motion_to_image", side_effect=books):
                 mod_build._apply_receiver_motion_in_place(plan, target, receipt, lambda text, *_: said.append(text))
             return receipt, said, target.read_bytes()
 
@@ -175,7 +176,7 @@ class BuildStepTests(unittest.TestCase):
         with mock.patch.dict("os.environ", {build_steps.STRICT_ENV: "1"}):
             with self.assertRaisesRegex(ValueError, "damaged book"):
                 self.run_step(ValueError("damaged book"))
-            with self.assertRaisesRegex(ValueError, "2026 CPU coaches"):
+            with self.assertRaisesRegex(ValueError, "the computer's own list"):
                 self.run_step(status="retail")
 
     def test_a_persons_build_goes_on_and_says_so(self):
@@ -185,10 +186,9 @@ class BuildStepTests(unittest.TestCase):
             self.assertNotIn("receiver_motion", receipt["result"])
             self.assertTrue(any("without receivers in motion" in line for line in said), said)
 
-    def test_the_64_mb_version_says_that_it_has_none(self):
-        receipt, said, left = self.run_step(status="retail", console_memory=64, k128_memory=False)
-        self.assertEqual((receipt.get("left_out"), left), (None, b"as it was"))
-        self.assertTrue(any("no receivers in motion" in line for line in said), said)
+    def test_the_64_mb_version_has_motion_too(self):
+        receipt, _said, _left = self.run_step(console_memory=64, k128_memory=False)
+        self.assertEqual(receipt["result"]["receiver_motion"], "applied")
 
 
 if __name__ == "__main__":

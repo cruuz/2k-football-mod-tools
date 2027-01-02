@@ -27,13 +27,10 @@ import os
 from pathlib import Path
 import re
 import shutil
-import ssl
-import sys
 import threading
 import urllib.error
-import urllib.request
 
-from . import platform_compat
+from . import platform_compat, web_access
 from .image_use import publish_new
 
 REPOSITORY = "cruuz/softdrink-2k28"
@@ -196,41 +193,9 @@ def time_left(seconds: float) -> str:
 
 
 # ------------------------------------------------------------------ the network
-class _HttpsOnly(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if req.full_url.startswith("https://") and not newurl.startswith("https://"):
-            raise PackError("The download address was sent on to an unsafe place. Nothing was downloaded.")
-        new = super().redirect_request(req, fp, code, msg, headers, newurl)
-        if new is not None and "Range" in req.headers:
-            new.headers["Range"] = req.headers["Range"]
-        return new
-
-
-def _certifi_bundle() -> str | None:
-    """Mozilla's list of certificate authorities as the Studio brings it (the certifi package), or None without it."""
-    try:
-        import certifi
-    except ImportError:
-        return None
-    path = certifi.where()
-    return path if Path(path).is_file() else None
-
-
-def _context() -> ssl.SSLContext:
-    context = ssl.create_default_context()
-    if sys.platform == "darwin" and not context.get_ca_certs() and Path("/etc/ssl/cert.pem").is_file():
-        # Python from python.org brings no certificates until its own installer script is run; macOS has them here.
-        context.load_verify_locations("/etc/ssl/cert.pem")
-    # hf811 S2: Windows fetches a missing root certificate only for its own programs, never for Python, so a computer
-    # whose list lacks the root that GitHub's certificate goes back to refused every download. Mozilla's list is added
-    # to the system's own; the system's list stays, with a root that a program filtering web traffic put there.
-    bundle = _certifi_bundle()
-    if bundle is not None:
-        try:
-            context.load_verify_locations(cafile=bundle)
-        except (OSError, ValueError):       # a damaged list never makes it worse than the system's own (ssl.SSLError too)
-            pass
-    return context
+class _HttpsOnly(web_access.HttpsOnly):
+    def refuse(self) -> Exception:
+        return PackError("The download address was sent on to an unsafe place. Nothing was downloaded.")
 
 
 #: The start of the words for a certificate problem; the page shows its "I already have the file" button as a button then.
@@ -238,11 +203,10 @@ CERTIFICATE_PROBLEM = "The secure connection to GitHub could not be checked"
 
 
 def open_url(url: str, start: int = 0, timeout: float = READ_TIMEOUT):
-    headers = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity"}
+    headers = {"Accept-Encoding": "identity"}
     if start:
         headers["Range"] = f"bytes={start}-"
-    opener = urllib.request.build_opener(_HttpsOnly(), urllib.request.HTTPSHandler(context=_context()))
-    return opener.open(urllib.request.Request(url, headers=headers), timeout=timeout)
+    return web_access.open_url(url, user_agent=USER_AGENT, headers=headers, timeout=timeout, redirects=_HttpsOnly())
 
 
 def _plain(exc: BaseException, name: str) -> str:
@@ -255,8 +219,7 @@ def _plain(exc: BaseException, name: str) -> str:
         if exc.code >= 500:
             return f"GitHub has a problem right now (error {exc.code}). Try again in a while."
         return f"GitHub answered with error {exc.code} for {name}."
-    reason = getattr(exc, "reason", exc)
-    if isinstance(reason, ssl.SSLError):
+    if web_access.certificate_problem(exc):
         wanted = name if name.startswith("SOFTDRINK-2K28-") else "the .2k5patch file of your edition"
         return (f"{CERTIFICATE_PROBLEM}, so nothing was downloaded. Look at your computer's clock, or a program that filters "
                 f"web traffic. Or download it yourself: open {_page_of(name)} in your browser, download {wanted} there, "

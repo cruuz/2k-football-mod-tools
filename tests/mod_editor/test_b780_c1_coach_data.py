@@ -341,6 +341,25 @@ class CommittedDataTests(unittest.TestCase):
                 self.assertEqual(entry["ratings"]["defense"], cd.BASE_FOOTBALL, club)
         self.assertGreater(none_seen, 0)
 
+    def test_the_hurry_up_number_follows_the_2026_season(self) -> None:
+        """Hotfix 81.2 (reported by pkdelay): Washington hurried on every other snap, the habit of its 2024 and 2025 play caller. Every
+        club's share is counted from 2026 now, weeks 1 to 15, first half, downs 1 to 3, two minutes or more left."""
+        from mod_editor.core.nfl2k5_franchise_upgrade import COACH_NO_HUDDLE_81
+        numbers = {club: entry["tendencies"]["no_huddle"] for club, entry in self.data["coaches"].items()}
+        self.assertEqual({club: numbers[club] for club in ("WAS", "PHI", "NO", "TEN", "KC")}, {"WAS": 2, "PHI": 2, "NO": 3, "TEN": 10, "KC": 0})
+        self.assertLessEqual(max(value for club, value in numbers.items() if club != "TEN"), 3)        # Tennessee does it on 31% of them
+        self.assertEqual(self.data["inputs"]["no_huddle_2026"]["weeks"], [1, 15])
+        for club, number in numbers.items():
+            seen = json.loads((cd.VIP_DIR / f"{club}.json").read_text(encoding="utf-8"))["native_decision_projections"]
+            share = seen["no_huddle"]["numerator"] / seen["no_huddle"]["denominator"]
+            self.assertEqual((seen["no_huddle"]["rate"], number), (share, int(round(100 * share / (4 - 3 * share)))), club)
+            self.assertIn("2026", seen["no_huddle_scope"])
+            self.assertTrue(300 <= seen["no_huddle"]["denominator"] <= 450, club)
+        by_coach = {entry["coach"]: numbers[club] for club, entry in self.data["coaches"].items()}
+        self.assertEqual(len(COACH_NO_HUDDLE_81), 15)
+        for coach, before in COACH_NO_HUDDLE_81.items():
+            self.assertNotEqual(by_coach[coach], before, coach)
+
     def test_the_inputs_are_pinned(self) -> None:
         inputs = self.data["inputs"]
         hashes = [inputs["games_csv"]["sha256"], inputs["coach_sources"]["sha256"]] + [x["sha256"] for k in ("rosters", "play_by_play", "participation") for x in inputs[k]]

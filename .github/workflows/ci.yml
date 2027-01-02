@@ -114,9 +114,9 @@ jobs:
           python -m pip install --upgrade pip
           if [ "${{ matrix.python-version }}" = "3.13" ]; then
             # NumPy 1.26 and SciPy 1.11 have no Python 3.13 build; packaging/requirements-studio.txt pins NumPy 2.3.5 there
-            python -m pip install PyQt5==5.15.11 Pillow capstone==5.0.7 numpy==2.3.5 scipy==1.15.3 unicorn==2.1.4 certifi==2026.11.20 pytest==9.1.1
+            python -m pip install PyQt5==5.15.11 Pillow==11.3.0 capstone==5.0.7 numpy==2.3.5 scipy==1.15.3 unicorn==2.1.4 certifi==2026.11.20 pytest==9.1.1
           else
-            python -m pip install PyQt5==5.15.11 Pillow capstone==5.0.7 numpy==1.26.4 scipy==1.11.4 unicorn==2.1.4 certifi==2026.11.20 pytest==9.1.1
+            python -m pip install PyQt5==5.15.11 Pillow==11.3.0 capstone==5.0.7 numpy==1.26.4 scipy==1.11.4 unicorn==2.1.4 certifi==2026.11.20 pytest==9.1.1
           fi
 
       # The reviewed product catalogs and bundled extract-xiso binaries are
@@ -236,6 +236,47 @@ jobs:
           WINDOWS_PART_2: ${{ needs.tests.outputs[matrix.second] }}
           WINDOWS_PYTHON: ${{ matrix.version }}
         run: python3 packaging/windows/hosted_test_suite.py --verify-shards "$WINDOWS_PYTHON"
+
+  # ---------------------------------------------------------------------------
+  # The first start as a person has it: the archive, unpacked into an empty
+  # folder, opened by its .command file. No runtime of this workflow is used:
+  # the launcher makes its own and installs the pinned packages itself. The
+  # window closes itself, then the unpacked Studio runs a few tests with its
+  # own Python. No game file, no secret, no uploaded artifact.
+  # ---------------------------------------------------------------------------
+  first-start:
+    name: first start (macos)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Record the tested revision
+        shell: bash
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/check-ci-revision.sh "$PR_HEAD"
+      # The newest Python the Studio supports, as python.org installs it: no packages.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      # Downloaded with the workflow's read-only token like the other jobs: GitHub's limit for downloads without one is
+      # shared by every job on the same Mac and is often used up. Only this step has the token.
+      - name: Restore the retail-free build inputs a checkout does not carry
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          inputs="$(mktemp -d)"
+          studio=2K5-Mod-Studio-v1.0-RC74-20260822.tar.gz
+          apf=apf2k8-mod-studio-0.1.0-alpha.81-20260822.tar.gz
+          gh release download beta-50 --repo cruuz/2k-football-mod-tools --dir "$inputs" \
+            --pattern "$studio" --pattern "$studio.sha256" --pattern "$apf" --pattern "$apf.sha256"
+          python3 packaging/hydrate_release_inputs.py --archive "$inputs/$studio" --archive "$inputs/$apf"
+      - name: Unpack, open, close, open again, test
+        run: python3 .github/first_start.py "$RUNNER_TEMP/first start"
 
   # ---------------------------------------------------------------------------
   # Capability registry validation (stdlib only, no Qt). Cheap gate that keeps
@@ -379,7 +420,7 @@ jobs:
           # reach, in isolated mode. mod_editor/core/nfl2k5_scorebug_sprite.py declares
           # LAZY_RUNTIME_IMPORTS = ('unicorn', 'capstone') for the native preview, so both
           # must be installed here, matching packaging/requirements-studio.txt.
-          python -m pip install PyQt5==5.15.11 Pillow capstone==5.0.7 numpy==1.26.4 unicorn==2.1.4 certifi==2026.11.20
+          python -m pip install PyQt5==5.15.11 Pillow==11.3.0 capstone==5.0.7 numpy==1.26.4 unicorn==2.1.4 certifi==2026.11.20
 
       - name: Stage and run BOTH retail-free release gates
         shell: bash

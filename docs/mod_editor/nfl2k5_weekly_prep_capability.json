@@ -23,7 +23,7 @@
   "input_constraints": [
     "Pinned USA XBE or fully verified composed input; reserve the complete owner union before applying.",
     "Franchise, 32 clubs, preseason/regular season/playoffs and native Weekly Preparation On. CPU clubs prepare for each game; byes have no game bonus.",
-    "Human automatic preparation requires an existing nonempty valid plan. A state-2 plan is already applied and cannot be edited until its game ends.",
+    "Human automatic preparation requires an existing nonempty valid plan. A final plan (state 2, 3 or 4) cannot be edited until its game ends.",
     "Build options are immutable XBE settings. Plans, states, seeds, snapshots and repeat flags already have native save fields. Rebuild from a clean base to change options."
   ],
   "portme": [

@@ -35,8 +35,10 @@ class GameplayPatchesPanelTests(unittest.TestCase):
             "weather_plan": ("Edits temperature", "new franchise"),
             "weather_haze": ("0.8 to 1.0", "Does not force fog"),
             "cpu_scrambles": ("0.25 to 0.3125", "per game are not established"),
-            "coin_defer": ("CPU winners", "press A on Receive", "Human winners and overtime"),
+            "coin_defer": ("240 of 272", "You then get the ball first", "never kicks off the second half"),
             "decided_clock": ("your selected margin", "not mathematical elimination"),
+            # hf812: seen in running games; the text says what a player sees and where the switch is
+            "accelerated_clock": ("count down quickly", "never in no huddle", "Options > Game Options"),
             "scorebug_runtime": ("one PNG and JSON design", "Preview it over a screenshot", "Requires Scorebug and a disc image"),
             # b773 lg2: the letter grades option states its scale and its Studio behaviour directly.
             "letter_grades": ("2K scale", "The Studio keeps numeric ratings", "Off in every preset"),
@@ -46,7 +48,7 @@ class GameplayPatchesPanelTests(unittest.TestCase):
             # the older rows use literal Retail/Patch headings.
             for phrase in new_help.get(key, ("Retail", "Patch")):
                 self.assertIn(phrase, explanation, key)
-            if key in new_help and key not in ("coin_defer", "load_user_team_guard"):
+            if key in new_help and key not in ("coin_defer", "load_user_team_guard", "accelerated_clock"):
                 self.assertIn("unwitnessed", explanation.lower(), key)
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "default.xbe"

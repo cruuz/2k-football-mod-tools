@@ -42,7 +42,7 @@ CELLS = {0: (28, 29, 30), 11: (60, 61, 62), 7: (37, 38, 39)}     # NUMBER_, NECK
 STYLE_FOR_ROW = {0: 0, 11: 4, 7: 6}                               # jersey style -> row (0x4EF7F8)
 
 
-def run(payload, number, *, kit="13h0.iff", slot=0, row=0, lod=0, materials=None, other_kit="08a0.iff"):
+def run(payload, number, *, kit="13h0.iff", slot=0, row=0, lod=0, materials=None, other_kit="08a0.iff", fields=None):
     """Emulate the builder's jersey-number block; return (material bytes after, list of writes outside the work
     area and the stack)."""
     image = XbeImage(payload)
@@ -53,13 +53,16 @@ def run(payload, number, *, kit="13h0.iff", slot=0, row=0, lod=0, materials=None
         if s.raw_size:
             mu.mem_write(s.start, payload[s.raw:s.raw + min(s.raw_size, s.size)])
     mu.mem_map(WORK, 0x200000)
-    # textures: a distinct handle per (family, digit, slot)
+    # textures: a distinct handle per (family, digit, slot); b82: with ``fields`` {(family, slot): {digit: bytes}} each
+    # texture is a record of its own that carries the centre routine's measurements
+    mu.mem_map(0x70000000, 0x4000)      # the digit textures themselves: zeros, so no kit carries a spacing of its own
     for fam in range(3):
         for digit in range(10):
             for sl in range(2):
-                mu.mem_write(0xA86C04 + 4 * (3 * (fam * 10 + digit) + sl),
-                             struct.pack("<I", 0x70000000 + fam * 100 + digit * 10 + sl))
-    mu.mem_map(0x70000000, 0x1000)      # the digit textures themselves: zeros, so no kit carries a spacing of its own
+                handle = 0x70000000 + (fam * 100 + digit * 10 + sl if fields is None else (fam * 30 + digit * 3 + sl) * 0x80)
+                mu.mem_write(0xA86C04 + 4 * (3 * (fam * 10 + digit) + sl), struct.pack("<I", handle))
+                if fields is not None and (fam, sl) in fields:
+                    mu.mem_write(handle + 0x1C, fields[fam, sl][digit])
     for r, (cl, cm, cr) in CELLS.items():
         for lv in range(4):
             mu.mem_write(0xA86D6C + r * 16 + lv * 3, bytes([cl, cm, cr]))
@@ -197,6 +200,47 @@ class ExecutableTests(unittest.TestCase):
                         for _c, index in cells:
                             mask[index * 0x80 + 0x20:index * 0x80 + 0x30] = want[index * 0x80 + 0x20:index * 0x80 + 0x30]
                         self.assertEqual(bytes(mask), want)
+
+    def test_a_digit_the_centre_routine_puts_on_m_is_scaled_with_its_pair(self):
+        """b82: with measurements in the Chiefs' digits the wide digit beside a narrow 1 stands on M as well as on its own cell;
+        the cave scales every shown cell about the centre line from what the binder bound; hidden cells stay as they were."""
+        import numpy as np
+        pics = {d: np.zeros((64, 64, 4), np.uint8) for d in range(10)}
+        for d in range(10):
+            w = 20 if d == 1 else 38
+            pics[d][1:63, (64 - w) // 2:(64 - w) // 2 + w] = 255
+        fields = {(0, 0): nk.record_fields(pics, "jersey")}
+        for number in (17, 71, 11, 88, 4):
+            want, _s, _r = run(self.kerned, number, kit="13h0.iff", slot=0, fields=fields)
+            got, stray, regs = run(self.both, number, kit="13h0.iff", slot=0, fields=fields)
+            _w, _s2, regs_a = run(self.kerned, number, kit="13h0.iff", slot=0, fields=fields)
+            self.assertEqual((stray, regs), ([], regs_a))
+            cl, cm, cr = CELLS[0]
+            shown = [(c, index) for c, index in ((0, cl), (1, cm), (2, cr)) if not struct.unpack_from("<I", want, index * 0x80 + 8)[0] & 1]
+            self.assertEqual(len(shown), {4: 1, 17: 3, 71: 3}.get(number, 2), number)
+            if number in (17, 71):
+                self.assertIn((1, cm), shown)
+            for c, index in shown:
+                rsu, rsv, rou, rov, rflags = cell(want, index)
+                su, sv, ou, ov, flags = cell(got, index)
+                esu, esv, eou, eov = ns.transform(1.1, c, kern=rou, bound_scale=rsu)
+                self.assertEqual((su, sv, ov, flags), (esu, esv, eov, rflags), (number, c))
+                self.assertAlmostEqual(ou, eou, places=6)
+            mask = bytearray(got)
+            for _c, index in shown:
+                mask[index * 0x80 + 0x20:index * 0x80 + 0x30] = want[index * 0x80 + 0x20:index * 0x80 + 0x30]
+            self.assertEqual(bytes(mask), want, number)
+
+    def test_the_released_cave_reads_previous_and_is_upgraded_in_place(self):
+        previous = ns.code_for_previous(ns.allocation(self.scaled)["va"], KC)
+        old = bytearray(self.both)
+        at = XbeImage(self.both).offset(ns.allocation(self.both)["va"], ns.CODE_SIZE)
+        old[at:at + ns.CODE_SIZE] = previous
+        old = space.install_code(bytes(self.both), ns.OWNER, previous, previous=ns.code_for(ns.allocation(self.both)["va"], KC))[0]
+        self.assertEqual(ns.status(old), "previous")
+        up, receipt = ns.apply(old, KC)
+        self.assertEqual((ns.status(up), up), ("applied", self.both))
+        self.assertTrue(receipt["upgraded_from_previous"])
 
     def test_a_shared_material_returns_to_retail_for_the_next_kit(self):
         for base, patched in ((self.retail, self.scaled), (self.kerned, self.both)):

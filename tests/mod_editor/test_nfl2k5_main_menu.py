@@ -13,7 +13,7 @@ from mod_editor.core.nfl2k5_cave_oracle import XbeImage  # noqa: E402
 from tools import nfl_txtr as tx  # noqa: E402
 
 XBE = Path(os.getenv("MENU_LOOK_XBE", "/media/user/Storage/2K5-project/beta81-feedback-1222/roster6/work/disc/rosterv6_disc.xbe"))
-SHOTS = Path(os.getenv("MENU_FILM_SHOTS", "/media/user/Storage/2K5-project/b81-mainmenu/film/bundle"))
+SHOTS = Path(os.getenv("MENU_FILM_SHOTS", "/media/user/Storage/2K5-project/b81-mainmenu/film/bundle3"))
 
 
 @pytest.fixture(scope="module")

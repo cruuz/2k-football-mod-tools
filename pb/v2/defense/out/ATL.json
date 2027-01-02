@@ -836,8 +836,8 @@
     "base"
    ],
    "new_links": [],
-   "donor": 8,
-   "donor_name": "3 Weak",
+   "donor": 25,
+   "donor_name": "2 Man",
    "source": {
     "book": "WAS",
     "play": 24,
@@ -845,7 +845,7 @@
    },
    "rushers": 4,
    "spy_slots": [],
-   "authored_nodes": 14
+   "authored_nodes": 6
   },
   {
    "play": 17,
@@ -1936,11 +1936,11 @@
   "offense_pack": "data/playbooks/softdrink_atl_modern.2k5book",
   "offense_pack_sha256": "5bc6104262ae70e679cc3c66623dcce0f722e6ba53a5e87065ff4eda83d33e78",
   "source_fingerprint": "0fe055957d4010565a7a7b7b5f44a72e16273f5ea404b30de46de9d12ef3c5ba",
-  "replacement_sha256": "084d2d27c2ff3edaec1a333647cbbe17c1f9fe65f7953db2673a2ef55d3a7ee5",
-  "semantic_sha256": "a318017c9137114a23603dc3e5bc02dd253b44a730b785ccd15644cd683107ee",
+  "replacement_sha256": "261254dc923862f05f1215bd20ccca47a1fb1f76e4a79c8eab5306f3af5e59cc",
+  "semantic_sha256": "20054873875e875bd326bbcfea6ff1abf166f5d4d4a1ae8efb1945ec1d9ea29b",
   "plays": 64,
   "formations": 4,
-  "nodes": 2678,
+  "nodes": 2670,
   "node_capacity": 3500,
   "formation_count": 50,
   "play_count": 270,
@@ -1952,6 +1952,6 @@
   "name_pool_capacity": 5088,
   "name_mode": 0,
   "pack": "data/playbooks/softdrink_atl_defense.2k5book",
-  "pack_sha256": "5fd9a1da3577cfb8d6162abf0bf8faeb02dcbce6479dc926eb5db801e1832175"
+  "pack_sha256": "042a9dda82e15850b824d9df4d64f2bf3b59eb3469ec16be666a738c81612749"
  }
 }

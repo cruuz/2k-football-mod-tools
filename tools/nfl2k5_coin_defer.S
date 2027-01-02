@@ -1,6 +1,9 @@
-/* CPU-only deferral: the two-row retail menu cannot hold a third/fourth row.
- * Actual toss winner B72684 is preserved. C39188 is the menu's choice parity;
- * winner_result restores its original interpretation for the result consumer.
+/* A computer that wins the opening toss defers 15 times in 17. Revision 4 (hotfix 81.2): it answers the question itself,
+ * with the row that kicks off now and has the ball after halftime (row 0), so nothing is left for the other team to choose
+ * and the game's own second half (the other team kicks off) is always right. Revisions 1 to 3 (BETA80 below and
+ * nfl2k5_coin_defer_code_b81.py) handed the choice to the loser and then took the second half for the computer whatever he
+ * chose: after "Kick" a person kicked off in both halves.
+ * Every entry keeps its offset: installed era wrappers jump to them.
  */
 .intel_syntax noprefix
 .code32
@@ -35,7 +38,8 @@ draw:
     div ecx
     cmp edx, 15                      /* 240/272 = 15/17; cited 2023 season */
     jae original
-    mov [state], esi                 /* original CPU winner, not opening kicker */
+    mov [state], esi                 /* the computer that defers */
+    .ifdef BETA80
     mov esi, [esi]
     mov [0xb72688], esi              /* loser now chooses kick/receive */
     xor dword ptr [0xc39188], 1       /* existing choice/side callbacks follow loser */
@@ -49,6 +53,9 @@ away:
     call away_name
 name_ready:
     mov [esp], eax
+    .else
+    .org choose + 116, 0x90
+    .endif
 original:
     pop eax
     pop edx
@@ -71,6 +78,7 @@ menu_original:
     popfd
     jmp native_menu
 halftime:
+    .ifdef BETA80
     push eax
     cmp dword ptr [0xe602c4], 3
     jne half_original
@@ -84,17 +92,26 @@ half_deferred:
 half_original:
     pop eax
     jmp native_possession
+    .else
+    jmp native_possession             /* the second half as in 2004: the other team kicks off */
+    .org halftime + 37, 0x90
+    .endif
 winner_result:
     mov ecx, [0xc3918c]
     mov edx, [0xc39188]
+    .ifdef BETA80
     cmp dword ptr [state], 0
     je result_original
     xor edx, 1
 result_original:
+    .endif
     xor eax, eax
     cmp ecx, edx
     sete al
     ret
+    .ifndef BETA80
+    .org winner_result + 32, 0x90
+    .endif
 
 /* b780 modes2 (revision 2, Q25): every game starts with no deferral. The state used to be cleared only by a toss
  * (choose, above; the era rules' moment toss wrapper), so a game without an opening toss (a Situation game, a
@@ -108,7 +125,6 @@ game_init:
 
     .ifndef BETA80
 deferred_menu_arguments:
-    mov dword ptr [esp+16], offset notice
-    mov dword ptr [esp+36], 1         /* eighth menu argument after pushfd: highlight Receive */
+    mov dword ptr [esp+36], 0         /* eighth menu argument after pushfd: the computer takes row 0 at once */
     jmp menu_original
     .endif

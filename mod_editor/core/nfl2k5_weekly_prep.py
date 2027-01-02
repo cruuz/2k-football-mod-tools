@@ -12,6 +12,16 @@ club as CPU; through the array the MyCareer club took the remembered human plan 
 MyCareer, so it was the only club without weekly prep bonuses. Now it gets the CPU plan. The two call sites keep
 their bytes' length and the helpers follow the last entry, so the hooks are the same; revision-1 installs read
 "previous" and apply() upgrades the code in place.
+
+Revision 3 (hf812): the plan's points never stay on a roster record. Retail adds them to every man of the club when the
+plan is made final on the desk and after the next game recomputes them and takes them from every man of the club at that
+time. A man activated from injured reserve in between (also one signed or traded for) lost points he never got, 3 to 6
+overall for good on the 81.1 disc; a man put on injured reserve, cut or traded kept his; a man hurt or healed in between
+kept or lost a part; and a rating the add stopped at 100 came back lower each time, also from only looking at the
+preparation screens. Now the points are on the records only inside one call: while the game copies both rosters for a
+game (the played game 0x617E0 and the simulated one 0x10B468 read only those copies) or while a preparation screen
+measures them, and the records are put back from a copy. Practice injuries and rehab still go onto the records once.
+A plan made final on an older disc (state 2, its points are on the records) is still taken off the old way.
 """
 from __future__ import annotations
 
@@ -24,13 +34,14 @@ import struct
 
 from . import nfl2k5_weekly_prep_code as assembly
 from . import nfl2k5_weekly_prep_code_b779 as assembly_b779
+from . import nfl2k5_weekly_prep_code_b811 as assembly_b811
 from . import nfl2k5_xbe_space as space
 from .nfl2k5_bump_strength import _sections, section_digest
 from .nfl2k5_cave_oracle import XbeImage
 
 OWNER = "nfl2k5_weekly_prep"
-REVISION = 2
-UPGRADES_PREVIOUS = True      # b780 modes2: a revision-1 install reads "previous"; apply() upgrades its code
+REVISION = 3
+UPGRADES_PREVIOUS = True      # an install of revision 1 (b779) or 2 (b780 .. b81.1) reads "previous"; apply() upgrades it
 CODE_SIZE = 1536
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16),)
 HELP_TEXT = (
@@ -42,7 +53,10 @@ HELP_TEXT = (
 SYMBOLS = dict(native_human=0x13EC30, native_team=0xC4C50,
                native_team_index=0xC4CA0, native_apply=0x2AC4E0,
                native_clear=0x2AB840, native_sim_value=0xC5220,
-               play_continue=0x134045, db_continue=0x2AB709)
+               play_continue=0x134045, db_continue=0x2AB709,
+               native_undo=0x2AC4F0, native_undo_one=0x2ABE60, native_apply_one=0x2AB8F0, native_managed=0x13EC70,
+               native_heal=0xE6680, native_home=0x77B00, native_away=0x77B40, native_sim_next=0x1D3060,
+               native_unit_rating=0x2AA450, native_progress_value=0x365B00)
 HOOKS = (
     ("db_group", 0x2AB701, "33c983f804", 0xE9),
     ("team_gate", 0x2AC483, "e8a827e9ff", 0xE8),
@@ -52,6 +66,27 @@ HOOKS = (
     ("before_play", 0x134040, "a18401e600", 0xE9),
     ("remember_clear", 0x2483F7, "e844340600", 0xE8),
     ("remember_clear", 0x2AC53F, "e8fcf2ffff", 0xE8),
+)
+# Revision 3: the hooks above and these. A longer site is filled up with nops.
+BORROWED_HOOKS = (
+    ("finalise", 0x2AC510, "e85b27e9ff", 0xE9),        # desk "final": the jump into apply
+    ("game_over", 0x2AC536, "e8b5ffffff", 0xE8),       # after the game: undo
+    ("play_begin", 0x617E3, "e858630100", 0xE8),       # a played game copies both rosters
+    ("play_end", 0x617F8, "a1c0ffe500", 0xE8),
+    ("sim_begin", 0x10B460, "8b5424148b4c2410", 0xE8),  # a simulated game copies both rosters
+    ("sim_end", 0x10B46D, "e8ee7b0c00", 0xE8),
+    ("preview_begin", 0x2B05F1, "e8eabeffff", 0xE8),   # the plan's preview: apply, measure, undo
+    ("preview_end", 0x2B0624, "e847e6e8ff", 0xE8),
+    ("results_begin", 0x2B105A, "e891b4ffff", 0xE8),   # the results: undo, measure, apply, measure
+    ("results_end", 0x2B10F6, "e85593ffff", 0xE8),
+    ("progress_now", 0x365B63, "e898ffffff", 0xE8),    # Preparation Results, one man
+    ("progress_prev", 0x365BD9, "e88262f4ff", 0xE8),
+    ("progress_add", 0x365C3C, "e8af5cf4ff", 0xE8),
+)
+IMMEDIATES = (   # (label, VA, retail, revision 3)
+    ("state_final", 0x2AC505, "c70485601ee50002000000", "c70485601ee50003000000"),   # final: state 3, points not on the records
+    ("is_final", 0x2AAB09, "83fa020f94c0", "83fa020f93c0"),                          # a plan is final from state 2 up
+    ("preview_return", 0x2B062E, "e9bdbeffff", "c390909090"),                        # the preview's tail jump to undo
 )
 # Pin the complete native preparation kernel, all 173 drill rows, position
 # masks and dispatch tables. Normalize only our exact recognized hook bytes.
@@ -66,6 +101,9 @@ GUARDS = (
 )
 
 
+SOURCES = {1: assembly_b779, 2: assembly_b811, 3: assembly}
+
+
 def require(condition, message):
     if not condition:
         raise ValueError(message)
@@ -73,8 +111,8 @@ def require(condition, message):
 
 def code_for(code_va, *, cpu=True, remember=True, revision=REVISION):
     require(type(cpu) is bool and type(remember) is bool, "weekly prep options must be bools")
-    require(revision in (1, 2), "unknown weekly prep revision")
-    source = assembly if revision == 2 else assembly_b779
+    require(revision in SOURCES, "unknown weekly prep revision")
+    source = SOURCES[revision]
     symbols = dict(SYMBOLS, cpu_option=int(cpu), remember_option=int(remember))
     result = bytearray(source.CODE)
     for offset, kind, symbol, value in source.RELOCATIONS:
@@ -93,10 +131,14 @@ def allocation(payload):
     return rows[0]
 
 
-def sites(code_va=0):
-    return [(name, va, bytes.fromhex(pin), bytes([opcode]) +
-             struct.pack("<i", code_va + assembly.LABELS[name] - va - 5))
-            for name, va, pin, opcode in HOOKS]
+def sites(code_va=0, revision=REVISION):
+    labels = SOURCES[revision].LABELS
+    rows = [(name, va, bytes.fromhex(pin), (bytes([opcode]) + struct.pack("<i", code_va + labels[name] - va - 5))
+             .ljust(len(pin) // 2, b"\x90"))
+            for name, va, pin, opcode in HOOKS + (BORROWED_HOOKS if revision >= 3 else ())]
+    if revision >= 3:
+        rows += [(name, va, bytes.fromhex(before), bytes.fromhex(after)) for name, va, before, after in IMMEDIATES]
+    return rows
 
 
 # b81 integration (#31 team building): CPU team building writes one of its proven-dead windows (0x2A8CA0, 124 bytes; its
@@ -117,27 +159,32 @@ def _recognize(payload):
     layout = space.layout(payload)  # geometry, ownership, directory and section seals
     image = XbeImage(payload)
     owned = allocation(payload) if any(a["owner"] == OWNER for a in layout["allocations"]) else None
-    edits = sites(owned["va"] if owned else 0)
-    states = set()
     settings = None
-    revision = None
-    for _, va, before, after in edits:
-        actual = image.read(va, len(before))
-        states.add("retail" if actual == before else "applied" if owned and actual == after else "foreign")
+    revision = REVISION
+    states = set()
     if owned:
         body = image.read(owned["va"], CODE_SIZE)
         if body == b"\xcc" * CODE_SIZE:
             states.add("retail")
         else:
-            for rev, cpu, remember in itertools.product((REVISION, 1), (False, True), (False, True)):
+            for rev, cpu, remember in itertools.product(sorted(SOURCES, reverse=True), (False, True), (False, True)):
                 if body == code_for(owned["va"], cpu=cpu, remember=remember, revision=rev):
                     settings, revision = dict(cpu=cpu, remember=remember), rev
                     break
             states.add("applied" if settings is not None else "foreign")
+    edits = sites(owned["va"] if owned else 0)        # every site of the newest revision
+    installed = {va: after for _, va, _, after in (sites(owned["va"], revision) if owned else ())}
+    for _, va, before, _ in edits:                    # an older revision leaves the newer sites retail
+        actual = image.read(va, len(before))
+        wanted = installed.get(va)
+        states.add("retail" if actual == before and (settings is None or wanted is not None) else
+                   "applied" if settings is not None and actual == (before if wanted is None else wanted) else "foreign")
     require(states in ({"retail"}, {"applied"}), "foreign/mixed weekly prep hooks or owned code")
     for va, size, digest in GUARDS:
         raw = bytearray(image.read(va, size))
         for _, at, before, _ in edits:
+            if settings is not None and at not in installed:
+                continue
             if va <= at and at + len(before) <= va + size:
                 raw[at-va:at-va+len(before)] = before
         actual = hashlib.sha256(raw).hexdigest()
@@ -147,8 +194,20 @@ def _recognize(payload):
             require(team_building.status(payload) in accepted, f"foreign weekly prep prerequisite at {va:#x}")
             continue
         require(actual == digest, f"foreign weekly prep prerequisite at {va:#x}")
-    # the hooks are the same in both revisions; a revision-1 body reads "previous"
-    return ("previous" if revision == 1 else next(iter(states))), settings
+    return ("previous" if settings is not None and revision != REVISION else next(iter(states))), settings
+
+
+def canonical_context(payload, va, raw):
+    """``raw`` (the bytes at ``va``) as an owner that pins a routine around one of revision 3's borrowed sites sees them:
+    those sites read as the original game's, only while this owner's complete install of the newest revision validates."""
+    rows = [(at, before) for name, at, before, _ in sites() if (name, at) not in {(h[0], h[1]) for h in HOOKS}
+            and va <= at and at + len(before) <= va + len(raw)]
+    if all(bytes(raw[at-va:at-va+len(before)]) == before for at, before in rows) or status(payload) != "applied":
+        return raw
+    view = bytearray(raw)
+    for at, before in rows:
+        view[at-va:at-va+len(before)] = before
+    return bytes(view)
 
 
 def status(payload):
@@ -163,14 +222,46 @@ def read_settings(payload):
     return dict(status=state, **(_recognize(payload)[1] or {})) if state != "foreign" else dict(status=state)
 
 
+def installed_revision(payload):
+    """1, 2 or 3 for an install of that revision, None without one."""
+    owned = [a for a in space.layout(payload)["allocations"] if a["owner"] == OWNER]
+    if not owned:
+        return None
+    body = XbeImage(payload).read(owned[0]["va"], CODE_SIZE)
+    return next((rev for rev, cpu, remember in itertools.product(SOURCES, (False, True), (False, True))
+                 if body == code_for(owned[0]["va"], cpu=cpu, remember=remember, revision=rev)), None)
+
+
+def _write_sites(payload, edits):
+    image = XbeImage(payload)
+    buffer = bytearray(payload)
+    for _, va, before, after in edits:
+        at = image.offset(va, len(before))
+        buffer[at:at+len(before)] = after
+    for section in _sections(buffer):
+        buffer[section.header_offset+36:section.header_offset+56] = section_digest(buffer, section)
+    return bytes(buffer)
+
+
+def _receipt_edits(edits):
+    return [dict(label=name, va=hex(va), size=len(before), before=before.hex(), after=after.hex())
+            for name, va, before, after in edits]
+
+
 def _upgrade(payload, installed, common):
-    """Revision 1 -> 2 in place: the owned code with the installed options; the hooks are unchanged."""
+    """An older revision in place: the owned code with the installed options, then revision 3's own sites."""
     owned = allocation(payload)
+    revision = installed_revision(payload)
     old = XbeImage(payload).read(owned["va"], CODE_SIZE)
     result, _ = space.install_code(payload, OWNER, code_for(owned["va"], **installed), previous=old)
+    was = {va: after for _, va, _, after in sites(owned["va"], revision)}
+    edits = [(name, va, was.get(va, before), after) for name, va, before, after in sites(owned["va"])
+             if was.get(va, before) != after]
+    result = _write_sites(result, edits)
     require(status(result) == "applied", "weekly prep upgrade read-back failed")
-    return result, dict(common, **installed, status="upgraded", previous_revision=1, revision=REVISION,
-                        changed_bytes=sum(a != b for a, b in zip(payload, result)), edits=[])
+    return result, dict(common, **installed, status="upgraded", previous_revision=revision, revision=REVISION,
+                        changed_bytes=sum(a != b for a, b in zip(payload, result)),
+                        edits=_receipt_edits(edits) + [dict(label="owned_code", va=hex(owned["va"]), size=CODE_SIZE)])
 
 
 def apply(payload, *, cpu=None, remember=None):
@@ -200,22 +291,14 @@ def apply(payload, *, cpu=None, remember=None):
         allocated, receipt = payload, {}
     code_va = allocation(allocated)["va"]
     result, _ = space.install_code(allocated, OWNER, code_for(code_va, **settings))
-    image = XbeImage(result)
-    buffer = bytearray(result)
     edits = sites(code_va)
-    for _, va, before, after in edits:
-        at = image.offset(va, len(before))
-        buffer[at:at+len(before)] = after
-    for section in _sections(buffer):
-        buffer[section.header_offset+36:section.header_offset+56] = section_digest(buffer, section)
-    result = bytes(buffer)
+    result = _write_sites(result, edits)
     require(status(result) == "applied", "weekly prep postcondition failed")
     return result, dict(common, **settings, status="applied", allocation=receipt,
         changed_bytes=sum(a != b for a, b in zip(payload, result)) + len(result)-len(payload),
         file_growth=len(result)-len(payload), before_sha256=hashlib.sha256(payload).hexdigest(),
         after_sha256=hashlib.sha256(result).hexdigest(),
-        edits=[dict(label=name, va=hex(va), size=len(before), before=before.hex(), after=after.hex())
-               for name, va, before, after in edits] + [dict(label="owned_code", va=hex(code_va), size=CODE_SIZE)],
+        edits=_receipt_edits(edits) + [dict(label="owned_code", va=hex(code_va), size=CODE_SIZE)],
         reservations=space.reservations(result))
 
 

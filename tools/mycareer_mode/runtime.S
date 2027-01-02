@@ -54,20 +54,31 @@ inline_save:
 inline_load_begin:
  pushfd
  push eax
+ push ecx
  xor eax,eax
+ mov ecx,OFFSET FLAT:state+2664   /* b81.2: one base register, the same stores in 12 bytes less: mode_camera_turn */
  mov DWORD PTR [state],eax
- mov DWORD PTR [state+2560],eax
- mov DWORD PTR [state+2564],eax
- mov DWORD PTR [state+2568],eax
- mov DWORD PTR [state+2660],eax
- mov DWORD PTR [state+2664],eax
- mov DWORD PTR [state+2708],eax
- mov DWORD PTR [state+2716],eax
- mov DWORD PTR [state+2732],eax
- mov DWORD PTR [state+2740],eax
+ mov DWORD PTR [ecx+2560-2664],eax
+ mov DWORD PTR [ecx+2564-2664],eax
+ mov DWORD PTR [ecx+2568-2664],eax
+ mov DWORD PTR [ecx+2660-2664],eax
+ mov DWORD PTR [ecx],eax
+ mov DWORD PTR [ecx+2708-2664],eax
+ mov DWORD PTR [ecx+2716-2664],eax
+ mov DWORD PTR [ecx+2732-2664],eax
+ mov DWORD PTR [ecx+2740-2664],eax
+ pop ecx
  pop eax
  popfd
  jmp 0x16ab70
+.global mode_camera_turn
+mode_camera_turn:
+ /* 88410 (the turnover) and 88490 (every frame) saw the offense's field direction change and would swing the camera round
+  * to the other side within a second. MyPlayer's camera stays behind him (mode_camera_dir), so it has no side to
+  * change: the swing was a full circle around him. */
+ call mode_camera_me
+ jz 0xa5aa0
+ ret
 
 .global mode_ff_dialog
 mode_ff_dialog:
@@ -297,33 +308,47 @@ human_ecx:
  ret
 human_eax:
  push eax
- mov ecx,eax
- call human_ecx
- mov ecx,eax
- pop eax
- test ecx,ecx
+ xchg eax,ecx
+ call human_ecx   /* ends with its TEST of the answer: the flags stand */
+ pop ecx
+ xchg eax,ecx
  ret
 .global mode_art_input
-.global mode_camera_focus
-mode_camera_focus:
- /* Only track the player while the ball is live. The toss, huddle,
-  * playcall, lineup and post-play cameras supply their own subject. */
- /* In First Person Football (camera 6) the subject is the player's own eyes. */
- cmp DWORD PTR [0xb616c0],7
+camera_begin:
+.global camera
+camera:
+ /* The camera owner (version 4, Standard default) no longer touches the fresh-profile default site; its constant
+  * spectator hook at A54C3 (retail jle 7e06, owned nop nop) identifies it. When selected, its session option also
+  * governs MyCareer; the native per-frame route keeps Options changes and its normal focus hook. */
+ cmp BYTE PTR [0xa54c3],0x90
+ je 1f
+ call enabled
+ jz 1f
+ /* b82: First Person Football (camera 6) stays, as in the retail code. Only 0xA5B20 may leave it: it puts the game
+  * options back that it cleared on the way in. */
+ mov ecx,0xb665f0
+ cmp BYTE PTR [ecx],6
  je 2f
- cmp DWORD PTR [0xe602b8],14
- jne 2f
- cmp DWORD PTR [0xb665f0],6
- jne camera_focus
-2: jmp 0x5f760
+ mov eax,DWORD PTR [state+36]
+ cmp eax,1
+ ja 2f
+ cmp DWORD PTR [ecx],eax
+ je 2f
+ mov DWORD PTR [ecx],eax
+ mov BYTE PTR [ecx+4],1
+2: ret
+1: push ebx
+ push esi
+ push edi
+ xor edi,edi
+ jmp 0xa5495
 .global mode_roster_club
 mode_roster_club:
  /* The franchise roster's second entry callback normally selects club 0.
   * Start at MyPlayer's current club, including after a trade or a cold load.
   * The sheet's shoulder buttons still browse every club. */
  call 0x2b8020
- call inline_active
- test eax,eax
+ call inline_active   /* leaves ZF with its answer */
  jz 1f
  mov eax,DWORD PTR [state+56]
  cmp eax,32
@@ -333,15 +358,14 @@ mode_roster_club:
 .global mode_camera_pick
 mode_camera_pick:
  /* Native 89590's last camera-only choice; earlier play/task work is done.
-  * A present MyPlayer follows the same branch as a retail human side. */
- pushad
+  * A present MyPlayer follows the same branch as a retail human side: the JNE
+  * behind this call. ECX and EDX are free there. */
  call mode_unit_present
  test eax,eax
- popad
- jnz 0x89722
+ jnz 1f
  mov eax,DWORD PTR [0xe5fc50]
  test eax,eax
- jmp 0x89712
+1: ret
 .global mode_camera_dir
 mode_camera_dir:
  /* b780 n1 (SWeaR 11/02): the camera's facing getter 883F0 reads B61760, the
@@ -351,16 +375,15 @@ mode_camera_dir:
   * 88490 still compares B61760 with the offense every frame. EAX is free here
   * (no caller reads it); ECX/EDX and the other registers are untouched. */
  fld DWORD PTR [0xb61760]
- call enabled
- jz 1f
- mov eax,DWORD PTR [state+2568]
- test eax,eax
+ call mode_camera_me
  jz 1f
  mov eax,DWORD PTR [eax+0x38]
  cmp eax,DWORD PTR [0xe60284]
  jne 1f
  fchs
 1: ret
+/* b81.2: everything behind this line stays at its released address (the camera block had 129 bytes, human_eax gave 4). */
+ .fill 133-(.-camera_begin),1,0xcc
 mode_art_input:
  /* Only the bound player's input decoder sees the temporary art-side mask.
   * Native play/task selection and controller assignment run outside it. */

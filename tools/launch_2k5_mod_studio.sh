@@ -22,6 +22,24 @@ show_studio_error() {
 }
 
 
+# hotfix 81.2: why the window does not open, when this computer lacks the files Qt's "xcb" plugin needs or has no screen here.
+# Asked only after a start failed, so a wrong guess can never stop a Studio that works. The line to copy also goes to stderr.
+window_problem() {
+    local words=""
+    if grep -qi "could not connect to display" "$studio_log" 2>/dev/null; then
+        words="The Studio found no screen to open its window on. Start it from your desktop (on a Steam Deck in Desktop Mode), not from a remote or text-only terminal."
+    elif grep -q -e "platform plugin" -e "cannot open shared object file" "$studio_log" 2>/dev/null; then
+        words=$("$studio_python" -I "$portable_root/packaging/linux_libraries.py" 2>/dev/null || true)
+        [[ -z "$words" || "$words" != *"paste this line"* ]] || words+=$'\n\nThen start 2K5 Mod Studio again.'
+    fi
+    [[ -n "$words" ]] || return 1
+    if [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && { command -v zenity || command -v kdialog; } >/dev/null 2>&1; then
+        printf '%s\n' "$words" >&2
+    fi
+    show_studio_error "$words"
+}
+
+
 launcher_path=${BASH_SOURCE[0]}
 if command -v readlink >/dev/null 2>&1; then
     resolved_launcher=$(readlink -f -- "$launcher_path" 2>/dev/null || true)
@@ -87,6 +105,7 @@ if [[ "${1:-}" == "--update-check" ]]; then
 fi
 
 if ! "$studio_python" -c 'from PyQt5 import QtWidgets; import PIL; import numpy; import capstone; import unicorn; import mod_editor' >"$studio_log" 2>&1; then
+    window_problem && exit 1
     show_studio_error "A required application component is missing. Easiest fix for the downloaded archive: open a terminal in the extracted folder and run ./2K5-Mod-Studio.sh --setup, then reopen 2K5 Mod Studio. Or install the Studio packages in this Python runtime yourself: \"$studio_python\" -m pip install -r \"$portable_root/packaging/requirements-studio.txt\".\n\nDetails were saved to: $studio_log"
     exit 1
 fi
@@ -97,6 +116,7 @@ else
     studio_status=$?
 fi
 
+window_problem && exit "$studio_status"
 studio_details=$(tail -n 12 -- "$studio_log" 2>/dev/null || true)
 if [[ -z "$studio_details" ]]; then
     studio_details="No diagnostic message was produced."

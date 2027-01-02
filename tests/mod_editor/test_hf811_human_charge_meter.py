@@ -89,14 +89,17 @@ class HumanChargeMeterTests(unittest.TestCase):
         self.assertIn("star_charge_gate", [edit["label"] for edit in receipt["edits"]])
         self.assertEqual(patch.apply_shared(self.new, **SETTINGS)[0], self.new)
 
-    def test_only_the_owner_slot_and_two_call_targets_differ(self):
+    def test_only_the_owner_slot_two_call_targets_and_the_hop_word_differ(self):
         a = patch.allocation(self.new)
         labels = patch.assembly.LABELS
         new, old = (p[a["raw"]:a["raw"] + a["size"]] for p in (self.new, self.v10))
         changed = {i for i, (x, y) in enumerate(zip(new, old)) if x != y}
-        slot = set(range(labels["maintain"], labels["maintain_yes"]))
+        slot = set(range(labels["maintain"], labels["filter"]))                # since 81.2 with the two short exits behind it
         calls = {labels[name] + 4 + k for name in ("consume", "ai_ready") for k in range(1, 5)}
-        self.assertTrue(changed and changed <= slot | calls, sorted(changed - slot - calls))
+        at = new.index(patch.HOP_DESCRIPTOR.to_bytes(4, "little"), labels["families"]) + 4     # and, since 81.2, the automatic hop's word
+        hop = {at, at + 1}
+        self.assertEqual((old[at:at + 4].hex(), new[at:at + 4].hex()), ("45080000", "00000000"))
+        self.assertTrue(changed - hop and changed <= slot | calls | hop, sorted(changed - slot - calls - hop))
         self.assertEqual(labels["maintain_yes"] - labels["maintain"], 74)
 
     # -- stars and the computer: as in v0.10 -------------------------------------------------------------------------------

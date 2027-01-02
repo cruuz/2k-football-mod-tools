@@ -518,6 +518,12 @@ def _recognize(payload, variant=CURRENT):
         if name == "offense_publish" and image.read(va, len(before)) != before:
             require(calling.status(payload) == "applied", "Foreign play calling neighbor")
             neighbors.append((name, va, before, None))
+    from . import nfl2k5_career_starter as starter, nfl2k5_substitution_limit as limit
+    for name, va, before, owner in (("starter", starter.SITE, starter.RETAIL_SITE, starter),       # hf812: both write in the
+                                    ("substitutions", limit.SITE_VA, limit.RETAIL, limit)):        # playbook loader, behind our jump
+        if image.read(va, len(before)) != before:
+            require(owner.status(payload) == "applied", f"Foreign playbook loader neighbor: {name}")
+            neighbors.append((name, va, before, None))
     for va, size, digest in GUARDS:
         content = bytearray(image.read(va, size))
         for _, at, before, _ in edits + neighbors:
@@ -931,6 +937,86 @@ def write_profiles(image, prepared, table=None, *, defer_table=False):
 def apply_profiles_to_image(image, *, tendencies=None, progress=None, staff=None, defer_table=False):
     return write_profiles(image, plan_profiles(image, tendencies=tendencies, progress=progress, staff=staff),
                           defer_table=defer_table)
+
+
+# hf812: a club's hurry-up share stands on a disc twice: in its head coach's roster record (whole percent, what MyCareer, LITE and
+# a club without a profile play with) and in its book's profile (of 10000, what the kernel gives a CPU club). Both from one rate.
+HURRY_UP_AT = HEADER_SIZE + 766             # in the tag; expand_profile puts it at context 0x2188, behind its 10000
+SOURCE_DIGEST_AT = 96                       # in the tag: the digest of the tendency data the profile was compiled from
+ROSTER_HURRY_UP = 0xA5                      # in the coach record (nfl2k5_coach_staff "no_huddle")
+ROSTER_ENTRY = 5
+
+
+def hurry_up_numbers(tendency):
+    """(of 10000, whole percent): the start of a hurry-up run that gives this rate, as ``nfl2k5_vip.build_coach`` computes it."""
+    rate = tendency["native_decision_projections"]["no_huddle"]["rate"]
+    start = rate / (4 - 3 * rate)
+    return min(10000, round(start * 10001)), round(100 * start)
+
+
+def plan_hurry_up(image, *, tendencies=None):
+    """The writes that bring the 2026 hurry-up share to a finished disc's clubs in both places, and nothing else.
+
+    For a disc whose profiles were compiled from the same data but for this rate (the released v0.9 disc): its book then is
+    what ``build_profile`` makes of it with today's data. A club is left alone, and named in ``kept``, when it has no valid
+    profile, when its 2026 head coach does not run it, or when its two numbers do not belong together (somebody's own).
+    Returns {"writes": [(outer entry, offset, before, after)], "clubs": [...], "kept": [...]}."""
+    from . import nfl2k5_playbook_pack as packs, nfl2k5_coach_staff as staff_module
+    archive_module = packs._outer_image()
+    directory_path = Path(tendencies) if tendencies else ROOT / "data/vip/coaches"
+    lo = 32 + PROFILE_OFFSET
+    writes, clubs, kept = [], [], []
+    with archive_module.OuterImage(image) as archive:
+        roster = _final_roster(archive)
+        bindings, _reasons = staff_module.profile_bindings(roster.body, roster.teams)
+        places = staff_module.clubs()
+        for i, binding in enumerate(bindings):
+            club = places[i]
+            entry = archive_module.BOOK_ENTRIES[club.book]
+            try:
+                header = _tag_header(archive.read_entry(entry))
+            except CoachAIError as exc:
+                kept.append(f"{club.team}: {exc}")
+                continue
+            tag = header["tag"]
+            denominator, before = struct.unpack_from("<HH", tag, HURRY_UP_AT - 2)
+            at = roster.teams[i].coach_offset + ROSTER_HURRY_UP
+            number = roster.body[at]
+            if binding is None or binding.tendency != club.team or header["name"] != binding.profile_name:
+                kept.append(f"{club.team}: another head coach")
+                continue
+            if denominator != 10000 or number != round(before / 100):
+                kept.append(f"{club.team}: its own number ({number} in the roster, {before} of {denominator} in the profile)")
+                continue
+            value = json.loads((directory_path / (club.team + ".json")).read_text(encoding="utf-8"))
+            after, percent = hurry_up_numbers(value)
+            new = bytearray(tag)
+            struct.pack_into("<H", new, HURRY_UP_AT, after)
+            new[SOURCE_DIGEST_AT:SOURCE_DIGEST_AT + 32] = hashlib.sha256(json.dumps(
+                compact_tendency(value), sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).digest()
+            struct.pack_into("<I", new, 20, tag_checksum(new))
+            if bytes(new) != tag:
+                writes.append((entry, lo, tag, bytes(new)))
+            if number != percent:
+                writes.append((ROSTER_ENTRY, 32 + at, bytes([number]), bytes([percent])))
+            if (before, number) != (after, percent):
+                clubs.append(dict(team=club.team, profile_before=before, profile_after=after,
+                                  roster_before=number, roster_after=percent))
+    return dict(writes=writes, clubs=clubs, kept=kept)
+
+
+def write_hurry_up(image, planned):
+    """Write ``plan_hurry_up``'s spans into ``image`` (a private copy); every span is compared before and read back after."""
+    from . import nfl2k5_playbook_pack as packs
+    with packs._outer_image().OuterImage(image, writable=True) as archive:
+        for entry, offset, before, after in planned["writes"]:
+            at = archive.entries[entry].virtual_offset + offset
+            require(len(before) == len(after) and archive.read(at, len(before)) == before,
+                    "The disc changed while the hurry-up numbers were read")
+            archive.write(at, after)
+            require(archive.read(at, len(after)) == after, "The hurry-up numbers did not read back")
+    return dict(clubs=planned["clubs"], kept=planned["kept"],
+                bytes_changed=sum(a != b for _e, _o, x, y in planned["writes"] for a, b in zip(x, y)))
 
 
 def call_lists(image):

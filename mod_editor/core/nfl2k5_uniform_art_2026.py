@@ -478,9 +478,13 @@ def replace(span, new):
     return bytes(system) + bytes(video), info, chunk, notes
 
 
-def rebuild_chunks(package, changed, widths=None):
+def rebuild_chunks(package, changed, widths=None, whole=False):
     """The package with ``changed`` {chunk number: (decoded, info, chunk)}, same total size; the spare room goes behind the torso stream.
-    ``widths`` {chunk number as text: offset width}: found when the art was packed, saves three of four tries."""
+    ``widths`` {chunk number as text: offset width}: found when the art was packed, saves three of four tries.
+    b82: when the chunks up to the last changed one cannot take it even packed tight (10A0 with the digits' measurements), the
+    blocks behind it are laid anew as well (``whole``): the relief pictures there (RELIEF) were written in their old places, padded, and
+    give their spare room back; every other block behind keeps its bytes (the bench picture is compiled in its own place later).
+    Every picture reads back as it was."""
     known = lambda i: (widths or {}).get(str(i))
     cs = T.parse_chunks(package); span = lambda i: package[cs[i].offset:cs[i].end_offset]
     kf.require([c.kind for c in cs[:5]] == ["Unif"] + ["TSET"] * 4, "not a kit package"); kf.require(changed, "nothing to change")
@@ -493,27 +497,33 @@ def rebuild_chunks(package, changed, widths=None):
         else:
             kf.require(len(out) == len(package) and [(c.kind, c.offset) for c in T.parse_chunks(bytes(out))] == [(c.kind, c.offset) for c in cs], "package layout changed")
             return bytes(out), dict(spare=0, in_place=True, widths=found)
-    last = max([3, *changed]) + 1; end = cs[last].offset if last < len(cs) else cs[-1].end_offset; total = end - cs[1].offset      # kit 36 changes its last chunk
+    near = max([3, *changed]) + 1; last = len(cs) if whole else near
+    end = cs[last].offset if last < len(cs) else cs[-1].end_offset; total = end - cs[1].offset      # kit 36 changes its last chunk
     torso = changed.get(1) or (*T.decode_chunk(package, cs[1]), cs[1])
     parts = {i: encode(*changed[i], bits=known(i)) if i in changed else encode(*T.decode_chunk(package, cs[i]), cs[i], bits=known(i)) if i == 2 else span(i) for i in range(2, last)}
+    for i in range(near, last) if whole else ():                          # a relief picture written in its old place gives its padding back
+        if i in RELIEF and cs[i].kind in ("TSET", "TXTR"):
+            again = encode(*T.decode_chunk(package, cs[i]), cs[i])
+            if len(again) < len(parts[i]): parts[i] = again
     first = encode(*torso, bits=known(1)); room = total - len(first) - sum(map(len, parts.values()))
-    if room < 0 and widths: return rebuild_chunks(package, changed)       # not the pictures the widths were found for: look again
+    if room < 0 and widths: return rebuild_chunks(package, changed, whole=whole)       # not the pictures the widths were found for: look again
     tight = set()
     mine = {1, 2, *changed}
     for i in sorted(range(1, last), key=lambda i: (i not in mine, -len(first if i == 1 else parts[i]))):      # too big: the slower, tighter packing until it fits, the largest first; blocks nobody changed come last
         if room >= 0: break
-        if cs[i].kind not in ("TSET", "TXTR"): continue
+        if cs[i].kind not in ("TSET", "TXTR") or i >= near and i not in RELIEF: continue      # the bench picture behind needs its room (it is compiled in place)
         source = torso if i == 1 else changed[i] if i in changed else (*T.decode_chunk(package, cs[i]), cs[i]); now = first if i == 1 else parts[i]
         new = encode(*source, optimal=True, bits=width(now))
         if len(new) >= len(now): continue
         room += len(now) - len(new); tight.add(i)
         if i == 1: first = new
         else: parts[i] = new
+    if room < 0 and not whole: return rebuild_chunks(package, changed, widths, whole=True)
     kf.require(room >= 0, f"short by {-room} bytes")
     if room: first = encode(*torso, len(first) - 32 + room, optimal=1 in tight, bits=width(first))
     out = package[:cs[1].offset] + first + b"".join(parts[i] for i in range(2, last)) + package[end:]
     kf.require(len(out) == len(package) and [c.kind for c in T.parse_chunks(out)] == [c.kind for c in cs], "package layout changed")
-    return out, dict(spare=room, **({"tight": sorted(tight)} if tight else {}), widths={str(i): width(first if i == 1 else parts[i]) for i in sorted({1, 2, *changed})})
+    return out, dict(spare=room, **({"tight": sorted(tight)} if tight else {}), **({"whole": True} if whole else {}), widths={str(i): width(first if i == 1 else parts[i]) for i in sorted({1, 2, *changed})})
 
 
 def _scaled(rgba, size):
@@ -695,6 +705,24 @@ def digit_shift_clubs(path=None):
     return " and ".join(sorted({SHIFT_CLUBS[k[:2]] for k in document(path).get("digit_shift", {})}))
 
 
+def with_fields(decoded, chunk, fields):
+    """A digit's chunk carrying the centre routine's measurements (nfl2k5_number_kerning.FIELDS, from +0x1C) behind the
+    texture's record, in padding every kit of the game leaves 0; the two floats of the spacing before b82 (``with_shift``) are replaced."""
+    system = bytearray(decoded[:chunk.system_bytes]); at = 0x14 + struct.unpack_from("<i", system, 0x14)[0] - 1
+    kf.require(chunk.kind == "TXTR" and struct.unpack_from("<I", system, at + 12)[0] & 0xFFFF == 0xB29 and at + kerning.FIELDS_END <= len(system), "not a digit picture")
+    kf.require(len(fields) == kerning.FIELDS_END - kerning.SHIFT_TENS and not any(system[at + kerning.FIELDS_END:]), "the room behind the digit's record is in use")
+    system[at + kerning.SHIFT_TENS:at + kerning.FIELDS_END] = fields; return bytes(system) + decoded[chunk.system_bytes:]
+
+
+def fields_of(decoded, chunk):
+    """The bytes ``with_fields`` wrote (zeros for a digit of the game)."""
+    at = 0x14 + struct.unpack_from("<i", decoded, 0x14)[0] - 1
+    return bytes(decoded[at + kerning.SHIFT_TENS:at + kerning.FIELDS_END]) if at + kerning.FIELDS_END <= chunk.system_bytes else bytes(kerning.FIELDS_END - kerning.SHIFT_TENS)
+
+
+CENTRED = (("jersey", JERSEY_DIGITS, "digit_jersey"), ("arm", ARM_DIGITS, "digit_arm"))      # the families the centre routine measures (not the helmet)
+
+
 def with_shift(decoded, chunk, columns):
     """A digit's chunk that says how far it goes toward its partner, ``columns`` = (as tens digit, as ones digit) in 64ths of the picture: two floats
     behind the texture's record, in padding every kit of the game leaves 0. Only the routine of nfl2k5_number_kerning reads them."""
@@ -710,14 +738,16 @@ def shift_of(decoded, chunk):
     tens, ones = struct.unpack_from("<2f", decoded, at) if at + 8 <= chunk.system_bytes else (0, 0); return round(-tens * 64, 3) or 0, round(ones * 64, 3) or 0
 
 
-def rebuild_kit(package, parts, sheet=None, big_sleeve=True, widths=None, shifts=None, wet=None, muds=None):
-    """One package with its finished pictures, then its bench picture (row ``splayer``; in 256 colours for a console with 64 MB). (new package or None, note dict)."""
-    new, info = _rebuild_both(package, parts, sheet, big_sleeve, widths, shifts, wet, muds); light = None if big_sleeve or info["kept"] else bench_in_256(new or package)
+def rebuild_kit(package, parts, sheet=None, big_sleeve=True, widths=None, gap=None, wet=None, muds=None):
+    """One package with its finished pictures, then its bench picture (row ``splayer``; in 256 colours for a console with 64 MB). (new package or None, note dict).
+    ``gap``: the gap between two digits over their height (nfl2k5_number_kerning.gap_of): every jersey and shoulder digit then carries the
+    measurements of its own finished picture for the centre routine; None leaves the digits' records as they are."""
+    new, info = _rebuild_both(package, parts, sheet, big_sleeve, widths, gap, wet, muds); light = None if big_sleeve or info["kept"] else bench_in_256(new or package)
     return (new, info) if light is None else (light, dict(info, written=[*info["written"], "splayer in 256 colours"]))
 
 
-def _rebuild_both(package, parts, sheet, big_sleeve, widths, shifts, wet, muds):
-    new, info = _rebuild_field(package, {p: r for p, r in parts.items() if p != "splayer"}, sheet, big_sleeve, (widths or {}).get("big" if big_sleeve else "small"), (widths or {}).get("names", 0), shifts, wet, muds); row = parts.get("splayer")
+def _rebuild_both(package, parts, sheet, big_sleeve, widths, gap, wet, muds):
+    new, info = _rebuild_field(package, {p: r for p, r in parts.items() if p != "splayer"}, sheet, big_sleeve, (widths or {}).get("big" if big_sleeve else "small"), (widths or {}).get("names", 0), gap, wet, muds); row = parts.get("splayer")
     if not row: return new, info
     cap = row.get("cap"); row = row["big" if big_sleeve else "small"]; now = new or package; state = sha_rgba(far_picture(now))
     if state == row["after"]: return new, dict(info, already=info["already"] + 1)
@@ -739,7 +769,7 @@ def _is_wet(package, chunk, name, row):
     now, how = T.decode_chunk(package, chunk); (made, _, c), _ = with_wet(now, chunk, (now, how, chunk), {name: row}); return bool((picture(made, c, name + "_mud") == picture(now, chunk, name + "_mud")).all())
 
 
-def _rebuild_field(package, parts, sheet, big_sleeve, widths=None, tries=0, shifts=None, wet=None, muds=None):
+def _rebuild_field(package, parts, sheet, big_sleeve, widths=None, tries=0, gap=None, wet=None, muds=None):
     """The pictures of the players on the field and the name letters. ``parts``: the document's rows."""
     before = package; package, named, there, kept, grown = _names(package, parts, sheet, tries)
     cs = T.parse_chunks(package); decoded = {}; todo = {}; done = len(there)
@@ -757,12 +787,18 @@ def _rebuild_field(package, parts, sheet, big_sleeve, widths=None, tries=0, shif
         todo.setdefault(index, {})[name] = (part, art)
     info = dict(written=sorted([*named, *(p for t in todo.values() for p, _ in t.values())]), already=done, kept=kept)
     moved = {}
-    for i, (*columns, own) in enumerate((*v, None)[:3] for v in shifts or ()):      # only under the pictures the spacing was measured on: the finished one, or the kit's own (its checksum stands behind the columns)
-        index, name = PARTS[f"digit_jersey_{i}"]
-        if index not in decoded: decoded[index] = T.decode_chunk(package, cs[index])[0]
-        if own is not None and sha_rgba(picture(decoded[index], cs[index], name)) != own: kept.append(f"digit_jersey_{i} spacing"); continue
-        if f"digit_jersey_{i}" not in kept and with_shift(decoded[index], cs[index], columns) != decoded[index]: moved[index] = columns
-    if moved: info["digits_closer"] = len(moved)
+    for family, chunks, part in CENTRED if gap is not None and not kept else ():   # b82: the measurements of the digits as the kit wears them after this step
+        pictures = {}
+        for n, index in enumerate(chunks):
+            name = PARTS[f"{part}_{n}"][1]
+            if index not in decoded: decoded[index] = T.decode_chunk(package, cs[index])[0]
+            drawn = todo.get(index, {}).get(name)
+            pictures[n] = drawn[1] if drawn else picture(decoded[index], cs[index], name)
+        fields = kerning.record_fields(pictures, family, gap)
+        if fields is None: info["not_centred"] = [*info.get("not_centred", ()), family]; continue
+        for n, index in enumerate(chunks): moved[index] = fields[n]
+    moved = {i: f for i, f in moved.items() if i in todo or with_fields(decoded[i], cs[i], f) != decoded[i]}
+    if moved: info["digits_centred"] = len(moved)
     changed, notes = dict(grown), []
     for i in DIGITS if set(parts) != {"helmet_helmet02"} else ():  # digits that stay: only their small levels (none where nothing but the modern helmet is new)
         if i in todo or i >= len(cs) or cs[i].kind != "TXTR": continue
@@ -783,8 +819,8 @@ def _rebuild_field(package, parts, sheet, big_sleeve, widths=None, tries=0, shif
         *made, more = replace(span, {n: a for n, (_, a) in art.items()}); notes += more
         if index in DIGITS: made[0] = clear_digit_border(made[0], made[2]) or made[0]
         changed[index] = tuple(made)
-    for index, columns in moved.items():
-        made, how, c = changed.get(index) or (*T.decode_chunk(package, cs[index]), cs[index]); changed[index] = with_shift(made, c, columns), how, c
+    for index, fields in moved.items():
+        made, how, c = changed.get(index) or (*T.decode_chunk(package, cs[index]), cs[index]); changed[index] = with_fields(made, c, fields), how, c
     for index, rows in second.items():
         made, other = with_wet(decoded[index], cs[index], changed.get(index) or (*T.decode_chunk(package, cs[index]), cs[index]), rows, muds)
         if other:                                                  # finished by an older version of this step: its smudges are gone from this disc
@@ -806,7 +842,7 @@ def _rebuild_field(package, parts, sheet, big_sleeve, widths=None, tries=0, shif
             continue
         if i in grown: kf.require(sha_rgba(glyphs.names_level0(new[b.offset:b.end_offset])) == parts["names"]["after"], "names: read back differs"); continue
         back = T.decode_chunk(new, b)[0]; drawn = todo.get(i, {}); twins = {n + "_mud" for n in drawn}
-        kf.require(i not in moved or with_shift(back, b, moved[i]) == back, f"chunk {i}: the digit's spacing was not written")
+        kf.require(i not in moved or with_fields(back, b, moved[i]) == back, f"chunk {i}: the digit's measurements were not written")
         if i in DIGITS: kf.require(not any(digit_border(back, b)[1:]), f"digit chunk {i}: a small level is not clear at its edge")
         for t in textures(back, b):
             if t["name"].endswith("_mud") and t["name"][:-4] in second.get(i, ()): kf.require(wet[t["name"][:-4]][1] in (None, sha_rgba(picture(back, b, t["name"]))), f"{t['name']}: read back differs"); continue
@@ -914,10 +950,10 @@ def _write_spans(image, spans, before, new):
 
 def _kit_job(job):
     """One kit in a worker process: (new package or None, note, checksum of the package it was made from). The disc is read here, so a job is small."""
-    kit, image, spans, parts, sheet, folder, big_sleeve, widths, place, shifts, *wet = job
+    kit, image, spans, parts, sheet, folder, big_sleeve, widths, place, gap, *wet = job
     package = _read_spans(image, spans)
     try:
-        new, note = rebuild_kit(package, parts, load_sheet(kit, sheet, folder), big_sleeve, widths, shifts, *wet)
+        new, note = rebuild_kit(package, parts, load_sheet(kit, sheet, folder), big_sleeve, widths, gap, *wet)
         if place and "torso" not in note["kept"] and "sleeve" not in note["kept"] and "sleeve256" not in note["kept"]:         # someone else's jersey keeps its own place
             moved = number_place(new or package, place)
             if moved is not None: new = moved; note = dict(note, number_place=place[1])
@@ -965,7 +1001,7 @@ def apply_to_image(image, *, path=None, folder=None, big_sleeve=True, keep_washi
     muds = mud_maps(lambda k: origin[k] and _read_spans(image, origin[k]), d.get("mud", {}), build_steps.strict())
     todo = [k for k in sorted(kits) if k not in rows]
     jobs = [(k, image, places[k], kits[k], d["sheets"].get(k), folders.get(k, folder and str(folder)), big_sleeve, d.get("widths", {}).get(k), d.get("number_place", {}).get(k),
-             d.get("digit_shift", {}).get(k) if close_digits else None, d.get("wet", {}).get(k), muds and {MUDDY[n]: muds[MUDDY[n]] for n, w in d.get("wet", {}).get(k, {}).items() if w[0] in DISC and MUDDY[n] in muds}) for k in todo]
+             kerning.gap_of(k) if close_digits else None, d.get("wet", {}).get(k), muds and {MUDDY[n]: muds[MUDDY[n]] for n, w in d.get("wet", {}).get(k, {}).items() if w[0] in DISC and MUDDY[n] in muds}) for k in todo]
     count = count or late.worker_count(len(jobs), per_worker_mb=WORKER_MB); progress("Finished uniforms", 0, len(jobs)); results = late.ordered_map(_kit_job, jobs, count)
     for n, kit in enumerate(todo, 1):
         with build_steps.resource(kit + ".IFF"):

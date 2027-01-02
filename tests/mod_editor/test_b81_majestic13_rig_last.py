@@ -33,8 +33,9 @@ class Order(unittest.TestCase):
         # areas, for the audible panel alone. The small y of MyNFL changes letters of seven names in place, nothing more. The tests
         # below hold them all to it with addresses.
         # Hotfix 81.1: the overturn log of the score fix stands behind the QB break; its code and state come after every other owner's.
+        # Hotfix 81.2: the suggested call's three routines stand behind that.
         self.assertEqual(later, ["_apply_broadcast_look(plan,", "_apply_main_menu_page(plan,", "_apply_menu_areas(plan,",
-                                 "_apply_broadcast_look(plan,", "_apply_team_select_pictures(target,", "_apply_new_league(plan,", "_apply_open_catch(plan,", "_apply_qb_break(plan,", "_apply_overturn_log(plan,", "_apply_small_y(target,"],
+                                 "_apply_broadcast_look(plan,", "_apply_team_select_pictures(target,", "_apply_new_league(plan,", "_apply_open_catch(plan,", "_apply_qb_break(plan,", "_apply_overturn_log(plan,", "_apply_suggested_call(plan,", "_apply_career_starter(plan,", "_apply_fantasy_pool(plan,", "_apply_small_y(target,"],
                          "an install step runs after Majestic 13's light tables")
         self.assertNotIn("_write_xbe_bytes(", source[at:])
 
@@ -48,7 +49,7 @@ class Order(unittest.TestCase):
         order = space.LATE_OWNERS.index
         self.assertLess(order(rig.OWNER), order("audible_look"))
         self.assertEqual(space.LATE_OWNERS[order("audible_look") + 1:], ("nfl2k5_new_league", "nfl2k5_new_league_state", "nfl2k5_open_catch", "nfl2k5_qb_break",
-                                                                         "nfl2k5_overturn_log"))
+                                                                         "nfl2k5_overturn_log", "nfl2k5_suggested_call", "nfl2k5_career_starter", "nfl2k5_fantasy_pool"))
 
 
 class MenusBehind(unittest.TestCase):

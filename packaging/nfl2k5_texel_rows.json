@@ -11,7 +11,7 @@
   "data/nfl2k5_board_kit/s16.json": "fd7e047f3bf7f19af9bc85afb9c7f39fabbe22f746d160dcd2146b7aec584942",
   "data/nfl2k5_board_kit/s17.json": "f51bcddc9f34df6378238b46f2ed16aba1c06a2d75a1e33c16c793775316391c",
   "data/nfl2k5_board_kit/s29.json": "0835906e6c48046b2bf5093405bdddb1550de5bfa2e0cf2d61cd915016ace9d7",
-  "data/nfl2k5_cave_reservations.json": "50b22b9e930090a948ed6ca50953d679a84fd86b7df19347a9cc81cc565acd9c",
+  "data/nfl2k5_cave_reservations.json": "d61d03c74618a97bfc83cebbf685372b728594dd7210e0f1d29a948f0766891d",
   "data/nfl2k5_classic_teams/kits.json": "928b460930854de502b4948961dbd533b1611baa24ad93114947761afa32afdb",
   "data/nfl2k5_era_kits_pins.json": "de18bdf5f1b32067b286c72c275641a6e3498791f852b6bbe48ea2c80ad0db90",
   "data/nfl2k5_glyph_fixes_2026.json": "a709d39b5fb5ab4a6f6793e6626d36771197c6a196c410b8057e58f899148387",
@@ -76,7 +76,7 @@
   "data/nfl2k5_uniform_alt_specs_2026/TEN_7.json": "5b6d6c97437513de1e91e458bfd6ef38cb44364bb62a5778b6b967e1237ffe6e",
   "data/nfl2k5_uniform_alternates_2026_u3b.json": "5e26ac45ef6632fa794fe5273c8c456048f7bc70c2ce291d2b962406becfa7b1",
   "data/nfl2k5_uniform_alternates_2026_u3d.json": "54ddf8039a3c1e85df57d79096d93a1ef8480f5a6e6582543e4670f5d98a61ee",
-  "data/nfl2k5_uniform_art_2026.json": "63a9f2cbc334072368891870cea9f679b9c5a91fa08a8ca3f58ff6d6a166b8b8",
+  "data/nfl2k5_uniform_art_2026.json": "980b3c6d6bbf24198a50cabb6602e3265062ed34c958312e6977dd2ea9d81b94",
   "data/nfl2k5_usbank_model/footprint.json": "9b8e1074c584c4ae219941ffed2a4e6e1e1ca1916a613e1822bd01cc2460c635"
  },
  "limit": 0.25,

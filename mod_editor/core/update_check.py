@@ -19,17 +19,20 @@ Three rules it does not break:
 from __future__ import annotations
 
 from dataclasses import dataclass
+import http.client
 import json
 import re
 import urllib.error
-import urllib.request
+
+from . import web_access
 
 # The list endpoint, not /releases/latest. This project ships betas, GitHub
 # marks those pre-releases, and /releases/latest excludes pre-releases outright
 # -- it answers 404 here even though releases exist. The list returns newest
-# first and includes them.
+# first and includes them. Five are enough to find the newest; each one brings
+# its whole release text, 740 KB for the last ten on 2027-01-01.
 RELEASES_API = (
-    "https://api.github.com/repos/cruuz/2k-football-mod-tools/releases?per_page=10"
+    "https://api.github.com/repos/cruuz/2k-football-mod-tools/releases?per_page=5"
 )
 RELEASES_PAGE = "https://github.com/cruuz/2k-football-mod-tools/releases"
 #: The public community Discord invite, defined in mod_editor.core.errors and read by both Studios' Help menus.
@@ -41,8 +44,12 @@ ISSUES_PAGE = "https://github.com/cruuz/2k-football-mod-tools/issues"
 #: across the two products' different version schemes without parsing either.
 BUILD_RELEASE_TAG = "beta-81.1"
 
-DEFAULT_TIMEOUT_SECONDS = 6.0
-MAX_RESPONSE_BYTES = 1024 * 1024
+DEFAULT_TIMEOUT_SECONDS = web_access.READ_TIMEOUT
+USER_AGENT = "2k-football-mod-tools-update-check"
+#: Only a stop against an endless answer. Up to beta 81.1 it was 1 MB and an
+#: answer above it read as "no connection": a few more long release texts, and
+#: nobody would have been told about a release any more (hotfix 81.2).
+MAX_RESPONSE_BYTES = 32 * 1024 * 1024
 _TAG = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 #: Every release this project has ever published is ``beta-<n>``, plus the
 #: occasional ``beta-<n>.<m>`` hotfix (beta-62.1 was the first). Reading those
@@ -106,30 +113,41 @@ class UpdateStatus:
         return {"tag_name": self.latest_tag, "assets": [dict(row) for row in self.assets]}
 
 
-def _read(url: str, timeout: float) -> list | None:
-    request = urllib.request.Request(
-        url,
-        headers={
-            "Accept": "application/vnd.github+json",
-            # GitHub rejects requests without one, and naming the tool is more
-            # honest than pretending to be a browser.
-            "User-Agent": "2k-football-mod-tools-update-check",
-        },
-    )
+class CheckFailed(RuntimeError):
+    """GitHub's list could not be read; the message says why, in words for the person who asked."""
+
+
+def _why(exc: BaseException) -> str:
+    if web_access.certificate_problem(exc):
+        return ("The secure connection to GitHub could not be checked. Look at your computer's clock, "
+                "or a program that filters web traffic.")
+    code = getattr(exc, "code", None)
+    if code in (403, 429):
+        return "GitHub is limiting requests from your network right now. Try again in an hour."
+    if code is not None:
+        return f"GitHub answered with error {code}. Try again in a while."
+    return "No connection, or GitHub did not answer."
+
+
+def _read(url: str, timeout: float) -> list:
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            if getattr(response, "status", 200) != 200:
-                return None
+        with web_access.open_url(
+            url, user_agent=USER_AGENT, timeout=timeout,
+            headers={"Accept": "application/vnd.github+json"},
+        ) as response:
             payload = response.read(MAX_RESPONSE_BYTES + 1)
-    except (urllib.error.URLError, OSError, ValueError, TimeoutError):
-        return None
+    except (urllib.error.URLError, http.client.HTTPException, web_access.UnsafeAddress,
+            OSError, ValueError) as exc:
+        raise CheckFailed(_why(exc)) from exc
     if len(payload) > MAX_RESPONSE_BYTES:
-        return None
+        raise CheckFailed("GitHub's answer was too long to read.")
     try:
         document = json.loads(payload.decode("utf-8", "replace"))
-    except json.JSONDecodeError:
-        return None
-    return document if isinstance(document, list) else None
+    except json.JSONDecodeError as exc:
+        raise CheckFailed("GitHub's answer could not be read.") from exc
+    if not isinstance(document, list):
+        raise CheckFailed("GitHub's answer could not be read.")
+    return document
 
 
 def check(
@@ -146,11 +164,11 @@ def check(
             detail="Update checks are turned off.",
         )
 
-    releases = _read(RELEASES_API, timeout)
-    if releases is None:
+    try:
+        releases = _read(RELEASES_API, timeout)
+    except CheckFailed as exc:
         return UpdateStatus(
-            available=False, current_tag=current_tag,
-            detail="No connection, or GitHub did not answer.",
+            available=False, current_tag=current_tag, detail=str(exc),
         )
 
     # Drafts are not published to anyone, so they are skipped; pre-releases are

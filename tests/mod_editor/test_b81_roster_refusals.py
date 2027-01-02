@@ -33,8 +33,13 @@ class SiteTests(unittest.TestCase):
         small = squad.apply(retail)[0]
         self.assertEqual(owner.status(small), "retail")
         done, receipt = owner.apply(small)
-        self.assertEqual((owner.status(done), len(receipt["sites"]), squad.status(done)), ("applied", 12, "applied"))
+        self.assertEqual((owner.status(done), len(receipt["sites"]), squad.status(done)), ("applied", 14, "applied"))
         self.assertEqual(owner.apply(done)[0], done)
+        # hf812: an executable of beta 81 or 81.1 has all but the depth chart's two sites
+        released = owner.rdata.apply(small, owner.offer_sites() + owner.trade_sites(owner._checked(XbeImage(small))), "beta 81")[0]
+        self.assertEqual(owner.status(released), "previous")
+        upgraded, receipt = owner.apply(released)
+        self.assertEqual((upgraded, [s["label"] for s in receipt["sites"]]), (done, ["chart_check", "chart_leave"]))
         at = owner.rdata.offset_of(done, owner.OFFER_PADS[2][0])
         self.assertEqual(owner.status(done[:at] + b"\xcc" + done[at + 1:]), "foreign")
 

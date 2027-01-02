@@ -137,11 +137,13 @@ class ImageTests(unittest.TestCase):
 
     def test_it_is_the_last_owner_and_moves_nobody(self):
         # hotfix 81.1: the overturn routines (its code and its kept word) are appended behind it; qb_break stays the last of beta 81
-        from mod_editor.core import nfl2k5_overturn_log as overturn_log
-        self.assertEqual(space.LATE_OWNERS[-2:], (qb_break.OWNER, overturn_log.OWNER))
+        # and, in hotfix 81.2, the suggested call and the career starter
+        from mod_editor.core import nfl2k5_career_starter as starter, nfl2k5_fantasy_pool as fantasy, nfl2k5_overturn_log as overturn_log, nfl2k5_suggested_call as suggested
+        self.assertEqual(space.LATE_OWNERS[-5:], (qb_break.OWNER, overturn_log.OWNER, suggested.OWNER, starter.OWNER, fantasy.OWNER))
         union = space.dormant_union()
-        self.assertEqual(union[-len(overturn_log.REQUESTS):], overturn_log.REQUESTS)
-        union = union[:-len(overturn_log.REQUESTS)]
+        hotfixes = overturn_log.REQUESTS + suggested.REQUESTS + starter.REQUESTS + fantasy.REQUESTS
+        self.assertEqual(union[-len(hotfixes):], hotfixes)
+        union = union[:-len(hotfixes)]
         self.assertEqual(union[-2:], qb_break.REQUESTS)
         key = lambda a: (a["owner"], a["kind"], a["va"] if a["owner"] == space.DIRECTORY_OWNER else a.get("owner_offset", 0))
         without = {key(a): a["va"] for a in space._scale_allocations(union[:-2])}

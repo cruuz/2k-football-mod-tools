@@ -201,6 +201,8 @@ from . import nfl2k5_intro_autoskip as intro_autoskip_patch  # noqa: F401  b780-
 from . import nfl2k5_injured_reserve as injured_reserve_patch  # noqa: F401  b780 IR1: modern injured reserve (late owner)
 from . import nfl2k5_load_user_team_guard as load_user_team_guard_patch  # noqa: F401  b780 mc1: Franchise load guard (in-place sites); imported so the cave manifest recorder observes it
 from . import nfl2k5_save_list_type_guard as save_list_type_guard_patch  # noqa: F401  b780 mc1: boot save-list guard (in-place sites); imported so the cave manifest recorder observes it
+from . import nfl2k5_coin_toss as coin_toss_patch  # noqa: F401  hotfix 81.2: the coin toss's words (in-place sites); imported so the cave manifest recorder observes it
+from . import nfl2k5_substitution_limit as substitution_limit_patch  # noqa: F401  hotfix 81.2: at most 50 saved substitutions (one in-place site); imported so the cave manifest recorder observes it
 from . import nfl2k5_show_block_guard as show_block_guard_patch  # noqa: F401  b81 ot-crash: show block guard (in-place sites); imported so the cave manifest recorder observes it
 from . import nfl2k5_play_clips as play_clips_patch  # noqa: F401  the shows' recordings (in-place sites); imported so the cave manifest recorder observes it
 from . import nfl2k5_edition_save_notes as edition_save_notes_patch  # noqa: F401  beta 81 review M1: 64 MB save messages (in-place text); imported so the cave manifest recorder observes it
@@ -1724,6 +1726,8 @@ class _my_career_adapter:
     complete validation, so one status covers both formats."""
 
     PREVIOUS_REFUSAL = my_career_mode_patch.PREVIOUS_REFUSAL   # b780 n6: a beta-79 MyCareer is a rebuild from retail
+    #: b81.2: v0.10 and v0.10.1 are brought up to date in place (build_choices.CAREER_CAMERA); apply() refuses the older two
+    UPGRADES_PREVIOUS = my_career_mode_patch.UPGRADES_PREVIOUS
 
     def __init__(self, setup):
         self.setup = None if setup is None else my_career_patch.read_setup(setup)
@@ -1879,6 +1883,7 @@ def _b69_rules_status(payload):
     return result
 
 class _accelerated_clock_adapter:
+    UPGRADES_PREVIOUS = True   # hf812: a beta 65 to 81.1 install is upgraded in place
     status = staticmethod(accelerated_clock_patch.status)
 
     def __init__(self, minimum_seconds):
@@ -1972,7 +1977,7 @@ def _grown_status_fields(payload):
 
     def prep_component(key):
         return ("foreign" if prep["status"] == "foreign" else
-                "applied" if prep["status"] == "applied" and prep.get(key) else "retail")
+                prep["status"] if prep["status"] in ("applied", "previous") and prep.get(key) else "retail")
     state = momentum_patch.status(payload)
     settings = momentum_patch.read_settings(payload)
     contact = ("foreign" if state == "foreign" else "applied"
@@ -2107,10 +2112,11 @@ def _check_installed_runtime_settings(payload, options):
     # that only matters when the clock is actually requested or already installed.
     if accelerated_clock:
         _require(clock_state != "foreign", "Accelerated-clock prerequisites are foreign")
-    if clock_state == "applied":
+    if clock_state in ("applied", "previous"):   # hf812: a beta 65 to 81.1 install reads "previous"; apply() upgrades it in place
         installed_clock = accelerated_clock_patch.verify(payload)
         _require(installed_clock["enabled"] == accelerated_clock
-                 and installed_clock["minimum_seconds"] == accelerated_clock_minimum_seconds,
+                 and accelerated_clock_patch.offered_minimum(installed_clock["minimum_seconds"])
+                 == accelerated_clock_patch.offered_minimum(accelerated_clock_minimum_seconds),
                  "Accelerated-clock options differ; rebuild from a verified base")
     for selected, module in ((coin_defer, coin_defer_patch),
                              (decided_clock, decided_clock_patch),

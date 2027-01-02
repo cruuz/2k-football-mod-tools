@@ -135,7 +135,7 @@ This is a **beta**. What that means here:
   - **Xenia Canary** for All-Pro Football 2K8.
 - Your own legally dumped game disc (an `.iso`/XISO, or its extracted folder).
 
-**Platform support.** The test suite runs on Linux, Windows and macOS with Python 3.11, 3.12 and 3.13. The release checks also drive the Linux GUI and the installed Windows Studio under Wine. The macOS suite opens both Studio windows through their Finder launchers.
+**Platform support.** The test suite runs on Linux, Windows and macOS with Python 3.11, 3.12 and 3.13. The release checks also drive the Linux GUI and the installed Windows Studio under Wine. The macOS suite starts both Studios with their `.command` files and opens their windows without a visible screen.
 
 - Retail-dependent tests and release gates skip with an explicit reason when
   their private game data or generated build inputs are unavailable.
@@ -175,15 +175,18 @@ Double-click launchers are bundled for all three platforms (see *Install*).
      application but no Python, so run the one-time setup first. It builds a
      private runtime in the extracted folder (no `sudo`, no change to the
      system partition) and needs Python 3.11, 3.12 or 3.13 plus an internet
-     connection:
+     connection. Open a terminal (Konsole on a Steam Deck) and type these lines:
      ```bash
-     tar -xzf 2K5-Mod-Studio-*.tar.gz
-     cd 2K5-Mod-Studio-*/
+     cd ~/Downloads                  # the folder your browser saved the archive in
+     tar -xzf "$(ls 2K5-Mod-Studio-*.tar.gz | sort -V | tail -n 1)"
+     cd "$(ls -d 2K5-Mod-Studio-*/ | sort -V | tail -n 1)"
      ./2K5-Mod-Studio.sh --setup     # once
-     ./2K5-Mod-Studio.sh             # every time after that
+     ./2K5-Mod-Studio.sh             # every time after that, in this folder
      ```
-     (On Debian, Ubuntu and Mint the setup needs `sudo apt install python3-venv`
-     first. `install.sh` belongs to APF 2K8 Mod Studio only.)
+     "No such file or directory" means that the terminal is in another folder:
+     type the first line with the folder the archive is in. When your Linux needs
+     a few system packages (a fresh Ubuntu or Mint does), the setup shows the one
+     line that installs them. (`install.sh` belongs to APF 2K8 Mod Studio only.)
    - **macOS**: extract the whole archive. In Finder, right-click
      **`2K5-Mod-Studio.command`** and choose **Open**. If the launcher asks
      for Python, install Python 3.11, 3.12 or 3.13 and open it again. On the

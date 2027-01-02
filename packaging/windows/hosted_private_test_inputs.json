@@ -218,9 +218,16 @@
     "test_franchise_economy_composition.py": {"CompositionTests": "usa_xbe"},
     "test_franchise_free_agents.py": {"FreeAgentTests": "usa_roster"},
     "test_hf811_overturn_log.py": {"BookingTests": "usa_xbe"},
+    "test_hf812_career_starter.py": {"RuleTests": "usa_xbe"},
+    "test_hf812_delay_of_game.py": {"Bytes": "usa_xbe", "Native": "usa_xbe"},
+    "test_hf812_fantasy_pool.py": {"DraftTests": "usa_xbe"},
+    "test_hf812_neighbours.py": {"Neighbours": "usa_xbe"},
+    "test_hf812_substitution_limit.py": {"LoaderTests": "usa_xbe"},
+    "test_hf812_suggested_call.py": {"CallScreen": "usa_xbe"},
+    "test_hf812_coin_toss.py": {"OneKickoffEach": "usa_xbe", "ProgramTests": "usa_xbe", "ReleasedCardTests": "usa_archive", "WordsTests": "usa_xbe"},
     "test_models_project_wiring.py": {"WiringTests": "usa_archive"},
     "test_nfl2k5_abilities_v2_manifest.py": {"ManifestTests": "usa_xbe"},
-    "test_nfl2k5_accelerated_clock.py": {"AcceleratedClockNativeTests": "usa_xbe", "AcceleratedClockWriterTests": "usa_xbe", "RetailLifecycleTests": "usa_xbe"},
+    "test_nfl2k5_accelerated_clock.py": {"RetailLifecycleTests": "usa_xbe", "WindDownTests": "usa_xbe", "WriterTests": "usa_xbe"},
     "test_nfl2k5_accelerated_clock_manifest.py": {"ManifestTests": "usa_xbe"},
     "test_nfl2k5_animation_import_retail.py": {"BoneTests": "usa_archive", "EmbeddedTests": "usa_xbe", "RetailImportTests": "usa_archive"},
     "test_nfl2k5_animation_retail.py": {"RetailTests": "usa_archive"},
@@ -273,7 +280,7 @@
     "test_nfl2k5_sim_overtime.py": {"SimOvertimeRuleTests": "usa_xbe"},
     "test_nfl2k5_speed_threshold_unicorn.py": {"RetailFrameTests": "usa_xbe", "RetailScalarTests": "usa_xbe", "V08FrameTests": "v08_xbe", "V08ScalarTests": "v08_xbe"},
     "test_nfl2k5_supersim_live.py": {"NativeResearchTests": "usa_xbe", "NativeSeriesTests": "usa_xbe", "RuntimeTests": "usa_xbe"},
-    "test_nfl2k5_weekly_prep_unicorn.py": {"B780Modes2MyCareerTests": "usa_xbe", "NativeTests": "usa_xbe"},
+    "test_nfl2k5_weekly_prep_unicorn.py": {"B780Modes2MyCareerTests": "usa_xbe", "NativeTests": "usa_xbe", "RosterKeepsItsRatingsTests": "usa_xbe"},
     "test_nfl2k5_weekly_progression.py": {"RuleTests": "usa_xbe", "StaticTests": "usa_xbe"}
   }
 }

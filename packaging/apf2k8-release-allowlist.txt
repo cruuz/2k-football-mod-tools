@@ -116,6 +116,7 @@ mod_editor/core/model.py
 mod_editor/core/platform_compat.py
 mod_editor/core/texture_master.py
 mod_editor/core/update_check.py
+mod_editor/core/web_access.py
 mod_editor/data/apf2k8_endzone_labels.v1.json
 mod_editor/data/apf2k8_field_extra_targets.v1.json
 mod_editor/data/apf2k8_number_targets.v1.json

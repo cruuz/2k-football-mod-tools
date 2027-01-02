@@ -315,8 +315,8 @@ def _apply_to_image(path, source, scans):
     state = image_status(path, source, scans)
     if state == "applied":
         return dict(status="already_applied", scans=len(scans))
+    writes = plan(source, path, scans)      # hf812: first, so a roster or game that doesn't fit is named instead of "foreign"
     require(state == "retail", f"moment scans: the target ids are {state}")
-    writes = plan(source, path, scans)
     receipts = []
     with rr._outer_image()(path, writable=True) as archive:
         for sel, offset, expected, current in writes:

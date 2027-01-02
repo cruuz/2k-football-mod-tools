@@ -49,6 +49,8 @@ def apply_as_released(payload: bytes) -> bytes:
     result = bytearray(kick.apply(payload)[0])
     at = kick._offset(result, kick.CAVE_VA) + 4 * kick.FLOAT_COUNT
     result[at:at + len(EARLIER_CODE)] = EARLIER_CODE
+    penalty = kick._offset(result, kick.PENALTY_VA)
+    result[penalty:penalty + kick.PENALTY_SIZE] = kick.RETAIL_PENALTY
     for section in kick._sections(result):
         result[section.header_offset + 36:section.header_offset + 56] = kick.section_digest(result, section)
     assert len(result) == len(payload) and kick.status(bytes(result)) == "applied"
@@ -76,7 +78,7 @@ def _retail_sites() -> list[tuple[int, bytes]]:
     sites = [(kick.CAVE_VA, kick.RETAIL_CAVE), (kick.TOUCHBACK_SITE_VA, kick.RETAIL_FMUL_TOUCHBACK),
              (kick.TRY_RECORD_SITE_VA, kick.RETAIL_FMUL_PAT), (kick.PAT_STORE_SITE_VA, kick.RETAIL_CALL_STORE),
              (kick.PAT_PICK_SITE_VA, kick.RETAIL_CALL_PICK), (kick.PAT_AUDIBLE_SITE_VA, kick.RETAIL_CALL_AUDIBLE),
-             (kick.PAT_LINEUP_ENTRY_VA, kick.RETAIL_LINEUP_ENTRY)]
+             (kick.PAT_LINEUP_ENTRY_VA, kick.RETAIL_LINEUP_ENTRY), (kick.PENALTY_VA, kick.RETAIL_PENALTY)]
     for _label, va, const, _kind in kick.KICKOFF_SITES:
         sites.append((va, b"\xd8\x0d" + struct.pack("<I", const)))
     for _label, va, opcode, table_va in kick.CPU_RANGE_SITES:
@@ -287,6 +289,7 @@ class SyntheticXbeTests(unittest.TestCase):
         expected[_text_off(kick.PAT_AUDIBLE_SITE_VA)] = kick._rel32_call(kick.PAT_AUDIBLE_SITE_VA, labels["stub_audible"])
         expected[_text_off(kick.PAT_LINEUP_ENTRY_VA)] = kick._rel32_call(kick.PAT_LINEUP_ENTRY_VA, labels["stub_lineup"])
         expected[_text_off(kick.CAVE_VA)] = kick.cave_bytes(35, 30, 15)
+        expected[_text_off(kick.PENALTY_VA)] = kick._penalty_code()
         tables = kick.fg_table_bytes(70)
         expected[_rdata_off(kick.FG_METER_TABLE_VA)] = tables["meter"]
         expected[_rdata_off(kick.FG_POWER_TABLE_VA)] = tables["power"]
@@ -313,7 +316,10 @@ class SyntheticXbeTests(unittest.TestCase):
         diff = {i for i, (a, b) in enumerate(zip(default, other)) if a != b}
         floats = set(range(_text_off(kick.CAVE_VA), _text_off(kick.CAVE_VA) + 4 * kick.FLOAT_COUNT))
         digest = set(range(TABLE_OFF + 36, TABLE_OFF + 56))
-        self.assertTrue(diff <= floats | digest)
+        penalty = set(range(_text_off(kick.PENALTY_VA), _text_off(kick.PENALTY_VA) + kick.PENALTY_SIZE))
+        self.assertTrue(diff <= floats | digest | penalty)
+        same_try, _ = kick.apply(self.payload, 40, 25)
+        self.assertTrue({i for i, (a, b) in enumerate(zip(default, same_try)) if a != b} <= floats | digest)
         self.assertEqual(kick.read_settings(other)["kickoff_yard"], 40.0)
         self.assertEqual(kick.read_settings(other)["touchback_yard"], 25.0)
         self.assertEqual(kick.read_settings(other)["pat_yard"], 10.0)
@@ -425,7 +431,7 @@ class SyntheticXbeTests(unittest.TestCase):
         upgraded, up_receipt = kick.apply(power)
         self.assertEqual(upgraded, full_direct)
         self.assertEqual(kick.status(upgraded), "applied")
-        self.assertLess(up_receipt["changed_bytes"], receipt["changed_bytes"] + 300)
+        self.assertLess(up_receipt["changed_bytes"], receipt["changed_bytes"] + 300 + kick.PENALTY_SIZE)
         # refusals: downgrade, second power-only pass, mismatched upgrade, pointless power-only
         with self.assertRaises(kick.KickRulesError):
             kick.apply(full_direct, spots=False)
@@ -523,9 +529,18 @@ class CaveDecodeTests(unittest.TestCase):
                 self.assertIn(target, starts, f"branch at {site:#x} lands mid-instruction")
             else:
                 outside.add(target)
-        self.assertEqual(outside, {kick.LINEUP_RESUME_VA}, "the only branch out of the cave resumes FUN_001ceac0")
+        self.assertEqual(outside, {kick.LINEUP_RESUME_VA, kick.PENALTY_VA},
+                         "out of the cave: FUN_001ceac0 goes on, and the spot after a penalty")
         self.assertIn(labels["fix_pat"], starts)
         self.assertIn(labels["touchback"], starts)
+        penalty, inside, back = kick._penalty_code(), set(), set()
+        for ins in md.disasm(penalty[:-4].rstrip(b"\xcc"), kick.PENALTY_VA):
+            inside.add(ins.address)
+            if ins.mnemonic.startswith("j"):
+                back.add(int(ins.op_str, 16))
+        self.assertEqual(len(penalty), kick.PENALTY_SIZE)
+        self.assertEqual(max(inside) + 1 - kick.PENALTY_VA, len(penalty[:-4].rstrip(b"\xcc")), "the whole part decodes")
+        self.assertEqual(back - inside, {labels["store"]}, "and it goes back to where the spots are written")
 
 
 def spot_of(yard: float) -> float:
@@ -910,6 +925,67 @@ class UnicornTests(unittest.TestCase):
                 _uc, start, los = fix(formation_type, spot, spot)
                 self.assertEqual(start, los, (formation_type, spot))
 
+    # (the spot after the penalty, the kick from there, two points from there), yards from the goal line
+    AFTER_A_PENALTY = (
+        (7, 20, 7), (12, 25, 12), (17, 30, 17),         # on the offense, on a two-point try: 5, 10 and 15 yards back
+        (20, 20, 7), (25, 25, 12), (30, 30, 17),        # the same on a kick
+        (1, 10, 1), (0.5, 10, 0.5),                     # on the defense, on a two-point try: half the distance
+        (10, 10, 1), (5, 5, 1), (7.5, 7.5, 1),          # on the defense, on a kick: 5 and 10 yards, half the distance
+        (6, 15, 6), (11, 20, 11), (5.5, 15, 5.5),       # on a two-point try: one on the defense, then one on the offense
+    )
+
+    def test_a_try_after_a_penalty_is_kicked_or_run_from_its_own_spot(self) -> None:
+        """Delay of game on a two-point try put the kick on the 7 (reported on beta 81); it belongs on the 20."""
+        entry = SCRATCH + 0x18000
+        for sign in (1.0, -1.0):
+            for spot, kicked, run in self.AFTER_A_PENALTY:
+                for formation_type, yard in ((12, kicked), (1, run)):
+                    for first in (None, 12, 1):                         # picked at once, or after the other play first
+                        uc = self._machine()
+                        self._state(uc, formation_type=first or formation_type, los_z=spot_of(spot), sign=sign)
+                        uc.mem_write(entry + 0x10, struct.pack("<I", 3))
+                        uc.mem_write(entry + 0x28, struct.pack("<f", sign * spot_of(spot)))
+                        uc.mem_write(0x00B6FF68, struct.pack("<I", entry))
+                        keep = dict(eax=1, ebx=2, ecx=3, edx=4, esi=5, edi=6, ebp=7)
+                        if first:
+                            self._run(uc, self.labels["fix_pat"], SENTINEL)
+                            uc.mem_write(FORMATION + 4, struct.pack("<I", formation_type << 8))
+                        for _ in range(3):                              # the fixer runs several times for one pick
+                            self._run(uc, self.labels["fix_pat"], SENTINEL, **keep)
+                        from unicorn import x86_const
+                        self.assertEqual({n: uc.reg_read(getattr(x86_const, f"UC_X86_REG_{n.upper()}")) for n in keep}, keep)
+                        got = [50 - sign * self._f(uc, at) / kick.YARD_CM
+                               for at in (CTX + 0x18, CTX + 0x38, TRANSFORM + 8, entry + 0x28)]
+                        want = yard
+                        if first and first != formation_type and spot in (0.5, 5, 7.5, 6, 11, 5.5):
+                            continue                                    # changing one's mind: near, not the same half yard
+                        for value in got:
+                            self.assertAlmostEqual(value, want, places=3, msg=f"{spot} {formation_type} {first} {sign}")
+
+    def test_a_foul_enforced_where_it_happened_is_on_a_run_or_a_pass(self) -> None:
+        for sign in (1.0, -1.0):
+            for spot, kicked in ((15.3, 27.5), (17.52, 30.0), (20.04, 32.5), (1.3, 10.0)):     # near a kick's spot, not on it
+                for formation_type, yard in ((1, spot), (12, kicked)):
+                    uc = self._machine()
+                    self._state(uc, formation_type=formation_type, los_z=spot_of(spot), sign=sign)
+                    for _ in range(4):                                  # the fixer runs several times for one pick
+                        self._run(uc, self.labels["fix_pat"], SENTINEL)
+                        self.assertAlmostEqual(50 - sign * self._f(uc, CTX + 0x18) / kick.YARD_CM, yard, places=3)
+
+    def test_another_extra_point_line_leaves_penalties_alone(self) -> None:
+        patched, _receipt = kick.apply(RETAIL_XBE.read_bytes(), pat_yard=20)
+        self.assertEqual((kick.status(patched), kick.read_settings(patched)["pat_yard"]), ("applied", 20.0))
+        mine, type(self).patched = self.patched, patched
+        try:
+            for formation_type, spot, yard in ((1, 20, 2), (12, 2, 20), (12, 7, 7), (1, 25, 25)):
+                for sign in (1.0, -1.0):
+                    uc = self._machine()
+                    self._state(uc, formation_type=formation_type, los_z=spot_of(spot), sign=sign)
+                    self._run(uc, self.labels["fix_pat"], SENTINEL)
+                    self.assertEqual(self._f(uc, CTX + 0x18), sign * spot_of(yard))
+        finally:
+            type(self).patched = mine
+
     def test_the_old_extra_point_from_the_2_moves_nothing(self) -> None:
         patched, _receipt = kick.apply(RETAIL_XBE.read_bytes(), pat_yard=2)
         mine, type(self).patched = self.patched, patched
@@ -923,6 +999,11 @@ class UnicornTests(unittest.TestCase):
                 uc.mem_write(0x00B6FF68, struct.pack("<I", entry))
                 self._run(uc, self.labels["fix_pat"], SENTINEL)
                 self.assertEqual((self._f(uc, entry + 0x28), self._f(uc, CTX + 0x18)), (F_2YD, F_2YD))
+            for spot in (7, 12, 1):                                     # nor after a penalty
+                uc = self._machine()
+                self._state(uc, formation_type=12, los_z=spot_of(spot))
+                self._run(uc, self.labels["fix_pat"], SENTINEL)
+                self.assertEqual(self._f(uc, CTX + 0x18), spot_of(spot))
         finally:
             type(self).patched = mine
 
@@ -931,7 +1012,13 @@ class UnicornTests(unittest.TestCase):
         size = 4 * kick.FLOAT_COUNT + len(kick._code(kick.CODE_VA)[0]) + 2
         earlier = bytearray(self.patched)
         earlier[at + 16:at + size] = EARLIER_CODE
+        penalty = kick._offset(self.patched, kick.PENALTY_VA)
+        self.assertEqual(kick.status(bytes(earlier)), "foreign", "no release had the part for penalties and the earlier routine")
+        earlier[penalty:penalty + kick.PENALTY_SIZE] = kick.RETAIL_PENALTY
         self.assertEqual(kick.status(bytes(earlier)), "applied")
+        today = bytearray(self.patched)
+        today[penalty:penalty + kick.PENALTY_SIZE] = kick.RETAIL_PENALTY
+        self.assertEqual(kick.status(bytes(today)), "foreign", "today's routine jumps into it")
         earlier[at + 0x60] ^= 1
         self.assertEqual(kick.status(bytes(earlier)), "foreign")
 
@@ -944,7 +1031,10 @@ class UnicornTests(unittest.TestCase):
         self.assertEqual(new[at:at + len(EARLIER_CODE)], self.patched[self.at:self.at + len(EARLIER_CODE)])
         # nothing but the routine and its section's checksum
         header = kick._section_for_offset(kick._sections(old), at).header_offset + 36
-        outside = [i for i in range(len(old)) if old[i] != new[i]
+        penalty = kick._offset(old, kick.PENALTY_VA)
+        self.assertEqual((old[penalty:penalty + kick.PENALTY_SIZE], new[penalty:penalty + kick.PENALTY_SIZE]),
+                         (kick.RETAIL_PENALTY, kick._penalty_code()))
+        outside = [i for i in range(len(old)) if old[i] != new[i] and not penalty <= i < penalty + kick.PENALTY_SIZE
                    and not at <= i < at + len(EARLIER_CODE) and not header <= i < header + 20]
         self.assertEqual(outside, [])
         for section in kick._sections(new):

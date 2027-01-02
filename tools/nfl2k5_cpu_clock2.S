@@ -9,6 +9,7 @@
  *   need_fn      0x205F50  ST0 = time-needed estimate of the team in ECX (stored before every snap)
  *   distance_fn  0x203370  ST0 = offense distance to the goal line, cm
  *   permit_fn    0x207270  EAX = 1 when the team in ECX may call a timeout at this dead ball
+ *   random_fn    0x48B90   ST0 = the game's random number 0 to 1 (ECX = the generator 0xE5FCA0)
  *   timer_stop   0xAF4F0   stop the game timer in ECX (the clock tick's own stop when time runs out)
  * No writable data: every decision reads live game state only.
  */
@@ -20,7 +21,7 @@
 .global ot_window
 .extern late_native, late_time, half_time, margin_fn, need_fn, distance_fn, permit_fn
 .extern snap_back, snap_special, snap_normal, poll_back, poll_return, poll_take, kneel_back, lineup_back
-.extern timer_stop
+.extern timer_stop, random_fn, snap_tail
 
 /* ---- Two scores down: Q4 with up to 10:00 left counts as late for the team that needs two or more scores.
  * Site 0x20A79B inside the time-needed estimate 0x20A4D0 (EDI = team). Returns EAX like 0x205FE0; ECX and EDX are
@@ -54,6 +55,7 @@ two_scores_late:
     call margin_fn                    /* EAX = margin of ECX, EDX clobbered */
     pop edx
     cmp eax, -9
+.ifdef HF811
     mov eax, 0
     jg 1f
     call half_time
@@ -64,6 +66,19 @@ two_scores_late:
     jz 1f
     mov eax, 1
 1:  ret
+.else
+    jle ten_minutes
+    xor eax, eax
+1:  ret
+ten_minutes:                          /* EAX = 1 with at most 600 s left in the half */
+    call half_time
+    fcomp dword ptr [c600]
+    fnstsw ax
+    test ah, 0x41                     /* C0|C3: half <= 600 */
+    setnz al
+    movzx eax, al
+    ret
+.endif
 
 /* Site 0x207A36 inside the urgency routine 0x2079B0, reached only with a positive estimate. In Q4 outside the
  * native late window only estimate_lw can have produced that estimate (a team down 9+, at most 600 s left), so
@@ -73,6 +88,7 @@ urgency_lw:
     test eax, eax
     jnz 1f
     cmp dword ptr [0xe602c4], 4
+.ifdef HF811
     jne 1f
     call half_time
     fcomp dword ptr [c600]
@@ -81,6 +97,9 @@ urgency_lw:
     mov eax, 0
     jz 1f
     mov eax, 1
+.else
+    je ten_minutes
+.endif
 1:  ret
 
 /* Site 0x206ED9 inside the onside-kick test 0x206EB0 (ECX = kicking team): the onside test keeps seeing the
@@ -95,14 +114,26 @@ onside_need:
 1:  fldz
     ret
 
-/* ---- Four-minute offense. Two sites in the CPU snap delay 0x2D3360 (ESI = the snapping team's selector, EDI = the
- * selected PLAY, [ESP+0x14] = offense urgency, clock running). Retail runs the play clock down (snap with 0.8 to
- * 2.2 s left) only for a kneel, the field-goal run-down, or a field goal or punt PLAY in the last 120 s of Q2 or
- * Q4 (Q4 only with urgency <= 0).
- * four_minute_route, site 0x2D33D8 (displaced: cmp edi,[esi+0x3c]; je; cmp edi,[esi+0x40]; jne): field goal and
- * punt PLAYs keep the native path; any other PLAY of a leading offense in Q4 now takes the same Q2/Q4 branch.
- * four_minute, site 0x2D340C (displaced: mov ecx,[0xe6028c]; fld [ecx+0x10]): in that Q4 branch a leading offense
- * compares the clock with 300 s instead of 120 s. Resumes at fnstsw 0x2D341B. */
+/* ---- A leading offense uses the clock (hf812). Two sites in the CPU snap delay 0x2D3360 (ESI = the snapping team's
+ * selector, EDI = the selected PLAY, clock running; EAX, ECX and EDX are free at both, and every exit reloads them).
+ * Up to 81.1 a leading offense snapped with 0.8 to 2.2 s left on EVERY play from 5:00 of Q4, whatever its lead, and
+ * never earlier. Real teams (nflverse 2024 to 2026, seconds between snaps with the clock running; 39 is normal) start
+ * with the size of the lead, slowly: 41+ s in 41 % of normal snaps, in 52 / 71 / 80 % at 7-10 / 5-7 / 4-5 minutes when
+ * 4 to 8 ahead, in 56 / 70 / 82 % at 10-15 / 7-10 / 5-7 when 9 to 16 ahead, in 65 / 79 / 84 % when 17 or more ahead.
+ * four_minute_route, site 0x2D33D8 (displaced: cmp edi,[esi+0x3c]; je; cmp edi,[esi+0x40]; jne): with r drawn anew
+ * for every snap, an offense ahead by m in Q4 uses the clock when the quarter has less than 200 + 170 r + 20 m (1 + r)
+ * seconds left, and then snaps with 1 + 5 r s on the play clock: 1 to 6, and nearer 6 while the rule only begins to act
+ * (the native tail 0x2D356A still caps the delay by both clocks). Every other offense, tied and trailing ones above all, goes on as in the 2004 game.
+ * four_minute, site 0x2D340C: the displaced instructions and the native 120 s (field goal and punt PLAYs).
+ * LEAD811 (build_choices.LEADING_CLUB_CLOCK False): this one rule as up to 81.1, everything else of hf812 stays. */
+.ifdef HF811
+.set old_lead, 1
+.endif
+.ifdef LEAD811
+.set old_lead, 1
+.set c300, 0x4e4188                   /* the game's own 300.0 */
+.endif
+.ifdef old_lead
 four_minute_route:
     cmp edi, dword ptr [esi+0x3c]     /* field goal PLAY */
     je 1f
@@ -140,6 +171,52 @@ four_minute:
     jmp snap_back
 1:  fcomp dword ptr [c120]
     jmp snap_back
+.else
+four_minute_route:
+    cmp dword ptr [0xe602c4], 4
+    jne 2f
+    mov ecx, dword ptr [0xe60280]
+    call margin_fn
+    test eax, eax
+    jle 2f
+    imul eax, eax, 20
+    push eax
+    mov ecx, 0xe5fca0
+    call random_fn                    /* ST0 = r, 0 to 1 */
+    fld1
+    fadd st, st(1)
+    fimul dword ptr [esp]             /* 20 m (1 + r) */
+    pop eax
+    fld st(1)
+    fmul dword ptr [c170]
+    faddp
+    fadd dword ptr [c200]
+    mov eax, dword ptr [0xe6028c]
+    fld dword ptr [eax+0x10]
+    fcompp                            /* ST0 = r again */
+    fnstsw ax
+    test ah, 0x01                     /* clock < that: use the clock */
+    jz 3f
+    fmul dword ptr [c5]
+    fld1
+    faddp
+    mov eax, dword ptr [0xe60294]
+    fsubr dword ptr [eax+0x10]        /* play clock - (1 + 5 r) */
+    jmp snap_tail                     /* 0x2D356A */
+3:  fstp st(0)
+2:  cmp edi, dword ptr [esi+0x3c]     /* field goal PLAY */
+    je 1f
+    cmp edi, dword ptr [esi+0x40]     /* punt PLAY */
+    je 1f
+    jmp snap_normal                   /* 0x2D3427 */
+1:  jmp snap_special                  /* 0x2D33E2: the native Q2/Q4 branch */
+
+four_minute:
+    mov ecx, dword ptr [0xe6028c]
+    fld dword ptr [ecx+0x10]
+    fcomp dword ptr [c120]
+    jmp snap_back
+.endif
 
 /* ---- Early defensive timeouts. Site 0x188614 in the CPU timeout poll 0x1885F0 (ESI = CPU team or 0, EAX =
  * game clock, clock running). Retail: a timeout needs at most 120 s on the clock and the two-minute warning (the
@@ -150,11 +227,90 @@ four_minute:
  * the native poll would take the timeout: this path enters its tail 0x188722 with EDI pushed as the poll does.
  * b82: not from 2:05 down to 2:00. The timeout comes 1.5 s after the whistle while the clock runs on, so it met the
  * two-minute warning in one step; the original game then keeps the referee's camera for the warning's full 100 s.
+ * hf812: no computer timeout while the clock of a settled game or half runs out in plain sight (its speed word is above
+ * 1.0 only then). Up to 81.1 that clock stood at 0:00 at once and was never asked; a person's timeout still stops it.
  * Displaced: fld [eax+0x10]; fcomp [120]. The retail path resumes at fnstsw 0x18861D. */
 early_timeout:
+.ifndef HF811
+    cmp byte ptr [eax+0x17], 0x3f
+    ja 3f
+.endif
     test esi, esi
     jz 4f
     cmp esi, dword ptr [0xe60284]
+.ifndef HF811
+/* hf812: as real coaches do (regular seasons 2024 to 2026, every dead ball with the clock running). Up to 81.1 a CPU club behind in
+ * Q4 asked at EVERY such dead ball: on defense from 2:55 (5:00 when down 9 or more), on offense from 2:00 (down 4 or more), by any
+ * margin. Three in a row were gone at 2:30 and none was left at the end.
+ *   Down 17 or more: none. Offense: only in the last 45 s, where the native rules decide.
+ *   Defense: from 2:50 (down 1 to 3), 3:30 (4 to 8) or 5:00 (9 to 16), and not every time: at 2 of 8 dead balls with second down
+ *   to come, at 5 of 8 otherwise. None from 2:05 to 2:00 (the warning); from 2:00 on the native rules must agree as well.
+ *   The last timeout is never used before 2:00: it is kept for the end.
+ * The next play's offense and down stand here already (0x22E4D0 runs before the poll). Positive floats compare as integers. */
+    sete cl                           /* defense? */
+    cmp dword ptr [0xe602c4], 4
+    jne 4f
+    push eax
+    push ecx
+    mov ecx, esi
+    call margin_fn                    /* EDX clobbered */
+    pop ecx
+    mov edx, eax
+    pop eax
+    test edx, edx
+    jz 4f                             /* tied: retail */
+    push eax
+    mov eax, dword ptr [eax+0x10]     /* the clock */
+    jg 5f
+    cmp edx, -16
+    jl 2f
+    test cl, cl
+    jnz 1f
+    cmp eax, 0x42340000               /* offense: 45 s */
+    jg 2f
+6:  pop eax
+4:  fld dword ptr [eax+0x10]          /* retail gates */
+    fcomp dword ptr [c120]
+    jmp poll_back
+/* b780 modes2 (Q22): a LEADING CPU defense in Q4 calls no timeout with 40 s or less left. Retail asks for one when the
+ * trailing offense (down 1) is in field goal range, to keep time for its own answer; with 40 s or less that answer is
+ * gone (the offense can kick on the last snap) and the stopped clock only gives the offense more snaps. */
+5:  test cl, cl
+    jz 6b
+    cmp eax, 0x42200000               /* 40 s */
+    jg 6b
+2:  pop eax
+3:  jmp poll_return                   /* 0x18873C */
+1:  mov ecx, 0x432a0000               /* 170 s */
+    cmp edx, -3
+    jge 1f
+    mov ecx, 0x43520000               /* 210 s */
+    cmp edx, -8
+    jge 1f
+    mov ecx, 0x43960000               /* 300 s */
+1:  cmp eax, ecx
+    jg 2b
+    mov ecx, dword ptr [0xe602ec]
+    cmp dword ptr [ecx+4], 2          /* the down to come */
+    mov cl, 2
+    je 1f
+    mov cl, 5
+1:  and ah, 7                         /* chance: three bits of the clock's fraction (1/256 s and up; a frame is about 4 of them) */
+    cmp ah, cl
+    jae 2b
+    cmp eax, 0x42f00000               /* 2:00 */
+    jle 6b
+    cmp eax, 0x42fa0000               /* 2:05 */
+    jle 2b
+    mov ecx, dword ptr [esi+8]
+    cmp dword ptr [ecx+0x14], 0       /* what permit_fn asks for with two or more left: may he call at all? */
+    je 2b
+    cmp dword ptr [ecx+4], 1          /* his timeouts */
+    jle 2b
+    pop eax
+    push edi
+    jmp poll_take                     /* 0x188722: the native timeout request */
+.else
     jne 4f
     cmp dword ptr [0xe602c4], 4
     jne 4f
@@ -217,6 +373,7 @@ early_timeout:
 4:  fld dword ptr [eax+0x10]
     fcomp dword ptr [c120]
     jmp poll_back
+.endif
 
 /* ---- b780 modes2 (Q22): no hopeless field goal. Site 0x20AF80, the entry of the native field-goal test (its callers:
  * the fourth-down chooser 0x20B180, Modern 2's fallback when the native Hail Mary call takes over, the end-of-half
@@ -226,9 +383,13 @@ early_timeout:
 fg_late:
     cmp dword ptr [0xe602c4], 4
     jne 1f
+.ifdef HF811
     push ecx
     push edx
     push eax
+.else
+    pushad
+.endif
     mov ecx, dword ptr [0xe60280]
     call margin_fn
     cmp eax, -4
@@ -238,6 +399,7 @@ fg_late:
     fnstsw ax
     test ah, 0x41                     /* t <= 120 */
     jz 2f
+.ifdef HF811
     pop eax
     pop edx
     pop ecx
@@ -246,15 +408,23 @@ fg_late:
 2:  pop eax
     pop edx
     pop ecx
+.else
+    popad
+    xor eax, eax
+    ret
+2:  popad
+.endif
 1:  push ebp                          /* the displaced prologue */
     mov ebp, esp
     and esp, -16
     jmp fg_back                       /* 0x20AF86 */
 
 /* ---- End-of-half kneel. Site 0x206F10, entry of the CPU kneel test (called by the native caller 0x20B180 and the
- * VIP situation key 0xF7010). Q2: kneel when the offense is on its own side (50 to 92 yards out), down 1 to 3, at
- * most 60 s left, its native estimate asks for no time (it is not trying to score), and the native kneel formula
- * (4 - defense timeouts - down) x play clock, plus the current play clock only while running, exceeds t. Other quarters: native. */
+ * VIP situation key 0xF7010). Q2: kneel when the offense is at its own 40 or deeper (60 to 92 yards out), down 1 to 3,
+ * at most 14 s left, its native estimate asks for no time (it is not trying to score), and the native kneel formula
+ * (4 - defense timeouts - down) x play clock, plus the current play clock only while running, exceeds t. Other quarters:
+ * native. hf812: up to 81.1 it was 60 s and its own half (own 40, 50 s, three timeouts: a kneel). Real teams (2024 to
+ * 2026, first down) kneel there in 79 to 92 % of snaps under 10 s, 28 % at 10 to 20 s, 1 % at 30 to 60 s. */
 half_kneel:
     cmp dword ptr [0xe602c4], 2
     je 1f
@@ -277,14 +447,14 @@ half_kneel:
     jg 8f
     call half_time
     fst dword ptr [esp]
-    fcomp dword ptr [c60]
+    fcomp dword ptr [c_half]
     fnstsw ax
-    test ah, 0x41                     /* t <= 60 */
+    test ah, 0x41                     /* t <= 14 (81.1: 60) */
     jz 8f
     call distance_fn
-    fcom dword ptr [c4572]
+    fcom dword ptr [c_side]
     fnstsw ax
-    test ah, 0x01                     /* closer than 50 yards: not on its own side */
+    test ah, 0x01                     /* closer than 60 yards (81.1: 50): play on */
     jnz 7f
     fcomp dword ptr [c8412]
     fnstsw ax
@@ -352,6 +522,105 @@ half_kneel:
  * b780 hunt7: only for a CPU offense, or a human offense that leads in Q4. A human who kneels in Q2, or tied or behind
  * in Q4, may still call its own timeout and kick (the walk-off field goal), so its kneel keeps the native clock.
  * Displaced: push ecx; mov eax,[0xe60280]. Resumes at 0x189086. */
+.ifndef HF811
+/* hf812: with the accelerated clock in the build (its per-frame part stands in the call 0x158F87) the rest of the half or game
+ * counts down in plain sight: 2.0 in the game clock's own speed asks that part to do it, and a timeout or a snap ends it there.
+ * The player's switch (0xE60038, Accelerated Clock under Game Options) turned Off means no run-out at all. EBP = 0xE60280. */
+kneel_runoff:
+    pushfd
+    pushad
+    cmp dword ptr [0xa83a18], 3
+    jne 8f
+    mov ebp, 0xe60280
+    cmp dword ptr [ebp+0x34], 4
+    jne 8f
+    mov eax, dword ptr [ebp+0x38]
+    cmp eax, 18
+    je 1f
+    cmp eax, 12
+    jne 8f
+1:  mov eax, dword ptr [ebp+0x44]
+    cmp eax, 2
+    je 2f
+    cmp eax, 4
+    jne 8f
+2:  mov esi, dword ptr [ebp]
+    test esi, esi
+    jz 8f
+    mov eax, dword ptr [esi+0xc]
+    test eax, eax
+    jz 8f
+    mov eax, dword ptr [eax+0xc]      /* selected PLAY */
+    test eax, eax
+    jz 8f
+    mov eax, dword ptr [eax+4]        /* PLAY header */
+    and eax, 0x4081c0                 /* knee bits and the special-teams family */
+    cmp eax, 0x408000
+    jne 8f
+    cmp dword ptr [esi+0x30], 0       /* b780 hunt7: a human offense (its controller word, read as the CPU timeout */
+    je 4f                             /* poll 0x1885F0 reads it) may still stop the clock itself and kick, so its */
+    cmp dword ptr [ebp+0x44], 4       /* kneel runs off only with a fourth-quarter lead; a CPU kneel always means */
+    jne 8f                            /* it wants the period over (Q2 end-of-half kneel, Q4 only when leading) */
+    mov ecx, esi
+    call margin_fn                    /* EAX = the offense's margin, EDX clobbered (pushad keeps both) */
+    test eax, eax
+    jg 4f
+8:  popad
+    popfd
+    push ecx                          /* displaced */
+    mov eax, dword ptr [0xe60280]
+    jmp lineup_back
+4:  mov ecx, dword ptr [ebp+0xc]
+    test ecx, ecx
+    jz 8b
+    test byte ptr [ecx+0x18], 0xe     /* stopped, paused or counting up: no */
+    jnz 8b
+    mov eax, dword ptr [ecx+0x10]
+    test eax, eax
+    jle 8b                            /* positive finite seconds only */
+    cmp eax, 0x7f800000
+    jae 8b
+    fld dword ptr [ebp+0x30]          /* a two-minute warning still to come stops the clock once more: */
+    fcomp dword ptr [c120]            /* no runoff before it (quarters longer than 2:00 and the warning */
+    fnstsw ax                         /* not yet given, flag 0x20 of 0xE602FC, as the clock tick 0x157D40 */
+    test ah, 0x41                     /* gives it) */
+    jnz 3f
+    test byte ptr [ebp+0x7c], 0x20
+    jz 8b
+3:  mov edx, dword ptr [ebp+0x6c]
+    test edx, edx
+    jz 8b
+    push 4
+    pop ebx
+    sub ebx, dword ptr [edx+4]        /* downs left after this one */
+    mov edi, dword ptr [ebp+4]
+    test edi, edi
+    jz 8b
+    mov edi, dword ptr [edi+8]
+    test edi, edi
+    jz 8b
+    sub ebx, dword ptr [edi+4]        /* each defense timeout saves one play clock */
+    jle 8b
+    push ebx
+    fild dword ptr [esp]
+    pop ebx
+    fmul dword ptr [ebp+0x2c]
+    fcomp dword ptr [ecx+0x10]
+    fnstsw ax
+    test ah, 0x01                     /* burnable < clock: no */
+    jnz 8b
+    cmp dword ptr [0x158f88], 0xffffedb4
+    jne 5f
+    and dword ptr [ecx+0x10], 0       /* time is up, exactly as when it runs out during a play: */
+    call timer_stop                   /* stopped at 0:00, so no timeout path acts on it; the clock tick */
+    jmp 8b                            /* 0x157D40 then ends the period through its native dispatcher */
+5:  cmp dword ptr [0xe60038], 0
+    je 8b
+    cmp byte ptr [ecx+0x17], 0x3f     /* 1.0: not asked yet */
+    jne 8b
+    mov dword ptr [ecx+0x14], 0x40000000
+    jmp 8b
+.else
 kneel_runoff:
     pushfd
     pushad
@@ -428,13 +697,15 @@ kneel_runoff:
     fnstsw ax
     test ah, 0x01                     /* burnable < clock: no */
     jnz 9f
-    mov dword ptr [ecx+0x10], 0       /* time is up, exactly as when it runs out during a play: */
+    mov dword ptr [ecx+0x10], 0
+                                      /* time is up, exactly as when it runs out during a play: */
     call timer_stop                   /* stopped at 0:00, so no timeout path acts on it; the clock tick */
 9:  popad                             /* 0x157D40 then ends the period through its native dispatcher */
     popfd
     push ecx                          /* displaced */
     mov eax, dword ptr [0xe60280]
     jmp lineup_back
+.endif
 
 /* ---- Overtime clock (separate build choice). Site 0x205FE0, entry of the late window. Q3/Q4: native. Overtime
  * counts as late only where the end of the period can end the game: franchise regular season (mode 7, period 5,
@@ -500,16 +771,41 @@ estimate_score:
 
     .balign 4
 c600:   .float 600.0
+.ifdef HF811
 c300:   .float 300.0
+.endif
+.ifdef HF811
 c120:   .float 120.0
-c60:    .float 60.0
+.else
+.set c120, 0x4e6d58                   /* the game's own 120.0, the one the displaced instructions read */
+.set c0, 0x4e4180                     /* the game's own 0.0 */
+.endif
+.ifdef HF811
+c_half: .float 60.0
+.else
+c_half: .float 14.0
+.endif
+.ifdef HF811
 c40:    .float 40.0
+.endif
 .ifdef BETA80
 c15:    .float 15.0
 .endif
+.ifdef HF811
 c0:     .float 0.0
-c4572:  .float 4572.0
+.endif
+.ifdef HF811
+c_side: .float 4572.0
+.else
+c_side: .float 5486.4
+.endif
 c8412:  .float 8412.48
+.ifdef HF811
 .ifndef EARLY120
 c125:   .float 125.0
+.endif
+.else
+c170:   .float 170.0
+c200:   .float 200.0
+c5:     .float 5.0
 .endif

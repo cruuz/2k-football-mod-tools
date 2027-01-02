@@ -779,13 +779,16 @@ def _hud_cut(hud,rows,outside):
 # b81, b82: the pop-ups (nfl2k5_espn_panels) restyle six more fixed spans of this outer in place: coin toss, passing and running chart, replay bar.
 # Their places, sizes and digests (retail, restyled, restyled on a 4:3 disc where it differs) are written out here: the sealed provider bundle does
 # not carry the pop-up module (test_nfl2k5_espn_panels keeps the two in step, and fails when a new scene of this file is missing).
+# The coin toss is known in both of its layouts, so build_choices.COIN_CARD_2026 changes nothing here (hotfix 81.2).
 POP_UP_SPANS = (
     ("replay icons", 0x35c00, 3856,
      "6aca65c0323378f6c7845842a9f099efea856e7a3d5da90b05b5ac6080066398",
      "9f617f91cbb1af9f6e585b4cbb7b440a433d63233b7c535f863c2076f223e244"),
     ("coin toss", 0x56050, 7968,
      "ef8fcf84791f9f613b63b59442af99a998f48664b2070c4689e3e96456d27f59",
-     "adaeb596430811213753c1df36795ecafd48d4e264463dc4e4ba865d3b88fb5a",
+     "93e16a91d6ae4921bbf9e71e26b458f8277ea1f00313372e916a5f9ebe700749",
+     "3ebc0241e9b764dba9625f60f7562541edc19f7f5b1fc8d3083fe66b291b011e",
+     "adaeb596430811213753c1df36795ecafd48d4e264463dc4e4ba865d3b88fb5a",      # the layout of v0.10 and v0.10.1, for both shapes
      "6b78ae6ab4d883972b8d37642155b2d4a94ebc19887a99003cb22257d102c1ae"),
     ("pass chart", 0x59b10, 54560,
      "1b65941f390216c204cb1a87f24823d60478db6521b3eab3e1ac2504d366de34",

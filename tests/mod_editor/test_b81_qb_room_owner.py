@@ -58,7 +58,7 @@ class AllocatorPlacementTests(unittest.TestCase):
                 "playcall_look", "nfl2k5_last_play_look", "pause_look", "nfl2k5_field_route_look", "nfl2k5_menu_look",      # the broadcast look, each piece a switch
                 "nfl2k5_gamecast_live", "nfl2k5_roster_table", "nfl2k5_mynfl_pages", "nfl2k5_create_pages", "nfl2k5_player_card", "nfl2k5_moments_look",
                 "nfl2k5_moments_look_state", "nfl2k5_game_ticker", "nfl2k5_loading_show", "nfl2k5_rest_pages", "nfl2k5_profile_pages", "nfl2k5_controller_assign", "nfl2k5_fantasy_leaders", "nfl2k5_team_select", "audible_look", "nfl2k5_new_league", "nfl2k5_new_league_state", "nfl2k5_open_catch", "nfl2k5_qb_break",
-                "nfl2k5_overturn_log")      # b82: the menus, area by area, the new league settings always last; hotfix 81.1: the overturn log after all
+                "nfl2k5_overturn_log", "nfl2k5_suggested_call", "nfl2k5_career_starter", "nfl2k5_fantasy_pool")      # b82: the menus, area by area, the new league settings always last; hotfix 81.1: the overturn log, 81.2: the suggested call after all; b82: the menus, area by area, the new league settings always last; hotfix 81.1: the overturn log, 81.2: the career starter after all
         self.assertEqual(space.LATE_OWNERS[-len(pool):], pool)
         self.assertEqual(set(pool) & set(space.FIXED_PAGE_OWNERS), {space.PLAY_CALLING_OWNER})
         self.assertEqual(space.LATE_OWNERS[-len(pool) - 27:-len(pool)], (ROOM[0], space.QB_TRADES_OWNER, space.HELMET_SIDES_OWNER,
@@ -103,7 +103,8 @@ class AllocatorPlacementTests(unittest.TestCase):
                 # b81 the open receiver's catch: + one page, behind the state of the new league: 0x1673000
                 # b81 the quarterback's broken tackle: + one page for its state: 0x1674000
                 # hotfix 81.1 the overturn log: + a page for its code and one for its state: 0x1676000
-                end = 0x1676000 if name == "dormant union" else 0x152C000
+                # hotfix 81.2 the suggested call, the career starter and the fantasy draft: + one page of code, one of state: 0x1678000
+                end = 0x1678000 if name == "dormant union" else 0x152C000
                 self.assertEqual(report["file_size"] - space.SCALE3_FILE_SIZE, end - space.POOL_VA)
 
     def test_adding_the_room_moves_no_row_and_does_not_advance_the_cursor(self):

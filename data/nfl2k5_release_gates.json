@@ -151,7 +151,7 @@
     "my_career_setup": null,
     "name": "SOFTDRINK 2K28",
     "name_keyboard": true,
-    "notes": "SOFTDRINK 2K28 v0.10.1 (128 MB), Studio beta 81.1. Roster frozen December 31, 2026.",
+    "notes": "SOFTDRINK 2K28 v0.10.2 (128 MB), Studio beta 81.2. Roster frozen December 31, 2026.",
     "number_kerning": true,
     "official_marks_pack": {
      "given": true
@@ -482,7 +482,10 @@
     "new_league_settings": true,
     "field_message_look": true,
     "audible_panel_look": true,
-    "player_marker_look": true
+    "player_marker_look": true,
+    "coin_toss": true,
+    "substitution_limit": true,
+    "fantasy_pool": true
    },
    "platforms": [
     "linux",
@@ -603,7 +606,7 @@
     "my_career_setup": null,
     "name": "SOFTDRINK 2K28",
     "name_keyboard": true,
-    "notes": "SOFTDRINK 2K28 v0.10.1 (128 MB), Studio beta 81.1. Roster frozen December 31, 2026.",
+    "notes": "SOFTDRINK 2K28 v0.10.2 (128 MB), Studio beta 81.2. Roster frozen December 31, 2026.",
     "number_kerning": true,
     "official_marks_pack": {
      "given": true
@@ -915,7 +918,10 @@
     "weekly_prep_remember": true,
     "weekly_progression": true,
     "zone_drop_cap": true,
-    "keep_washington_redskins": true
+    "keep_washington_redskins": true,
+    "coin_toss": true,
+    "substitution_limit": true,
+    "fantasy_pool": true
    },
    "platforms": [
     "linux"
@@ -1033,7 +1039,7 @@
     "my_career_setup": null,
     "name": "SOFTDRINK 2K28",
     "name_keyboard": true,
-    "notes": "SOFTDRINK 2K28 v0.10.1 (128 MB), Studio beta 81.1. Roster frozen December 31, 2026.",
+    "notes": "SOFTDRINK 2K28 v0.10.2 (128 MB), Studio beta 81.2. Roster frozen December 31, 2026.",
     "number_kerning": true,
     "official_marks_pack": {
      "given": true
@@ -1345,7 +1351,10 @@
     "weekly_prep_remember": true,
     "weekly_progression": true,
     "zone_drop_cap": true,
-    "trim_intro_videos": true
+    "trim_intro_videos": true,
+    "coin_toss": true,
+    "substitution_limit": true,
+    "fantasy_pool": true
    },
    "platforms": [
     "linux"

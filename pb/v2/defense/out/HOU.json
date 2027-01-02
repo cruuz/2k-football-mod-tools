@@ -1612,7 +1612,7 @@
    },
    "rushers": 4,
    "spy_slots": [],
-   "authored_nodes": 14
+   "authored_nodes": 10
   },
   {
    "play": 212,
@@ -1780,11 +1780,11 @@
   "offense_pack": "data/playbooks/softdrink_hou_modern.2k5book",
   "offense_pack_sha256": "0e14e5384d7d100ae52b22aee18a6d502f309e245a54b7537aef0ae6f65f3ced",
   "source_fingerprint": "483b53955fe3c0627ed80972096dd0e9316b079966c02bb23c58e87bc68d3735",
-  "replacement_sha256": "61962f3ae6c2e081c98cce1a6d03800769e55e4adc711c9cebfdd4c144bf4973",
-  "semantic_sha256": "3d5156f12839762838d90466bf219921ca4ecefa9157957a802320d8f9cf7506",
+  "replacement_sha256": "c88a10f3252d3340bfb16757694533eed16dd840be9e20b9408171ac6368f2a7",
+  "semantic_sha256": "745995e53c849ec8dda2934f76dc6a4c34662fe687e3ef177d25e83d85c147ff",
   "plays": 61,
   "formations": 4,
-  "nodes": 2953,
+  "nodes": 2949,
   "node_capacity": 3500,
   "formation_count": 50,
   "play_count": 270,
@@ -1796,6 +1796,6 @@
   "name_pool_capacity": 5088,
   "name_mode": 0,
   "pack": "data/playbooks/softdrink_hou_defense.2k5book",
-  "pack_sha256": "f5a8f01be8290ee121dc5e3c120e76fdc3d1e0b2083b44fcddf4a2bd1d0b2f04"
+  "pack_sha256": "b42163fcdeab6bf8f232219b640fad4fe5c45e2a21a30d2ee4809236681a3065"
  }
 }

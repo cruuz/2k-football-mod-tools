@@ -307,7 +307,8 @@ class DefenseBuildOrderingTests(unittest.TestCase):
                          ["xbe", "defense_playbook_packs", "position_pools", "playbook_packs", "depth_roles",
                           "position_pool_filters", "unc_bowl_uniforms", "nameplate_fixes_2026", "menu_icon_orientation",
                           "stadium_welcome", "stale_speech",    # b81 sb-booth: the booth steps close every disc build
-                          "run_lane"])   # b81-playbooks: only with playbooks
+                          "run_lane",           # b81-playbooks: only with playbooks
+                          "receiver_motion"])   # hf812: the spots before and after motion, on with every playbook build
         self.assertFalse(receipt["steps"][1]["witnessed"])
 
 

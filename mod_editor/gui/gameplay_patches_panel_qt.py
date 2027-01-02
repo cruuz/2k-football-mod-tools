@@ -34,7 +34,7 @@ from mod_editor.core import mod_build
 from mod_editor.core import nfl2k5_throw_tuning as tt
 from mod_editor.core import nfl2k5_depth_chart_rows as _special_rows
 from mod_editor.gui.ux_text import NOT_RECOGNIZED_BADGE, NOT_RECOGNIZED_ROWS_TIP, NOT_RECOGNIZED_SUMMARY, NOT_RECOGNIZED_TIP  # b81 owner pass W1
-from mod_editor.gui.ux_text import KEEP_REDSKINS_FOREIGN_TIP, NOT_TESTED, XEMU_LINE, Details, badge_words, plain_failure, show_operation_error, source_captions, suggest_copy_name, tab_title, write_caption
+from mod_editor.gui.ux_text import FINISHED_RELEASE_DISC, KEEP_REDSKINS_FOREIGN_TIP, NOT_TESTED, XEMU_LINE, Details, badge_words, plain_failure, show_operation_error, source_captions, suggest_copy_name, tab_title, write_caption
 
 SOURCE_FILTER = "NFL 2K5 default.xbe or disc image (default.xbe *.xbe *.xiso *.iso *.img);;All files (*)"
 
@@ -558,7 +558,8 @@ class GameplayPatchesPanel(QWidget):
                     self.accelerated_clock_minimum.addItem(f"{seconds} s", seconds)
                 self.accelerated_clock_minimum.setCurrentIndex(self.accelerated_clock_minimum.findData(20))
                 self.accelerated_clock_minimum.setAccessibleName("Minimum Play Clock Time")
-                self.accelerated_clock_minimum.setToolTip("Minimum Play Clock Time")
+                self.accelerated_clock_minimum.setToolTip("The play clock counts down quickly to this value after the play call. When the "
+                                                          "computer takes the snap it stops at 15 or higher, because it needs that time.")
                 self.accelerated_clock_minimum.currentIndexChanged.connect(lambda _i: self._refresh())
                 head.addWidget(QLabel("Minimum Play Clock Time"))
                 head.addWidget(self.accelerated_clock_minimum)
@@ -788,6 +789,9 @@ class GameplayPatchesPanel(QWidget):
                      and not (state.get(key) == "foreign" and key in (state.get("own_build_parts") or ()))]   # b81: this build's own
             if names:
                 descriptions.append(prefix + ", ".join(names) + ".")
+        from mod_editor.gui.build_panel_qt import rebuild_only_reason
+        if rebuild_only_reason(state) == FINISHED_RELEASE_DISC:      # hotfix 81.2: said first, as Build says it
+            descriptions.insert(0, FINISHED_RELEASE_DISC)
         self.source_status.setText(" ".join(descriptions) or "No installed changes were identified on this source.")
         self.source_status.setToolTip("Read: " + "; ".join(f"{k}: {state.get(k)}" for k, _l, _e in self._patches))
         self.suggest_target()
@@ -1009,12 +1013,12 @@ class GameplayPatchesPanel(QWidget):
             clock = self.checks["accelerated_clock"]
             installed_clock = (self._state or {}).get("accelerated_clock_settings") or None
             combo = self.accelerated_clock_minimum
-            if installed_clock and installed_clock.get("status") == "applied":
+            if installed_clock and installed_clock.get("status") in ("applied", "previous"):
                 clock.blockSignals(True)
                 clock.setChecked(bool(installed_clock["enabled"]))
                 clock.blockSignals(False)
                 combo.blockSignals(True)
-                combo.setCurrentIndex(combo.findData(installed_clock["minimum_seconds"]))
+                combo.setCurrentIndex(combo.findData(tt.accelerated_clock_patch.offered_minimum(installed_clock["minimum_seconds"])))
                 combo.blockSignals(False)
                 clock.setEnabled(False)
                 combo.setEnabled(False)

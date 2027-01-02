@@ -15,7 +15,10 @@ from mod_editor.core import nfl2k5_franchise_autosave as autosave
 from mod_editor.core import nfl2k5_new_league as league
 from mod_editor.core import nfl2k5_new_league_code as assembly
 from mod_editor.core import nfl2k5_open_catch as catch
+from mod_editor.core import nfl2k5_career_starter as starter
+from mod_editor.core import nfl2k5_fantasy_pool as fantasy
 from mod_editor.core import nfl2k5_overturn_log as overturn
+from mod_editor.core import nfl2k5_suggested_call as suggested
 from mod_editor.core import nfl2k5_qb_break as qb_break
 from mod_editor.core import nfl2k5_rdata_sites as rdata
 from mod_editor.core import nfl2k5_xbe_space as space
@@ -233,9 +236,9 @@ class OwnerTests(unittest.TestCase):
         at = source.index("    _apply_new_league(plan, target")
         for earlier in ("_apply_majestic13_rig_in_place(target", "_apply_broadcast_look(plan, target"):
             self.assertLess(source.index(earlier), at)
-        # behind every menu; only the two owners of 12/28 and hotfix 81.1's overturn log, installed after it, stand behind it
-        self.assertEqual(space.LATE_OWNERS[-5:], (league.OWNER, league.STATE_OWNER, catch.OWNER, qb_break.OWNER, overturn.OWNER))
-        behind = catch.REQUESTS + qb_break.REQUESTS + overturn.REQUESTS
+        # behind every menu; only the two owners of 12/28 and the hotfixes' owners (81.1's overturn log, 81.2's suggested call, career starter and fantasy draft), installed after it, stand behind it
+        self.assertEqual(space.LATE_OWNERS[-8:], (league.OWNER, league.STATE_OWNER, catch.OWNER, qb_break.OWNER, overturn.OWNER, suggested.OWNER, starter.OWNER, fantasy.OWNER))
+        behind = catch.REQUESTS + qb_break.REQUESTS + overturn.REQUESTS + suggested.REQUESTS + starter.REQUESTS + fantasy.REQUESTS
         self.assertEqual(space.dormant_union()[-2 - len(behind):], league.REQUESTS + behind)
         self.assertLessEqual(len(league.BUILD_CAPTION), 76)
 

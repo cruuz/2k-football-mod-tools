@@ -1,27 +1,20 @@
-"""CPU-only opening-toss deferral.
+"""The computer may defer after winning the opening toss.
 
-The CPU winner defers at a nominal 240/272 (15/17, 88.2353%) probability,
-the 2023 regular-season count published by jpmSportsStats. This dated measured
-rate is not a claimed 2026 league average. The loser chooses for the first
-half; the deferring CPU chooses receive for the second half. Humans retain
-the two retail choices. See docs/research/nfl2k5_b69_rules.md for the menu limit.
+It defers at a nominal 240/272 (15/17, 88.2353%) probability, the 2023 regular-season count published by jpmSportsStats.
+This dated measured rate is not a claimed 2026 league average.
 
-Revision 2 (b780 modes2, Q25): every game starts with no deferral. Revision 1 cleared the state only at a toss, so
-a game without an opening toss (a Situation game, a moment, which the era rules forward here for post-2008
-seasons) that crossed halftime gave the second-half kickoff by the previous game's CPU deferral. A fifth hook, the
-match reset's call 0x55F61 (FUN_00055dd0 runs once per game before any toss; call 0xAF400, the clock record reset),
-clears it first. It is not one of HOOKS: the era rules wrap those four, and the reset must run in every mode.
-Revision-1 installs read "previous" and upgrade in place (the code, then the new hook).
+Revision 4 (hotfix 81.2): the computer that defers answers the toss itself with the row that kicks off now and has the ball
+after halftime. The person gets no question whose answer could cost him a half, and the second half always starts as in
+2004: the team that did not kick off the game does (0x158620). nfl2k5_coin_toss, in every edition, writes the words.
 
-Revision 3 (beta 81) recognizes the opening toss before period 1 begins. A CPU
-deferral starts the loser's menu on Receive even when the loser's VIP prefers
-Kick. The loser can still move the cursor to Kick. Existing era-wrapped entry
-points retain their addresses.
+Revision 2 (b780 modes2, Q25): every game starts with no deferral. A fifth hook, the match reset's call 0x55F61
+(FUN_00055dd0 runs once per game before any toss; call 0xAF400, the clock record reset), clears the state first. It is not
+one of HOOKS: the era rules wrap those four, and the reset must run in every mode.
 
-Beta 81.1 (hf811, option A of 12/30): the NFL rule stays (the deferring CPU receives after halftime, whatever the
-loser chose), and the notice now says so, because players who chose Kick took the second kickoff for a fault. Only the
-128-byte notice changes; code, hooks, data and their places stay. A disc with the beta 80 / beta 81 notice reads
-"previous" and apply() writes the new notice into the same bytes (with the code upgrade where that is due too).
+Revisions 1 to 3 (v0.9 to v0.10.1) let the loser choose for the first half and gave the computer the ball after halftime
+whatever he chose, so a person who chose Kick kicked off in both halves. Their installs read "previous" and upgrade in
+place. Entry points keep their offsets, because installed era wrappers jump to them. The 128-byte notice stays as it was
+shipped (the allocation and the discs' recognition depend on it); revision 4 does not show it any more.
 """
 from __future__ import annotations
 import sys
@@ -29,6 +22,7 @@ from types import SimpleNamespace
 from . import nfl2k5_rules_patch as patch
 from . import nfl2k5_coin_defer_code as assembly
 from . import nfl2k5_coin_defer_code_b779 as assembly_b779
+from . import nfl2k5_coin_defer_code_b81 as assembly_b81
 from .nfl2k5_cave_oracle import XbeImage
 
 OWNER = "nfl2k5_coin_defer"
@@ -40,11 +34,10 @@ NOTICE = "CPU deferred. They get the ball after halftime."
 PREVIOUS_NOTICES = ("CPU deferred. Choose for the first half.",)
 RATE_NUMERATOR, RATE_DENOMINATOR = 15, 17
 RATE_SOURCE = "https://www.reddit.com/r/nfl/comments/198fkwh/2023_regular_season_coin_toss_data/"
-BUILD_CAPTION = "Coin toss: CPU defer (modern, experimental; CPU winners only)"
-HELP_TEXT = ("CPU winners can defer at the 2023 regular-season rate of 240/272 (88.24%). "
-             "After a deferral, press A on Receive to take the opening kick. You can also "
-             "choose Kick. The deferring CPU receives after halftime. Human winners and "
-             "overtime keep the original Kick and Receive choices.")
+BUILD_CAPTION = "Coin toss: the computer can defer"
+HELP_TEXT = ("A computer that wins the opening toss defers as often as NFL teams do (240 of 272 in 2023). You then get the "
+             "ball first and the computer gets it after halftime. Whoever kicks off the game never kicks off the second "
+             "half.")
 HOOKS = (("choose", 0x25E7B5, bytes.fromhex("8bd8a18c91c300"), b"\xe9"),
          ("menu", 0x25E81F, bytes.fromhex("e89cf8ffff"), b"\xe8"),
          ("halftime", 0x15864C, bytes.fromhex("e80f0ef9ff"), b"\xe8"),
@@ -84,12 +77,13 @@ CARD_BEFORE = bytes.fromhex(
 
 
 def neighbor_sites(payload):
-    """The coin toss card when exactly its bytes stand there; anything else in the question stays foreign."""
-    from . import nfl2k5_espn_cards as cards
+    """The coin toss card and the toss's new words when exactly their bytes stand there; anything else stays foreign."""
+    from . import nfl2k5_espn_cards as cards, nfl2k5_coin_toss as toss
     card = cards._toss_question()
-    if XbeImage(payload).read(CARD_VA, len(card)) != card:
-        return []
-    return [("toss_card", CARD_VA, CARD_BEFORE, card)]
+    found = list(toss.neighbor_sites(payload))
+    if XbeImage(payload).read(CARD_VA, len(card)) == card:
+        found.append(("toss_card", CARD_VA, CARD_BEFORE, card))
+    return found
 
 
 def _notice_bytes(text):
@@ -128,11 +122,12 @@ def sites(places):
 
 
 def previous(places):
-    """Recognize the original four-hook install and the five-hook beta 80 install."""
+    """Recognize the original four-hook install, the five-hook beta 80 install and beta 81's (v0.10, v0.10.1)."""
     beta80 = SimpleNamespace(CODE=assembly.CODE_BETA80, RELOCATIONS=assembly.RELOCATIONS_BETA80,
                              LABELS=assembly.LABELS_BETA80)
     return [(code_for(places, assembly_b779), patch.hook_sites(HOOKS, assembly_b779, places)),
-            (code_for(places, beta80), patch.hook_sites(HOOKS + (INIT_HOOK,), beta80, places))]
+            (code_for(places, beta80), patch.hook_sites(HOOKS + (INIT_HOOK,), beta80, places)),
+            (code_for(places, assembly_b81), patch.hook_sites(HOOKS + (INIT_HOOK,), assembly_b81, places))]
 
 
 def status(payload):

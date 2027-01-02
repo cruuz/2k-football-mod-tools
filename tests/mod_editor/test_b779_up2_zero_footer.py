@@ -241,6 +241,23 @@ class RealV07Save(unittest.TestCase):
             self.assertEqual(len(copy), len(self.data))
             self.assertEqual(copy[-pp.FOOTER_SIZE:], ZERO)
 
+    def test_two_returner_marks_in_a_club_do_not_stop_the_upgrade_but_an_added_one_does(self):
+        # hf812: a free agent keeps his mark as kick returner, and the club that signs him then has two of them
+        document = rr.RosterDocument(self.data, base=0x300)
+        bit = __import__("mod_editor.core.nfl2k5_depth_locks", fromlist=["LOCK_BITS"]).LOCK_BITS["kr2"]
+        offset = rr.FIELD_BY_NAME["unknown_52"].offset
+        men = [p for p in document.team_players(3) if not p.record.depth_locks["kr2"]][:2]
+        marked = bytearray(self.data)
+        for player in men:
+            marked[player.offset + offset] |= bit
+        marked = bytes(marked)
+        have = up.validate_save(self.data)["club_depth_lock_conflicts_kept"]
+        self.assertEqual(up.validate_save(marked)["club_depth_lock_conflicts_kept"], have + 1)
+        self.assertEqual(up.validate_save(marked, marked)["club_depth_lock_conflicts_kept"], have + 1)
+        with self.assertRaisesRegex(up.UpgradeRefused, "would be added: .*kr2"):
+            up.validate_save(marked, self.data)
+        up.validate_save(self.data, marked)             # taking one away is never an error
+
     def test_an_exhibition_lock_conflict_that_the_save_did_not_have_is_still_refused(self):
         document = rr.RosterDocument(self.data, base=0x300)
         document.check_depth_locks()                    # the v0.7 conflicts are inherited: no error

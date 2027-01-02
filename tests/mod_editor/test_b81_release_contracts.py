@@ -223,6 +223,9 @@ XBE = Path(os.environ.get("NFL2K5_V09_XBE", "") or "missing")   # for the game's
 # stripped, not the 11/25 pre-contract document. release_contracts.strip gives that document back exactly.
 DOCUMENT_BEFORE = {128: "48809f233e4cac98737608ae84ae9d2b93c8508f1d3fc6d829fe00be0c615f47",
                    64: "63466262683099611b7fdf81f8157c01ba6b7d565654ae343d237a1aed10c07b"}
+# Hotfix 81.2 corrected how often 15 clubs go without a huddle, in the finished documents and after the contract import:
+# {coach row: the number of beta 81.1}. Only these may be newer than the document the import ran on.
+NO_HUDDLE_811 = {0: 2, 4: 1, 7: 1, 11: 1, 13: 3, 14: 2, 17: 3, 20: 3, 21: 1, 22: 6, 24: 1, 25: 6, 27: 3, 30: 1, 31: 23}
 # for the record, the b81-roster-portraits pre-contract documents the first import ran on (11/25):
 #   128 0d9eef743abea8af9beee6524ae95e7220a078d67091316ca7d10779894c5673
 #    64 011960e50cc2fba976f769f71a2ef1251f65137e3f5f94c6142558e2eec80dcf
@@ -274,10 +277,17 @@ class ReleaseDocumentTests(unittest.TestCase):
                                  [("Quenton Nelson", 24200000)])
                 # the documents are the 11/25 roster documents plus the import, entry for entry
                 before = release_contracts.strip(document)
+                self.with_the_hurry_up_of_811(before)
                 self.assertEqual(hashlib.sha256(release_contracts.dumps(before).encode()).hexdigest(),
                                  receipt["document_before_sha256"])
                 # the pin is the lane's edited document, reproducible from the staged file with its receipt stripped
                 self.assertEqual(receipt["document_before_sha256"], DOCUMENT_BEFORE[memory])
+
+    def with_the_hurry_up_of_811(self, document):
+        for row, old in NO_HUDDLE_811.items():
+            tendencies = document["coaches"][row]["tendencies"]
+            self.assertNotEqual(tendencies["no_huddle"], old, f"coach {row}: still beta 81.1's number")
+            tendencies["no_huddle"] = old
 
     def lite_and_its_source(self):
         """The 64 MB document and the 128 MB document it was made from, both checked by checksum. Once the 128 MB version
@@ -324,6 +334,10 @@ class ReleaseDocumentTests(unittest.TestCase):
         for document in docs.values():
             document["roster_refresh"].pop("face_masks", None)
         full, shipped = docs[128], docs[64]
+        # the receipt names the sums of the roster body the import wrote, and that was before the hurry-up numbers of 81.2
+        self.assertEqual(shipped["coaches"], full["coaches"])
+        for document in docs.values():
+            self.with_the_hurry_up_of_811(document)
         before = release_contracts.strip(full)
         base = release_contracts.users_dump_base(before)
         body128, _ = arena.migrate(base, reserves_16=False,

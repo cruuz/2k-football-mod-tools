@@ -162,24 +162,22 @@ class CoinTests(unittest.TestCase):
             m.run(m.get(0xC3917C), count=200000)
         self.assertEqual((m.get(0xE602C4), m.get(0xE602B4)), (1, 2))
 
-    def test_cpu_winner_loser_choice_first_kickoff_and_halftime(self):
-        for human_side, outcome, choice in itertools.product((1, 2), (0, 1), (0, 1)):
-            # Outcome 0 wins away, 1 wins home, with accepted tails call.
+    def test_cpu_that_defers_answers_itself_and_has_the_second_half(self):
+        """Hotfix 81.2: nobody else is asked, so no answer can cost the other team both kickoffs."""
+        for human_side, outcome in ((1, 0), (2, 1)):          # outcome 0 wins away, 1 wins home, with accepted tails call
             winner = Machine.AWAY if outcome == 0 else Machine.HOME
-            if winner == (Machine.HOME if human_side == 1 else Machine.AWAY):
-                continue
-            with self.subTest(human=human_side, outcome=outcome, choice=choice):
+            with self.subTest(human=human_side, outcome=outcome):
                 m = Machine(self.payload)
                 m.toss(outcome=outcome, human_side=human_side)
-                self.assertEqual(m.get(0xB72684), winner)
+                self.assertEqual((m.get(0xB72684), m.get(0xB72688)), (winner, winner))
                 self.assertEqual(m.get(self.state), winner)
-                self.assertEqual(m.text(0xC38334), coin.NOTICE)
-                self.assertEqual(m.get(0xB72688), m.get(winner))
+                self.assertNotEqual(m.text(0xC38334), coin.NOTICE)
+                # the question is the computer's own and its menu stands on the row that kicks off now
+                self.assertEqual((m.get(m.MENU+0x45C), m.get(m.MENU+0x460), m.row(0)), (3-human_side, 0, 0x25E580))
                 m.run(0x25EAF0)
                 self.assertEqual(m.uc.reg_read(x86.UC_X86_REG_EAX), int(outcome == 0))
-                self.finish_choices(m, choice)
-                expected_kicker = m.get(winner) if choice == 0 else winner
-                self.assertEqual(m.get(0xE60280), expected_kicker)
+                self.finish_choices(m, m.get(m.MENU+0x460))
+                self.assertEqual(m.get(0xE60280), winner)
                 self.assertAlmostEqual(abs(m.readf(m.CTX+24)), 1828.8, places=2)
                 m.next_half()
                 self.assertEqual((m.get(0xE602C4), m.get(0xE602B4)), (3, 2))
@@ -228,27 +226,24 @@ class CoinTests(unittest.TestCase):
             self.assertLess(draws[-1], 0xFFFFFFFF)
             self.assertEqual(bool(m.get(self.state)), draws[-1] % 17 < 15)
 
-    def test_deferred_menu_starts_on_receive_for_every_stock_preference_and_keeps_kick(self):
+    def test_cpu_that_defers_kicks_off_whatever_any_profile_prefers(self):
         for human, outcome in ((1, 0), (2, 1)):
             for mode, kicks, receives in ((0, 1, 0), (2, 0, 0), (2, 1, 0), (2, 0, 1), (2, 5, 5)):
-                for move_to_kick in (False, True):
-                    with self.subTest(human=human, mode=mode, counts=(kicks, receives), kick=move_to_kick):
-                        m = Machine(self.payload)
-                        profile = 0x2008000
-                        m.put(0xBA04B0 if human == 1 else 0xBA04B4, profile)
-                        m.put(profile+0x38, mode)
-                        m.put(profile+0xE9C, receives | (kicks << 16))
-                        m.toss(human_side=human, outcome=outcome)
-                        winner = m.get(0xB72684)
-                        self.assertEqual((m.get(self.state), m.get(0xB72688)), (winner, m.get(winner)))
-                        self.assertEqual(m.get(m.MENU+0x45C), human)
-                        self.assertEqual(m.text(0xC38334), coin.NOTICE)
-                        initial, current = m.get(m.MENU+0x460), m.get(m.MENU+4)
-                        self.assertEqual((initial, current, m.row(0), m.row(1)), (1, 1, 0x25E580, 0x25E660))
-                        self.finish_choices(m, 0 if move_to_kick else current)
-                        self.assertEqual(m.get(0xE60284), winner if move_to_kick else m.get(winner))
-                        m.next_half()
-                        self.assertEqual(m.get(0xE60284), winner)
+                with self.subTest(human=human, mode=mode, counts=(kicks, receives)):
+                    m = Machine(self.payload)
+                    for side, pointer in enumerate((0x2008000, 0x200A000)):
+                        m.put(0xBA04B0 + side*4, pointer)
+                        m.put(pointer+0x38, mode)
+                        m.put(pointer+0xE9C, receives | (kicks << 16))
+                    m.toss(human_side=human, outcome=outcome)
+                    winner = m.get(0xB72684)
+                    self.assertEqual(m.get(self.state), winner)
+                    self.assertEqual((m.get(m.MENU+0x45C), m.get(m.MENU+0x460)), (3-human, 0))
+                    self.assertEqual((m.row(0), m.row(1)), (0x25E580, 0x25E660))
+                    self.finish_choices(m, m.get(m.MENU+0x460))
+                    self.assertEqual(m.get(0xE60280), winner)
+                    m.next_half()
+                    self.assertEqual(m.get(0xE60284), winner)
 
     def test_opening_period_phase_and_controller_gates(self):
         for period, phase in itertools.product(range(7), range(3)):
@@ -326,7 +321,7 @@ class CoinWithTheCardTests(CoinTests):
     def test_a_press_during_the_notice_cannot_answer_again(self):
         """The two old answers stay in the notice's menu, but the menu's kind is 0: the pop-up's update never reads a button."""
         m = Machine(self.payload)
-        m.toss(outcome=0, human_side=1)
+        m.toss(outcome=1, human_side=1)       # the person wins and kicks off; the computer then picks its goal
         self.assertEqual(m.get(m.MENU), 2)
         m.choose_row(0)
         m.choose_row(0)
@@ -473,16 +468,35 @@ class ClockTests(unittest.TestCase):
         other = decided.apply(self.payload)[0]
         self.assertEqual(other, self.payload)
 
-    def test_pair_preserves_accelerated_final_two_minutes_exclusion(self):
-        m = self.machine(self.paired, margin=16)
-        m.run(0xB8650, ecx=m.HOME)
-        self.assertEqual((m.readf(m.GAME+16), m.readf(m.PLAY+16)), (60, 40))
-        m = self.machine(self.paired)
-        m.run(0xB8650, ecx=m.HOME)
-        self.assertEqual((m.readf(m.GAME+16), m.readf(m.PLAY+16)), (0, 40))
-        m = self.machine(self.paired, seconds=600, margin=16)
-        m.run(0xB8650, ecx=m.HOME)
-        self.assertEqual((m.readf(m.GAME+16), m.readf(m.PLAY+16)), (580, 20))
+    def test_with_the_accelerated_clock_the_time_runs_out_in_plain_sight(self):
+        """hf812: the clock keeps its time and its speed word asks for the run-out, 2.0; the accelerated clock's part in the
+        play clock's tick then counts it down. Not asked twice, not for a clock that stands still, not when that clock is Off."""
+        def ask(*, setting=20, speed=1.0, flags=1, **options):
+            m = self.machine(self.paired, **options)
+            m.put(0xE60038, setting)
+            m.f32(m.GAME+20, speed)
+            m.put(m.GAME+24, flags)
+            m.run(0xB6E80)
+            return m.readf(m.GAME+16), m.readf(m.PLAY+16), m.readf(m.GAME+20)
+        self.assertEqual(ask(), (60, 40, 2))
+        self.assertEqual(ask(setting=1), (60, 40, 2))
+        for options in (dict(margin=16), dict(setting=0), dict(flags=3), dict(state=14), dict(period=3), dict(seconds=61)):
+            with self.subTest(options=options):
+                self.assertEqual(ask(**options), (options.get("seconds", 60), 40, 1))
+        self.assertEqual(ask(speed=24), (60, 40, 24))
+
+    def test_the_released_revision_upgrades_in_place(self):
+        """hf812: beta 81 and 81.1 ended the clock at once."""
+        places = common.allocations(self.payload, decided)
+        released = [code for code, _sites in decided.previous(places)]
+        for code in released:
+            old = space.install_code(self.payload, decided.OWNER, code, previous=decided.code_for(places))[0]
+            if decided.status(old) != "previous":
+                continue          # (the revision before had one hook less: covered above)
+            self.assertEqual(decided.apply(old)[0], self.payload)
+            break
+        else:
+            self.fail("no earlier revision is recognized")
 
 
 class EscapeMachine(Machine):

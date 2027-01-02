@@ -101,7 +101,7 @@ class BuildIntegrationTests(unittest.TestCase):
                 with patch.object(build, '_core_module', side_effect=modules.get), patch.object(tt, 'is_disc_image', return_value=True), \
                         patch.object(build, '_audible_panel_choice', return_value=None), \
                         patch.object(build, '_apply_uniform_art_2026', return_value=None), \
-                        patch.object(build, '_apply_roster_refusals_in_place'), \
+                        patch.multiple(build, _apply_roster_refusals_in_place=lambda *_: None, _apply_playing_hurt_in_place=lambda *_: None), \
                         patch.object(build, '_apply_trade_value_in_place'), \
                         patch.object(build, '_apply_moments_name_in_place'), \
                         patch.object(build, '_apply_trade_story_guard'), \

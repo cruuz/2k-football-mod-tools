@@ -1042,8 +1042,8 @@
     "base"
    ],
    "new_links": [],
-   "donor": 8,
-   "donor_name": "Cover 3",
+   "donor": 25,
+   "donor_name": "Open Cover 5",
    "source": {
     "book": "WAS",
     "play": 24,
@@ -2338,8 +2338,8 @@
   "offense_pack": "data/playbooks/softdrink_buf_modern.2k5book",
   "offense_pack_sha256": "bf3f9eb1cd0af33db8492e570412453626fd05b26cdaa7665cac47fcb1f89540",
   "source_fingerprint": "9c4889b9fe7245e4cb7eb952e1c72299543186e5ac8c6919ea9826444ea204fd",
-  "replacement_sha256": "9de0fe34dc693053332bf1ceb1fdb92f9e8fb322ceccedba319a208eb596e4d2",
-  "semantic_sha256": "49b784047f39cdc364d1f776ff1969f666b12c9fcd51c859871f08d1daf75cf4",
+  "replacement_sha256": "8e4605524989b6253bf73b3c748984d683605fcf8437d6be875d8555b45f33d1",
+  "semantic_sha256": "a60665664cf2a77e18101af476f28264536429693bec99cdf38193e31b3d7fa0",
   "plays": 72,
   "formations": 6,
   "nodes": 2798,
@@ -2354,6 +2354,6 @@
   "name_pool_capacity": 5088,
   "name_mode": 0,
   "pack": "data/playbooks/softdrink_buf_defense.2k5book",
-  "pack_sha256": "7ba74df3c0fbfc0ef4599a170e076e90ca29b4b903fecf3eba3003a58b954206"
+  "pack_sha256": "0da22a64df3ac83a30cbf53424c91bfdb53bb78ebbae54dd300d3929ea9352ab"
  }
 }

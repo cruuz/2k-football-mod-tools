@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import struct
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -204,7 +205,7 @@ class ExperienceTests(unittest.TestCase):
         other = copy.deepcopy(cohort)
         for pin in other["records"]:
             pin[1] = "Replacement"
-        with self.assertRaisesRegex(up.UpgradeRefused, "no pinned"):
+        with self.assertRaisesRegex(up.UpgradeRefused, "none of SOFTDRINK 2K28.s players"):
             up.upgrade_years(before, other)
 
     def test_slot_overflow_and_non_franchise_refuse(self):
@@ -215,6 +216,50 @@ class ExperienceTests(unittest.TestCase):
             up.upgrade_years(bytes(data), cohort)
         with self.assertRaises(up.UpgradeRefused):
             up.upgrade_years(bytes(736), cohort)
+
+
+class ReturnerMarkTests(unittest.TestCase):
+    """hf812: two men of a club marked as kick or punt returner are kept, and only an added mark is refused (the whole check on
+    a real save: test_b779_up2_zero_footer)."""
+
+    @staticmethod
+    def document(*clubs):
+        """``clubs``: (team index, [(role, position, row, [player index, ...]), ...])."""
+        men = {i: SimpleNamespace(pool="primary", index=i) for i in range(64)}
+        conflicts = {index: [{"role": r, "position": p, "row": w, "players": m} for r, p, w, m in rows] for index, rows in clubs}
+        return SimpleNamespace(by_offset=men, teams=[SimpleNamespace(index=i) for i in conflicts],
+                               depth_lock_conflicts=lambda team: conflicts[team])
+
+    def test_only_the_32_clubs_count_and_only_an_added_man_is_new(self):
+        have = up._club_lock_conflicts(self.document((3, [("kr2", None, 0, [5, 9])]), (34, [("pr", None, 0, [1, 2])])))
+        self.assertEqual(have, {(3, "kr2", None, 0): frozenset({("primary", 5), ("primary", 9)})})
+        same_club_other_man = up._club_lock_conflicts(self.document((3, [("kr2", None, 0, [5, 11])])))
+        other_club = up._club_lock_conflicts(self.document((3, [("kr2", None, 0, [5, 9])]), (4, [("pr", None, 0, [20, 21])])))
+        self.assertEqual(up._added_lock_conflicts(have, have), [])
+        self.assertEqual(up._added_lock_conflicts(have, {}), [])
+        self.assertEqual(up._added_lock_conflicts({}, have), [(3, "kr2", None, 0)])
+        self.assertEqual(up._added_lock_conflicts(have, same_club_other_man), [(3, "kr2", None, 0)])
+        self.assertEqual(up._added_lock_conflicts(have, other_club), [(4, "pr", None, 0)])
+
+
+class RetiredFreeAgentTests(unittest.TestCase):
+    def test_men_who_retired_in_the_league_do_not_come_back(self):
+        """hf812, counted in real leagues: 533 of the 533 in a first season, then 425 and 427, 323, 233 after one, two and three
+        completed seasons; none at all in leagues from before, which still have the original arena size."""
+        cohort = len(up.free_agent_cohort())
+        self.assertEqual(cohort, 533)
+        retired = lambda year, present, grown=True: up._depth_retired_here(year, present, cohort, grown)
+        self.assertEqual([retired(1, 425), retired(1, 427), retired(2, 323), retired(3, 233), retired(8, 55)], [True] * 5)
+        self.assertEqual([retired(0, n) for n in (0, 526, 533)], [False] * 3)                # a first season: whoever lacks is added
+        self.assertEqual([retired(y, 0, grown=False) for y in (1, 7, 20)], [False] * 3)      # a league from before, however old
+        self.assertEqual([retired(1, 0), retired(8, 1)], [False] * 2)                        # the same, enlarged by the game itself
+        self.assertEqual([retired(y, n) for y in (9, 12, 25) for n in (0, 1, 26, 27)], [True] * 12)   # nearly all retired
+
+    def test_the_update_asks_it_about_the_league_as_it_was(self):
+        """The size counts before the update enlarges the save: a league from before is grown by the same step that adds them."""
+        import inspect
+        source = inspect.getsource(up.sync_free_agents)
+        self.assertLess(source.index("was_grown ="), source.index("arena.migrate("))
 
 
 class CapacitySaveTests(unittest.TestCase):
@@ -400,6 +445,28 @@ class HairStyleTests(unittest.TestCase):
         self.assertEqual(result, source)
         self.assertEqual(receipt["kept_user_styles"][0]["kept"], 7)
         self.assertEqual(receipt["changes"], [])
+
+    def test_the_men_the_update_adds_get_their_awards_in_the_same_update(self):
+        """hf812: awards came before the free agents, so a league from before the depth got them only from a second update."""
+        source, order = fixture()[0], []
+        names = ("upgrade_years", "sync_playbooks", "upgrade_team_history", "sync_coaches", "sync_coach_pool", "sync_coach_records",
+                 "sync_hair_styles", "sync_honors", "sync_rookie_templates", "sync_free_agents", "sync_champions")
+
+        def step(name):
+            def run(payload, *_args, **_kwargs):
+                order.append(name)
+                return payload, {"operation": name, "changes": []}
+            return run
+        with tempfile.TemporaryDirectory() as td:
+            folder = signed_folder(Path(td) / "source", source)
+            disc = Path(td) / "disc.iso"
+            disc.write_bytes(b"synthetic disc fingerprint")
+            with patch.object(service, "load_disc", return_value=(source, {})), patch.multiple(
+                    up, validate_save=lambda *_a: {}, **{name: step(name) for name in names}):
+                plan = service.plan_upgrade(folder, disc, game_defaults=False)
+        self.assertEqual(sorted(order), sorted(names))
+        self.assertLess(order.index("sync_free_agents"), order.index("sync_honors"))
+        self.assertEqual([row["operation"] for row in plan.receipt["steps"]], order)
 
     def test_hair_styles_is_a_command_and_part_of_upgrade(self):
         self.assertIn("hair-styles", service.COMMANDS)

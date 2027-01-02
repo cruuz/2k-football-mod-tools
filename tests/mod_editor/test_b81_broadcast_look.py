@@ -197,8 +197,9 @@ class Options(unittest.TestCase):
         union = tuple(space.dormant_union())
         early = tuple(row for row in look.REQUESTS if row[0] in early)
         self.assertEqual(union[union.index(look.REQUESTS[0]):][:len(early)], early)
-        # hotfix 81.1: the open catch, the QB break and the overturn log (code and state) come after them
-        self.assertEqual(union[-8:-5], (look.audible.REQUEST, *new_league.REQUESTS))
+        # hotfix 81.1: the open catch, the QB break and the overturn log (code and state) come after them; hotfix 81.2: then the
+        # suggested defense (1), the healthy starter (1) and the fantasy draft (2)
+        self.assertEqual(union[-12:-9], (look.audible.REQUEST, *new_league.REQUESTS))
         source = inspect.getsource(mod_build)
         self.assertLess(source.index("        _apply_majestic13_rig_in_place(target"), source.index("    _apply_broadcast_look(plan, target"))
         # b82: the audible panel behind the areas of the menus, so that no area moves

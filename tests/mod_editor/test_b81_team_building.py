@@ -355,8 +355,11 @@ class Owner(unittest.TestCase):
         # changed by anything else is still foreign to weekly prep
         from mod_editor.core import nfl2k5_franchise_autosave as autosave, nfl2k5_my_career_mode as mode
         from mod_editor.core import nfl2k5_weekly_prep as weekly_prep
-        before = {m.__name__: m.status(self.payload) for m in (weekly_prep, autosave, mode)}
-        patched, _ = self.tb.apply(self.payload)
+        # 81.2: weekly prep has a newer revision than the release this fixture comes from, so it is upgraded first (as the
+        # Studio does); "previous" here would only tell the fixture's age
+        payload = weekly_prep.apply(self.payload)[0] if weekly_prep.status(self.payload) == "previous" else self.payload
+        before = {m.__name__: m.status(payload) for m in (weekly_prep, autosave, mode)}
+        patched, _ = self.tb.apply(payload)
         self.assertEqual({m.__name__: m.status(patched) for m in (weekly_prep, autosave, mode)}, before)
         self.assertEqual(weekly_prep.status(patched), "applied")
         broken = bytearray(patched)

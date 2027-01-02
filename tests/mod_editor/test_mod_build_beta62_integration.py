@@ -91,7 +91,7 @@ class PlanTests(unittest.TestCase):
             # These steps read the executable even when their option is off (to take an earlier build's change back, or to prove
             # that pictures leave it alone), and marker text has none. They must see the remapped archive: what they state about the disc is stated about the final one.
             after_hires = []
-            for step in ('_apply_heavy_neck', '_apply_full_picture', '_apply_uniform_art_2026', '_apply_roster_refusals_in_place',
+            for step in ('_apply_heavy_neck', '_apply_full_picture', '_apply_uniform_art_2026', '_apply_roster_refusals_in_place', '_apply_playing_hurt_in_place',
                          '_apply_trade_value_in_place', '_apply_moments_name_in_place', '_apply_import_places',
                          '_apply_trade_story_guard','_apply_save_room', '_apply_small_y'):
                 def reads_executable(*args, _step=step, **kw):

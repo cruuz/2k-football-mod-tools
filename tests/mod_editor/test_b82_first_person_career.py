@@ -14,6 +14,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
+from mod_editor.core import build_choices
 from mod_editor.core import nfl2k5_my_career_home as home
 from mod_editor.core import nfl2k5_my_career_mode as mode
 from mod_editor.core.nfl2k5_cave_oracle import XbeImage
@@ -93,12 +94,14 @@ class FirstPersonCareerTests(unittest.TestCase):
             args = (0x3C888889, focus, focus + 16, focus + 32, focus + 48, 0x3F800000)
             m.put(m.me + 0x18, m.BODIES + 0x1C000)
             body = m.BODIES + 0x1C000 + 0x30
+            # b81.2: his team did not snap the ball here, so his own speed comes with his place (test_b812_career_camera has the rest)
             for camera, phase, subject in ((6, 14, focus), (0, 14, body), (1, 14, body), (6, 12, focus), (0, 12, focus)):
                 with self.subTest(camera=camera, phase=phase):
+                    speed = focus + 16 if subject == focus or not build_choices.CAREER_CAMERA else body + 16
                     m.put(CAMERA, camera); m.put(PHASE, phase)
                     m.call("mode_camera_focus", args=args, stop=0x5F760, ecx=3, edx=4)
                     at = m.reg("ESP")
-                    self.assertEqual([m.get(at + 4 + 4 * i) for i in range(6)], [args[0], subject, *args[2:]])
+                    self.assertEqual([m.get(at + 4 + 4 * i) for i in range(6)], [args[0], subject, speed, *args[3:]])
                     self.assertEqual((m.reg("ECX"), m.reg("EDX")), (3, 4))
 
     def test_the_eyes_are_his_whoever_the_game_picked(self):

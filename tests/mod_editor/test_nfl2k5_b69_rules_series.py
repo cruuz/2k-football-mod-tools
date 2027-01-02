@@ -21,11 +21,18 @@ from mod_editor.core import nfl2k5_xbe_space as space
 
 @unittest.skipUnless(uc is not None, 'Unicorn required for native series')
 class SeriesTests(unittest.TestCase):
-    def test_decided_undecided_trailing_and_ot_through_native_dead_ball(self):
+    def test_without_the_accelerated_clock_the_dead_ball_ends_a_decided_game(self):
+        self._series(with_accelerated_clock=False)
+
+    def test_with_the_accelerated_clock_a_decided_game_runs_out_in_plain_sight(self):
+        self._series(with_accelerated_clock=True)
+
+    def _series(self, with_accelerated_clock):
+        """Decided, undecided, trailing and overtime, each from the same live play through the game's own dead ball."""
         from tests.nfl2k5_b68_series import Machine, ready_input, snap_input
-        payload = space.apply(retail_xbe(), mode.REQUESTS+decided.REQUESTS+accelerated.REQUESTS,
-                              scaleout=True)[0]
-        for owner, options in ((mode, {}), (decided, {}), (accelerated, dict(enabled=True))):
+        owners = [(mode, {}), (decided, {})] + ([(accelerated, dict(enabled=True))] if with_accelerated_clock else [])
+        payload = space.apply(retail_xbe(), sum((o.REQUESTS for o, _ in owners), ()), scaleout=True)[0]
+        for owner, options in owners:
             payload = owner.apply(payload, **options)[0]
         rows = []
         with Machine(payload) as m:
@@ -45,6 +52,8 @@ class SeriesTests(unittest.TestCase):
                     m.put(m.get(offense+8), 30+margin)
                     m.put(m.get(defense+8), 30)
                     m.f32(timer+16, 60)
+                    if with_accelerated_clock:       # Accelerated Clock under Game Options: 20 as on a new disc (0 = Off: no run-out either)
+                        m.put(0xE60038, 20)
                     self.assertEqual(m.get(0xE602B8), 14)
                     m.presented_frame()
                     live = m.f32(timer+16)
@@ -54,14 +63,18 @@ class SeriesTests(unittest.TestCase):
                     final = m.f32(timer+16)
                     self.assertEqual(m.get(0xE602B8), 18)
                     self.assertEqual(m.get(0xE60280), offense)
-                    self.assertEqual(final, 0 if zero else live)
+                    if with_accelerated_clock:       # nothing jumps: the clock's own speed word asks for the run-out in plain sight (hotfix 81.2)
+                        self.assertEqual(final, live)
+                        self.assertEqual(m.f32(timer+20), 2 if zero else 1)
+                    else:
+                        self.assertEqual(final, 0 if zero else live)
                     rows.append(dict(situation=name, period=period, margin=margin,
                                      live_state=14, live_seconds=live, dead_ball_state=18,
-                                     dead_ball_seconds=final, offense_retained=True))
+                                     dead_ball_seconds=final, run_out_speed=m.f32(timer+20), offense_retained=True))
         destination = os.environ.get('NFL2K5_B69_RULES_SERIES_TRACE')
         if destination:
             Path(destination).write_bytes((json.dumps(dict(runtime_witnessed=False,
-                accelerated_clock='On/20', cases=rows,
+                accelerated_clock='On/20' if with_accelerated_clock else 'not in the build', cases=rows,
                 boundary='native selected scene and frame; readiness, snap and dead-ball commands supplied'),
                 indent=2)+'\n').encode())
 

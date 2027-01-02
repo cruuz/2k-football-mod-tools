@@ -99,13 +99,13 @@ RC29_AUDIO_ANNOTATION_RUNTIME_PINS = {
     "mod_editor/gui/audio_panel_qt.py":
         "04c914710f15c02980c762de610d95d35d881d4f7590ea7adb794b7225a5d136",
     "mod_editor/gui/studio_qt.py":
-        "417cba5e86cd5647833e28278698577fd17d37fd283b85f3bc0519c28d57cec5",
+        "3c2232a240780aad6f7f02d37ac11a5dc3c9ef980646a107a947e6689c3b2743",
     "mod_editor/studio/audio_annotations.py":
         "c45c94b011d703a24d063138f82477814495705c3b0055a9a867dbab453ba923",
     "mod_editor/studio/audio_replacement_pack.py":
         "68b6887e0778391916a6465a722b062d1c09afe3a376c318026e9db8bd7ed23a",
     "mod_editor/studio/facade.py":
-        "6b7e9d97240b8bca01e67cc036ac86d13bb9a08c30b9bc309018b72bc3b59c9f",
+        "fc4394ca1c18171fcc4dfcf56fd1c4c8ad6fd1a52f73a8b61d692ac2d63c84a8",
     "mod_editor/studio/project_archive.py":
         "07ee0383db64aac79cd2846903da63756b45b09c05118de4fd6fec612701c8bb",
     "mod_editor/studio/session.py":
@@ -115,16 +115,16 @@ RC29_AUDIO_ANNOTATION_RUNTIME_PINS = {
 B69_GAME_RUNTIME_PINS = {
     "mod_editor/core/nfl2k5_weather.py": "ec3d253e348ff0cf7fb1951b5dad2983d8aebc0802d5c6fca32c74dc80a6985b",
     "mod_editor/core/nfl2k5_weather_haze.py": "e1ce0f6f8b8013d6d273aada77514ef3c698c97601538903999b05c932e2be5c",
-    "mod_editor/gui/build_panel_qt.py": "6f8ee2ebb9e3984c6993a034c344dce0aa7baeaab3916b9dd2f134ec921261ab",
-    "mod_editor/gui/gameplay_patches_panel_qt.py": "ad1249d4256d972b2c53ffb7ae2a99754bc11c070bedfd3c818db3c62f6676da",
+    "mod_editor/gui/build_panel_qt.py": "b1bc985cbb904a04846b995c4267b551b70e497d7033ccdf10233c0e7abb54f8",
+    "mod_editor/gui/gameplay_patches_panel_qt.py": "7557a2b053873fff870a02dbd9cb1c37f1e2cb7b5f71c44662a5705d1eca3cbe",
     "mod_editor/gui/my_career_panel_qt.py": "629cb729c81f75934573888e88d1580a6ab4024e87dd8dce2654e25d9a9d0041",
-    "mod_editor/gui/gameplay_project_ui.py": "63ed0bd532a84c228f08f34576b80661a386eae43431dc0649cf6993705fb4cf",
+    "mod_editor/gui/gameplay_project_ui.py": "6a04f335da0c0d3d3ec4e3d27418b14282f13a835a1ad61d639370f0968b0156",
     "mod_editor/gui/beta62_options.py": "a0bdad6eb9e414ef81c7b1e1fe4cebcc5a755b068bcf3a4c49797c5d7a1dc856",
     "tools/nfl2k5_weather_editor.py": "39a2847b873bbdc567712ca87657d700fa95e226c3408983acce4d714b1031de",
-    "mod_editor/gui/build_panel_qt.py": "6f8ee2ebb9e3984c6993a034c344dce0aa7baeaab3916b9dd2f134ec921261ab",
-    "mod_editor/gui/gameplay_patches_panel_qt.py": "ad1249d4256d972b2c53ffb7ae2a99754bc11c070bedfd3c818db3c62f6676da",
+    "mod_editor/gui/build_panel_qt.py": "b1bc985cbb904a04846b995c4267b551b70e497d7033ccdf10233c0e7abb54f8",
+    "mod_editor/gui/gameplay_patches_panel_qt.py": "7557a2b053873fff870a02dbd9cb1c37f1e2cb7b5f71c44662a5705d1eca3cbe",
     "mod_editor/gui/my_career_panel_qt.py": "629cb729c81f75934573888e88d1580a6ab4024e87dd8dce2654e25d9a9d0041",
-    "mod_editor/gui/gameplay_project_ui.py": "63ed0bd532a84c228f08f34576b80661a386eae43431dc0649cf6993705fb4cf",
+    "mod_editor/gui/gameplay_project_ui.py": "6a04f335da0c0d3d3ec4e3d27418b14282f13a835a1ad61d639370f0968b0156",
     "mod_editor/gui/beta62_options.py": "a0bdad6eb9e414ef81c7b1e1fe4cebcc5a755b068bcf3a4c49797c5d7a1dc856",
     "tools/nfl2k5_weather_editor.py": "39a2847b873bbdc567712ca87657d700fa95e226c3408983acce4d714b1031de",
     "tools/nfl2k5_weather_time_of_day.py": "37b2bd10f686db9fa99ba9034f9a7f68daa00bff516250ac0f67678880b98b47",
@@ -1764,6 +1764,7 @@ def main() -> int:
         "mod_editor.core.nfl2k5_injured_reserve_screen",       # b81 ir-screen
         "mod_editor.core.nfl2k5_injured_reserve_screen_code",  # b81 ir-screen: its runtime template
         "mod_editor.core.nfl2k5_roster_refusals",              # b81: messages for a full roster
+        "mod_editor.core.nfl2k5_playing_hurt",                 # hf812: a smaller drop for a man who plays hurt
         "mod_editor.core.nfl2k5_trade_slots",                  # b82: three players and three picks a side
         "mod_editor.core.nfl2k5_trade_value",                  # b81: what players are worth in trades
         "mod_editor.core.nfl2k5_sportscenter_lines",    # b81 sportscenter
@@ -1817,6 +1818,7 @@ def main() -> int:
         "mod_editor.core.nfl2k5_open_catch_code",
         "mod_editor.core.nfl2k5_qb_break",                      # b81: a person's quarterback can break a tackle past the line
         "mod_editor.core.nfl2k5_qb_break_code",
+        "mod_editor.core.nfl2k5_career_starter",                 # hotfix 81.2: a healthy first MyPlayer starts
         "mod_editor.core.nfl2k5_sim_rb_injuries_b780",  # b81 sportscenter: the frozen previous revision
         "mod_editor.core.nfl2k5_sim_rb_injuries_b81",   # b81 economy2: the frozen 2%-rotation revision
         "mod_editor.core.exact_math",                   # b76.3: the stadium models' platform-independent math
@@ -1826,6 +1828,7 @@ def main() -> int:
         "mod_editor.core.nfl2k5_presentation_scenes",   # b76-p2
         "mod_editor.core.nfl2k5_espn_wipes_boards",     # b76-p2
         "mod_editor.core.nfl2k5_espn_cards",            # b81
+        "mod_editor.core.nfl2k5_espn_cards_b811",       # hotfix 81.2: the coin toss card of v0.10, renewed in place
         "mod_editor.core.nfl2k5_espn_panels",           # b81
         "mod_editor.core.nfl2k5_kick_meter_2026",       # b76-km
         "mod_editor.core.nfl2k5_indicator_names",      # b773-nm1 private atlas compiler
@@ -1833,6 +1836,9 @@ def main() -> int:
         "mod_editor.core.nfl2k5_rules_patch",
         "mod_editor.core.nfl2k5_coin_defer",
         "mod_editor.core.nfl2k5_coin_defer_code",
+        "mod_editor.core.nfl2k5_coin_defer_code_b81",            # hotfix 81.2
+        "mod_editor.core.nfl2k5_coin_toss",                      # hotfix 81.2
+        "mod_editor.core.nfl2k5_coin_toss_code",                 # hotfix 81.2
         "mod_editor.core.nfl2k5_decided_clock",
         "mod_editor.core.nfl2k5_decided_clock_code",
         "mod_editor.core.nfl2k5_cpu_scrambles",
@@ -1946,6 +1952,7 @@ def main() -> int:
         "mod_editor.core.nfl2k5_model_project_session",
         "mod_editor.core.nfl2k5_model_skeleton",
         "mod_editor.core.self_update",
+        "mod_editor.core.web_access",
         "mod_editor.core.nfl2k5_team_column",
         "mod_editor.core.nfl2k5_rdata_sites",
         "mod_editor.core.nfl2k5_elbow_options",
@@ -2011,6 +2018,7 @@ def main() -> int:
         "mod_editor.core.nfl2k5_scorebug_ingame",
         "mod_editor.core.nfl2k5_scorebug_template",
         "mod_editor.core.nfl2k5_scorebug_author",
+        "mod_editor.core.build_choices",
         "mod_editor.core.build_feedback",
         "mod_editor.core.build_steps",
         "mod_editor.core.build_report",
@@ -2060,6 +2068,7 @@ def main() -> int:
         "mod_editor.core.nfl2k5_my_career_code",
         "mod_editor.core.nfl2k5_my_career_mode",
         "mod_editor.core.nfl2k5_my_career_mode_code",
+        "mod_editor.core.nfl2k5_my_career_mode_code_b81",
         "mod_editor.core.nfl2k5_my_career_save",
         "mod_editor.core.nfl2k5_patch_cli",
         "mod_editor.core.nfl2k5_play_rules",
@@ -2092,6 +2101,7 @@ def main() -> int:
         "mod_editor.core.nfl2k5_moment_kits",                      # b775-ek1: game-accurate Anniversary kits (new slots)
         "mod_editor.core.nfl2k5_moments_name",
         "mod_editor.core.nfl2k5_moment_scans",                     # b776-fs1: retail face scans copied into unused head ids
+        "mod_editor.core.nfl2k5_softdrink_roster",                # hf812: whose roster a disc gets, and whether the faces fit it
         "mod_editor.core.nfl2k5_unc_bowl_uniforms",               # v0.6.1: the two Unc Bowl kits
         "mod_editor.core.nfl2k5_nyg_numbers",                    # b772: Giants plain white shoulders
         "mod_editor.core.nfl2k5_kit_fixes_2026",                 # b772-uf1: 2026 home/away kit art fixes
@@ -2186,10 +2196,13 @@ def main() -> int:
         "mod_editor.core.nfl2k5_contract_college_guard",          # b778-cr1
         "mod_editor.core.nfl2k5_load_user_team_guard",            # b780 mc1
         "mod_editor.core.nfl2k5_save_list_type_guard",            # b780 mc1
+        "mod_editor.core.nfl2k5_substitution_limit",              # hotfix 81.2
         "mod_editor.core.nfl2k5_show_block_guard",                # b81 ot-crash
         "mod_editor.core.nfl2k5_play_clips",                      # the show block guard's step installs it
         "mod_editor.core.nfl2k5_coach_career_fix",                # b780 c1 (wired at b780-int)
         "mod_editor.core.nfl2k5_overturn_log",                    # hotfix 81.1
+        "mod_editor.core.nfl2k5_suggested_call",                  # hotfix 81.2
+        "mod_editor.core.nfl2k5_fantasy_pool",                    # hotfix 81.2
         "mod_editor.core.nfl2k5_sim_cb_tackles",                  # b778-cb1
         "mod_editor.core.nfl2k5_sim_rb_injuries",                 # b779-sim2
         "mod_editor.core.nfl2k5_injured_reserve",                 # b780 IR1

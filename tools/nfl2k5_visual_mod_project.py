@@ -1452,11 +1452,16 @@ def load_audio_origin_context(
         "Audio edits must use the pack index and resource inventory from the "
         "same source cache as the private audio gates",
     )
+    # hf812: the cache folder is named after the digest of the person's own disc. This said it was always the project's own
+    # dump, so with any other dump of the same game one replaced sound stopped the whole build ("does not belong to the
+    # opened game disc"). What the sounds are is still pinned: the two private inventories and the archive index above.
+    require(re.fullmatch(r"[0-9a-f]{64}", root.name) is not None,
+            "The Studio's folder for your game disc has been renamed. Open your game disc again, then build.")
     source = SourceRecord(
         selected_path="$PINNED_SOURCE_XISO",
         inspected_path="$PINNED_SOURCE_XISO",
         kind="xiso",
-        sha256=AUDIO_SOURCE_SHA256,
+        sha256=root.name,
         size=AUDIO_SOURCE_SIZE,
         recognized=True,
         fingerprint_id="nfl2k5-usa-retail-xiso",

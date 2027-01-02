@@ -125,12 +125,19 @@ class V09UpdateCatchUp(unittest.TestCase):
     def test_opening_toss_deferral_rides_every_update(self):
         self.owner_rides_every_update("nfl2k5_coin_defer", "coin_defer", "previous")
 
-    def test_the_overturn_log_rides_every_update_last(self):
+    def test_the_hotfixes_ride_every_update_last(self):
         """hf811 score fix: an overturned ruling counts for the club that ran the play on an updated v0.9 disc too. Its owner
-        appends an allocation behind every other one, so it is the last catch-up row (Astra review of the fix, note 4)."""
-        self.assertEqual(mod_build._V09_CATCH_UP[-1], ("overturn_log", "nfl2k5_overturn_log", "previous", "apply"))
+        appends an allocation behind every other one, so it is behind the other catch-up rows (Astra review of the fix, note 4).
+        hf812: so does the suggested call's, which stands behind it in LATE_OWNERS, and the fantasy draft's: the last row."""
+        self.assertEqual(mod_build._V09_CATCH_UP[-3:], (("overturn_log", "nfl2k5_overturn_log", "previous", "apply"),
+                                                         ("suggested_call", "nfl2k5_suggested_call", "previous", "apply"),
+                                                         ("fantasy_pool", "nfl2k5_fantasy_pool", "previous", "apply")))
         self.assertIn(("overturn_log", "every", ("overturn_log",)), [row[:3] for row in mod_build.V09_UPDATE_TRUTH])
+        self.assertIn(("suggested_call", "every", ("suggested_call",)), [row[:3] for row in mod_build.V09_UPDATE_TRUTH])
+        self.assertIn(("fantasy_pool", "every", ("fantasy_pool",)), [row[:3] for row in mod_build.V09_UPDATE_TRUTH])
         self.owner_rides_every_update("nfl2k5_overturn_log", "overturn_log", "previous")
+        self.owner_rides_every_update("nfl2k5_suggested_call", "suggested_call", "previous")
+        self.owner_rides_every_update("nfl2k5_fantasy_pool", "fantasy_pool", "previous")
 
     def test_led_clock_digits_ride_every_update(self):
         self.owner_rides_every_update("nfl2k5_clock_led", "modern_clock_led", "legacy")

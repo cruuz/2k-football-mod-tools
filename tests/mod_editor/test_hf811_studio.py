@@ -22,7 +22,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 
-from mod_editor.core import mod_build, nfl2k5_project_check as pc, softdrink_pack as sp  # noqa: E402
+from mod_editor.core import mod_build, nfl2k5_project_check as pc, softdrink_pack as sp, web_access  # noqa: E402
 
 
 class Certificates(unittest.TestCase):
@@ -31,10 +31,10 @@ class Certificates(unittest.TestCase):
             bundle = Path(folder) / "cacert.pem"
             bundle.write_text("")
             calls = []
-            with mock.patch.object(sp, "_certifi_bundle", return_value=str(bundle)), \
+            with mock.patch.object(web_access, "certifi_bundle", return_value=str(bundle)), \
                     mock.patch.object(ssl.SSLContext, "load_verify_locations", lambda self, *a, **k: calls.append(k or a)), \
                     mock.patch.object(ssl.SSLContext, "load_default_certs") as system:
-                sp._context()
+                web_access.secure_context()
             self.assertTrue(system.called, "the system's own list stays")
             self.assertIn({"cafile": str(bundle)}, calls)
 
@@ -42,14 +42,15 @@ class Certificates(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             bundle = Path(folder) / "cacert.pem"
             bundle.write_text("-----BEGIN CERTIFICATE-----\nnot a certificate\n-----END CERTIFICATE-----\n")
-            with mock.patch.object(sp, "_certifi_bundle", return_value=str(bundle)):
-                self.assertIsInstance(sp._context(), ssl.SSLContext)
+            with mock.patch.object(web_access, "certifi_bundle", return_value=str(bundle)):
+                self.assertIsInstance(web_access.secure_context(), ssl.SSLContext)
 
     def test_without_certifi_the_system_list_alone_is_used(self):
         calls = []
-        with mock.patch.object(sp, "_certifi_bundle", return_value=None), \
+        with mock.patch.object(web_access, "certifi_bundle", return_value=None), \
+                mock.patch.object(web_access, "system_bundle", return_value=None), \
                 mock.patch.object(ssl.SSLContext, "load_verify_locations", lambda self, *a, **k: calls.append(k or a)):
-            context = sp._context()
+            context = web_access.secure_context()
         self.assertIsInstance(context, ssl.SSLContext)
         self.assertEqual([c for c in calls if isinstance(c, dict) and c.get("cafile")], [])
 
@@ -58,7 +59,7 @@ class Certificates(unittest.TestCase):
             import certifi
         except ImportError:
             self.skipTest("certifi is not installed in this Python")
-        self.assertEqual(sp._certifi_bundle(), certifi.where())
+        self.assertEqual(web_access.certifi_bundle(), certifi.where())
 
     def test_the_words_name_the_file_and_the_button(self):
         name = sp.EDITIONS[sp.FULL].file_name

@@ -187,10 +187,6 @@ def plan_upgrade(source: Path, disc: Path, *, command: str = "upgrade",
         evidence = json.loads(team_history_path.read_text(encoding="utf-8")) if team_history_path else None
         payload, step = upgrade.infer_played_clubs(payload, body, evidence)
         steps.append(step)
-    if command in ("upgrade", "honors"):
-        # b778-pc2: a franchise started before the disc had the honors page shows "HONORS: NONE YET" for everyone
-        payload, step = upgrade.sync_honors(payload, body)
-        steps.append(step)
     if command in ("upgrade", "rookie-templates"):
         # b779-rf3: the save's own class-generator templates, so its future draft classes use the disc's (rating bytes
         # of the 68 secondary records only; players and generated prospects are not touched)
@@ -199,6 +195,11 @@ def plan_upgrade(source: Path, disc: Path, *, command: str = "upgrade",
     if command in ("upgrade", "free-agents"):
         # b778-fa3: the free-agent depth fills vacant records of the save itself; free-agents alone refuses without room
         payload, step = upgrade.sync_free_agents(payload, body, strict=command == "free-agents")
+        steps.append(step)
+    if command in ("upgrade", "honors"):
+        # b778-pc2: a franchise started before the disc had the honors page shows "HONORS: NONE YET" for everyone
+        # (hf812: after the free agents, or the men just added got their awards only from a second update)
+        payload, step = upgrade.sync_honors(payload, body)
         steps.append(step)
     if command in ("upgrade", "champions"):
         # b780-b10: the disc's Super Bowl history, after the roster arena has grown (the block sits at its end)
@@ -211,7 +212,7 @@ def plan_upgrade(source: Path, disc: Path, *, command: str = "upgrade",
         payload, step = upgrade.sync_game_settings(payload, disc_defaults)
         steps.append(step)
     upgrade.check_career_block(container.savegame, payload)         # b780-b10: never emit a career the game would refuse
-    after_validation = upgrade.validate_save(payload)
+    after_validation = upgrade.validate_save(payload, container.savegame)
     receipt = {"schema": upgrade.SCHEMA, "command": command, "dry_run": True,
                "input": str(source.resolve()), "disc": str(disc.resolve()),
                "disc_sha256": hash_file(disc),

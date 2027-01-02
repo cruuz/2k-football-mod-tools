@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
+from mod_editor.core import build_choices
 from mod_editor.gui.ux_text import NOT_TESTED as NOT_SEEN, SHUFFLE_BADGE, badge_words as plain_badge
 
 SEEN = ""
@@ -80,9 +81,9 @@ _ROWS: dict[str, tuple[str, str, str, str]] = {
                         "The computer goes for it on fourth down and for two about as often as NFL teams do now. "
                         "Choose how bold it is beside the box.", ""),
     "accelerated_clock": ("", SEEN,
-                          "After the huddle the play clock jumps ahead to your minimum, except in the last two minutes of a half. "
-                          "On in SOFTDRINK 2K28; turning it off needs a new disc from your original game file.",
-                          "Games have fewer plays and less waiting. A disc that already has SOFTDRINK 2K28 v0.10 on it keeps it on."),
+                          "After your play call both clocks count down quickly to your minimum, except in a no huddle, late in a half "
+                          "and in overtime. Players can change it or turn it off in the game under Options, Game Options.",
+                          "Less waiting between plays, and you see every second go by. This choice is what a new player starts with."),
     "coach_ai": ("", NOT_SEEN,
                  "Each computer team calls plays the way its 2026 head coach does. A coach you pick yourself in Coach Matchup comes first.", ""),
     "playbook_pair": ("", NOT_SEEN,
@@ -93,10 +94,15 @@ _ROWS: dict[str, tuple[str, str, str, str]] = {
                        "On some three-deep calls the corners start close to the receiver and then drop back.", ""),
     "coin_defer": ("Coin toss: CPU can defer", NOT_SEEN,
                    "When the computer wins the toss, it often takes the ball after halftime, as NFL teams do. "
-                   "You then press A on Receive, or choose Kick.", ""),
+                   "You then get the ball first.", ""),
+    "coin_toss": ("", NOT_SEEN,
+                  "The coin toss says what you get: Defer or Receive, and who has the ball after halftime. "
+                  "Nobody ever kicks off in both halves.", ""),
     "decided_clock": ("", NOT_SEEN,
-                      "Late in the fourth quarter the clock runs out at once when the leading team has the ball. "
-                      "You choose how big the lead must be and how little time is left.", ""),
+                      "Late in the fourth quarter the clock counts down quickly to 0:00 when the leading team has the ball. "
+                      "You choose how big the lead must be and how little time is left.",
+                      "With the accelerated clock in the build you see the time run out, and turning that clock off in the game "
+                      "turns this off too."),
     "kickoff_return_blocking": ("", SEEN,
                                 "On kickoff returns every blocker takes his own man, so no two block the same one. "
                                 "For the dynamic kickoff.", ""),
@@ -385,6 +391,9 @@ _ROWS: dict[str, tuple[str, str, str, str]] = {
                              "Every human team gets its own saved coaching plan back, also in a shared franchise.", ""),
     "save_list_type_guard": ("", NOT_SEEN,
                              "One save with a wrong name no longer freezes the start screen. It is shown as damaged and the others load.", ""),
+    "substitution_limit": ("", NOT_SEEN,
+                           "In a long franchise, changes on the Substitutions screen no longer write over a playbook's first formation. "
+                           "The newest 50 for each playbook count.", ""),
     "show_block_guard": ("", NOT_SEEN,
                          "Prevents a crash at the end of a long playoff game and a rare one on loose balls.", ""),
     "edition_save_notes": ("", NOT_SEEN,
@@ -392,8 +401,15 @@ _ROWS: dict[str, tuple[str, str, str, str]] = {
     "overturn_log": ("", NOT_SEEN,
                      "When a challenge or replay review overturns a call, the play counts for the team that ran it. "
                      "Before, a reversed fourth-down stop or turnover could give its points to the other team.", ""),
+    "suggested_call": ("", NOT_SEEN,
+                       "Coach's Pick on defense opens the page of the call it suggests. With some playbooks it opened an empty page "
+                       "and the game stopped.", ""),
+    "fantasy_pool": ("", NOT_SEEN,
+                     "A fantasy draft for a new league keeps every player. Before, the draft had no room for more than 2,500, and the "
+                     "players of the last teams in the alphabet disappeared.", ""),
     "coach_career_fix": ("", NOT_SEEN,
-                         "Coaches' regular-season, playoff and Super Bowl records are counted apart. With Owner Firing off, you can't be fired by an old warning.", ""),
+                         "Coaches' regular-season, playoff and Super Bowl records are counted apart, and with Owner Firing off you can't be fired by an old warning."
+                         + (" MyCareer games have the schedule's kickoff time and the home club's weather." if build_choices.CAREER_WEATHER else ""), ""),
     "modern_numbers": ("", NOT_SEEN,
                        "New players get numbers by today's NFL rules, such as single digits for receivers and backs. "
                        "Needs the 128 MB memory option.", ""),
@@ -459,7 +475,7 @@ _ROWS: dict[str, tuple[str, str, str, str]] = {
                      "Black undershirts take the team's color; white ones stay white. Can't be used with double-size jerseys.", ""),
     "smooth_names": ("", SEEN, "Last names on the back stay readable from far away and stand in the middle.", ""),
     "name_small_c": ("", SEEN, "Jerseys read McCAFFREY and McMILLAN with a small c.", ""),
-    "number_kerning": ("", NOT_SEEN, "In numbers like 11 or 17 the 1 moves closer to the other digit, as on real jerseys.", ""),
+    "number_kerning": ("", NOT_SEEN, "Two-digit numbers like 19, 11 or 81 stand centred as one unit, as on real jerseys.", ""),
     "heavy_neck": ("", NOT_SEEN, "Linemen and other heavy players get a wider neck.", ""),
     "modern_helmets": ("", SEEN,
                        "Helmets get modern details and 15 of today's face masks. Historic teams keep the old ones.", ""),

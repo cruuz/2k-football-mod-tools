@@ -49,7 +49,8 @@ class Bytes(unittest.TestCase):
         changed = [text.start + i for i, (x, y) in enumerate(zip(a, b)) if x != y]
         self.assertEqual([at for at in changed if not any(va <= at < va + len(new) for _name, va, _old, new in lane.SITES)], [])
         self.assertEqual([(r["start"], r["size"]) for r in lane.reservations(self.after)],
-                         [(hex(lane.VA), 96), (hex(lane.TOSS_VA), 149)])
+                         [(hex(lane.VA), 96), (hex(lane.TOSS_VA), 149), (hex(lane.MOTION_VA), 128), (hex(lane.DELAY_VA), 128),
+                          (hex(lane.DELAY_HOOK_VA), 14)])
 
     def test_a_build_with_the_lane_alone_gets_the_toss(self):
         from mod_editor.core import nfl2k5_rdata_sites as sites
@@ -58,6 +59,8 @@ class Bytes(unittest.TestCase):
         after, receipt = lane.apply(older)
         self.assertEqual(after, self.after)
         self.assertFalse(receipt["already_applied"])
+        b81, _ = sites.apply(self.retail, lane.LANE_SITES + lane.TOSS_SITES, lane.OWNER)        # beta 81 and 81.1
+        self.assertEqual((lane.status(b81), lane.motion_status(b81), lane.apply(b81)[0]), ("older", "retail", self.after))
         alone, _ = sites.apply(self.retail, lane.TOSS_SITES, lane.OWNER)
         self.assertEqual(lane.status(alone), "foreign")
 
@@ -76,7 +79,7 @@ class Bytes(unittest.TestCase):
     def test_foreign_bytes_are_refused(self):
         from mod_editor.core.nfl2k5_cave_oracle import XbeImage
         for at in (0, 40, 95):
-          for va in (lane.VA, lane.TOSS_VA):
+          for va in (lane.VA, lane.TOSS_VA, lane.MOTION_VA):
             payload = bytearray(self.retail)
             payload[XbeImage(self.retail).offset(va + at)] ^= 1
             self.assertEqual(lane.status(bytes(payload)), "foreign")

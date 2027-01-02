@@ -397,6 +397,7 @@ def test_the_bench_picture_is_pinned(monkeypatch):
     assert U.rebuild_kit(b'old', rows) == (b'new', dict(n, written=['pants', 'splayer'])) and U.rebuild_kit(b'new', rows) == (None, dict(n, already=1))
     for key in ('before', 'sources'):                                      # another bench picture, or a kit of the user's own: kept and named
         other = {'splayer': dict(big={**row, key: '0' * 64}, small=row)}; assert U.rebuild_kit(b'old', other) == (None, dict(n, kept=['splayer']))
+    monkeypatch.setenv('NFL2K5_BUILD_STRICT', '1')                         # a release build stops (a Build page build keeps it and says so)
     with pytest.raises(ValueError, match='as pinned'): U.rebuild_kit(b'old', {'splayer': dict(big={**row, 'after': '0' * 64}, small=row)})
 
 
@@ -531,15 +532,48 @@ def test_a_digit_carries_its_own_spacing_behind_its_record():
     with pytest.raises(ValueError, match='in use'): U.with_shift(bytes(used), c, (1, 1))
 
 
-def test_a_kit_with_the_games_digits_moves_only_those_digits():
-    """02x1 has no redrawn digits: its spacing names their checksums, digits of another mod stay where they are."""
-    d = U.document(); kits = [k for k in d['digit_shift'] if 'digit_jersey_0' not in d['kits'][k]]; assert kits == ['02A1', '02H1']
-    path = Path(os.environ.get('B81_KIT_PACKAGES', 'none')) / '02H1.IFF'
+def test_a_digit_carries_the_centre_routines_measurements_behind_its_record():
+    """b82: with_fields writes the 32 bytes of nfl2k5_number_kerning.FIELDS and replaces the two floats of the spacing before b82."""
+    from mod_editor.core import nfl2k5_number_kerning as nk
+    span = digit_chunk(flat(64, 64, WHITE, NAVY)); c = T.parse_chunks(span)[0]; decoded, _ = T.decode_chunk(span, c)
+    size = nk.FIELDS_END - nk.SHIFT_TENS; fields = bytes(range(1, size + 1))
+    new = U.with_fields(decoded, c, fields); assert U.fields_of(new, c) == fields and U.fields_of(decoded, c) == bytes(size)
+    assert U.with_fields(new, c, fields) == new and U.with_fields(new, c, bytes(size)) == decoded and (U.picture(new, c, '48') == U.picture(decoded, c, '48')).all()
+    assert U.fields_of(U.with_fields(U.with_shift(decoded, c, (3.25, 8)), c, fields), c) == fields                             # the older spacing is replaced
+    used = bytearray(decoded); used[0x28 + nk.FIELDS_END] = 1
+    with pytest.raises(ValueError, match='in use'): U.with_fields(bytes(used), c, fields)
+    with pytest.raises(ValueError, match='in use'): U.with_fields(decoded, c, fields[:-4])
+
+
+def test_a_kit_too_full_for_the_measurements_lays_its_relief_pictures_anew(monkeypatch):
+    """b82: 10A0 (Packers road) had 128 bytes to spare; its digits' measurements need more. The relief pictures behind the digits,
+    written in their old places with padding, give room back; every picture, the bench picture too, comes out as pinned (strict)."""
+    from mod_editor.core import nfl2k5_number_kerning as nk
+    folder = Path(os.environ.get('B81_KIT_PACKAGES', 'none'))
+    if not (folder / '10A0.IFF').is_file(): pytest.skip('needs the kit packages, folder in B81_KIT_PACKAGES')
+    monkeypatch.setenv('NFL2K5_BUILD_STRICT', '1')
+    d = U.document(); read = lambda k: (folder / f'{k}.IFF').read_bytes() if (folder / f'{k}.IFF').is_file() else None
+    maps = U.mud_maps(read, d.get('mud', {}), False); muds = {U.MUDDY[n]: maps[U.MUDDY[n]] for n, w in d['wet'].get('10A0', {}).items() if w[0] in U.DISC and U.MUDDY[n] in maps}
+    new, info = U.rebuild_kit(read('10A0'), d['kits']['10A0'], U.load_sheet('10A0', d['sheets'].get('10A0')), True, d['widths'].get('10A0'), nk.number_gaps()[0], d['wet'].get('10A0'), muds or None)
+    assert new is not None and not info['kept'] and info.get('whole') and info['digits_centred'] == 20
+
+
+def test_every_finished_kit_carries_the_measurements_of_its_own_digits():
+    """b82: a kit whose pictures are the finished ones gets every jersey and shoulder digit measured (nfl2k5_number_kerning.record_fields
+    of the picture it wears after this step); a second run leaves it as it is; without a gap nothing is measured."""
+    from mod_editor.core import nfl2k5_number_kerning as nk
+    d = U.document(); path = Path(os.environ.get('B81_KIT_PACKAGES', 'none')) / '28A0.IFF'
     if not path.is_file(): pytest.skip('needs the kit packages, folder in B81_KIT_PACKAGES')
-    old = path.read_bytes(); rows = d['digit_shift']['02H1']; new, info = U.rebuild_kit(old, {}, None, True, None, rows); assert info['digits_closer'] >= 8 and not info['kept']
-    assert U.rebuild_kit(new, {}, None, True, None, rows)[0] is None                                                              # a second time nothing is left to do
-    other = [[*rows[0][:2], '0' * 64], *rows[1:]]; mixed, info = U.rebuild_kit(old, {}, None, True, None, other); assert info['kept'] == ['digit_jersey_0 spacing']
-    assert T.parse_chunks(mixed)[13].end_offset - T.parse_chunks(mixed)[13].offset and T.decode_chunk(mixed, T.parse_chunks(mixed)[13])[0] == T.decode_chunk(old, T.parse_chunks(old)[13])[0]
+    old = path.read_bytes(); rows = d['kits']['28A0']
+    new, info = U.rebuild_kit(old, rows, U.load_sheet('28A0', d['sheets'].get('28A0')), True, d['widths'].get('28A0'), nk.number_gaps()[0])
+    assert new is not None and not info['kept'] and info['digits_centred'] == 20
+    cs = T.parse_chunks(new)
+    for family, chunks, part in U.CENTRED:
+        pictures = {n: U.picture(T.decode_chunk(new, cs[i])[0], cs[i], U.PARTS[f'{part}_{n}'][1]) for n, i in enumerate(chunks)}
+        want = nk.record_fields(pictures, family)
+        assert [U.fields_of(T.decode_chunk(new, cs[i])[0], cs[i]) for i in chunks] == [want[n] for n in range(10)]
+    assert all(not any(U.fields_of(T.decode_chunk(new, cs[i])[0], cs[i])) for i in range(23, 33))                             # helmet digits: none
+    assert U.rebuild_kit(new, rows, U.load_sheet('28A0', d['sheets'].get('28A0')), True, d['widths'].get('28A0'), nk.number_gaps()[0])[0] is None
 
 
 def test_a_wrong_digit_spacing_is_refused(tmp_path):
@@ -550,15 +584,16 @@ def test_a_wrong_digit_spacing_is_refused(tmp_path):
         with pytest.raises(ValueError, match='bad digit spacing'): U.document(tmp_path / 'd.json')
 
 
-@pytest.mark.parametrize('shifts, plan, state', [
-    ({}, dict(season_2026=True), ''), ({'02H0': [[1, 2]] * 10}, dict(season_2026=True), 'on'), ({'02H0': [[1, 2]] * 10}, dict(season_2026=False), ''),
-    ({'02H0': [[1, 2]] * 10}, dict(season_2026=True, hires_pack=True, hires_families=('jerseys',)), 'on'),
-    ({'02H0': [[1, 2]] * 10}, dict(season_2026=True, hires_pack=True, hires_families=('numbers', 'jerseys')), 'hires')])
-def test_closer_digits_stand_back_when_hires_numbers_are_chosen(monkeypatch, shifts, plan, state):
+@pytest.mark.parametrize('plan, state', [
+    (dict(season_2026=True), 'on'), (dict(season_2026=False), ''),
+    (dict(season_2026=True, hires_pack=True, hires_families=('jerseys',)), 'on'),
+    (dict(season_2026=True, hires_pack=True, hires_families=('numbers', 'jerseys')), 'hires')])
+def test_centred_numbers_stand_back_when_hires_numbers_are_chosen(plan, state):
+    """b82: every season 2026 build centres the finished uniforms' numbers, unless the Hi-res numbers pin the drawing code."""
     from mod_editor.core import mod_build as M
-    d = U.document(); monkeypatch.setattr(U, 'document', lambda path=None: {**d, 'digit_shift': shifts}); p = M.BuildPlan(source='a.iso', target='b.iso', **plan)
+    p = M.BuildPlan(source='a.iso', target='b.iso', **plan)
     assert M._uniform_digit_spacing(p) == state; note = M.uniform_digit_spacing_note(p)
-    assert ("the Ravens' jersey numbers stay further apart" in note) if state == 'hires' else note == ''
+    assert ("keep the game's own placement" in note) if state == 'hires' else note == ''
 
 
 def test_a_broken_kit_says_its_name_from_the_worker(tmp_path):
@@ -731,7 +766,7 @@ def test_the_older_saints_jersey_has_no_patch_of_this_season(kit):
     file = Path(os.environ.get('B81_KIT_PACKAGES', 'none')) / f'{kit}.IFF'
     if not file.is_file(): pytest.skip('needs the kit packages, folder in B81_KIT_PACKAGES')
     d = U.document(); raw = file.read_bytes()
-    new = U._kit_job((kit, str(file), [(0, 0, len(raw))], d['kits'][kit], d['sheets'][kit], None, True, d['widths'].get(kit), d['number_place'].get(kit), d['digit_shift'].get(kit), d['wet'].get(kit)))[0] or raw
+    new = U._kit_job((kit, str(file), [(0, 0, len(raw))], d['kits'][kit], d['sheets'][kit], None, True, d['widths'].get(kit), d['number_place'].get(kit), None, d['wet'].get(kit)))[0] or raw
     c = T.parse_chunks(new)[1]; shirt = U.picture(T.decode_chunk(new, c)[0], c, 'jersey00')[..., :3]
     x = np.arange(168, 188); assert (shirt[73:90, x] == shirt[73:90, 323 - x]).all()
     assert len(np.unique(shirt[82:90, 172:188].reshape(-1, 3), axis=0)) == 1
@@ -747,17 +782,22 @@ def test_a_wrong_colour_list_number_is_refused(tmp_path, bad):
 @pytest.mark.skipif(not os.environ.get('NFL2K5_RETAIL_ISO'), reason='needs the retail disc (NFL2K5_RETAIL_ISO)')
 def test_a_kit_with_other_pictures_and_no_room_stays_whole_and_is_named(monkeypatch):
     """12/23: the Experimental preset on the original disc stopped after 53 minutes at 23A0, "short by 24656 bytes". Its jersey and pants are not the
-    ones of the SOFTDRINK project, so they stay, and the new gloves no longer fit beside them. A release build still stops."""
+    ones of the SOFTDRINK project, so they stay, and the new gloves no longer fit beside them. A release build still stops.
+    b82: the relief pictures behind the digits give room back (rebuild_chunks, ``whole``), so the new gloves fit now; the kit still stays
+    whole because its jersey and pants are someone else's, and only those are named (the gloves there are the game's own, the ones the
+    art was made for). A release build stops at the step's end on the named pictures (apply_to_image), no longer on the room."""
     import zlib
     from mod_editor.core import nfl2k5_music_archive as A
     kit, disc, d = '23A0', os.environ['NFL2K5_RETAIL_ISO'], U.document()
     with A.Disc(disc, descriptors=()) as image:
         entry = next(e for e in image.archive_entries if e.name_id == zlib.crc32((kit + '.IFF').encode('utf-16le')) & 0xFFFFFFFF); spans = U._spans(image, entry)
-    job = (kit, disc, spans, d['kits'][kit], d['sheets'].get(kit), None, True, d.get('widths', {}).get(kit), d.get('number_place', {}).get(kit), d.get('digit_shift', {}).get(kit))
+    job = (kit, disc, spans, d['kits'][kit], d['sheets'].get(kit), None, True, d.get('widths', {}).get(kit), d.get('number_place', {}).get(kit), None)
     monkeypatch.setenv('NFL2K5_BUILD_STRICT', '0'); new, note, _ = U._kit_job(job)
-    assert new is None and note['whole_kit_kept'] and note['written'] == [] and {'torso', 'pants', 'glove02'} <= set(note['kept'])
-    monkeypatch.setenv('NFL2K5_BUILD_STRICT', '1')
-    with pytest.raises(ValueError, match='23A0: .*short by'): U._kit_job(job)
+    assert new is None and note['whole_kit_kept'] and note['written'] == [] and {'torso', 'pants'} <= set(note['kept'])
+    assert not {'glove01', 'glove02', 'glove03', 'glove04', 'wristband01', 'wristband02'} & set(note['kept'])
+    monkeypatch.setenv('NFL2K5_BUILD_STRICT', '1'); assert U._kit_job(job)[:2] == (new, note)
+    source = (ROOT / 'mod_editor/core/nfl2k5_uniform_art_2026.py').read_text(encoding='utf-8')
+    assert 'kf.require(not (other and build_steps.strict()), "these pictures are not the ones the finished art was made for: "' in source
 
 
 def test_all_or_nothing_per_kit(tmp_path, small, monkeypatch):

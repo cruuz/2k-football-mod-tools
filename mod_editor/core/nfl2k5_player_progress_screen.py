@@ -1028,8 +1028,10 @@ def _co_owner_restore(image: XbeImage, va: int, size: int, content: bytearray) -
 
 def _guards_ok(image: XbeImage, checked_sites) -> bool:
     from . import nfl2k5_menu_look as menu_look            # b82: its places in the list page's handler
+    from . import nfl2k5_weekly_prep as weekly_prep        # hf812: its three calls in the value getter (Preparation Results)
     for _name, va, size, digest in GUARDS:
-        content = bytearray(menu_look.canonical_context(bytes(image.data), va, image.read(va, size)))
+        content = weekly_prep.canonical_context(bytes(image.data), va, image.read(va, size))
+        content = bytearray(menu_look.canonical_context(bytes(image.data), va, content))
         for _label, at, before, _after in checked_sites:
             if va <= at and at + len(before) <= va + size:
                 content[at - va:at - va + len(before)] = before

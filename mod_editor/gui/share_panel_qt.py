@@ -610,41 +610,8 @@ class SharePanel(QWidget):
         ``original`` (the first page, beta 81) also stops those and a dump with files left out: SOFTDRINK 2K28 can't be made from
         them, which was only said after the 2 GB download.
         """
-        target = Path(path)
-        name = target.name or str(target)
-        if target.is_dir():
-            return (f'"{name}" is a folder. The installer needs the single NFL 2K5 game file that ends in .iso '
-                    "(usually 4 to 7 GB). A folder of game files has to be made into one .iso file first.",
-                    f"Folder: {target}")
-        if target.suffix.casefold() in (".zip", ".7z", ".rar"):
-            return (f'"{name}" is a {target.suffix.lower()} file. Unzip it first, then choose the .iso inside.',
-                    f"File: {target}")
-        try:
-            from mod_editor.core import nfl2k5_disc_identity as identity
-            found = identity.identify(target)
-        except Exception as exc:  # noqa: BLE001 -- an unreadable file is a wrong file here
-            return (f'"{name}" could not be read as a game file. Choose the NFL 2K5 file that ends in .iso.',
-                    f"{target}\n{exc}")
-        if found.kind == identity.KIND_NOT_A_DISC:
-            return (f'"{name}" is not an NFL 2K5 game file. Choose the file that ends in .iso (usually 4 to 7 GB).',
-                    f"{target}\n{found.headline}\n{found.detail}")
-        if original:
-            details = f"{target}\n{found.headline}\n{found.detail}"
-            wanted = "SOFTDRINK 2K28 is made from your original ESPN NFL 2K5 (USA) game file. Choose that one."
-            if found.kind == identity.KIND_STUDIO_BUILT:
-                return f'"{name}" is a disc that was already made with the 2K5 Mod Studio. {wanted}', details
-            if found.kind == identity.KIND_MODIFIED:
-                return f'"{name}" is NFL 2K5, but another mod or roster is already on it. {wanted}', details
-            if not {"default.xbe", "vc_53450030/0"} <= found.files.keys():
-                return f'"{name}" is an Xbox disc of another game. {wanted}', details
-            short = [file for file, _offset, _size in identity.RETAIL_LAYOUT if not found.files.get(file, {}).get("retail_size_ok")]
-            if short:   # the install compares every file of the disc, so it would refuse this one too, after the download
-                return (f'"{name}" is NFL 2K5, but not the whole disc. Missing, or not in the original size: {", ".join(short[:3])}'
-                        f'{" and more" if len(short) > 3 else ""}. Dump your own disc again as one full .iso, with a tool or '
-                        "setting that leaves nothing out. If you made the .iso from a game folder, the folder needs these files "
-                        "too: copy them from your disc, then make the .iso again.",
-                        f"{target}\nMissing, or not in the original size: {', '.join(short)}")
-        return None
+        from mod_editor.core.sources import refused_disc       # hotfix 81.2: the Studio's own "open game disc" says the same
+        return refused_disc(path, original=original)
 
     def install_softdrink(self) -> None:
         """One action: choose source, pack and destination; verification is part of apply."""

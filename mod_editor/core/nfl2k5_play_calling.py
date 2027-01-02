@@ -26,10 +26,16 @@ backfield, balanced shotgun sets and shotgun sets with more men on one side are 
 before.
 
 Motion. The books our packs write give every man the same spot before and after motion, so nobody could be sent. The last
-step of a full build (``add_motion_to_image``) gives the formations where nobody can move the spots the original's
-formations would have (``nfl2k5_play_codec.motion_spots``), and sets ``own_motion`` on the page. The game would send every
-man who can go, one after the other, and the play clock would run out; with ``own_motion`` the computer sends nobody, as in
-the builds before. A person sends whom he likes.
+book step of a build with playbooks, 64 MB or 128 MB (``add_motion_to_image``), gives the formations where nobody can move
+the spots the original's formations would have (``nfl2k5_play_codec.motion_spots``). A person sends whom he likes. The
+computer would send every man who can go, one after the other, and run out of play clock; so these formations carry a mark
+(the center's unused second spot, one centimetre off), and the computer's list (``nfl2k5_run_lane.MOTION_SITES``) is empty
+there: it plays as in the builds before. The page's own switch ``own_motion`` stays off; it is only still recognised.
+
+Linebackers. The same two spots of a defensive record tell the game who shifts with the left trigger and the right stick, and
+where to. Our fronts had none, so the linebackers stood still. The same book step gives them the spots of the 2004 fronts
+(``nfl2k5_play_codec.shift_spots``); fronts that have their own keep them. The computer's defense uses the same shift when a
+person keeps running to one side, as in the 2004 game.
 
 Kick returns. Left, Middle and Right were one play under three names: every man had the same job in all three. Now each has a
 lane, 9 yards left of the middle, in the middle, or 9 yards right, stored in the play itself (``nfl2k5_kickoff_returns``).
@@ -155,8 +161,11 @@ def allocations(payload: bytes) -> dict[str, dict]:
 def _recognize(payload: bytes) -> str:
     _require(space.status(payload) != "foreign", "foreign XBE geometry, owner seal or section digest")
     image = XbeImage(payload)
+    from . import nfl2k5_run_lane as lane
+    marked = lane.motion_status(payload) == "applied"   # hf812: the computer's motion list leaves out our formations
     for name, va, size, digest in GUARDS:
-        _require(hashlib.sha256(image.read(va, size)).hexdigest() == digest, f"foreign {name} code ({va:#x})")
+        code = lane.MOTION_RETAIL[:size] if marked and va == lane.MOTION_VA else image.read(va, size)
+        _require(hashlib.sha256(code).hexdigest() == digest, f"foreign {name} code ({va:#x})")
     found = allocations(payload)
     states = {"retail" if image.read(va, len(old)) == old else "applied" if found and image.read(va, len(old)) == new
               else "foreign" for _name, va, old, new in sites()}
@@ -238,19 +247,33 @@ def apply(payload: bytes, *, brake: bool = False, motion: bool | None = None) ->
 
 
 def with_motion(resource: bytes) -> tuple[bytes, int]:
-    """(the PLAY resource with motion spots in every offensive formation where nobody can move, how many those are). The coach's
-    call list on it, if there is one, is sealed again for the changed book."""
-    from . import nfl2k5_coach_ai as coach_ai, nfl2k5_play_codec as codec
+    """(the PLAY resource with motion spots in every offensive formation where nobody can move, and shift spots for the
+    linebackers of every defensive formation where the shift before the snap moves nobody; how many formations those are). The
+    coach's call list on it, if there is one, is sealed again for the changed book."""
+    from . import nfl2k5_coach_ai as coach_ai, nfl2k5_play_codec as codec, nfl2k5_run_lane as lane
     head, size = 32, 0xB4
     out, count = bytearray(resource), 0
     word = lambda at: struct.unpack_from("<I", resource, head + at)[0]
     for index in range(word(0x34)):
         at = head + 0x134 + index * size
         record = codec.FormationRecord.from_bytes(bytes(out[at:at + size]))
-        if record.type_code > 3 or any(len(set(s.x)) > 1 or len(set(s.z)) > 1 for s in record.slots):
-            continue                                    # a defense or a kick, or a formation with motion of its own
         group = head + 0x993C + 16 * (word(0x245C + index * 0x50 + 0x48) & 0x3F)
-        record.set_motion_spots(resource[group + 5:group + 16])
+        codes = resource[group + 5:group + 16]
+        if 4 <= record.type_code <= 7:
+            name = at + word(at - head) - 1
+            if record.shifts() or resource[name:name + 2] == b"*\0":
+                continue                                # a front of 2004, or a drill of the tutorial
+            record.set_shift_spots(codes)
+            new = record.to_bytes()
+            count += new != out[at:at + size]
+            out[at:at + size] = new
+            continue
+        if record.type_code > 3 or any(len(set(s.x)) > 1 or len(set(s.z)) > 1 for s in record.slots):
+            continue                                    # a kick, or a formation with motion of its own
+        record.set_motion_spots(codes)
+        if any(len(set(s.x)) > 1 or len(set(s.z)) > 1 for s in record.slots):
+            center = record.slots[lane.MOTION_MARK_SLOT]
+            center.x[1] = center.x[0] + lane.MOTION_MARK_CM     # the computer leaves its men alone here
         new = record.to_bytes()
         count += new != out[at:at + size]
         out[at:at + size] = new
@@ -276,7 +299,8 @@ def formations_without_motion(image) -> int:
 
 
 def add_motion_to_image(image) -> dict:
-    """Motion spots in the 32 club books of a disc whose page is installed (the caller then sets the page's ``motion``)."""
+    """Motion spots in the 32 club books of a disc. Its program must have the computer's shorter list first
+    (``nfl2k5_run_lane.motion_status``); the build step checks that."""
     from . import nfl2k5_playbook_pack as packs
     module, books, formations = packs._outer_image(), 0, 0
     with module.OuterImage(image, writable=True) as archive:

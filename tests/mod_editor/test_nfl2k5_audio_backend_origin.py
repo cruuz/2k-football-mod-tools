@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import redirect_stderr
+import dataclasses
 import io
 import json
 import os
@@ -161,13 +162,36 @@ class AudioBackendOriginTests(unittest.TestCase):
             self.assertNotIn(str(context.exact_inventory.path).encode(), serialized)
 
     def test_private_load_uses_canonical_paths_and_both_strict_store_apis(self) -> None:
+        self._private_load(unified.AUDIO_SOURCE_SHA256)
+
+    def test_a_sound_can_be_replaced_on_any_dump_of_the_game(self) -> None:
+        """hf812 (Guthri): one commentary file replaced, and the disc copy stopped with "source-cache directory does not
+        belong to the opened game disc". The cache folder carries the digest of the person's own disc; the writer told
+        both sound stores that the disc was the project's own dump, so every other dump was refused."""
+        mine = "5a" * 32
+        cache = self._private_load(mine)
+        self.assertEqual(cache.source.sha256, mine)
+        # the two stores' own rule, on the cache exactly as the writer hands it over
+        for store in (unified.Nfl2k5AudioSourceFingerprintStore(),
+                      unified.Nfl2k5AudioSourceContainmentStore(expected_source_sha256=unified.AUDIO_SOURCE_SHA256)):
+            with tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary).resolve() / mine
+                root.mkdir(mode=0o700)
+                store.inventory_path(dataclasses.replace(cache, root=root))
+
+    def test_a_renamed_cache_folder_is_named_in_plain_words(self) -> None:
+        with self.assertRaisesRegex(unified.ProjectError, "folder for your game disc has been renamed"):
+            self._private_load("my old cache")
+
+    def _private_load(self, folder: str):
+        """The writer's own loading of the two private sound lists from a cache folder of this name; returns the cache."""
         with tempfile.TemporaryDirectory(prefix="audio-backend-load-") as temporary:
             # load_audio_origin_context resolve(strict=True)s the source-cache root
             # and requires it to be its own canonical absolute path, then matches
             # the gate pins against it. Build from a resolved root so the pins are
             # canonical too, under a symlinked (macOS /private/var) or short-name
             # (Windows) temp location -- the contract this test's name asserts.
-            root = Path(temporary).resolve() / unified.AUDIO_SOURCE_SHA256
+            root = Path(temporary).resolve() / folder
             root.mkdir()
             pack0 = root / unified.SOURCE_CACHE_PACK_FOLDER / "0"
             inventory = root / unified.SOURCE_CACHE_INVENTORY_RELATIVE
@@ -216,6 +240,7 @@ class AudioBackendOriginTests(unittest.TestCase):
             self.assertIs(context.containment_inventory, containment)
             exact_store.load_existing.assert_called_once()
             containment_store.load_existing.assert_called_once()
+            return exact_store.load_existing.call_args.args[0]
 
     def test_audio_private_paths_are_required_but_not_project_fields(self) -> None:
         with self.assertRaisesRegex(unified.ProjectError, "Audio edits need"):

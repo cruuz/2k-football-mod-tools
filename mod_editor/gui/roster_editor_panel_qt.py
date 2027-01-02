@@ -2532,7 +2532,8 @@ class RosterEditorPanel(QWidget):
         self.team_menu_button.setPopupMode(QToolButton.InstantPopup)
         self.team_menu_button.setToolTip(
             f"Add the player to a team's pointer list (a free agent is signed, a rostered player is "
-            f"moved). Refused at {rr.TEAM_MAX_PLAYERS} players; he goes to the bottom of his position's chain.")
+            "moved). Before the regular season a club of the 2026 rosters can hold up to 65 men, from week 1 on 53; "
+            "he goes to the bottom of his position's chain.")
         self.team_menu = QMenu(self.team_menu_button)
         self.team_menu.aboutToShow.connect(self._fill_team_menu)
         self.team_menu_button.setMenu(self.team_menu)

@@ -346,13 +346,32 @@ def prove_scope(before: bytes, after: bytes, masks: Mapping[int, int]) -> dict:
     return {"outside_declared_fields_identical": True, "changed_bytes": changed}
 
 
-def validate_save(payload: bytes) -> dict:
+def _club_lock_conflicts(document) -> dict[tuple, frozenset]:
+    """{(club, role, position, row): its players} where two men of one of the 32 clubs hold the same depth chart lock."""
+    return {(team.index, c["role"], c["position"], c["row"]):
+            frozenset((document.by_offset[at].pool, document.by_offset[at].index) for at in c["players"])
+            for team in document.teams if team.index < 32 for c in document.depth_lock_conflicts(team.index)}
+
+
+def _added_lock_conflicts(before: Mapping[tuple, frozenset], after: Mapping[tuple, frozenset]) -> list[tuple]:
+    """The locks that hold a man in ``after`` who did not share them in ``before``."""
+    return [key for key, players in after.items() if not players <= before.get(key, frozenset())]
+
+
+def _headless_players(document) -> dict[tuple, str]:
+    """{(pool, index): name} of the men whose appearance carries the "no head" mark."""
+    return {(p.pool, p.index): p.display for p in document.players if p.record.values["headless"]}
+
+
+def validate_save(payload: bytes, loaded: bytes | None = None) -> dict:
     """Apply Studio's structural, ownership and depth checks without rewriting.
 
     Cosmetic/rating warnings remain visible. Retired position codes on inactive
     secondary templates are preserved; active NFL and reserve players must use
     the current one-pool positions. Unknown depth values are never normalized.
-    """
+
+    ``loaded``: the save the payload was made from. Only a depth lock conflict or a headless man that it did not have is an
+    error."""
     from . import nfl2k5_practice_squad as ps
     from . import nfl2k5_roster_records as rr
     save, roster = franchise(payload)
@@ -360,10 +379,31 @@ def validate_save(payload: bytes) -> dict:
                                  scheme="one_pool", base_year=BASE_YEAR)
     findings = rr.validate(document)
     errors = [row for row in findings if row["level"] == "error"]
-    require(not errors, f"Studio structural validation failed: {errors[:3]}")
+    # hf812: the 2004 disc has one free agent with the "no head" mark (Carlos Joseph), so every league begun on it, or on one of
+    # our discs before we cleared it, was refused for him. The mark is looks only and the update doesn't touch it: a man who
+    # came with it is kept and counted, one who would get it from the update is still refused.
+    headless = _headless_players(document)
+    came_with = headless if loaded in (None, payload) else _headless_players(rr.RosterDocument(
+        loaded, base=franchise(loaded)[1].layout.preamble, scheme="one_pool", base_year=BASE_YEAR))
+    errors = [row for row in errors if row["check"] != "headless"] + [
+        {"player": name, "detail": "the update would take his head away"} for key, name in headless.items() if key not in came_with]
+    require(not errors, "This league was not updated, and nothing in it was changed. The Studio found a fault that the update "
+                        "can't work around: " + "; ".join(f"{row['player'] or 'the roster'}: {row['detail']}" for row in errors[:3])
+                        + (f"; and {len(errors) - 3} more" if len(errors) > 3 else ""))
     # b779 up2: a save the released v0.7 game wrote carries depth-lock conflicts on its exhibition squads (the v0.7
     # roster has them); the 32 clubs are still enforced, the exhibition ones are counted in the receipt.
-    exhibition_conflicts = document.check_depth_locks(exhibition=False)
+    exhibition_conflicts = sum(len(document.depth_lock_conflicts(team.index)) for team in document.teams if team.index >= 32)
+    # hf812: the game itself writes such conflicts into the 32 clubs as well. A free agent keeps his mark as kick or punt
+    # returner, and a club that signs him then has two (4 of 13 leagues played by the computer). The game loads and plays them
+    # fine, and the person cannot do anything about them here, so a league that came with them is updated; a conflict the
+    # update itself would add is still refused.
+    club_conflicts = _club_lock_conflicts(document)
+    if loaded is not None:
+        before = club_conflicts if loaded == payload else _club_lock_conflicts(rr.RosterDocument(
+            loaded, base=franchise(loaded)[1].layout.preamble, scheme="one_pool", base_year=BASE_YEAR))
+        added = _added_lock_conflicts(before, club_conflicts)
+        require(not added, "conflicting depth locks would be added: "
+                + ", ".join(f"{team.display} ({key[1]})" for key in added[:4] for team in document.teams if team.index == key[0]))
     reserves = ps.validate_save(payload)
     positions = Counter()
     for player in document.players:
@@ -374,7 +414,9 @@ def validate_save(payload: bytes) -> dict:
         reserved = (player.pool, player.index) in document.reserve_owner
         if active or reserved:
             require(not rr.is_retired_position(position, document.scheme),
-                    f"{player.display}: active/reserve player uses retired LB code")
+                    f"This league was not updated, and nothing in it was changed. {player.display} plays a linebacker position that "
+                    "only the original 2004 game has, so the league was started on that game or on a very early SOFTDRINK disc. "
+                    "The update is for leagues started on SOFTDRINK 2K28.")
     coaches = roster.tables["coaches"]
     labels = roster.tables["team_labels"]
     special_roles = []
@@ -422,6 +464,8 @@ def validate_save(payload: bytes) -> dict:
                 "team coach and book record references", "schedule team references",
                 "byte-identical Studio round trip")},
             "exhibition_depth_lock_conflicts_not_enforced": exhibition_conflicts,
+            "club_depth_lock_conflicts_kept": len(club_conflicts),
+            "headless_players_kept": sorted(headless.values()),
             "findings": findings, "changes": []}
 
 
@@ -451,7 +495,8 @@ def upgrade_years(payload: bytes, cohort: Mapping) -> tuple[bytes, dict]:
     for player in roster.players:
         if player.pool == "primary" and identity(player) in pins:
             found[identity(player)].append(player)
-    require(bool(found), "no pinned modern imported players: unsupported franchise")
+    require(bool(found), "This league was not updated, and nothing in it was changed. It has none of SOFTDRINK 2K28's players, so it "
+                         "was started on the original 2004 game. The update is for leagues started on SOFTDRINK 2K28.")
     require(all(len(players) == 1 for players in found.values()),
             "duplicate imported identity in save")
     matches = []
@@ -862,8 +907,12 @@ def _add_honors(words, years_pro: int, season_now: int, honors) -> tuple[tuple[i
 
     ``honors`` is [(honor, season)]. A season's slot is ``years_pro - (season_now - season)``. A word already
     present for that field and slot is kept (idempotent). When the stream has a fold floor (a folded word: older
-    seasons are merged into that slot) an honor at or below it is counted in the floor slot's folded word instead
-    (raised to the disc's count, never summed again, so a second run changes nothing)."""
+    seasons are merged into that slot) the honors at or below it are counted together: what the disc has more than the
+    stream already holds down there is added to the floor slot's folded word, so a second run changes nothing.
+
+    hf812: the count is over every word at or below the floor. The game folds a free agent one season further than it folds his
+    honors, so his stream has two folded slots, with the honors on the older one and on rows of their own in between. Asked
+    for the newest slot only, they looked missing, and the update gave Tyreek Hill 16 Pro Bowls instead of 8."""
     from . import nfl2k5_honors_history as hh
     words = [w & ~END_BIT & 0xFFFFFFFF for w in words]
     folded_slots = [(w >> 23) & 31 for w in words if _live_regular(w) and w & FOLD_BIT]
@@ -885,15 +934,46 @@ def _add_honors(words, years_pro: int, season_now: int, honors) -> tuple[tuple[i
         new.append(hh.word(field, slot))
         added.append((honor, season, slot, False))
     for field, count in sorted(below.items()):
+        have = sum(w & 0xFFFF for w in words if _live_regular(w) and (w >> 16) & 127 == field and (w >> 23) & 31 <= floor)
+        if have >= count:
+            continue
         index = live.get((field, floor))
         if index is None:
-            new.append(hh.word(field, floor, count) | FOLD_BIT)
-            added.append((hh.HONORS[field - hh.FIELD0], None, floor, True))
-        elif (words[index] & 0xFFFF) < count:
-            words[index] = (words[index] & ~0xFFFF & 0xFFFFFFFF) | count | FOLD_BIT
-            added.append((hh.HONORS[field - hh.FIELD0], None, floor, True))
+            new.append(hh.word(field, floor, count - have) | FOLD_BIT)
+        else:
+            words[index] = (words[index] & ~0xFFFF & 0xFFFFFFFF) | ((words[index] & 0xFFFF) + count - have) | FOLD_BIT
+        added.append((hh.HONORS[field - hh.FIELD0], None, floor, True))
     new.sort(key=lambda w: ((w >> 23) & 31, (w >> 16) & 127))
     return tuple(_with_end(new + words)), added, skipped
+
+
+def _drop_doubled_honors(words, years_pro: int, season_now: int, honors) -> tuple[tuple[int, ...], list]:
+    """-> (stream without the awards an earlier update gave twice, [(honor, how many)]).
+
+    hf812: up to v0.10.1 the update counted a free agent's awards again onto his newest folded row (see ``_add_honors``). What he
+    won before the franchise's first season is real history and the disc has all of it, so more than that is the doubled part. It
+    sits on folded rows, and only those are lowered, the newest first. A row folded up into the franchise's own seasons mixes
+    both and stays as it is; so does every award the disc knows nothing of."""
+    from . import nfl2k5_honors_history as hh
+    words = [w & ~END_BIT & 0xFFFFFFFF for w in words]
+    own = years_pro - (season_now - BASE_YEAR)                 # the slot of the franchise's first season
+    real = Counter(hh.FIELDS[honor] for honor, season in honors if season < BASE_YEAR)
+    dropped = []
+    for field, count in sorted(real.items()):
+        rows = [i for i, w in enumerate(words) if _live_regular(w) and (w >> 16) & 127 == field and (w >> 23) & 31 < own]
+        surplus = total = sum(words[i] & 0xFFFF for i in rows) - count
+        for i in sorted((i for i in rows if words[i] & FOLD_BIT), key=lambda i: -((words[i] >> 23) & 31)):
+            if surplus <= 0:
+                break
+            take = min(surplus, words[i] & 0xFFFF)
+            words[i] -= take
+            surplus -= take
+        if total > 0 and total > surplus:
+            dropped.append((hh.HONORS[field - hh.FIELD0], total - max(surplus, 0)))
+    if not dropped:
+        return tuple(_with_end(words)), []
+    honor_fields = set(hh.FIELDS.values())
+    return tuple(_with_end([w for w in words if w & 0xFFFF or (w >> 16) & 127 not in honor_fields])), dropped
 
 
 def _history_streams(roster) -> tuple[list, set]:
@@ -922,7 +1002,9 @@ def _rewrite_history(payload: bytes, roster, streams, shared, new_streams, used_
     they are, fixing every +0x2C pointer and the used count, and proving that nothing else changed."""
     used, pool = roster.pool_used, roster.pool
     require(pool is not None, "history pool pointer is missing")
-    require(not any(payload[pool + used * 4:pool + max(used_after, used) * 4]), "nonzero history slack")
+    # hf812: behind the used part stand old words in every league the game has played on (it folds and moves the pool and clears
+    # nothing). They are free: no player points there (each stream is checked below), and the game writes its own new words over
+    # them. This was refused ("nonzero history slack"), so no such league could be updated.
     end = pool + max(used_after, used) * 4
     require(end <= roster.layout.end, "history rewrite exceeds the roster arena")
     for table in roster.tables.values():
@@ -1044,31 +1126,34 @@ def sync_honors(payload: bytes, disc_body: bytes) -> tuple[bytes, dict]:
                     folded.append(key)
                 words = after
             out[key] = tuple(words)
-        added, skipped = {}, []
+        added, skipped, doubled = {}, [], {}
         for key, honors in wanted.items():
             player = by_key[key]
+            words, dropped = _drop_doubled_honors(out[key], years_pro(player), season_now, honors)
+            if dropped:
+                out[key], doubled[key] = words, dropped
             out[key], got, skip = _add_honors(out[key], years_pro(player), season_now, honors)
             added[key] = got
             skipped += [(key, *item) for item in skip]
-        return out, folded, added, skipped, roster.pool_used + sum(
+        return out, folded, added, skipped, doubled, roster.pool_used + sum(
             len(words) - len(roster.history_words[key]) for key, words in out.items())
 
     capacity = roster.pool_capacity
     chosen = None
     for depth in (0, *SYNC_FOLD_DEPTHS):
         built = build(depth)
-        if built[4] <= capacity - HISTORY_RESERVE:
+        if built[5] <= capacity - HISTORY_RESERVE:
             chosen = (depth, built)
             break
     require(chosen is not None, "the award history does not fit the history pool even after folding old seasons")
-    depth, (new_streams, folded, added, skipped, used_after) = chosen
+    depth, (new_streams, folded, added, skipped, doubled, used_after) = chosen
     pool, used = roster.pool, roster.pool_used
-    if not any(added.values()) and not folded:
+    if not any(added.values()) and not folded and not doubled:
         return payload, {"operation": "honors", "before_sha256": sha(payload), "after_sha256": sha(payload),
                          "disc_roster_sha256": sha(disc_body), "disc_honor_rows": len(rows), "matched_players": len(wanted),
                          "ambiguous_identities_skipped": sorted(ambiguous), "unmatched_identities": len(unmatched),
                          "shared_history_skipped": sorted(shared_skipped),
-                         "skipped": [], "fold_depth": 0, "folded_players": [], "changes": [],
+                         "skipped": [], "fold_depth": 0, "folded_players": [], "changes": [], "doubled_removed": [],
                          "used_before": used, "used_after": used, "capacity": capacity,
                          "outside_declared_fields_identical": True, "changed_bytes": 0}
     result, scope = _rewrite_history(payload, roster, streams, shared, new_streams, used_after)
@@ -1087,6 +1172,8 @@ def sync_honors(payload: bytes, disc_body: bytes) -> tuple[bytes, dict]:
                                 for k, h, s, r in skipped],
                     "fold_depth": depth,
                     "folded_players": [f"{by_key[k].first} {by_key[k].last}" for k in folded],
+                    "doubled_removed": [{"player": f"{by_key[k].first} {by_key[k].last}", "honor": honor, "count": count}
+                                        for k, rows_ in sorted(doubled.items()) for honor, count in rows_],
                     "used_before": used, "used_after": used_after, "capacity": capacity, "changes": changes, **scope}
 
 
@@ -1189,6 +1276,22 @@ def free_agent_cohort(path=FREE_AGENT_DEPTH) -> list[dict]:
     return [{"name": p["name"], "identity": (p["first"], p["last"], p["birth_date"])} for p in data["players"]]
 
 
+DEPTH_SEASONS = 8          # a grown franchise with none of the depth players left: until here it never had them, later they retired
+
+
+def _depth_retired_here(year: int, present: int, cohort: int, grown: bool) -> bool:
+    """hf812: are the depth players this franchise lacks men who retired in it?
+
+    ``grown``: the save had the larger roster arena before this update. The depth players came with that arena, so a save of
+    the original size never had them, in any year. Of the others, a franchise started with them keeps all 533 until its first
+    offseason; real leagues still had 425 and 427 after one completed season, 323 after two and 233 after three, a quarter
+    fewer each year, which reaches a twentieth after about ten. More than that present means it had them and the rest retired.
+    Fewer means a save the game itself enlarged without adding them, or a very long league: the years decide."""
+    if not grown or year <= 0:
+        return False
+    return present * 20 > cohort or year > DEPTH_SEASONS
+
+
 def _save_vacancies(document, payload) -> list:
     """Vacant create records the native importer/creator would take (flags & 5 == 1, unowned, unlisted), outside the
     draft generator's window, with their own two blank name buffers."""
@@ -1213,6 +1316,7 @@ def sync_free_agents(payload: bytes, disc_body: bytes, *, keep: int = SAVE_KEEP_
     names and college placed through the save's pools, no history, an unsigned contract, and years pro advanced by
     the franchise's completed seasons. Only players on the disc's free-agent list whose (first, last, birth date) is
     nowhere in the save are added, in the data's priority order, and only while ``keep`` vacant records remain.
+    A franchise that had them from its start and has completed a season gets none: the ones it lacks retired there.
     ``strict`` (the free-agents command) refuses when none can be added for lack of room.
     """
     from . import nfl2k5_college_check as college_check
@@ -1220,6 +1324,7 @@ def sync_free_agents(payload: bytes, disc_body: bytes, *, keep: int = SAVE_KEEP_
     from . import nfl2k5_roster_records as rr
     original_payload = payload
     save, roster = franchise(payload)
+    was_grown = arena.is_capacity_size(roster.layout.arena_size)
     require(type(keep) is int and keep >= 0, "keep must be a non-negative record count")
     cohort = free_agent_cohort() if cohort is None else cohort
     disc = rr.RosterDocument(disc_body, scheme="one_pool", reference_year=BASE_YEAR)
@@ -1288,6 +1393,11 @@ def sync_free_agents(payload: bytes, disc_body: bytes, *, keep: int = SAVE_KEEP_
             absent.append(row["name"])
         else:
             wanted.append((row["name"], disc_free[identity][0]))
+    # hf812: a league that turned a year got the men who had retired in it back (105 of them, as free agents with the disc's
+    # ratings and no history), and they filled the records kept for Create Player
+    retired = []
+    if _depth_retired_here(save.header.year_field, len(already), len(cohort), was_grown):
+        retired, wanted = [name for name, _ in wanted], []
     vacant = _save_vacancies(document, payload)
     room = max(0, len(vacant) - keep)
     room = min(room, document.free_agent_capacity - len(document.free_agents))
@@ -1339,7 +1449,7 @@ def sync_free_agents(payload: bytes, disc_body: bytes, *, keep: int = SAVE_KEEP_
                     "disc_roster_sha256": sha(disc_body), "franchise_year_field": year,
                     "vacant_records_before": len(vacant), "vacant_records_after": after_vacant, "kept_for_create": keep,
                     "free_agents_before": len(document.original_free_agents), "free_agents_after": len(check.free_agents),
-                    "already_in_franchise": already, "not_on_disc": absent, "no_room": left,
+                    "already_in_franchise": already, "not_on_disc": absent, "no_room": left, "retired_in_this_franchise": retired,
                     "changes": changes, "outside_declared_fields_identical": True,
                     "save_arena_growth": growth, "arena_growth": growth_state,
                     "changed_bytes": sum(a != b for a, b in zip(base_payload, result))}
@@ -1523,6 +1633,33 @@ COACH_RECORD_BASELINE = Path(__file__).resolve().parents[1] / "data" / "nfl2k5_c
 COACH_BASELINE_SCHEMA = "nfl2k5_coach_records_old_disc/v1"
 
 
+#: Hotfix 81.2: the hurry-up number (+0xA5) of every club follows the 2026 season now. These are the values the discs of beta 81
+#: and 81.1 (v0.10, v0.10.1) gave, by the coach's full name as the rosters have it: a league started there still has
+#: them, so they count as "the disc's own value" too. Washington's 23 made the computer hurry on every other snap.
+COACH_NO_HUDDLE_81 = {
+    "Mike LaFleur": 2,   # ARI: now 1
+    "Dave Canales": 1,   # CAR: now 2
+    "Todd Monken": 1,   # CLE: now 0
+    "Matt LaFleur": 1,   # GB: now 2
+    "Shane Steichen": 3,   # IND: now 0
+    "Liam Coen": 2,   # JAX: now 1
+    "Sean McVay": 3,   # LAR: now 1
+    "Kevin O'Connell": 3,   # MIN: now 2
+    "Mike Vrabel": 1,   # NE: now 0
+    "Kellen Moore": 6,   # NO: now 3
+    "Aaron Glenn": 1,   # NYJ: now 2
+    "Nick Sirianni": 6,   # PHI: now 2
+    "Mike Macdonald": 3,   # SEA: now 1
+    "Robert Saleh": 1,   # TEN: now 10
+    "Dan Quinn": 23,   # WAS: now 2
+}
+
+
+def _earlier_values(name: str, field: str) -> tuple[bytes, ...]:
+    """The values a later disc than the baseline's gave this field of this coach."""
+    return (bytes((COACH_NO_HUDDLE_81[name],)),) if field == "tendencies.no_huddle" and name in COACH_NO_HUDDLE_81 else ()
+
+
 def coach_record_fields() -> list[tuple[str, int, int]]:
     """(field, record offset, byte count) of everything the step copies except the announcer line."""
     fields = [(f"ratings.{name}", COACH_RATINGS_AT + i, 1) for i, name in enumerate(COACH_RATING_NAMES)]
@@ -1638,14 +1775,15 @@ def sync_coach_records(payload: bytes, disc_body: bytes, baseline: Mapping | Non
             was = old["fields"][field]
             now = bytes(payload[at + rel:at + rel + size])
             new = bytes(disc_body[source_at + rel:source_at + rel + size])
-            if new == was:
+            earlier = _earlier_values(who, field)
+            if new == was and now not in earlier:
                 continue                                # the disc has nothing new here
             disc_differs += 1
             if now == new:
                 already += 1
                 continue
             row = {"coach": who, "index": index, "source_index": source_index, "field": field, "offset": at + rel}
-            if now == was:
+            if now == was or now in earlier:
                 out[at + rel:at + rel + size] = new
                 masks.update({at + rel + i: 0xFF for i in range(size)})
                 changes.append({**row, "before": list(now) if size > 1 else now[0], "after": list(new) if size > 1 else new[0]})
